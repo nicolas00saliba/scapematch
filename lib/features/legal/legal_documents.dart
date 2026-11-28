@@ -30,19 +30,21 @@ Nesta versão de demonstração os dados de exemplo continuam no aparelho até a
 ''';
 
   static const privacyBody = '''
-Esta política descreve, em rascunho, o tratamento de dados pessoais pelo EscapeMatch, nos termos da Lei 13.709/2018 (LGPD).
+Esta política descreve, em rascunho, o tratamento de dados pessoais pelo EscapeMatch, nos termos da Lei 13.709/2018 (LGPD). Quem trata os dados é a ESCAPEMATCH TECNOLOGIA LTDA, CNPJ 70.100.608/0001-73, Curitiba-PR.
 
-Dados coletados. Do jogador: nome, e-mail, senha (guardada pelo provedor de conta, não em texto puro no app), data de nascimento, cidade, participação em grupos e o estado do pagamento da parte (sem número completo de cartão, validade ou código de segurança). Da casa: nome, documento (CPF ou CNPJ), telefone, endereço, renda informada para a subconta de pagamento e, quando houver, inscrição municipal, código de serviço e alíquota de ISS. Também ficam o aceite dos termos (versão e data) e os identificadores das notas fiscais emitidas.
+Dados coletados. Do jogador: nome, e-mail, senha (guardada pelo provedor de conta, não em texto puro no app), data de nascimento, cidade, telefone, CPF, identificador da instalação do app, participação em grupos, pontos, avaliações e o estado do pagamento da parte (sem número completo de cartão, validade ou código de segurança; do cartão salvo ficam só a bandeira, o final e um identificador do PagBank). Da casa: nome, documento (CPF ou CNPJ), telefone, endereço, renda informada para a subconta de pagamento e, quando houver, inscrição municipal, código de serviço e alíquota de ISS. Também ficam o aceite dos termos (versão e data) e os identificadores das notas fiscais emitidas.
 
-Finalidade. Criar e manter a conta, formar o grupo, cobrar só a parte de cada pessoa quando o grupo confirma, estornar o que a política de cancelamento manda devolver, emitir ou registrar a nota fiscal, avisar sobre a sessão e cumprir obrigação legal.
+Finalidade. O CPF é pedido só para pagar, porque o PagBank exige o documento do pagador, e para dar o bônus de boas-vindas uma única vez por pessoa. O identificador da instalação serve para detectar bônus e indicações repetidos no mesmo aparelho. Criar e manter a conta, formar o grupo, cobrar só a parte de cada pessoa quando o grupo confirma, estornar o que a política de cancelamento manda devolver, emitir ou registrar a nota fiscal, avisar sobre a sessão e cumprir obrigação legal.
 
 Base. Execução do contrato de intermediação, obrigação legal (incluindo documento fiscal, quando couber) e, para avisos opcionais, o consentimento que você pode retirar.
 
-Compartilhamento. A casa da sessão vê o necessário para receber o grupo. O provedor de pagamento processa a cobrança. A nota do serviço, quando existe, é emitida pela casa. Não vendemos dados.
+Compartilhamento. A casa da sessão vê o necessário para receber o grupo. O PagBank processa a cobrança e recebe nome, e-mail e CPF do pagador. Banco de dados e login ficam no Supabase, e o site e os apps são entregues pela Cloudflare. Erros técnicos podem ir ao Sentry, sem nome, e-mail, CPF nem dados de cartão. A nota do serviço, quando existe, é emitida pela casa. Não vendemos dados.
 
-Direitos. Você pode pedir confirmação do tratamento, acesso, correção, anonimização, portabilidade, informação sobre compartilhamento e eliminação dos dados desnecessários, além de revogar um consentimento. O pedido de exclusão da conta fica na aba Conta. Há casos em que a lei manda guardar o dado por um prazo, como o documento fiscal.
+Direitos. Você pode pedir confirmação do tratamento, acesso, correção, anonimização, portabilidade, informação sobre compartilhamento e eliminação dos dados desnecessários, além de revogar um consentimento. Em Conta, Dados e privacidade, você vê e copia os seus dados (Meus dados) e exclui a conta de verdade. A exclusão apaga nome, CPF, telefone, nascimento, apelido, cartões salvos, amigos e avisos e encerra o login. Pagamentos, pontos e aceites dos termos ficam guardados, sem nome nem documento ligado ao perfil, porque a lei manda guardar o registro financeiro e fiscal. Não dá para excluir com sessão marcada, pagamento em andamento ou reembolso a caminho, nem sendo dono de casa ativa.
 
-Encarregado. O contato do encarregado pelo tratamento de dados é um placeholder: encarregado@exemplo.invalid. Troque este endereço antes de divulgar o produto.
+Menores. O EscapeMatch é para maiores de 18 anos: o cadastro de menor é recusado.
+
+Encarregado. O contato do encarregado pelo tratamento de dados é contato@escapematch.com.br.
 
 Nesta demonstração, parte dos dados ainda fica só no aparelho. Quando a conta real estiver ligada, vale o que estiver gravado no servidor, com as mesmas finalidades.
 ''';

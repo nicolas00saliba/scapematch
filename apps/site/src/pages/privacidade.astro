@@ -10,14 +10,23 @@ import PageTop from '../components/PageTop.astro';
 >
   <PageTop titulo="Privacidade e LGPD" frase="O que é coletado e para quê." />
   <article class="miolo pagina leitura">
-    <p class="versao">Versão 2026-11-11.</p>
+    <p class="versao">Versão 2026-11-28.</p>
     <p>Este texto descreve o tratamento de dados pessoais pelo EscapeMatch, nos termos da Lei 13.709/2018.</p>
+    <h2>Quem trata os dados</h2>
+    <p>ESCAPEMATCH TECNOLOGIA LTDA, CNPJ 70.100.608/0001-73, Curitiba-PR. Contato e encarregado: <a href="mailto:contato@escapematch.com.br">contato@escapematch.com.br</a>.</p>
     <h2>Dados e finalidade</h2>
-    <p>Do jogador: nome, e-mail, data de nascimento, cidade, participação em grupos e o estado do pagamento da vaga. O app não guarda número completo de cartão, validade nem código de segurança.</p>
+    <p>Do jogador: nome, e-mail, data de nascimento, cidade, telefone, CPF, participação em grupos, o estado do pagamento da vaga, pontos e avaliações. O app não guarda número completo de cartão, validade nem código de segurança. Do cartão salvo ficam só a bandeira, o final e um identificador do PagBank.</p>
+    <p>O CPF é pedido só para pagar: o PagBank exige o documento do pagador no Pix e no cartão. Ele também confirma que cada pessoa recebe o bônus de boas-vindas uma única vez. Não usamos o CPF para marketing.</p>
+    <p>O app também guarda um identificador da instalação. Ele serve para detectar bônus e indicações repetidos no mesmo aparelho.</p>
     <p>Da casa: nome, CPF ou CNPJ, telefone, endereço e, quando houver, inscrição municipal, código de serviço e alíquota de ISS. Também ficam o aceite dos termos, com versão e data, e os identificadores das notas fiscais.</p>
     <p>A finalidade é criar a conta, formar o grupo, cobrar a vaga quando o grupo confirma, estornar o que as regras de cancelamento mandam devolver, emitir ou registrar a nota fiscal e cumprir obrigação legal.</p>
+    <h2>Com quem compartilhamos</h2>
+    <p>A casa da sessão vê o necessário para receber o grupo: nome e a situação do pagamento. O PagBank processa a cobrança e recebe nome, e-mail e CPF do pagador. A infraestrutura fica no Supabase (banco e login) e na Cloudflare (site e entrega dos apps). Erros técnicos do app podem ir ao Sentry, sem nome, e-mail, CPF nem dados de cartão. Não vendemos dados e não os usamos para publicidade de terceiros.</p>
+    <h2>Menores de idade</h2>
+    <p>O EscapeMatch é para maiores de 18 anos. O cadastro de menor é recusado, e conta com data de nascimento de menor não entra em grupo.</p>
     <h2>Direitos do titular</h2>
     <p>Você pode pedir acesso, correção, portabilidade, informação sobre compartilhamento e eliminação dos dados desnecessários, além de revogar um consentimento. Há prazos legais de guarda, como o do documento fiscal.</p>
+    <p>No app, em Conta, Dados e privacidade, você vê e copia os seus dados em JSON (<strong>Meus dados</strong>) e exclui a conta (<strong>Pedir exclusão da conta</strong>). A exclusão apaga nome, CPF, telefone, nascimento, apelido, cartões salvos, amigos e avisos, e encerra o login. Pagamentos, pontos e aceites dos termos ficam guardados, sem nome nem documento ligado ao perfil, porque a lei manda guardar o registro financeiro e fiscal. Não dá para excluir com sessão marcada, pagamento em andamento ou reembolso a caminho, nem sendo dono de casa ativa: o app diz o que falta. Quem não consegue pelo app escreve para o e-mail acima.</p>
     <h2>Encarregado</h2>
     <p>O canal do encarregado é o e-mail da página de <a href="/contato">contato</a>.</p>
     <h2>Medição</h2>
