@@ -15,6 +15,22 @@ const partnerVenueColumns =
     'category, badge, invite_id, status, reviewed_by, reviewed_at, created_at, '
     'receives_payments';
 
+/// Mensagem quando a conta passa de 10 códigos errados na última hora.
+const partnerInviteTooManyAttempts =
+    'Muitas tentativas de convite. Tente de novo em uma hora.';
+
+/// Lê a resposta de `check_partner_invite`. A tabela de convites não abre
+/// mais para o app: a função recebe um código e devolve `valid`, `badge` e
+/// `invite_id`. Devolve o id só quando o convite vale.
+String? partnerInviteIdFromRpc(Object? raw) {
+  Object? row = raw;
+  if (row is List) row = row.isEmpty ? null : row.first;
+  if (row is! Map) return null;
+  if (row['valid'] != true) return null;
+  final id = row['invite_id'];
+  return id is String && id.isNotEmpty ? id : null;
+}
+
 /// Chave da unidade aberta por último, por login, só neste aparelho.
 String partnerVenuePreferenceKey(String userId) =>
     'parceiro.unidade_aberta.$userId';
@@ -232,16 +248,22 @@ Future<VenueSignupResult> submitVenue(
   String? inviteId;
   final code = draft.inviteCode.trim().toLowerCase();
   if (code.isNotEmpty) {
-    final invite = await scapeSupabase
-        .from('partner_invites')
-        .select('id')
-        .eq('code', code)
-        .eq('active', true)
-        .maybeSingle();
-    if (invite == null) {
+    Object? raw;
+    try {
+      raw = await scapeSupabase.rpc(
+        'check_partner_invite',
+        params: {'p_code': code},
+      );
+    } on Object catch (error) {
+      if (error.toString().contains('too_many_attempts')) {
+        return const VenueSignupResult(error: partnerInviteTooManyAttempts);
+      }
+      rethrow;
+    }
+    inviteId = partnerInviteIdFromRpc(raw);
+    if (inviteId == null) {
       return const VenueSignupResult(error: 'Convite não encontrado.');
     }
-    inviteId = invite['id'] as String;
   }
   final income = double.parse(draft.incomeReais.trim().replaceAll(',', '.'));
   try {
