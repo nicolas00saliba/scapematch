@@ -184,3 +184,6 @@ echo "admin unidades ok"
 # supabase/migrations/20261128110000_referral_same_owner.sql
 run -f "$root/tests/referral_same_owner.sql"
 echo "referral same owner ok"
+# supabase/migrations/20261128140000_partner_invites_rpc.sql
+run -f "$root/tests/partner_invites_rpc.sql"
+echo "partner invites rpc ok"

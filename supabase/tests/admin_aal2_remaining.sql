@@ -386,12 +386,10 @@ begin
     raise exception 'dono leu configuracao da plataforma';
   end if;
 
-  if not exists (
-    select 1 from public.partner_invites where code = 'ninja-cwb'
-  ) or exists (
-    select 1 from public.partner_invites where code = 'aal2-off'
-  ) then
-    raise exception 'dono viu convite inativo';
+  -- A lista de convites fechou: só o admin aal2 lê a tabela. O dono
+  -- valida um código pela função check_partner_invite.
+  if exists (select 1 from public.partner_invites) then
+    raise exception 'dono listou convites';
   end if;
 
   if not exists (
