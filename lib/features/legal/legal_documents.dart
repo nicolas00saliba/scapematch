@@ -38,11 +38,11 @@ Finalidade. O CPF é pedido só para pagar, porque o PagBank exige o documento d
 
 Base. Execução do contrato de intermediação, obrigação legal (incluindo documento fiscal, quando couber) e, para avisos opcionais, o consentimento que você pode retirar.
 
-Compartilhamento. A casa da sessão vê o necessário para receber o grupo. O PagBank processa a cobrança e recebe nome, e-mail e CPF do pagador. Banco de dados e login ficam no Supabase, e o site e os apps são entregues pela Cloudflare. Erros técnicos podem ir ao Sentry, sem nome, e-mail, CPF nem dados de cartão. A nota do serviço, quando existe, é emitida pela casa. Não vendemos dados.
+Compartilhamento. A casa da sessão vê o necessário para receber o grupo. O PagBank processa a cobrança e recebe nome, e-mail e CPF do pagador. Banco de dados e login ficam no Supabase, e o site e os apps são entregues pela Cloudflare. Quando o monitoramento de erros está ligado, erros técnicos vão ao Sentry: antes do envio o app tira e-mail, CPF, telefone e tokens do texto do erro, e não manda o perfil do usuário, o IP, cookies nem o corpo das requisições. A nota do serviço, quando existe, é emitida pela casa. Não vendemos dados.
 
 Direitos. Você pode pedir confirmação do tratamento, acesso, correção, anonimização, portabilidade, informação sobre compartilhamento e eliminação dos dados desnecessários, além de revogar um consentimento. Em Conta, Dados e privacidade, você vê e copia os seus dados (Meus dados) e exclui a conta de verdade. A exclusão apaga nome, CPF, telefone, nascimento, apelido, cartões salvos, amigos e avisos e encerra o login. Pagamentos, pontos e aceites dos termos ficam guardados, sem nome nem documento ligado ao perfil, porque a lei manda guardar o registro financeiro e fiscal. Não dá para excluir com sessão marcada, pagamento em andamento ou reembolso a caminho, nem sendo dono de casa ativa.
 
-Menores. O EscapeMatch é para maiores de 18 anos: o cadastro de menor é recusado.
+Menores. O EscapeMatch é para maiores de 18 anos. Quando a data de nascimento informada mostra menos de 18 anos, o cadastro é recusado e a conta não entra em grupo. A data é informada pela própria pessoa e não conferimos documento.
 
 Encarregado. O contato do encarregado pelo tratamento de dados é contato@escapematch.com.br.
 

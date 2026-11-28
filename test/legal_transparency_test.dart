@@ -18,6 +18,9 @@ void main() {
       expect(privacy, contains(provider), reason: provider);
     }
     expect(privacy, contains('maiores de 18 anos'));
+    expect(privacy, contains('mostra menos de 18 anos'));
+    expect(privacy, contains('não conferimos documento'));
+    expect(privacy, isNot(contains('nem dados de cartão')));
   });
 
   test('a política descreve a exclusão e o que a lei manda guardar', () {

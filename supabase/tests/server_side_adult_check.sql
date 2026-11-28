@@ -14,7 +14,7 @@ begin
       'ad000000-0000-4000-8000-000000000001', 'menor-cadastro@example.com',
       pg_catalog.jsonb_build_object(
         'display_name', 'Menor',
-        'birth_date', (current_date - interval '17 years')::date::text
+        'birth_date', ((now() at time zone 'America/Sao_Paulo')::date - interval '17 years')::date::text
       )
     );
     raise exception 'cadastro de menor passou';
@@ -26,7 +26,7 @@ begin
       'ad000000-0000-4000-8000-000000000001', 'quase@example.com',
       pg_catalog.jsonb_build_object(
         'display_name', 'Quase',
-        'birth_date', (current_date - interval '18 years' + interval '1 day')::date::text
+        'birth_date', ((now() at time zone 'America/Sao_Paulo')::date - interval '18 years' + interval '1 day')::date::text
       )
     );
     raise exception 'cadastro de quase-18 passou';
@@ -39,7 +39,7 @@ $$;
 insert into auth.users (id, email, raw_user_meta_data) values
   ('ad000000-0000-4000-8000-000000000002', 'adulto@example.com',
    pg_catalog.jsonb_build_object('display_name', 'Adulto',
-     'birth_date', (current_date - interval '18 years')::date::text)),
+     'birth_date', ((now() at time zone 'America/Sao_Paulo')::date - interval '18 years')::date::text)),
   ('ad000000-0000-4000-8000-000000000003', 'sem-data@example.com',
    '{"display_name":"Sem data"}'),
   ('ad000000-0000-4000-8000-000000000004', 'dona@example.com',
@@ -89,7 +89,7 @@ values
 
 -- Conta que já existia como menor (nascimento gravado pelo servidor).
 update public.profiles
-set birth_date = (current_date - interval '16 years')::date
+set birth_date = ((now() at time zone 'America/Sao_Paulo')::date - interval '16 years')::date
 where id = 'ad000000-0000-4000-8000-000000000005';
 
 do $$
@@ -113,19 +113,28 @@ begin
     raise exception 'menor criou grupo';
   exception when sqlstate '42501' then null;
   end;
-  begin
-    insert into public.payment_charges (
-      group_id, user_id, venue_id, amount_cents, billing_type, status,
-      idempotency_key, commission_bps
-    ) values (
-      'ad400000-0000-4000-8000-000000000001',
-      'ad000000-0000-4000-8000-000000000005',
-      'ad100000-0000-4000-8000-000000000001',
-      9000, 'PIX', 'pending', 'idem-menor', 1000
-    );
-    raise exception 'menor gerou cobrança';
-  exception when sqlstate '42501' then null;
-  end;
+end
+$$;
+
+-- Cobrança não ganhou gatilho: o insert de um adulto segue como antes.
+insert into public.payment_charges (
+  group_id, user_id, venue_id, amount_cents, billing_type, status,
+  idempotency_key, commission_bps
+) values (
+  'ad400000-0000-4000-8000-000000000001',
+  'ad000000-0000-4000-8000-000000000002',
+  'ad100000-0000-4000-8000-000000000001',
+  9000, 'PIX', 'pending', 'idem-adulto', 1000
+);
+do $$
+begin
+  if exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.payment_charges'::regclass
+      and tgname = 'charges_reject_minor'
+  ) then
+    raise exception 'payment_charges não devia ter gatilho de idade';
+  end if;
 end
 $$;
 
@@ -144,7 +153,7 @@ begin
   end;
   -- Gravar o mesmo valor é aceito (o app regrava no cadastro).
   update public.profiles
-  set birth_date = (current_date - interval '18 years')::date,
+  set birth_date = ((now() at time zone 'America/Sao_Paulo')::date - interval '18 years')::date,
       display_name = 'Adulto Novo'
   where id = 'ad000000-0000-4000-8000-000000000002';
 end

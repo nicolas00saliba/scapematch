@@ -6,8 +6,10 @@
 --
 --  * cadastro com nascimento de menor de 18 anos é recusado em
 --    private.handle_new_user;
---  * conta com nascimento de menor não entra em grupo nem cria grupo, e
---    não gera cobrança;
+--  * conta com nascimento de menor não entra em grupo nem cria grupo (a
+--    cobrança não é tocada: sem grupo não há cobrança, e o insert em
+--    payment_charges segue sem gatilho novo);
+--  * a idade conta pela data de São Paulo, não pela do servidor;
 --  * o nascimento, depois de definido, não muda pela conta do jogador
 --    (corrigir erro fica com o suporte/admin). Definir quando está vazio
 --    continua valendo.
@@ -22,7 +24,10 @@ language sql
 stable
 set search_path = ''
 as $$
-  select p_birth <= (current_date - interval '18 years')::date;
+  select p_birth <= (
+    (pg_catalog.now() at time zone 'America/Sao_Paulo')::date
+    - interval '18 years'
+  )::date;
 $$;
 
 revoke all on function private.is_adult(date)
@@ -103,11 +108,6 @@ create trigger groups_reject_minor
 drop trigger if exists members_reject_minor on public.group_members;
 create trigger members_reject_minor
   before insert on public.group_members
-  for each row execute function private.reject_minor_player();
-
-drop trigger if exists charges_reject_minor on public.payment_charges;
-create trigger charges_reject_minor
-  before insert on public.payment_charges
   for each row execute function private.reject_minor_player();
 
 create or replace function private.profiles_birth_once()
