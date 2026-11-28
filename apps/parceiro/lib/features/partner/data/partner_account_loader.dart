@@ -15,6 +15,10 @@ const partnerVenueColumns =
     'category, badge, invite_id, status, reviewed_by, reviewed_at, created_at, '
     'receives_payments';
 
+/// Mensagem quando a conta passa de 10 códigos errados na última hora.
+const partnerInviteTooManyAttempts =
+    'Muitas tentativas de convite. Tente de novo em uma hora.';
+
 /// Lê a resposta de `check_partner_invite`. A tabela de convites não abre
 /// mais para o app: a função recebe um código e devolve `valid`, `badge` e
 /// `invite_id`. Devolve o id só quando o convite vale.
@@ -244,10 +248,18 @@ Future<VenueSignupResult> submitVenue(
   String? inviteId;
   final code = draft.inviteCode.trim().toLowerCase();
   if (code.isNotEmpty) {
-    final raw = await scapeSupabase.rpc(
-      'check_partner_invite',
-      params: {'p_code': code},
-    );
+    Object? raw;
+    try {
+      raw = await scapeSupabase.rpc(
+        'check_partner_invite',
+        params: {'p_code': code},
+      );
+    } on Object catch (error) {
+      if (error.toString().contains('too_many_attempts')) {
+        return const VenueSignupResult(error: partnerInviteTooManyAttempts);
+      }
+      rethrow;
+    }
     inviteId = partnerInviteIdFromRpc(raw);
     if (inviteId == null) {
       return const VenueSignupResult(error: 'Convite não encontrado.');

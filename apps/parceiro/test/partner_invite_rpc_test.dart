@@ -47,6 +47,11 @@ void main() {
     });
   });
 
+  test('o limite de tentativas tem mensagem própria', () {
+    expect(partnerInviteTooManyAttempts, contains('Muitas tentativas'));
+    expect(partnerInviteTooManyAttempts, isNot(contains('não encontrado')));
+  });
+
   test('o app do Parceiro não lê partner_invites direto', () {
     final offenders = <String>[];
     for (final file in Directory('lib').listSync(recursive: true)) {
