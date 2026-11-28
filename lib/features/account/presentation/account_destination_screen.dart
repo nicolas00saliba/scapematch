@@ -152,7 +152,9 @@ class AccountDestinationScreen extends ConsumerWidget {
           tileKey: AppKeys.accountData,
           icon: Icons.folder_shared_outlined,
           title: 'Meus dados',
-          subtitle: 'O que esta versão sabe de você.',
+          subtitle: scapeUsesLiveBackend
+              ? 'Veja e copie tudo o que guardamos de você.'
+              : 'O que esta versão sabe de você.',
           onTap: () => context.push('/account/data'),
         ),
         const SizedBox(height: 10),
@@ -160,7 +162,9 @@ class AccountDestinationScreen extends ConsumerWidget {
           tileKey: AppKeys.accountDelete,
           icon: Icons.delete_outline,
           title: 'Pedir exclusão da conta',
-          subtitle: 'O pedido fica registrado neste exemplo.',
+          subtitle: scapeUsesLiveBackend
+              ? 'Apaga seus dados pessoais e o login.'
+              : 'O pedido fica registrado neste exemplo.',
           onTap: () => context.push('/account/delete'),
         ),
       ],
