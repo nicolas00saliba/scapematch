@@ -75,3 +75,23 @@ String accountBlockerLabel(String code) {
     _ => 'Há uma pendência na conta.',
   };
 }
+
+/// Versão para mostrar na tela: o CPF fica parcial (só os 2 últimos dígitos).
+/// O arquivo baixado leva o JSON completo.
+String maskedExportForScreen(String json) {
+  try {
+    final data = jsonDecode(json);
+    if (data is Map && data['account'] is Map) {
+      final account = Map<String, dynamic>.from(data['account'] as Map);
+      final cpf = account['cpf'];
+      if (cpf is String && cpf.length >= 2) {
+        account['cpf'] = '•••.•••.•••-${cpf.substring(cpf.length - 2)}';
+      }
+      return const JsonEncoder.withIndent('  ')
+          .convert({...data, 'account': account});
+    }
+  } on FormatException {
+    // JSON inesperado: cai na saída abaixo.
+  }
+  return json;
+}

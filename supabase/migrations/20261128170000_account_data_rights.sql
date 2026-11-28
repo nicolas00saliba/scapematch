@@ -6,7 +6,10 @@
 --
 --  * public.export_my_data() devolve, em jsonb, o que o servidor guarda da
 --    própria conta: perfil, e-mail, CPF, sessões, pagamentos, pontos,
---    cartões salvos (só bandeira e final), aceites e avaliações.
+--    cartões salvos (só bandeira e final), aceites, avaliações, amigos,
+--    faltas, check-ins, tempos de sala, fila de espera, denúncias, equipes,
+--    indicações, presentes do passaporte e avisos. Só dados da própria conta;
+--    de terceiros entra apenas o nome público do amigo.
 --  * public.delete_my_account(p_confirm) anonimiza o perfil e apaga o que é
 --    só pessoal (cartões salvos, amigos, avisos, convites de amizade,
 --    comentários de avaliação). Pagamento, extrato de pontos e aceites
@@ -86,6 +89,44 @@ as $$
 $$;
 
 revoke all on function private.account_deletion_blockers(uuid)
+  from public, anon, authenticated;
+
+create or replace function private.scrub_time_members(
+  p_state jsonb,
+  p_user uuid
+)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_state is null
+      or pg_catalog.jsonb_typeof(p_state -> 'members') is distinct from 'array'
+    then p_state
+    else pg_catalog.jsonb_set(
+      p_state,
+      '{members}',
+      coalesce((
+        select pg_catalog.jsonb_agg(
+          case
+            when e.item ->> 'user_id' = p_user::text
+            then e.item || pg_catalog.jsonb_build_object(
+              'label', 'Conta excluída',
+              'published', false
+            )
+            else e.item
+          end
+          order by e.ord
+        )
+        from pg_catalog.jsonb_array_elements(p_state -> 'members')
+          with ordinality as e(item, ord)
+      ), '[]'::jsonb)
+    )
+  end;
+$$;
+
+revoke all on function private.scrub_time_members(jsonb, uuid)
   from public, anon, authenticated;
 
 create or replace function public.export_my_data()
@@ -194,15 +235,133 @@ begin
       from public.room_reviews w
       where w.author_id = v_uid
     ), '[]'::jsonb),
-    'friends', (
-      select pg_catalog.count(*)
+    'friends', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'display_name', o.display_name,
+        'username', o.username,
+        'status', f.status,
+        'direction', case when f.requester_id = v_uid then 'sent' else 'received' end,
+        'since', f.created_at
+      ) order by f.created_at)
       from public.friendships f
+      join public.profiles o
+        on o.id = case when f.requester_id = v_uid then f.addressee_id else f.requester_id end
       where (f.requester_id = v_uid or f.addressee_id = v_uid)
-        and f.status = 'accepted'
-    ),
-    'absences', (
-      select pg_catalog.count(*) from public.absences a where a.user_id = v_uid
-    )
+        and (f.status in ('pending', 'accepted') or f.blocked_by = v_uid)
+    ), '[]'::jsonb),
+    'absences', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'group_id', a.group_id,
+        'venue', v.name,
+        'marked_at', a.created_at
+      ) order by a.created_at)
+      from public.absences a
+      left join public.venues v on v.id = a.venue_id
+      where a.user_id = v_uid
+    ), '[]'::jsonb),
+    'checkins', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'group_id', k.group_id,
+        'room', r.name,
+        'venue', v.name,
+        'marked_at', k.marked_at
+      ) order by k.marked_at)
+      from public.session_checkins k
+      left join public.rooms r on r.id = k.room_id
+      left join public.venues v on v.id = k.venue_id
+      where k.user_id = v_uid
+    ), '[]'::jsonb),
+    'room_times', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'entry_id', e.id,
+        'room', r.name,
+        'group_name', e.group_name,
+        'elapsed_seconds', e.elapsed_seconds,
+        'escaped', e.escaped,
+        'played_at', e.played_at,
+        'label', m.label,
+        'published', m.published
+      ) order by e.played_at)
+      from public.room_time_members m
+      join public.room_time_entries e on e.id = m.entry_id
+      left join public.rooms r on r.id = e.room_id
+      where m.user_id = v_uid
+    ), '[]'::jsonb),
+    'waitlist', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'group_id', w.group_id,
+        'display_name', w.display_name,
+        'joined_at', w.joined_at,
+        'offer_expires_at', w.offer_expires_at
+      ) order by w.joined_at)
+      from public.waitlist w
+      where w.user_id = v_uid
+    ), '[]'::jsonb),
+    'review_reports', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'review_id', rr.review_id,
+        'reason', rr.reason,
+        'created_at', rr.created_at
+      ) order by rr.created_at)
+      from public.review_reports rr
+      where rr.reporter_id = v_uid
+    ), '[]'::jsonb),
+    'crews', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'crew_id', c.id,
+        'name', c.name,
+        'my_status', cm.status,
+        'created_by_me', c.created_by = v_uid,
+        'joined_at', cm.created_at,
+        'deleted_at', c.deleted_at
+      ) order by cm.created_at)
+      from public.crew_members cm
+      join public.crews c on c.id = cm.crew_id
+      where cm.user_id = v_uid
+    ), '[]'::jsonb),
+    'referral_codes', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'code', rc.code,
+        'created_at', rc.created_at
+      ) order by rc.created_at)
+      from public.referral_codes rc
+      where rc.owner_user_id = v_uid
+    ), '[]'::jsonb),
+    'referral_attributions', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'role', case when ra.subject_user_id = v_uid then 'indicado' else 'indicador' end,
+        'code', ra.code,
+        'status', ra.status,
+        'starts_at', ra.starts_at,
+        'ends_at', ra.ends_at,
+        'created_at', ra.created_at
+      ) order by ra.created_at)
+      from public.referral_attributions ra
+      where ra.subject_user_id = v_uid or ra.referrer_user_id = v_uid
+    ), '[]'::jsonb),
+    'passport_gifts', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'gift_id', g.gift_id,
+        'code', g.code,
+        'status', g.status,
+        'delivered_at', g.delivered_at,
+        'created_at', g.created_at
+      ) order by g.created_at)
+      from public.passport_gift_claims g
+      where g.user_id = v_uid
+    ), '[]'::jsonb),
+    'notices', coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'kind', n.kind,
+        'title', n.title,
+        'body', n.body,
+        'group_id', n.group_id,
+        'read_at', n.read_at,
+        'created_at', n.created_at
+      ) order by n.created_at)
+      from public.app_notices n
+      where n.user_id = v_uid
+    ), '[]'::jsonb)
   ) into v_result;
   return v_result;
 end;
@@ -270,6 +429,16 @@ begin
   update public.room_reviews
   set comment = ''
   where author_id = v_uid;
+  -- Ranking de tempo: o nome sai e a linha deixa de ser pública.
+  update public.room_time_members
+  set label = 'Conta excluída',
+      published = false
+  where user_id = v_uid;
+  update public.room_time_audit
+  set before_state = private.scrub_time_members(before_state, v_uid),
+      after_state = private.scrub_time_members(after_state, v_uid)
+  where before_state::text like '%' || v_uid::text || '%'
+     or after_state::text like '%' || v_uid::text || '%';
 
   delete from public.saved_cards where user_id = v_uid;
   delete from public.friendships

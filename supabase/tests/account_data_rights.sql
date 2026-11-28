@@ -87,6 +87,97 @@ values ('ac000000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-0000000
 insert into public.app_notices (user_id, kind, title, body)
 values ('ac000000-0000-4000-8000-000000000001', 'group_cancelled', 'Aviso', 'Texto');
 
+-- Dados espalhados pelas outras tabelas.
+select private.insert_saved_card(
+  'ac000000-0000-4000-8000-000000000001', 'CUST-AC-0001',
+  'tok_titular_nao_vaza', '4242', 'VISA', 'ac900000-0000-4000-8000-000000000001'
+);
+
+insert into public.group_members (group_id, user_id, display_name, payment_status)
+values ('ac400000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000002', 'Amiga', 'paid');
+
+insert into public.room_reviews (
+  id, group_id, room_id, venue_id, city_id, author_id,
+  story, puzzles, immersion, service, comfort, value, comment
+) values (
+  'ac600000-0000-4000-8000-000000000001',
+  'ac400000-0000-4000-8000-000000000001', 'ac200000-0000-4000-8000-000000000001',
+  'ac100000-0000-4000-8000-000000000001', 'curitiba',
+  'ac000000-0000-4000-8000-000000000002', 4, 4, 4, 4, 4, 4, 'Texto da amiga'
+);
+insert into public.review_reports (review_id, reporter_id, reason)
+values ('ac600000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000001', 'spam');
+
+insert into public.room_time_entries (
+  id, venue_id, room_id, group_id, group_name, elapsed_seconds,
+  duration_seconds, escaped, played_at, recorded_by
+) values (
+  'ac700000-0000-4000-8000-000000000001',
+  'ac100000-0000-4000-8000-000000000001', 'ac200000-0000-4000-8000-000000000001',
+  'ac400000-0000-4000-8000-000000000001', 'Os Fugitivos', 3000, 3600, true,
+  '2026-01-10 19:00:00+00', 'ac000000-0000-4000-8000-000000000003'
+);
+insert into public.room_time_members (entry_id, user_id, label, sort_order, published)
+values
+  ('ac700000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000001', 'Titular S.', 1, true),
+  ('ac700000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000002', 'Amiga B.', 2, true);
+insert into public.room_time_audit (entry_id, venue_id, actor_id, action, before_state, after_state)
+values (
+  'ac700000-0000-4000-8000-000000000001', 'ac100000-0000-4000-8000-000000000001',
+  'ac000000-0000-4000-8000-000000000003', 'record', null,
+  private.room_time_snapshot('ac700000-0000-4000-8000-000000000001')
+);
+update public.room_time_settings set enabled = true where id = 1;
+insert into public.venue_time_ranking (venue_id, show_public, show_members)
+values ('ac100000-0000-4000-8000-000000000001', true, true)
+on conflict (venue_id) do update set show_public = true, show_members = true;
+update public.profiles set show_in_room_ranking = true
+where id in ('ac000000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000002');
+
+insert into public.session_checkins (venue_id, group_id, user_id, room_id, marked_by)
+values ('ac100000-0000-4000-8000-000000000001', 'ac400000-0000-4000-8000-000000000001',
+  'ac000000-0000-4000-8000-000000000001', 'ac200000-0000-4000-8000-000000000001',
+  'ac000000-0000-4000-8000-000000000003');
+insert into public.absences (venue_id, group_id, user_id, marked_by)
+values ('ac100000-0000-4000-8000-000000000001', 'ac400000-0000-4000-8000-000000000001',
+  'ac000000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000003');
+insert into public.waitlist (group_id, user_id, display_name)
+values ('ac400000-0000-4000-8000-000000000002', 'ac000000-0000-4000-8000-000000000001', 'Titular');
+
+insert into public.crews (id, name, created_by)
+values ('ac800000-0000-4000-8000-000000000001', 'Turma do Teste', 'ac000000-0000-4000-8000-000000000002');
+insert into public.crew_members (crew_id, user_id, status) values
+  ('ac800000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000002', 'accepted'),
+  ('ac800000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000001', 'accepted');
+
+insert into public.referral_attributions (
+  subject_kind, subject_user_id, referrer_kind, referrer_user_id, code,
+  starts_at, ends_at, status
+) values (
+  'player', 'ac000000-0000-4000-8000-000000000001', 'player',
+  'ac000000-0000-4000-8000-000000000002',
+  (select code from public.referral_codes where owner_user_id = 'ac000000-0000-4000-8000-000000000002'),
+  now(), now() + interval '90 days', 'active'
+);
+
+insert into public.passport_gifts (id, venue_id, trigger_kind, title)
+values ('ac950000-0000-4000-8000-000000000001', 'ac100000-0000-4000-8000-000000000001', 'house_complete', 'Brinde');
+insert into public.passport_gift_claims (gift_id, user_id, code)
+values ('ac950000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000001', 'ABCD2345');
+
+do $$
+begin
+  if not exists (
+    select 1
+    from public.room_time_ranking('ac200000-0000-4000-8000-000000000001', 10) r,
+         unnest(r.members) as nome
+    where nome = 'Titular S.'
+  ) then
+    raise exception 'o ranking devia mostrar o titular antes da exclusão';
+  end if;
+end
+$$;
+
 -- Permissões das funções.
 do $$
 begin
@@ -139,9 +230,38 @@ begin
     or jsonb_array_length(v -> 'payments') <> 1
     or jsonb_array_length(v -> 'points') <> 1
     or jsonb_array_length(v -> 'reviews') <> 1
-    or (v ->> 'friends')::int <> 1
+    or jsonb_array_length(v -> 'friends') <> 1
   then
     raise exception 'exportação incompleta: %', v;
+  end if;
+  if jsonb_array_length(v -> 'absences') <> 1
+    or jsonb_array_length(v -> 'checkins') <> 1
+    or jsonb_array_length(v -> 'room_times') <> 1
+    or jsonb_array_length(v -> 'waitlist') <> 1
+    or jsonb_array_length(v -> 'review_reports') <> 1
+    or jsonb_array_length(v -> 'crews') <> 1
+    or jsonb_array_length(v -> 'referral_codes') <> 1
+    or jsonb_array_length(v -> 'referral_attributions') <> 1
+    or jsonb_array_length(v -> 'passport_gifts') <> 1
+    or jsonb_array_length(v -> 'notices') <> 1
+    or jsonb_array_length(v -> 'saved_cards') <> 1
+  then
+    raise exception 'exportação sem as tabelas auxiliares: %', v;
+  end if;
+  -- Do amigo vai só o nome público. Nada de id, e-mail nem de quem marcou.
+  if v #>> '{friends,0,display_name}' <> 'Amiga'
+    or (v -> 'friends' -> 0) ? 'id' or (v -> 'friends' -> 0) ? 'user_id'
+  then
+    raise exception 'lista de amigos fora do combinado: %', v -> 'friends';
+  end if;
+  if v::text like '%ac000000-0000-4000-8000-000000000002%'
+    or v::text like '%ac000000-0000-4000-8000-000000000003%'
+    or v::text like '%Texto da amiga%' or v::text like '%Amiga B.%'
+  then
+    raise exception 'exportação trouxe dado de outra conta';
+  end if;
+  if v::text like '%tok_titular_nao_vaza%' then
+    raise exception 'exportação vazou o token do cartão';
   end if;
   if v::text like '%amiga@example.com%' or v::text like '%dona-casa@example.com%' then
     raise exception 'exportação vazou e-mail de outra conta';
@@ -287,6 +407,54 @@ begin
     or not exists (select 1 from public.group_members where user_id = p.id)
   then
     raise exception 'o registro financeiro não podia sumir';
+  end if;
+  -- Ranking de tempo: o nome sai, a linha deixa de ser pública e a auditoria é limpa.
+  if exists (
+    select 1 from public.room_time_members m
+    where m.user_id = p.id and (m.label <> 'Conta excluída' or m.published)
+  ) then
+    raise exception 'ranking de tempo ainda guarda o nome do titular';
+  end if;
+  if exists (
+    select 1 from public.room_time_audit a
+    where a.after_state::text like '%Titular S.%' or a.before_state::text like '%Titular S.%'
+  ) then
+    raise exception 'auditoria do ranking ainda tem o nome';
+  end if;
+  if (select m.label from public.room_time_members m
+      where m.user_id = 'ac000000-0000-4000-8000-000000000002') <> 'Amiga B.' then
+    raise exception 'outro jogador do ranking mudou';
+  end if;
+  if exists (
+    select 1
+    from public.room_time_ranking('ac200000-0000-4000-8000-000000000001', 10) r,
+         unnest(r.members) as nome
+    where nome in ('Titular S.', 'Conta excluída')
+  ) then
+    raise exception 'ranking público mostra a conta excluída';
+  end if;
+  if not exists (
+    select 1
+    from public.room_time_ranking('ac200000-0000-4000-8000-000000000001', 10) r,
+         unnest(r.members) as nome
+    where nome = 'Amiga B.'
+  ) then
+    raise exception 'ranking público perdeu o outro jogador';
+  end if;
+  -- O que fica guardado, ligado só ao id.
+  if not exists (select 1 from public.absences where user_id = p.id)
+    or not exists (select 1 from public.session_checkins where user_id = p.id)
+    or not exists (select 1 from public.referral_codes where owner_user_id = p.id)
+    or not exists (select 1 from public.referral_attributions where subject_user_id = p.id)
+    or not exists (select 1 from public.passport_gift_claims where user_id = p.id)
+    or (select pagbank_customer_id from public.profiles where id = p.id) is null
+  then
+    raise exception 'registro que devia ficar sumiu';
+  end if;
+  if exists (select 1 from public.crew_members where user_id = p.id)
+    or exists (select 1 from public.waitlist where user_id = p.id and display_name <> 'Conta excluída')
+  then
+    raise exception 'sobrou vínculo pessoal';
   end if;
   -- A outra conta não foi tocada.
   if (select display_name from public.profiles where id = 'ac000000-0000-4000-8000-000000000002') <> 'Amiga' then

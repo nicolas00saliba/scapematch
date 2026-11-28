@@ -1,6 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/core/sharing/save_bytes.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/features/account/data/account_data_rights.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
@@ -160,13 +162,22 @@ class _LiveAccountDataState extends ConsumerState<_LiveAccountData> {
     }
   }
 
-  Future<void> _copy() async {
+  Future<void> _save() async {
     final json = _json;
     if (json == null) return;
-    await Clipboard.setData(ClipboardData(text: json));
+    final saved = await saveBytes(
+      filename: 'meus-dados-escapematch.json',
+      bytes: utf8.encode(json),
+      mime: 'application/json',
+    );
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Dados copiados.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved ? 'Arquivo salvo.' : 'Este aparelho não salva arquivo daqui. Abra o app pelo navegador para baixar.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -189,7 +200,7 @@ class _LiveAccountDataState extends ConsumerState<_LiveAccountData> {
           FilledButton(
             key: AppKeys.accountDataExport,
             onPressed: _loading ? null : _load,
-            child: Text(_loading ? 'Buscando…' : 'Ver e copiar meus dados'),
+            child: Text(_loading ? 'Buscando…' : 'Ver meus dados'),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -198,13 +209,18 @@ class _LiveAccountDataState extends ConsumerState<_LiveAccountData> {
           if (json != null) ...[
             const SizedBox(height: 16),
             OutlinedButton(
-              key: AppKeys.accountDataCopy,
-              onPressed: _copy,
-              child: const Text('Copiar tudo (JSON)'),
+              key: AppKeys.accountDataSave,
+              onPressed: _save,
+              child: const Text('Baixar arquivo (JSON)'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Na tela o CPF aparece parcial. O arquivo baixado traz os dados completos: guarde em lugar seguro.',
+              style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
             SelectableText(
-              json,
+              maskedExportForScreen(json),
               key: AppKeys.accountDataJson,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontFamily: 'monospace',

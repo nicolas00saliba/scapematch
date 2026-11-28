@@ -19,7 +19,7 @@ class _FakeRights implements AccountDataRights {
   Future<String> exportJson() async {
     exports++;
     if (fail) throw const AccountDataUnavailable();
-    return '{"account":{"email":"a@b.c"}}';
+    return '{"account":{"email":"a@b.c","cpf":"52998224725"}}';
   }
 
   @override
@@ -71,7 +71,11 @@ void main() {
     expect(rights.exports, 1);
     expect(find.byKey(AppKeys.accountDataJson), findsOneWidget);
     expect(find.textContaining('a@b.c'), findsOneWidget);
-    expect(find.byKey(AppKeys.accountDataCopy), findsOneWidget);
+    expect(find.byKey(AppKeys.accountDataSave), findsOneWidget);
+    expect(find.byKey(const Key('account-data-copy')), findsNothing);
+    // O CPF completo não aparece na tela.
+    expect(find.textContaining('52998224725'), findsNothing);
+    expect(find.textContaining('•••.•••.•••-25'), findsOneWidget);
   });
 
   testWidgets('Meus dados mostra aviso quando o servidor falha', (
@@ -139,6 +143,17 @@ void main() {
     expect(find.byKey(AppKeys.accountDeleteField), findsNothing);
     expect(find.textContaining('neste exemplo'), findsOneWidget);
     expect(rights.deletes, 0);
+  });
+
+  test('a máscara do CPF mantém o resto e ignora JSON estranho', () {
+    final masked = maskedExportForScreen(
+      '{"account":{"cpf":"52998224725","email":"a@b.c"},"x":1}',
+    );
+    expect(masked, isNot(contains('52998224725')));
+    expect(masked, contains('•••.•••.•••-25'));
+    expect(masked, contains('a@b.c'));
+    expect(maskedExportForScreen('não é json'), 'não é json');
+    expect(maskedExportForScreen('{"account":{}}'), contains('account'));
   });
 
   test('cada impeditivo tem texto próprio', () {
