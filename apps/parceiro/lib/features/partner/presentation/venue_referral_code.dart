@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
@@ -60,48 +61,123 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final code = _code;
-    return Column(
+    final rules = ref.watch(rewardRulesProvider);
+    return Card(
       key: PartnerKeys.venueReferralCode,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Código da casa',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 6),
-        if (_loading)
-          const LinearProgressIndicator()
-        else if (_failed)
-          Text(
-            venueReferralCodeError,
-            key: PartnerKeys.venueReferralCodeError,
-            style: TextStyle(color: theme.colorScheme.error),
-          )
-        else if (code == null)
-          const Text('O código aparece quando a casa estiver cadastrada.')
-        else
-          Row(
-            children: [
-              Expanded(child: Text('Compartilhe: $code')),
-              IconButton(
-                tooltip: 'Copiar código',
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: code));
-                },
-                icon: const Icon(Icons.copy),
+      color: scheme.primaryContainer,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: scheme.primary, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Código da casa',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: scheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_loading)
+              const LinearProgressIndicator()
+            else if (_failed)
+              Text(
+                venueReferralCodeError,
+                key: PartnerKeys.venueReferralCodeError,
+                style: TextStyle(color: scheme.error),
+              )
+            else if (code == null)
+              Text(
+                'O código aparece quando a casa estiver cadastrada.',
+                style: TextStyle(color: scheme.onPrimaryContainer),
+              )
+            else ...[
+              SelectableText(
+                code,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 4,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                venueB2bPassCodeInvite(rules),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    key: PartnerKeys.venueReferralCopy,
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: code));
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Código copiado.')),
+                      );
+                    },
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copiar'),
+                  ),
+                  OutlinedButton.icon(
+                    key: PartnerKeys.venueReferralShare,
+                    onPressed: () async {
+                      final shared = await sharePlainText(
+                        venueReferralShareText(code, rules),
+                      );
+                      if (!context.mounted || shared) return;
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Este aparelho não abriu a folha de compartilhar. Copie a mensagem.',
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.share),
+                    label: const Text('Compartilhar'),
+                  ),
+                ],
               ),
             ],
-          ),
-        if (!scapeUsesLiveBackend)
-          Text(
-            'Exemplo. No app real este é o código da casa.',
-            style: theme.textTheme.bodySmall,
-          ),
-        Text(venueReferralHint(ref.watch(rewardRulesProvider))),
-      ],
+            if (!scapeUsesLiveBackend) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Exemplo. No app real este é o código da casa.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              venueReferralHint(rules),
+              style: theme.textTheme.bodySmall?.copyWith(
+                height: 1.35,
+                color: scheme.onPrimaryContainer,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

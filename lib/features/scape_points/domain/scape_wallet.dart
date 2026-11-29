@@ -1,4 +1,5 @@
 import 'package:dominio/dominio.dart';
+import 'package:scapematch/core/sharing/site_links.dart';
 
 /// Carteira de Scape Points. 1 ponto vale [pointValueCents] centavos.
 class ScapeWallet {
@@ -353,6 +354,32 @@ String ownReferralHint(PublicRewardRules rules) {
 /// O mesmo lembrete para o código da casa. As taxas são as da casa.
 String venueReferralHint(PublicRewardRules rules) {
   return 'Ganhe até ${formatBasisPoints(rules.b2cBps)} do que cada pessoa indicada gastar na EscapeMatch, ou ${formatBasisPoints(rules.b2bBps)} do faturamento de uma casa indicada.';
+}
+
+/// Convite para a casa passar o próprio código a outras casas.
+String venueB2bPassCodeInvite(PublicRewardRules rules) {
+  return 'Passe este código a outras casas e ganhe ${formatBasisPoints(rules.b2bBps)} da receita delas na EscapeMatch.';
+}
+
+/// Destaque no cadastro de casa nova. Só fala o que a config já cobre:
+/// a casa que indica recebe [PublicRewardRules.b2bBps] da receita da indicada.
+/// Não promete desconto na comissão da casa que se cadastra: isso não existe
+/// no backend nem na config.
+String venueReferralSignupHighlight(PublicRewardRules rules) {
+  return 'Cadastrar com o código de uma casa parceira: a casa que indicar recebe ${formatBasisPoints(rules.b2bBps)} da sua receita na EscapeMatch.';
+}
+
+/// Mensagem para compartilhar o código da casa, com o link do cadastro.
+String venueReferralShareText(
+  String code,
+  PublicRewardRules rules, {
+  Uri? page,
+}) {
+  final normalized = code.trim().toUpperCase();
+  final link = partnerReferralSignupUri(normalized, page: page);
+  return 'Cadastre sua casa no EscapeMatch Parceiro com o código $normalized. '
+      '${venueReferralSignupHighlight(rules)}\n'
+      '$link';
 }
 
 String formatPoints(int points) {

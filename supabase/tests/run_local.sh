@@ -201,3 +201,6 @@ echo "partner invite entropy ok"
 # supabase/migrations/20261128170000_account_data_rights.sql
 run -f "$root/tests/account_data_rights.sql"
 echo "account data rights ok"
+# supabase/migrations/20261129130000_backfill_venue_referral_codes.sql
+run -f "$root/tests/backfill_venue_referral_codes.sql"
+echo "backfill venue referral codes ok"

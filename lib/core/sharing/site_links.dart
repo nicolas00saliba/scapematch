@@ -92,3 +92,68 @@ String _deploymentPrefix(String href) {
   }
   return path == '/' ? '' : path;
 }
+
+/// Link do cadastro de casa com o código de indicação preenchido.
+Uri partnerReferralSignupUri(String code, {Uri? page}) {
+  final normalized = code.trim().toUpperCase();
+  final base = partnerAppUri(page: page);
+  return base.replace(
+    queryParameters: {...base.queryParameters, 'indicacao': normalized},
+  );
+}
+
+/// Lê o código de indicação de uma casa no link do cadastro, se for válido.
+///
+/// Aceita `indicacao` ou `codigo` na query. Só devolve 8 letras ou números;
+/// convite de parceiro com hífen não entra neste campo.
+String? referralCodeFromUri(Uri uri) {
+  const keys = {'indicacao', 'codigo'};
+  for (final entry in uri.queryParameters.entries) {
+    if (!keys.contains(_foldKey(entry.key))) continue;
+    final code = _normalizeVenueReferralCode(entry.value);
+    if (code != null) return code;
+  }
+  final fragment = uri.fragment.trim();
+  if (fragment.isEmpty) return null;
+  final fromFragment = Uri.tryParse(
+    fragment.startsWith('http')
+        ? fragment
+        : 'https://parceiro.escapematch.com.br/${fragment.startsWith('?') ? fragment : '?$fragment'}',
+  );
+  if (fromFragment == null) return null;
+  for (final entry in fromFragment.queryParameters.entries) {
+    if (!keys.contains(_foldKey(entry.key))) continue;
+    final code = _normalizeVenueReferralCode(entry.value);
+    if (code != null) return code;
+  }
+  return null;
+}
+
+String _foldKey(String key) {
+  const map = {
+    'á': 'a',
+    'à': 'a',
+    'ã': 'a',
+    'â': 'a',
+    'é': 'e',
+    'ê': 'e',
+    'í': 'i',
+    'ó': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ú': 'u',
+    'ç': 'c',
+  };
+  final lower = key.trim().toLowerCase();
+  final buffer = StringBuffer();
+  for (final char in lower.split('')) {
+    buffer.write(map[char] ?? char);
+  }
+  return buffer.toString();
+}
+
+String? _normalizeVenueReferralCode(String raw) {
+  final code = raw.trim().toUpperCase();
+  if (RegExp(r'^[A-Z0-9]{8}$').hasMatch(code)) return code;
+  return null;
+}
