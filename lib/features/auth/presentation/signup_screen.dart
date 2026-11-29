@@ -210,7 +210,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       });
       return;
     }
-    final pending = await consumePendingInvite(ref);
+    final pending = await consumePendingInvite(context, ref);
     if (!mounted) {
       return;
     }

@@ -59,6 +59,13 @@ abstract class AuthRepository {
   /// Relê o perfil depois do login. A implementação em memória não faz nada.
   Future<void> refresh() async {}
 
+  /// Grava a data de nascimento quando o perfil ainda não tem uma.
+  /// Respeita `profiles_birth_once`. Nulo quando gravou.
+  Future<String?> saveBirthDate({
+    required DateTime birthDate,
+    required DateTime now,
+  });
+
   Future<void> signOut();
 
   /// Aceites desta sessão de exemplo. A conta real grava pela função accept_terms.

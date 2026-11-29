@@ -94,6 +94,7 @@ psql_db scapematch_rewards_upgrade -v ON_ERROR_STOP=1 -c "
   end \$\$;
 " >/dev/null
 
+psql_db scapematch_rewards_upgrade -f "$root/supabase/tests/test_adult_birth_default.sql" >/dev/null
 psql_db scapematch_rewards_upgrade -f "$root/supabase/tests/rewards_regression.sql" >/dev/null
 admin_psql -c "drop database if exists scapematch_rewards_upgrade with (force);" >/dev/null
 echo "rewards upgrade ok"

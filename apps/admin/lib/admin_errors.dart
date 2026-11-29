@@ -29,6 +29,8 @@ const _knownRejections = <String, String>{
   'pagbank_account_exists':
       'Esta cidade já tem conta PagBank. Desconecte antes de compartilhar.',
   'pagbank_account_in_use': 'Esta conta PagBank é de casa de outro dono.',
+  'label_invalido': 'O rótulo do convite precisa ter entre 2 e 80 caracteres.',
+  'cidade invalida': 'Escolha uma cidade válida.',
 };
 
 /// Texto curto para o Nícolas quando uma leitura ou ação do painel falha.

@@ -5,6 +5,12 @@ String rpcText({String? code, required String message}) {
 }
 
 CreateGroupFailureReason createGroupFailure(String text) {
+  if (text.contains('birth_date_required')) {
+    return CreateGroupFailureReason.birthDateRequired;
+  }
+  if (text.contains('menor de 18')) {
+    return CreateGroupFailureReason.under18;
+  }
   if (text.contains('conta de recebimento pendente')) {
     return CreateGroupFailureReason.payoutPending;
   }
@@ -30,6 +36,9 @@ CreateGroupFailureReason createGroupFailure(String text) {
 }
 
 JoinFailureReason partyFailure(String text) {
+  if (text.contains('birth_date_required')) {
+    return JoinFailureReason.companionBirthDateRequired;
+  }
   if (text.contains('party does not fit') || text.contains('group full')) {
     return JoinFailureReason.partyDoesNotFit;
   }
@@ -47,6 +56,9 @@ JoinFailureReason partyFailure(String text) {
 }
 
 CreateGroupFailureReason partyCreateFailure(String text) {
+  if (text.contains('birth_date_required')) {
+    return CreateGroupFailureReason.companionBirthDateRequired;
+  }
   if (text.contains('open spot required') ||
       text.contains('party does not fit')) {
     return CreateGroupFailureReason.crewLeavesNoOpenSeat;
@@ -64,6 +76,12 @@ CreateGroupFailureReason partyCreateFailure(String text) {
 }
 
 JoinFailureReason joinFailure(String text) {
+  if (text.contains('birth_date_required')) {
+    return JoinFailureReason.birthDateRequired;
+  }
+  if (text.contains('menor de 18')) {
+    return JoinFailureReason.under18;
+  }
   if (text.contains('offer expired') || text.contains('not on waitlist')) {
     return JoinFailureReason.offerExpired;
   }

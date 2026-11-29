@@ -9,6 +9,7 @@ import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
@@ -160,6 +161,14 @@ class _InviteBody extends ConsumerWidget {
       router.push('/login');
       return;
     }
+    final allowed = await ensureAdultBirthDate(context, ref);
+    if (!allowed) {
+      router.go(
+        '/groups/${group.id}',
+        extra: GroupMessages.birthDateRequiredToJoin,
+      );
+      return;
+    }
     final reason = await ref
         .read(groupDetailViewModelProvider(group.id).notifier)
         .join();
@@ -169,6 +178,11 @@ class _InviteBody extends ConsumerWidget {
       JoinFailureReason.alreadyStarted => 'Este grupo já começou.',
       JoinFailureReason.alreadyJoined => null,
       JoinFailureReason.deadlinePassed => 'O prazo deste grupo acabou.',
+      JoinFailureReason.birthDateRequired =>
+        GroupMessages.birthDateRequiredToJoin,
+      JoinFailureReason.under18 => GroupMessages.joinFailure(reason),
+      JoinFailureReason.companionBirthDateRequired =>
+        GroupMessages.companionBirthDateRequiredToJoin,
       _ => 'Não foi possível entrar neste grupo.',
     };
     router.go('/groups/${group.id}', extra: notice);

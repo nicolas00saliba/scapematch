@@ -275,6 +275,36 @@ class SupabaseAuthRepository implements AuthRepository {
   List<LegalAcceptance> get acceptances => const [];
 
   @override
+  Future<String?> saveBirthDate({
+    required DateTime birthDate,
+    required DateTime now,
+  }) async {
+    if (!GroupRules.isAdult(birthDate: birthDate, now: now)) {
+      return LegalDocuments.under18;
+    }
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      return 'Entre para informar a data de nascimento.';
+    }
+    final iso = _isoDate(birthDate);
+    try {
+      await _client
+          .from('profiles')
+          .update({'birth_date': iso})
+          .eq('id', user.id);
+      await _client.auth.updateUser(UserAttributes(data: {'birth_date': iso}));
+      await refresh();
+      return null;
+    } on Object catch (error) {
+      return authErrorMessage(
+        error,
+        fallback:
+            'Não foi possível gravar a data de nascimento. Tente de novo.',
+      );
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     _profile = null;
     await _client.auth.signOut();
@@ -315,9 +345,7 @@ CurrentUser currentUserFromAuth(User user) {
 bool googleOnlyUser(User user) {
   final identities = user.identities;
   if (identities != null && identities.isNotEmpty) {
-    return googleOnlyProviders(
-      identities.map((identity) => identity.provider),
-    );
+    return googleOnlyProviders(identities.map((identity) => identity.provider));
   }
   final provider = user.appMetadata['provider'];
   if (provider is String && provider.isNotEmpty) {

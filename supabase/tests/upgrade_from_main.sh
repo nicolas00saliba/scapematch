@@ -56,6 +56,7 @@ done < <(comm -13 \
   <(git ls-tree -r --name-only origin/main supabase/migrations | sort) \
   <(printf '%s\n' supabase/migrations/*.sql | sed "s|^$root/||" | sort))
 
+psql_db scapematch_from_main -f "$root/supabase/tests/test_adult_birth_default.sql" >/dev/null
 psql_db scapematch_from_main -f "$root/supabase/tests/reward_reversal.sql" >/dev/null
 admin_psql -c "drop database if exists scapematch_from_main with (force);" >/dev/null
 echo "upgrade from main ok"

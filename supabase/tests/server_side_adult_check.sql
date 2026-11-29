@@ -50,6 +50,9 @@ insert into auth.users (id, email, raw_user_meta_data) values
    pg_catalog.jsonb_build_object('display_name', 'Sai da conta',
      'birth_date', ((now() at time zone 'America/Sao_Paulo')::date - interval '30 years')::date::text));
 
+update public.profiles set birth_date = null
+where id = 'ad000000-0000-4000-8000-000000000003';
+
 insert into public.venues (
   id, owner_id, city_id, name, neighborhood, street_address, address_number,
   postal_code, latitude, longitude, income_value, document_kind,
@@ -87,8 +90,8 @@ insert into public.groups (
 
 insert into public.group_members (group_id, user_id, display_name, payment_status)
 values
-  ('ad400000-0000-4000-8000-000000000001', 'ad000000-0000-4000-8000-000000000002', 'Adulto', 'pending'),
-  ('ad400000-0000-4000-8000-000000000001', 'ad000000-0000-4000-8000-000000000003', 'Sem data', 'pending');
+  ('ad400000-0000-4000-8000-000000000001', 'ad000000-0000-4000-8000-000000000002', 'Adulto', 'pending');
+-- Conta sem nascimento não entra: coberto em birth_date_required.sql.
 
 -- Conta que já existia como menor (nascimento gravado pelo servidor).
 update public.profiles

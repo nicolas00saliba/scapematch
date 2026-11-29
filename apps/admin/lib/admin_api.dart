@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/features/cities/domain/city.dart';
@@ -85,9 +87,38 @@ abstract class AdminApi {
   Future<void> disablePagbankSignup();
   Future<void> releasePagbankSignupHold();
   Future<DivergenceBoard> divergences();
+  Future<List<PartnerInvite>> listPartnerInvites();
+  Future<PartnerInvite> createPartnerInvite({
+    required String label,
+    required String cityId,
+    String? badge,
+    String? prefix,
+  });
 }
 
 /// O banco recusou o pedido. A mensagem é a do `raise` (SQLSTATE 22023).
+class PartnerInvite {
+  const PartnerInvite({
+    required this.id,
+    required this.code,
+    required this.active,
+    this.label,
+    this.cityId,
+    this.badge,
+    this.codePrefix,
+    this.createdAt,
+  });
+
+  final String id;
+  final String code;
+  final bool active;
+  final String? label;
+  final String? cityId;
+  final String? badge;
+  final String? codePrefix;
+  final DateTime? createdAt;
+}
+
 class AdminRejected implements Exception {
   const AdminRejected(this.message);
 
@@ -1350,6 +1381,48 @@ class SupabaseAdminApi implements AdminApi {
     if (url is String && url.startsWith('https://')) return url;
     return null;
   }
+
+  @override
+  Future<List<PartnerInvite>> listPartnerInvites() async {
+    return [
+      for (final item in _list(await _rpc('admin_list_partner_invites')))
+        _partnerInvite(item),
+    ];
+  }
+
+  @override
+  Future<PartnerInvite> createPartnerInvite({
+    required String label,
+    required String cityId,
+    String? badge,
+    String? prefix,
+  }) async {
+    return _partnerInvite(
+      _map(
+        await _rpc('admin_create_partner_invite', {
+          'p_label': label,
+          'p_city_id': cityId,
+          'p_badge': badge,
+          'p_prefix': prefix,
+        }),
+      ),
+    );
+  }
+}
+
+PartnerInvite _partnerInvite(Map<String, dynamic> row) {
+  return PartnerInvite(
+    id: _text(row['id']),
+    code: _text(row['code']),
+    active: row['active'] != false,
+    label: _text(row['label']).isEmpty ? null : _text(row['label']),
+    cityId: _text(row['city_id']).isEmpty ? null : _text(row['city_id']),
+    badge: _text(row['badge']).isEmpty ? null : _text(row['badge']),
+    codePrefix: _text(row['code_prefix']).isEmpty
+        ? null
+        : _text(row['code_prefix']),
+    createdAt: DateTime.tryParse(_text(row['created_at'])),
+  );
 }
 
 const _accountExists =
@@ -2130,6 +2203,20 @@ class MemoryAdminApi implements AdminApi {
   PlatformCacReport cacFixture = PlatformCacReport.empty;
   DivergenceBoard divergenceFixture = DivergenceBoard.empty;
 
+  final List<PartnerInvite> invites = [
+    PartnerInvite(
+      id: 'invite-exemplo',
+      code: 'exemplo-abcdefghij',
+      active: true,
+      label: 'Casa de exemplo',
+      cityId: 'curitiba',
+      badge: 'Parceira',
+      codePrefix: 'exemplo',
+    ),
+  ];
+
+  final Random _inviteRandom = Random();
+
   @override
   Future<PaymentsBoard> payments() async {
     final fixture = paymentsFixture;
@@ -2212,6 +2299,51 @@ class MemoryAdminApi implements AdminApi {
 
   @override
   Future<DivergenceBoard> divergences() async => divergenceFixture;
+
+  @override
+  Future<List<PartnerInvite>> listPartnerInvites() async => List.of(invites);
+
+  @override
+  Future<PartnerInvite> createPartnerInvite({
+    required String label,
+    required String cityId,
+    String? badge,
+    String? prefix,
+  }) async {
+    final trimmed = label.trim();
+    if (trimmed.length < 2 || trimmed.length > 80) {
+      throw const AdminRejected('label_invalido');
+    }
+    final normalized = _normalizeInvitePrefix(prefix);
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz234567';
+    final suffix = String.fromCharCodes([
+      for (var i = 0; i < 12; i++)
+        alphabet.codeUnitAt(_inviteRandom.nextInt(32)),
+    ]);
+    final code = normalized == null ? suffix : '$normalized-$suffix';
+    final invite = PartnerInvite(
+      id: 'invite-${invites.length + 1}',
+      code: code,
+      active: true,
+      label: trimmed,
+      cityId: cityId,
+      badge: badge == null || badge.trim().isEmpty ? null : badge.trim(),
+      codePrefix: normalized,
+    );
+    invites.add(invite);
+    return invite;
+  }
+
+  String? _normalizeInvitePrefix(String? raw) {
+    if (raw == null) return null;
+    final cleaned = raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    if (cleaned.isEmpty || cleaned.length > 27) return null;
+    return cleaned;
+  }
 
   void _note(String action, String id, String after) {
     audits.add(

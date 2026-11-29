@@ -64,7 +64,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _busy = true;
       _error = null;
     });
-    final error = await ref.read(authSessionProvider.notifier).signInWithGoogle();
+    final error = await ref
+        .read(authSessionProvider.notifier)
+        .signInWithGoogle();
     if (!mounted) return;
     if (error != null) {
       setState(() {
@@ -166,7 +168,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _enterPendingGroup() async {
-    final pending = await consumePendingInvite(ref);
+    final pending = await consumePendingInvite(context, ref);
     if (!mounted) {
       return;
     }

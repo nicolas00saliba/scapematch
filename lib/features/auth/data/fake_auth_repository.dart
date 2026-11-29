@@ -202,6 +202,32 @@ class FakeAuthRepository implements AuthRepository {
   String? get sessionEmail => null;
 
   @override
+  Future<String?> saveBirthDate({
+    required DateTime birthDate,
+    required DateTime now,
+  }) async {
+    final current = _user;
+    if (current == null) {
+      return 'Entre para informar a data de nascimento.';
+    }
+    if (!GroupRules.isAdult(birthDate: birthDate, now: now)) {
+      return LegalDocuments.under18;
+    }
+    if (current.birthDate != null) {
+      return 'A data de nascimento já foi definida e não pode ser alterada.';
+    }
+    _user = CurrentUser(
+      id: current.id,
+      displayName: current.displayName,
+      username: current.username,
+      birthDate: birthDate,
+      cityId: current.cityId,
+      googleProfilePending: current.googleProfilePending,
+    );
+    return null;
+  }
+
+  @override
   Future<void> signOut() async {
     _user = null;
   }
