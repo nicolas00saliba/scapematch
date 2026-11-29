@@ -7,7 +7,7 @@
 // O tipo principal é SoftwareApplication, com WebApplication porque a
 // sessão começa no navegador. MobileApplication não entra: não há ficha
 // de loja neste repositório. legalName e taxID ficam fora do schema;
-// a razão social e o CNPJ permanecem só no texto visível de /contato.
+// a razão social e o CNPJ aparecem só no texto visível (rodapé, /contato e /privacidade).
 
 export { aggregateRatingLd } from './avaliacoes.ts';
 export type { NotaPublica } from './avaliacoes.ts';
