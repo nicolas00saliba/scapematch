@@ -49,6 +49,10 @@ abstract final class AppKeys {
   static const payCashbackRange = Key('pay-cashback-range');
   static const accountDelete = Key('account-delete');
   static const accountDeleteConfirm = Key('account-delete-confirm');
+  static const accountDeleteField = Key('account-delete-field');
+  static const accountDataExport = Key('account-data-export');
+  static const accountDataSave = Key('account-data-save');
+  static const accountDataJson = Key('account-data-json');
   static const minimumPlayersIncrement = Key('minimum-players-increment');
   static const minimumPlayersDecrement = Key('minimum-players-decrement');
   static const minimumPlayersValue = Key('minimum-players-value');

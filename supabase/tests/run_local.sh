@@ -190,3 +190,6 @@ echo "referral same owner ok"
 # supabase/migrations/20261128140000_partner_invites_rpc.sql
 run -f "$root/tests/partner_invites_rpc.sql"
 echo "partner invites rpc ok"
+# supabase/migrations/20261128170000_account_data_rights.sql
+run -f "$root/tests/account_data_rights.sql"
+echo "account data rights ok"
