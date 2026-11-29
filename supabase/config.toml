@@ -101,3 +101,8 @@ enabled = false
 client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 skip_nonce_check = false
+
+# O jogador chama com o próprio JWT. A função anonimiza a conta pela RPC e
+# só então tira o login do Auth com a chave de serviço do projeto.
+[functions.delete-account]
+verify_jwt = true
