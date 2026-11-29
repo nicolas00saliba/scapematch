@@ -358,15 +358,20 @@ String venueReferralHint(PublicRewardRules rules) {
 
 /// Convite para a casa passar o próprio código a outras casas.
 String venueB2bPassCodeInvite(PublicRewardRules rules) {
-  return 'Passe este código a outras casas e ganhe ${formatBasisPoints(rules.b2bBps)} da receita delas na EscapeMatch.';
+  return 'Passe este código a outras casas e ganhe ${formatBasisPoints(rules.b2bBps)} da receita delas. '
+      'Esse crédito sai da comissão da EscapeMatch, não do líquido da casa indicada.';
 }
 
-/// Destaque no cadastro de casa nova. Só fala o que a config já cobre:
-/// a casa que indica recebe [PublicRewardRules.b2bBps] da receita da indicada.
-/// Não promete desconto na comissão da casa que se cadastra: isso não existe
-/// no backend nem na config.
+/// Destaque no cadastro de casa nova: a comissão fica N pontos menor,
+/// com N vindo de [PublicRewardRules.referredVenueCommissionDiscountBps].
 String venueReferralSignupHighlight(PublicRewardRules rules) {
-  return 'Cadastrar com o código de uma casa parceira: a casa que indicar recebe ${formatBasisPoints(rules.b2bBps)} da sua receita na EscapeMatch.';
+  return 'Cadastrar com o código de uma casa parceira: comissão ${formatCommissionPoints(rules.referredVenueCommissionDiscountBps)} menor.';
+}
+
+/// "5 pontos", "1 ponto", "0,5 pontos".
+String formatCommissionPoints(int bps) {
+  final amount = formatBasisPoints(bps).replaceFirst('%', '');
+  return amount == '1' ? '1 ponto' : '$amount pontos';
 }
 
 /// Mensagem para compartilhar o código da casa, com o link do cadastro.

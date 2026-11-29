@@ -74,7 +74,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     const highlight =
-        'Cadastrar com o código de uma casa parceira: a casa que indicar recebe 5% da sua receita na EscapeMatch.';
+        'Cadastrar com o código de uma casa parceira: comissão 5 pontos menor.';
     await tester.ensureVisible(
       find.byKey(PartnerKeys.venueSignupReferralHighlight),
     );
@@ -157,13 +157,8 @@ void main() {
     expect(find.text('CASADEMO'), findsOneWidget);
     expect(
       find.text(
-        'Passe este código a outras casas e ganhe 5% da receita delas na EscapeMatch.',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'Ganhe até 5% do que cada pessoa indicada gastar na EscapeMatch, ou 5% do faturamento de uma casa indicada.',
+        'Passe este código a outras casas e ganhe 5% da receita delas. '
+        'Esse crédito sai da comissão da EscapeMatch, não do líquido da casa indicada.',
       ),
       findsOneWidget,
     );

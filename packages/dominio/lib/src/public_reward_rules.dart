@@ -23,6 +23,7 @@ class PublicRewardRules {
     this.redeemMaxBps = 10000,
     this.cashbackMinBps = 50,
     this.cashbackMaxBps = 500,
+    this.referredVenueCommissionDiscountBps = 500,
   });
 
   /// Último recurso. A tela usa o cache ou a RPC antes disto.
@@ -48,6 +49,10 @@ class PublicRewardRules {
   final int redeemMaxBps;
   final int cashbackMinBps;
   final int cashbackMaxBps;
+
+  /// Pontos percentuais a menos na comissão padrão da casa indicada.
+  /// Só vale quando não há override em venue_commissions. Piso 0.
+  final int referredVenueCommissionDiscountBps;
 
   /// Taxa absoluta da indicação de pessoas. Zero sem indicado ativo.
   int c2cRateBps(int activeReferrals) {
@@ -103,6 +108,10 @@ class PublicRewardRules {
       redeemMaxBps: _int(json['redeem_max_bps'], 10000),
       cashbackMinBps: _int(json['cashback_min_bps'], 50),
       cashbackMaxBps: _int(json['cashback_max_bps'], 500),
+      referredVenueCommissionDiscountBps: _int(
+        json['referred_venue_commission_discount_bps'],
+        500,
+      ),
     );
   }
 
@@ -123,6 +132,8 @@ class PublicRewardRules {
       'redeem_max_bps': redeemMaxBps,
       'cashback_min_bps': cashbackMinBps,
       'cashback_max_bps': cashbackMaxBps,
+      'referred_venue_commission_discount_bps':
+          referredVenueCommissionDiscountBps,
     };
   }
 
@@ -144,7 +155,9 @@ class PublicRewardRules {
             organicFirstBookingDiscountBps &&
         other.redeemMaxBps == redeemMaxBps &&
         other.cashbackMinBps == cashbackMinBps &&
-        other.cashbackMaxBps == cashbackMaxBps;
+        other.cashbackMaxBps == cashbackMaxBps &&
+        other.referredVenueCommissionDiscountBps ==
+            referredVenueCommissionDiscountBps;
   }
 
   @override
@@ -164,6 +177,7 @@ class PublicRewardRules {
     redeemMaxBps,
     cashbackMinBps,
     cashbackMaxBps,
+    referredVenueCommissionDiscountBps,
   );
 }
 

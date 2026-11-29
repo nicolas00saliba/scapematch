@@ -204,3 +204,6 @@ echo "account data rights ok"
 # supabase/migrations/20261129130000_backfill_venue_referral_codes.sql
 run -f "$root/tests/backfill_venue_referral_codes.sql"
 echo "backfill venue referral codes ok"
+# supabase/migrations/20261129140000_referred_venue_commission_discount.sql
+run -f "$root/tests/referred_venue_commission_discount.sql"
+echo "referred venue commission discount ok"

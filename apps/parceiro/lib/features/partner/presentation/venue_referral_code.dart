@@ -68,25 +68,28 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
       key: PartnerKeys.venueReferralCode,
       color: scheme.primaryContainer,
       elevation: 0,
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: scheme.primary, width: 2),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.primary, width: 1.5),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'Código da casa',
-              style: theme.textTheme.titleMedium?.copyWith(
+              style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w800,
                 color: scheme.onPrimaryContainer,
               ),
             ),
-            const SizedBox(height: 12),
             if (_loading)
-              const LinearProgressIndicator()
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: LinearProgressIndicator(),
+              )
             else if (_failed)
               Text(
                 venueReferralCodeError,
@@ -98,34 +101,23 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
                 'O código aparece quando a casa estiver cadastrada.',
                 style: TextStyle(color: scheme.onPrimaryContainer),
               )
-            else ...[
-              SelectableText(
-                code,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 4,
-                  color: scheme.onPrimaryContainer,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                venueB2bPassCodeInvite(rules),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  height: 1.35,
-                  color: scheme.onPrimaryContainer,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
+            else
+              Row(
                 children: [
-                  FilledButton.icon(
+                  Expanded(
+                    child: SelectableText(
+                      code,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  IconButton(
                     key: PartnerKeys.venueReferralCopy,
+                    tooltip: 'Copiar',
+                    visualDensity: VisualDensity.compact,
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: code));
                       ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -134,10 +126,11 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
                       );
                     },
                     icon: const Icon(Icons.copy),
-                    label: const Text('Copiar'),
                   ),
-                  OutlinedButton.icon(
+                  IconButton(
                     key: PartnerKeys.venueReferralShare,
+                    tooltip: 'Compartilhar',
+                    visualDensity: VisualDensity.compact,
                     onPressed: () async {
                       final shared = await sharePlainText(
                         venueReferralShareText(code, rules),
@@ -153,13 +146,22 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
                       );
                     },
                     icon: const Icon(Icons.share),
-                    label: const Text('Compartilhar'),
                   ),
                 ],
               ),
+            if (code != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                venueB2bPassCodeInvite(rules),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
             ],
             if (!scapeUsesLiveBackend) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
               Text(
                 'Exemplo. No app real este é o código da casa.',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -167,14 +169,6 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
                 ),
               ),
             ],
-            const SizedBox(height: 8),
-            Text(
-              venueReferralHint(rules),
-              style: theme.textTheme.bodySmall?.copyWith(
-                height: 1.35,
-                color: scheme.onPrimaryContainer,
-              ),
-            ),
           ],
         ),
       ),
