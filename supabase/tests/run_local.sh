@@ -25,6 +25,8 @@ for migration in "$root"/migrations/*.sql; do
   echo "== $migration"
   run -f "$migration"
 done
+run -f "$root/tests/test_adult_birth_default.sql"
+echo "test adult birth default ok"
 run -f "$root/tests/venue_duplicates.sql"
 echo "duplicatas ok"
 run -f "$root/tests/groups_rls.sql"
@@ -36,6 +38,9 @@ echo "saved cards ok"
 # supabase/migrations/20261128180000_server_side_adult_check.sql
 run -f "$root/tests/server_side_adult_check.sql"
 echo "server side adult check ok"
+# supabase/migrations/20261129120000_birth_date_required_for_groups.sql
+run -f "$root/tests/birth_date_required.sql"
+echo "birth date required ok"
 run -f "$root/tests/saved_cards_legacy.sql"
 echo "saved cards legacy ok"
 run -f "$root/tests/card_tokenize_limit.sql"
@@ -190,6 +195,9 @@ echo "referral same owner ok"
 # supabase/migrations/20261128140000_partner_invites_rpc.sql
 run -f "$root/tests/partner_invites_rpc.sql"
 echo "partner invites rpc ok"
+# supabase/migrations/20261129110000_partner_invite_entropy.sql
+run -f "$root/tests/partner_invite_entropy.sql"
+echo "partner invite entropy ok"
 # supabase/migrations/20261128170000_account_data_rights.sql
 run -f "$root/tests/account_data_rights.sql"
 echo "account data rights ok"

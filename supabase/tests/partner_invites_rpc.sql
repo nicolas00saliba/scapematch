@@ -17,6 +17,29 @@ values ('c0de0000-0000-4000-8000-000000000002');
 insert into public.partner_invites (code, label, city_id, badge, active)
 values ('convite-fechado', 'Convite fechado', 'curitiba', 'Selo Fechado', false);
 
+-- O código-semente foi rotacionado pela migration de entropia.
+-- Guardamos o valor atual sem imprimir no log.
+select set_config(
+  'test.partner_seed_code',
+  (
+    select i.code
+    from public.partner_invites i
+    where i.active
+      and coalesce(i.code_prefix, i.code) = 'ninja-cwb'
+    limit 1
+  ),
+  true
+);
+do $$
+begin
+  if current_setting('test.partner_seed_code', true) is null
+    or current_setting('test.partner_seed_code', true) = ''
+  then
+    raise exception 'não achei o convite-semente ativo';
+  end if;
+end
+$$;
+
 -- A função existe do jeito certo.
 do $$
 declare
@@ -67,7 +90,7 @@ begin
     when insufficient_privilege then null;
   end;
   begin
-    perform * from public.check_partner_invite('ninja-cwb');
+    perform * from public.check_partner_invite('qualquer-codigo');
     raise exception 'anon executou check_partner_invite';
   exception
     when insufficient_privilege then null;
@@ -96,19 +119,21 @@ begin
     raise exception 'dono listou convites';
   end if;
 
-  select * into v_row from public.check_partner_invite('ninja-cwb');
+  select * into v_row from public.check_partner_invite(current_setting('test.partner_seed_code'));
   if not v_row.valid or v_row.badge is distinct from 'Parceira Fundadora'
     or v_row.invite_id is null
   then
     raise exception 'código ativo não valeu: %', v_row;
   end if;
 
-  select * into v_row from public.check_partner_invite('  NINJA-cwb ');
+  select * into v_row from public.check_partner_invite(
+    '  ' || upper(current_setting('test.partner_seed_code')) || ' ');
+
   if not v_row.valid then
     raise exception 'código com caixa e espaço não normalizou';
   end if;
 
-  select count(*) into v_rows from public.check_partner_invite('ninja-cwb');
+  select count(*) into v_rows from public.check_partner_invite(current_setting('test.partner_seed_code'));
   if v_rows <> 1 then
     raise exception 'a função devolveu % linhas, esperava uma', v_rows;
   end if;
@@ -133,15 +158,15 @@ begin
   if v_row.valid then raise exception 'código gigante valeu'; end if;
 
   -- Os 6 erros acima ainda deixam passar. Código certo continua valendo.
-  select * into v_row from public.check_partner_invite('ninja-cwb');
+  select * into v_row from public.check_partner_invite(current_setting('test.partner_seed_code'));
   if not v_row.valid then
     raise exception 'código certo não valeu antes do limite';
   end if;
 
-  select * into v_row from public.check_partner_invite('ninja-cwb');
-  select * into v_row from public.check_partner_invite('ninja-cwb');
-  select * into v_row from public.check_partner_invite('ninja-cwb');
-  select * into v_row from public.check_partner_invite('ninja-cwb');
+  select * into v_row from public.check_partner_invite(current_setting('test.partner_seed_code'));
+  select * into v_row from public.check_partner_invite(current_setting('test.partner_seed_code'));
+  select * into v_row from public.check_partner_invite(current_setting('test.partner_seed_code'));
+  select * into v_row from public.check_partner_invite(current_setting('test.partner_seed_code'));
   if not v_row.valid then
     raise exception 'acertos não podem gastar a cota';
   end if;
@@ -224,7 +249,7 @@ begin
     select * into v_row from public.check_partner_invite('errado-' || i);
     if v_row.valid then raise exception 'código errado valeu'; end if;
   end loop;
-  select * into v_row from public.check_partner_invite('ninja-cwb');
+  select * into v_row from public.check_partner_invite(current_setting('test.partner_seed_code'));
   if not v_row.valid then
     raise exception 'com 9 erros na hora o código certo deveria valer';
   end if;
@@ -232,7 +257,7 @@ begin
   -- O décimo erro fecha a porta.
   select * into v_row from public.check_partner_invite('errado-10');
   begin
-    perform * from public.check_partner_invite('ninja-cwb');
+    perform * from public.check_partner_invite(current_setting('test.partner_seed_code'));
     raise exception 'passou do limite de tentativas';
   exception
     when sqlstate 'P0001' then
@@ -257,7 +282,7 @@ do $$
 declare
   v_row record;
 begin
-  select * into v_row from public.check_partner_invite('ninja-cwb');
+  select * into v_row from public.check_partner_invite(current_setting('test.partner_seed_code'));
   if not v_row.valid then
     raise exception 'o limite de uma conta travou outra';
   end if;
@@ -280,7 +305,8 @@ begin
   if not exists (
     select 1 from public.partner_invites where code = 'convite-fechado'
   ) or not exists (
-    select 1 from public.partner_invites where code = 'ninja-cwb'
+    select 1 from public.partner_invites
+    where code = current_setting('test.partner_seed_code')
   ) then
     raise exception 'admin aal2 não leu os convites';
   end if;

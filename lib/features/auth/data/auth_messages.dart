@@ -1,4 +1,5 @@
 import 'package:scapematch/features/auth/data/password_strength.dart';
+import 'package:scapematch/features/legal/legal_documents.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Traduz o erro do Supabase Auth para a frase que a tela mostra.
@@ -38,6 +39,15 @@ String authErrorMessage(Object error, {required String fallback}) {
   }
   if (text.contains('network') || text.contains('socket')) {
     return 'Sem conexão. Tente de novo.';
+  }
+  if (text.contains('nascimento ja definido')) {
+    return 'A data de nascimento já foi definida e não pode ser alterada.';
+  }
+  if (text.contains('menor de 18')) {
+    return LegalDocuments.under18;
+  }
+  if (text.contains('birth_date_required')) {
+    return 'Informe a data de nascimento para continuar.';
   }
   return fallback;
 }

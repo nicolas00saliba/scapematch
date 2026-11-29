@@ -503,7 +503,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
             controller: _invite,
             decoration: const InputDecoration(
               labelText: 'Código de convite (opcional)',
-              hintText: 'ninja-cwb',
+              hintText: 'Cole o código que você recebeu',
               border: OutlineInputBorder(),
             ),
           ),

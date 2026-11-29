@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
 import 'package:scapematch/features/groups/data/group_rpc_errors.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
+import 'package:scapematch/features/groups/presentation/group_messages.dart';
+import 'package:scapematch/features/legal/legal_documents.dart';
 import 'package:scapematch/features/news/data/supabase_news_repository.dart';
 import 'package:scapematch/features/news/domain/news_item.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -45,6 +47,23 @@ void main() {
       JoinFailureReason.deadlinePassed,
     );
     expect(
+      joinFailure('P0001 birth_date_required'),
+      JoinFailureReason.birthDateRequired,
+    );
+    expect(joinFailure('menor de 18 anos'), JoinFailureReason.under18);
+    expect(
+      createGroupFailure('birth_date_required'),
+      CreateGroupFailureReason.birthDateRequired,
+    );
+    expect(
+      createGroupFailure('menor de 18 anos'),
+      CreateGroupFailureReason.under18,
+    );
+    expect(
+      authErrorMessage(Exception('nascimento ja definido'), fallback: 'falha'),
+      'A data de nascimento já foi definida e não pode ser alterada.',
+    );
+    expect(
       editFailure('exceeds room capacity'),
       EditGroupFailureReason.exceedsRoomCapacity,
     );
@@ -53,6 +72,18 @@ void main() {
       DeleteGroupFailureReason.tooCloseToDelete,
     );
     expect(waitlistError('already joined'), 'Você já está neste grupo.');
+    expect(
+      GroupMessages.joinFailure(JoinFailureReason.birthDateRequired),
+      GroupMessages.birthDateRequiredToJoin,
+    );
+    expect(
+      GroupMessages.createFailure(CreateGroupFailureReason.birthDateRequired),
+      GroupMessages.birthDateRequiredToCreate,
+    );
+    expect(
+      GroupMessages.joinFailure(JoinFailureReason.under18),
+      LegalDocuments.under18,
+    );
   });
 
   test('news categories use the database names', () {

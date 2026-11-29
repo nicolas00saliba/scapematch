@@ -15,6 +15,7 @@ import 'package:scapematch/features/catalog/presentation/open_slot_block.dart';
 import 'package:scapematch/features/cities/presentation/city_selector.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
+import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/groups/presentation/create_group_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
@@ -337,6 +338,10 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
   }
 
   Future<void> _submit() async {
+    final allowed = await ensureAdultBirthDate(context, ref);
+    if (!allowed || !mounted) {
+      return;
+    }
     final group = await ref
         .read(createGroupViewModelProvider.notifier)
         .submit();

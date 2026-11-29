@@ -97,6 +97,17 @@ class AuthController extends Notifier<CurrentUser?> {
     return error;
   }
 
+  Future<String?> saveBirthDate({required DateTime birthDate}) async {
+    final repo = ref.read(authRepositoryProvider);
+    final error = await repo.saveBirthDate(
+      birthDate: birthDate,
+      now: ref.read(clockProvider).now(),
+    );
+    await repo.refresh();
+    state = repo.signedInUser;
+    return error;
+  }
+
   Future<void> signOut() async {
     final repo = ref.read(authRepositoryProvider);
     await repo.signOut();

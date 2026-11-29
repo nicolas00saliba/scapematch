@@ -49,6 +49,12 @@ enum JoinFailureReason {
 
   /// O prazo de confirmar passou e o grupo não confirmou.
   deadlinePassed,
+
+  /// O perfil ainda não tem data de nascimento.
+  birthDateRequired,
+
+  /// A data informada no perfil é de menor de 18 anos.
+  under18,
 }
 
 sealed class CreateGroupResult {
@@ -86,6 +92,12 @@ enum CreateGroupFailureReason {
 
   /// A casa aprovada ainda não tem conta de recebimento.
   payoutPending,
+
+  /// O perfil ainda não tem data de nascimento.
+  birthDateRequired,
+
+  /// A data informada no perfil é de menor de 18 anos.
+  under18,
 }
 
 sealed class ConfirmAttendanceResult {

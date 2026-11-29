@@ -3,6 +3,7 @@ import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_phase.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
+import 'package:scapematch/features/legal/legal_documents.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 
 /// Portuguese copy for the logistics screens. Tests look these strings up
@@ -187,6 +188,8 @@ abstract final class GroupMessages {
       JoinFailureReason.companionUnavailable =>
         'Alguém da turma não pode entrar nesse horário. Ninguém entrou.',
       JoinFailureReason.deadlinePassed => 'O prazo deste grupo acabou.',
+      JoinFailureReason.birthDateRequired => birthDateRequiredToJoin,
+      JoinFailureReason.under18 => LegalDocuments.under18,
     };
   }
 
@@ -212,8 +215,16 @@ abstract final class GroupMessages {
       CreateGroupFailureReason.companionUnavailable =>
         'Alguém da turma não pode nesse horário.',
       CreateGroupFailureReason.payoutPending => 'Conta de recebimento pendente',
+      CreateGroupFailureReason.birthDateRequired => birthDateRequiredToCreate,
+      CreateGroupFailureReason.under18 => LegalDocuments.under18,
     };
   }
+
+  static const birthDateRequiredToJoin =
+      'Informe a data de nascimento para entrar em um grupo.';
+
+  static const birthDateRequiredToCreate =
+      'Informe a data de nascimento para criar um grupo.';
 
   static const alreadyStartedHint =
       'Esse horário já passou. Escolha um horário que ainda não começou.';

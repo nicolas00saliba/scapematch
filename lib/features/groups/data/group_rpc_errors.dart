@@ -5,6 +5,12 @@ String rpcText({String? code, required String message}) {
 }
 
 CreateGroupFailureReason createGroupFailure(String text) {
+  if (text.contains('birth_date_required')) {
+    return CreateGroupFailureReason.birthDateRequired;
+  }
+  if (text.contains('menor de 18')) {
+    return CreateGroupFailureReason.under18;
+  }
   if (text.contains('conta de recebimento pendente')) {
     return CreateGroupFailureReason.payoutPending;
   }
@@ -64,6 +70,12 @@ CreateGroupFailureReason partyCreateFailure(String text) {
 }
 
 JoinFailureReason joinFailure(String text) {
+  if (text.contains('birth_date_required')) {
+    return JoinFailureReason.birthDateRequired;
+  }
+  if (text.contains('menor de 18')) {
+    return JoinFailureReason.under18;
+  }
   if (text.contains('offer expired') || text.contains('not on waitlist')) {
     return JoinFailureReason.offerExpired;
   }

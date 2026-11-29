@@ -8,6 +8,7 @@ import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/sharing/external_places.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
@@ -869,6 +870,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
   }
 
   Future<void> _joinWithCrew(Group group) async {
+    final allowed = await ensureAdultBirthDate(context, ref);
+    if (!allowed || !mounted) {
+      return;
+    }
     final request = await showPartyJoinSheet(context, group: group);
     if (request == null || !mounted) {
       return;
@@ -892,6 +897,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
   }
 
   Future<void> _join() async {
+    final allowed = await ensureAdultBirthDate(context, ref);
+    if (!allowed || !mounted) {
+      return;
+    }
     await _run(() async {
       final reason = await ref
           .read(groupDetailViewModelProvider(widget.groupId).notifier)

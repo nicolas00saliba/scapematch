@@ -137,7 +137,7 @@ class _CompleteSignupScreenState extends ConsumerState<CompleteSignupScreen> {
       });
       return;
     }
-    final pending = await consumePendingInvite(ref);
+    final pending = await consumePendingInvite(context, ref);
     if (!mounted) return;
     final groupId = pending.groupId;
     if (groupId == null) {
