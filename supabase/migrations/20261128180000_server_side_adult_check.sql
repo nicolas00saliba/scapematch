@@ -120,6 +120,9 @@ begin
   if new.birth_date is distinct from old.birth_date
     and old.birth_date is not null
     and auth.uid() is not null
+    -- A exclusão da conta (delete_my_account) zera o nascimento junto com
+    -- deleted_at. O jogador não grava deleted_at: não há grant de coluna.
+    and new.deleted_at is null
     and not private.is_admin()
   then
     raise exception 'nascimento ja definido' using errcode = '42501';

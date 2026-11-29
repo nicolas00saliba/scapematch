@@ -45,7 +45,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('ad000000-0000-4000-8000-000000000004', 'dona@example.com',
    '{"display_name":"Dona"}'),
   ('ad000000-0000-4000-8000-000000000005', 'menor-api@example.com',
-   '{"display_name":"Menor API"}');
+   '{"display_name":"Menor API"}'),
+  ('ad000000-0000-4000-8000-000000000006', 'sai-da-conta@example.com',
+   pg_catalog.jsonb_build_object('display_name', 'Sai da conta',
+     'birth_date', ((now() at time zone 'America/Sao_Paulo')::date - interval '30 years')::date::text));
 
 insert into public.venues (
   id, owner_id, city_id, name, neighborhood, street_address, address_number,
@@ -179,6 +182,23 @@ end
 $$;
 
 reset role;
+
+-- A exclusão da conta (que zera o nascimento) continua funcionando.
+select set_config('request.jwt.claim.sub', 'ad000000-0000-4000-8000-000000000006', true);
+set local role authenticated;
+select public.delete_my_account('EXCLUIR');
+reset role;
+do $$
+begin
+  if (select birth_date from public.profiles
+      where id = 'ad000000-0000-4000-8000-000000000006') is not null
+    or (select deleted_at from public.profiles
+        where id = 'ad000000-0000-4000-8000-000000000006') is null
+  then
+    raise exception 'exclusão não zerou o nascimento';
+  end if;
+end
+$$;
 
 -- Permissões das funções novas.
 do $$
