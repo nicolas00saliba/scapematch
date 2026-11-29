@@ -3,7 +3,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/features/groups/domain/group_rules.dart';
+import 'package:scapematch/features/legal/legal_documents.dart';
+import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
+
+const _monthNames = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+/// Data por extenso, em português: "15 de janeiro de 1990".
+String formatBirthDateLong(DateTime date) {
+  return '${date.day} de ${_monthNames[date.month - 1]} de ${date.year}';
+}
 
 /// No modo ao vivo, pede a data de nascimento antes de entrar ou criar
 /// grupo quando o perfil ainda não tem uma. No modo de exemplo não bloqueia:
@@ -65,6 +88,47 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
     final date = _birthDate();
     if (date == null) {
       setState(() => _error = 'Informe uma data de nascimento válida.');
+      return;
+    }
+    final now = ref.read(clockProvider).now();
+    if (!GroupRules.isAdult(birthDate: date, now: now)) {
+      setState(() => _error = LegalDocuments.under18);
+      return;
+    }
+    final locked = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Confirmar data de nascimento'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                formatBirthDateLong(date),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              const Text('Esta data não poderá ser alterada depois.'),
+            ],
+          ),
+          actions: [
+            TextButton(
+              key: AppKeys.birthGateLockBack,
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Corrigir'),
+            ),
+            FilledButton(
+              key: AppKeys.birthGateLockConfirm,
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Confirmar'),
+            ),
+          ],
+        );
+      },
+    );
+    if (!mounted || locked != true) {
       return;
     }
     setState(() {

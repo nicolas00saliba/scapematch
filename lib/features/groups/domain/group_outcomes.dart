@@ -55,6 +55,9 @@ enum JoinFailureReason {
 
   /// A data informada no perfil é de menor de 18 anos.
   under18,
+
+  /// Alguém da turma ainda não tem data de nascimento.
+  companionBirthDateRequired,
 }
 
 sealed class CreateGroupResult {
@@ -98,6 +101,9 @@ enum CreateGroupFailureReason {
 
   /// A data informada no perfil é de menor de 18 anos.
   under18,
+
+  /// Alguém da turma ainda não tem data de nascimento.
+  companionBirthDateRequired,
 }
 
 sealed class ConfirmAttendanceResult {

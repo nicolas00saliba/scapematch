@@ -53,6 +53,8 @@ Future<({String? groupId, String? notice})> consumePendingInvite(
         JoinFailureReason.birthDateRequired =>
           GroupMessages.birthDateRequiredToJoin,
         JoinFailureReason.under18 => GroupMessages.joinFailure(reason),
+        JoinFailureReason.companionBirthDateRequired =>
+          GroupMessages.companionBirthDateRequiredToJoin,
         _ => 'Não foi possível entrar neste grupo.',
       },
     ),

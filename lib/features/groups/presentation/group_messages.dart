@@ -190,6 +190,8 @@ abstract final class GroupMessages {
       JoinFailureReason.deadlinePassed => 'O prazo deste grupo acabou.',
       JoinFailureReason.birthDateRequired => birthDateRequiredToJoin,
       JoinFailureReason.under18 => LegalDocuments.under18,
+      JoinFailureReason.companionBirthDateRequired =>
+        companionBirthDateRequiredToJoin,
     };
   }
 
@@ -217,6 +219,8 @@ abstract final class GroupMessages {
       CreateGroupFailureReason.payoutPending => 'Conta de recebimento pendente',
       CreateGroupFailureReason.birthDateRequired => birthDateRequiredToCreate,
       CreateGroupFailureReason.under18 => LegalDocuments.under18,
+      CreateGroupFailureReason.companionBirthDateRequired =>
+        companionBirthDateRequiredToCreate,
     };
   }
 
@@ -225,6 +229,12 @@ abstract final class GroupMessages {
 
   static const birthDateRequiredToCreate =
       'Informe a data de nascimento para criar um grupo.';
+
+  static const companionBirthDateRequiredToJoin =
+      'Alguém da turma ainda não informou a data de nascimento. Ninguém entrou.';
+
+  static const companionBirthDateRequiredToCreate =
+      'Alguém da turma ainda não informou a data de nascimento.';
 
   static const alreadyStartedHint =
       'Esse horário já passou. Escolha um horário que ainda não começou.';

@@ -91,9 +91,53 @@ void main() {
     await tester.enterText(find.byKey(AppKeys.birthGateYear), '1990');
     await tester.tap(find.byKey(AppKeys.birthGateConfirm));
     await tester.pump();
+    expect(find.text('1 de janeiro de 1990'), findsOneWidget);
+    expect(
+      find.text('Esta data não poderá ser alterada depois.'),
+      findsOneWidget,
+    );
+    expect(repo.signedInUser?.birthDate, isNull);
+    expect(result.value, isNull);
+
+    await tester.tap(find.byKey(AppKeys.birthGateLockBack));
+    await tester.pump();
+    expect(find.text('1 de janeiro de 1990'), findsNothing);
+    expect(find.byType(BirthDateGateDialog), findsOneWidget);
+    expect(repo.signedInUser?.birthDate, isNull);
+
+    await tester.tap(find.byKey(AppKeys.birthGateConfirm));
+    await tester.pump();
+    await tester.tap(find.byKey(AppKeys.birthGateLockConfirm));
+    await tester.pump();
     expect(result.value, isTrue);
     expect(repo.signedInUser?.birthDate, DateTime(1990, 1, 1));
     expect(find.byType(BirthDateGateDialog), findsNothing);
+  });
+
+  testWidgets('mostra a data por extenso e só grava depois da confirmação', (
+    tester,
+  ) async {
+    scapeUsesLiveBackend = true;
+    final repo = FakeAuthRepository(
+      signedIn: const CurrentUser(id: 'u1', displayName: 'Ana'),
+    );
+    final result = ValueNotifier<bool?>(null);
+    addTearDown(result.dispose);
+    await _pump(tester, repo: repo, result: result);
+    await tester.tap(find.byKey(const Key('open-gate')));
+    await tester.pump();
+    await tester.enterText(find.byKey(AppKeys.birthGateDay), '15');
+    await tester.enterText(find.byKey(AppKeys.birthGateMonth), '1');
+    await tester.enterText(find.byKey(AppKeys.birthGateYear), '1990');
+    await tester.tap(find.byKey(AppKeys.birthGateConfirm));
+    await tester.pump();
+    expect(formatBirthDateLong(DateTime(1990, 1, 15)), '15 de janeiro de 1990');
+    expect(find.text('15 de janeiro de 1990'), findsOneWidget);
+    expect(
+      find.textContaining('não poderá ser alterada depois'),
+      findsOneWidget,
+    );
+    expect(repo.signedInUser?.birthDate, isNull);
   });
 
   testWidgets('quem já tem a data segue sem diálogo', (tester) async {

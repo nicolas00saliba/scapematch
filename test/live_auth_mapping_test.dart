@@ -84,6 +84,24 @@ void main() {
       GroupMessages.joinFailure(JoinFailureReason.under18),
       LegalDocuments.under18,
     );
+    expect(
+      partyFailure('P0001 birth_date_required'),
+      JoinFailureReason.companionBirthDateRequired,
+    );
+    expect(
+      partyCreateFailure('birth_date_required'),
+      CreateGroupFailureReason.companionBirthDateRequired,
+    );
+    expect(
+      GroupMessages.joinFailure(JoinFailureReason.companionBirthDateRequired),
+      GroupMessages.companionBirthDateRequiredToJoin,
+    );
+    expect(
+      GroupMessages.createFailure(
+        CreateGroupFailureReason.companionBirthDateRequired,
+      ),
+      GroupMessages.companionBirthDateRequiredToCreate,
+    );
   });
 
   test('news categories use the database names', () {

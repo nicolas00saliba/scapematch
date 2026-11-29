@@ -32,6 +32,8 @@ abstract final class AppKeys {
   static const birthGateYear = Key('birth-gate-year');
   static const birthGateConfirm = Key('birth-gate-confirm');
   static const birthGateCancel = Key('birth-gate-cancel');
+  static const birthGateLockBack = Key('birth-gate-lock-back');
+  static const birthGateLockConfirm = Key('birth-gate-lock-confirm');
   static const signupTerms = Key('signup-terms');
   static const signupTermsBanner = Key('signup-terms-banner');
   static const serviceInvoice = Key('service-invoice');

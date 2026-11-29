@@ -36,6 +36,9 @@ CreateGroupFailureReason createGroupFailure(String text) {
 }
 
 JoinFailureReason partyFailure(String text) {
+  if (text.contains('birth_date_required')) {
+    return JoinFailureReason.companionBirthDateRequired;
+  }
   if (text.contains('party does not fit') || text.contains('group full')) {
     return JoinFailureReason.partyDoesNotFit;
   }
@@ -53,6 +56,9 @@ JoinFailureReason partyFailure(String text) {
 }
 
 CreateGroupFailureReason partyCreateFailure(String text) {
+  if (text.contains('birth_date_required')) {
+    return CreateGroupFailureReason.companionBirthDateRequired;
+  }
   if (text.contains('open spot required') ||
       text.contains('party does not fit')) {
     return CreateGroupFailureReason.crewLeavesNoOpenSeat;
