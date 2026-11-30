@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+
+const audios = [
+  {
+    arquivo: '01-o-ja-ja-de-14-de-marco.mp3',
+    nome: 'O já já de 14 de março',
+    descricao: 'O “mando o Pix já já” que completou 260 dias.',
+  },
+  {
+    arquivo: '02-a-pizza-de-marco.mp3',
+    nome: 'A pizza de março',
+    descricao: 'Três fatias e um “te faço um Pix amanhã” que já é dezembro.',
+  },
+  {
+    arquivo: '03-a-foto-da-sala.mp3',
+    nome: 'A foto da sala',
+    descricao: 'O grupo saiu, tirou a foto e a parte ficou para depois.',
+  },
+  {
+    arquivo: '04-to-sem-pix-no-momento.mp3',
+    nome: 'Tô sem Pix no momento',
+    descricao: 'O momento que já virou estação.',
+  },
+  {
+    arquivo: '05-depois-a-gente-acerta.mp3',
+    nome: 'Depois a gente acerta',
+    descricao: 'Lanche, corrida e um depois que ainda não chegou.',
+  },
+  {
+    arquivo: '06-o-grupo-visualizou.mp3',
+    nome: 'O grupo visualizou',
+    descricao: 'O racha segue em aberto e o grupo já viu.',
+  },
+  {
+    arquivo: '07-no-proximo-eu-pago-o-dobro.mp3',
+    nome: 'No próximo eu pago o dobro',
+    descricao: 'O próximo aconteceu. O dobro não.',
+  },
+  {
+    arquivo: '08-aviso-de-debito-social.mp3',
+    nome: 'Aviso de Débito Social',
+    descricao: 'Lembra de usar o código no cadastro ou em até 24 h.',
+  },
+];
+---
+
+<Base
+  title="Central de Cobrança da Amizade | EscapeMatch"
+  description="Oito áudios da Central de Cobrança da Amizade. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado."
+  path="/cobranca"
+  noindex
+>
+  <header class="miolo pagina-topo campanha">
+    <h1>Central de Cobrança da Amizade</h1>
+    <p class="hero-apoio definicao-marca">
+      Oito áudios para mandar no grupo. Na EscapeMatch, cada um paga só a sua vaga. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
+    </p>
+    <p>
+      O áudio do aviso de débito social lembra: use o código no cadastro ou em até 24 h.
+    </p>
+  </header>
+  <section class="miolo pagina" aria-labelledby="lista-audios">
+    <h2 id="lista-audios">Os 8 áudios</h2>
+    <ul class="lista-audios">
+      {audios.map((item) => (
+        <li class="cartao-audio">
+          <h3>{item.nome}</h3>
+          <p>{item.descricao}</p>
+          <audio controls preload="none" src={`/cobranca/${item.arquivo}`}>
+            Seu navegador não reproduz este áudio. Use o botão para baixar o arquivo.
+          </audio>
+          <a
+            class="btn"
+            href={`/cobranca/${item.arquivo}`}
+            download={item.arquivo}
+            aria-label={`Baixar ${item.nome}`}
+          >
+            Baixar
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <aside class="cta">
+    <div class="miolo cta-miolo">
+      <h2>Criar conta</h2>
+      <a class="btn btn-noite" href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Criar conta</a>
+    </div>
+  </aside>
+</Base>
