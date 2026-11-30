@@ -64,7 +64,7 @@ ROTAS = [
 ]
 
 NOINDEX = {"/convite", "/404"}
-# Guias antigos que viraram redirecionamento (meta refresh + canonical).
+# Guias antigos que viraram redirecionamento (meta refresh + canonical, com CSP).
 REDIRECIONADOS = {"/guia/como-jogar-escape-room-sozinho": "/guia/escape-room-sozinho"}
 FORA_DO_BUILD = ("/cidades/curitiba",)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
