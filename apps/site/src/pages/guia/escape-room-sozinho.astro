@@ -8,7 +8,7 @@ import { modificadoGuiaSozinho, publicadoGuiaSozinho } from '../../../scripts/la
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
-// O passo a passo mais longo fica em /guia/como-jogar-escape-room-sozinho.
+// /guia/como-jogar-escape-room-sozinho redireciona para cá desde 30/11/2026.
 
 const titulo = 'Escape room sozinho: dá para jogar sem grupo?';
 
@@ -51,15 +51,29 @@ const seguro = {
     'O encontro é na casa, no horário marcado, e a casa conduz a sessão. O combinado é respeito com todos, nada de discriminação ou assédio, chegar no horário e seguir as regras da casa. Conduta grave pode levar à suspensão da conta.',
 };
 
+const salaSolo = {
+  pergunta: 'Sala solo é a mesma coisa que chegar sem grupo?',
+  resposta:
+    'Não. Sala solo é um escape room feito para uma pessoa. Chegar sem grupo é ocupar uma vaga numa sala que ainda pede outras pessoas. As duas existem. A sala solo é menos comum. A sessão em grupo é o formato da maioria das casas.',
+};
+
+const soCuritiba = {
+  pergunta: 'O EscapeMatch é só em Curitiba?',
+  resposta:
+    'Não. O EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. O app está começando com as primeiras casas e vai crescer. Curitiba tem uma página de cidade, com o recorte local.',
+};
+
 const respostas = [
   direta,
   comoAchar,
   ondeAcharGente,
   semConhecer,
+  salaSolo,
   emCasa,
   preco,
   naoFechou,
   seguro,
+  soCuritiba,
   oQueE,
   ...desambiguacaoMarca,
 ];
@@ -107,6 +121,11 @@ const artigo = {
         Algumas casas também completam a sala com quem chegou sem turma, e outras têm sala solo, feita para uma pessoa.
         Isso depende da casa e do horário. Pergunte antes de contar com a vaga.
       </p>
+      <p>
+        Também dá para achar gente fora do app: a <a href="https://www.escapersbr.com/" rel="noopener">Escapers BR</a> reúne jogadores no Brasil,
+        e em Curitiba o <a href="https://www.meetup.com/escaperoomcuritiba/" rel="noopener">Meetup Escape Room Curitiba</a> é um ponto de encontro.
+        Essas comunidades são independentes do EscapeMatch.
+      </p>
       <h3>2. Em casa, com jogo de escape em caixa</h3>
       <p>
         Jogos de escape em caixa e kits trazem enigmas para resolver na mesa, sozinho ou com quem estiver por perto.
@@ -128,7 +147,7 @@ const artigo = {
       </ol>
       <p>{comoAchar.resposta}</p>
       <p>
-        O passo a passo completo está em <a href="/como-funciona">Como funciona</a> e em <a href="/guia/como-jogar-escape-room-sozinho">como jogar escape room sozinho</a>.
+        O passo a passo completo está em <a href="/como-funciona">Como funciona</a>.
         Amigos, grupos e casas que completam a sala estão em <a href="/guia/como-achar-grupo-escape-room">onde achar grupo</a>.
         Em Curitiba, o recorte está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
       </p>
@@ -158,6 +177,10 @@ const artigo = {
       <p>{semConhecer.resposta}</p>
     </section>
     <section>
+      <h2>{salaSolo.pergunta}</h2>
+      <p>{salaSolo.resposta}</p>
+    </section>
+    <section>
       <h2>{emCasa.pergunta}</h2>
       <p>{emCasa.resposta}</p>
     </section>
@@ -180,6 +203,10 @@ const artigo = {
       <h2>{seguro.pergunta}</h2>
       <p>{seguro.resposta}</p>
       <p>O combinado está em <a href="/seguranca">Segurança</a>.</p>
+    </section>
+    <section>
+      <h2>{soCuritiba.pergunta}</h2>
+      <p>{soCuritiba.resposta}</p>
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>

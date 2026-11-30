@@ -99,7 +99,7 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const rota = new URL(page).pathname.replace(/\/$/, '') || '/';
-        return rota !== '/convite' && rota !== '/404' && rota !== '/cidades/curitiba';
+        return rota !== '/convite' && rota !== '/404' && rota !== '/cidades/curitiba' && rota !== '/guia/como-jogar-escape-room-sozinho';
       },
       serialize(item) {
         const rota = new URL(item.url).pathname.replace(/\/$/, '') || '/';
@@ -110,5 +110,7 @@ export default defineConfig({
   ],
   redirects: {
     '/termos-parceiro.html': '/termos/parceiro',
+    // O guia antigo virou o guia da busca "escape room sozinho" (30/11/2026).
+    '/guia/como-jogar-escape-room-sozinho': '/guia/escape-room-sozinho',
   },
 });

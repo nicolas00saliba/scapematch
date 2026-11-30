@@ -29,7 +29,6 @@ export const lastmodPorRota = {
   '/experiencias/escape-room': modificadoGuiaComoJogarSozinho,
   '/o-que-e-escape-room': modificadoOQueE,
   '/guia': modificadoGuiaSozinho,
-  '/guia/como-jogar-escape-room-sozinho': modificadoGuiaNacional,
   '/guia/escape-room-sozinho': modificadoGuiaSozinho,
   '/guia/escape-room-sozinho-curitiba': modificadoGuiaComoJogarSozinho,
   '/guia/como-achar-grupo-escape-room': modificadoGuiaComoJogarSozinho,

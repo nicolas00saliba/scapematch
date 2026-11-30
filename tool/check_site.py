@@ -21,7 +21,6 @@ ROTAS = [
     "/experiencias/escape-room",
     "/o-que-e-escape-room",
     "/guia",
-    "/guia/como-jogar-escape-room-sozinho",
     "/guia/escape-room-sozinho",
     "/guia/escape-room-sozinho-curitiba",
     "/guia/como-achar-grupo-escape-room",
@@ -65,6 +64,8 @@ ROTAS = [
 ]
 
 NOINDEX = {"/convite", "/404"}
+# Guias antigos que viraram redirecionamento (meta refresh + canonical).
+REDIRECIONADOS = {"/guia/como-jogar-escape-room-sozinho": "/guia/escape-room-sozinho"}
 FORA_DO_BUILD = ("/cidades/curitiba",)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 EMAIL_CONTATO = "contato@escapematch.com.br"
@@ -115,7 +116,6 @@ FRASE_PLAY = (
 # cartão não é capturado. "Nada é cobrado" contradiz o Pix já pago.
 PAGAMENTO_PROIBIDO = ("nada é cobrado", "cobrança só acontece", "só cobra quando")
 GUIAS_MARCA = (
-    "/guia/como-jogar-escape-room-sozinho",
     "/guia/escape-room-sozinho",
     "/guia/escape-room-sozinho-curitiba",
     "/guia/como-achar-grupo-escape-room",
@@ -453,7 +453,7 @@ def main() -> None:
         arq = DIST / nome
         if arq.is_file():
             sitemap += arq.read_text()
-    for rota in ("/convite", "/404", *FORA_DO_BUILD):
+    for rota in ("/convite", "/404", *FORA_DO_BUILD, *REDIRECIONADOS):
         if f"{SITE}{rota}<" in sitemap or f"{SITE}{rota}/" in sitemap:
             falha(f"{rota} entrou no sitemap")
     for rota in (
@@ -463,7 +463,6 @@ def main() -> None:
         "/contato",
         "/escape-room-curitiba",
         "/guia",
-        "/guia/como-jogar-escape-room-sozinho",
         "/guia/escape-room-sozinho",
         "/guia/escape-room-sozinho-curitiba",
         "/guia/como-achar-grupo-escape-room",
@@ -766,16 +765,6 @@ def main() -> None:
     if "não lista casas parceiras" not in guia_curitiba.lower():
         falha("o guia de Curitiba não avisa que o site não lista casas")
     guias_novos = {
-        "/guia/como-jogar-escape-room-sozinho": (
-            "Como jogar escape room sozinho?",
-            "Escape room sozinho dá para jogar?",
-            "Sala solo é a mesma coisa que chegar sem grupo?",
-            "Onde achar gente para jogar escape room?",
-            "Não tenho ninguém pra jogar escape room. Consigo ir?",
-            "Como entrar num grupo aberto e pagar só a minha vaga?",
-            "O EscapeMatch é só em Curitiba?",
-            "O que é a EscapeMatch?",
-        ),
         "/guia/escape-room-com-desconhecidos": (
             "Dá para jogar escape room com desconhecidos?",
             "Como é a sessão com desconhecidos?",
@@ -919,59 +908,52 @@ def main() -> None:
     for rota in guias_novos:
         if f'href="{rota}"' not in hub:
             falha(f"o índice de guias não aponta para {rota}")
-    como_jogar = arquivo("/guia/como-jogar-escape-room-sozinho").read_text()
-    if "<title>Como jogar escape room sozinho | EscapeMatch</title>" not in como_jogar:
-        falha("título de como jogar sozinho divergiu")
-    if "Curitiba" in como_jogar.split("</title>", 1)[0]:
-        falha("o título de como jogar sozinho cita Curitiba")
-    if "<h1>Como jogar escape room sozinho?</h1>" not in como_jogar:
-        falha("h1 de como jogar sozinho divergiu")
-    if 'aria-current="page">Como jogar escape room sozinho</span>' not in como_jogar:
-        falha("trilha de como jogar sozinho divergiu")
-    descricao_como_jogar = (
-        "Como jogar escape room sozinho no Brasil. O EscapeMatch é o app para achar o grupo. "
-        "Você paga só a sua vaga."
+    for antiga, nova in REDIRECIONADOS.items():
+        redir = arquivo(antiga)
+        if not redir.is_file():
+            falha(f"{antiga} saiu sem a página de redirecionamento")
+        texto_redir = redir.read_text()
+        if f'content="0;url={nova}"' not in texto_redir:
+            falha(f"{antiga} não redireciona para {nova}")
+        if f'<link rel="canonical" href="{SITE}{nova}">' not in texto_redir:
+            falha(f"{antiga} sem canonical para {nova}")
+        if 'name="robots" content="noindex"' not in texto_redir:
+            falha(f"{antiga} sem noindex")
+        for html in DIST.rglob("*.html"):
+            if html == redir:
+                continue
+            if f'href="{antiga}"' in html.read_text():
+                falha(f"{html.relative_to(DIST)} ainda aponta para {antiga}")
+        for nome in ("llms.txt", "llms-full.txt"):
+            if f"{SITE}{antiga}" in (DIST / nome).read_text():
+                falha(f"{nome} ainda cita {antiga}")
+    sozinho = arquivo("/guia/escape-room-sozinho").read_text()
+    if "<title>Escape room sozinho: como jogar sem grupo | EscapeMatch</title>" not in sozinho:
+        falha("título do guia escape room sozinho divergiu")
+    if "<h1>Escape room sozinho: dá para jogar sem grupo?</h1>" not in sozinho:
+        falha("h1 do guia escape room sozinho divergiu")
+    if "Atualizado em" not in sozinho:
+        falha("o guia escape room sozinho saiu sem data visível")
+    if "https://www.escapersbr.com/" not in sozinho or "https://www.meetup.com/escaperoomcuritiba/" not in sozinho:
+        falha("o guia escape room sozinho saiu sem Escapers BR ou Meetup")
+    if PRIMEIRAS_CASAS not in sozinho:
+        falha("o guia escape room sozinho não diz que o app começa com as primeiras casas")
+    exigir_faq(
+        sozinho,
+        "/guia/escape-room-sozinho",
+        (
+            "Dá para jogar escape room sozinho?",
+            "Sala solo é a mesma coisa que chegar sem grupo?",
+            "Dá para jogar escape room sozinho em casa ou online?",
+            "O EscapeMatch é só em Curitiba?",
+        ),
     )
-    if f'<meta name="description" content="{descricao_como_jogar}">' not in como_jogar:
-        falha("descrição de como jogar sozinho divergiu")
-    if len(descricao_como_jogar) > 155:
-        falha(f"descrição de como jogar sozinho com {len(descricao_como_jogar)} caracteres")
-    if "Atualizado em 25/11/2026" not in como_jogar:
-        falha("a data visível de como jogar sozinho divergiu")
-    if "https://www.escapersbr.com/" not in como_jogar or "https://www.meetup.com/escaperoomcuritiba/" not in como_jogar:
-        falha("como jogar sozinho saiu sem Escapers BR ou Meetup")
-    if "Asaas" in como_jogar.split("<footer", 1)[0]:
-        falha("o guia de como jogar sozinho cita Asaas")
-    if PRIMEIRAS_CASAS not in como_jogar:
-        falha("como jogar sozinho não diz que o app começa com as primeiras casas")
-    if "Por enquanto, o app só confirma grupo lá." in como_jogar:
-        falha("como jogar sozinho ainda limita o app a Curitiba")
-    exigir_resposta(
-        como_jogar,
-        "/guia/como-jogar-escape-room-sozinho",
-        "Como entrar num grupo aberto e pagar só a minha vaga?",
-        "No EscapeMatch, você escolhe a sala e o horário no app. "
-        "O app te coloca num grupo com outras pessoas que também chegaram sem a turma completa. "
-        "Cada pessoa paga só a própria vaga, o preço da sala por pessoa, mostrado no app. "
-        "O jogo confirma quando o grupo bate o mínimo. "
-        "Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. "
-        f"{PRIMEIRAS_CASAS} "
-        "Escape room é o que está disponível. "
-        "O site não lista casas parceiras, endereço nem preço.",
-    )
-    artigos_como = [bloco for bloco in blocos_ld(como_jogar) if bloco.get("@type") == "Article"]
-    if len(artigos_como) != 1:
-        falha(f"como jogar sozinho saiu com {len(artigos_como)} Article")
-    if artigos_como[0].get("headline") != "Como jogar escape room sozinho?":
-        falha("headline de como jogar sozinho divergiu")
-    if artigos_como[0].get("datePublished") != "2026-11-20T00:00:00-03:00":
-        falha("datePublished de como jogar sozinho divergiu")
-    if artigos_como[0].get("dateModified") != "2026-11-25T00:00:00-03:00":
-        falha("dateModified de como jogar sozinho divergiu")
+    artigos_sozinho = [bloco for bloco in blocos_ld(sozinho) if bloco.get("@type") == "Article"]
+    if len(artigos_sozinho) != 1 or not artigos_sozinho[0].get("dateModified"):
+        falha("o guia escape room sozinho saiu sem Article com dateModified")
     for rota in (
         "/",
         "/guia",
-        "/guia/escape-room-sozinho",
         "/guia/escape-room-sozinho-curitiba",
         "/guia/como-achar-grupo-escape-room",
         "/guia/nao-tenho-amigos-para-escape-room",
@@ -979,8 +961,8 @@ def main() -> None:
         "/como-funciona",
         "/ajuda",
     ):
-        if 'href="/guia/como-jogar-escape-room-sozinho"' not in arquivo(rota).read_text():
-            falha(f"{rota} saiu sem o guia de como jogar sozinho")
+        if 'href="/guia/escape-room-sozinho"' not in arquivo(rota).read_text():
+            falha(f"{rota} saiu sem o guia escape room sozinho")
     exigir_faq(como, "/como-funciona", ("Como completar o grupo de uma sala de escape?",))
     exigir_faq(arquivo("/ajuda/grupo").read_text(), "/ajuda/grupo", ("O EscapeMatch é um jogo?",))
     cidade = arquivo("/escape-room-curitiba").read_text()
@@ -1055,7 +1037,7 @@ def main() -> None:
             falha(f"{nome} ainda diz que não há Instagram")
         for rota in (
             "/guia",
-            "/guia/como-jogar-escape-room-sozinho",
+            "/guia/escape-room-sozinho",
             "/guia/escape-room-sozinho-curitiba",
             "/guia/como-achar-grupo-escape-room",
             "/guia/escape-room-com-desconhecidos",
