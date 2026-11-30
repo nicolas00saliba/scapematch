@@ -38,7 +38,7 @@ echo "saved cards ok"
 # supabase/migrations/20261128180000_server_side_adult_check.sql
 run -f "$root/tests/server_side_adult_check.sql"
 echo "server side adult check ok"
-# supabase/migrations/20261129120000_birth_date_required_for_groups.sql
+# supabase/migrations/20261129115713_birth_date_required_for_groups.sql
 run -f "$root/tests/birth_date_required.sql"
 echo "birth date required ok"
 run -f "$root/tests/saved_cards_legacy.sql"
@@ -195,7 +195,7 @@ echo "referral same owner ok"
 # supabase/migrations/20261128140000_partner_invites_rpc.sql
 run -f "$root/tests/partner_invites_rpc.sql"
 echo "partner invites rpc ok"
-# supabase/migrations/20261129110000_partner_invite_entropy.sql
+# supabase/migrations/20261129115704_partner_invite_entropy.sql
 run -f "$root/tests/partner_invite_entropy.sql"
 echo "partner invite entropy ok"
 # supabase/migrations/20261128170000_account_data_rights.sql
