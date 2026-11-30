@@ -12,6 +12,24 @@ const carimbo = [
   '<script src="/frame-guard.js"></script>',
 ].join('');
 
+async function todosHtml(dir) {
+  const saida = [];
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) saida.push(...(await todosHtml(full)));
+    else if (entry.name.endsWith('.html')) saida.push(full);
+  }
+  return saida;
+}
+
+function carimbar(html) {
+  if (html.includes('Content-Security-Policy')) return html;
+  return html.includes('<!doctype html>')
+    ? html.replace('<!doctype html>', `<!doctype html>${carimbo}`)
+    : `${carimbo}${html}`;
+}
+
 async function htmls(dir) {
   const saida = [];
   const entries = await readdir(dir, { withFileTypes: true });
@@ -34,4 +52,12 @@ for (const arquivo of await htmls(dist)) {
   const destino = arquivo.slice(0, -'.html'.length);
   await writeFile(destino, html);
   await unlink(arquivo);
+}
+
+// As páginas de redirecionamento do Astro (meta refresh) também levam
+// a CSP e o Referrer-Policy, como o resto do site.
+for (const arquivo of await todosHtml(dist)) {
+  const html = await readFile(arquivo, 'utf8');
+  if (!html.includes('http-equiv="refresh"') || html.includes('Content-Security-Policy')) continue;
+  await writeFile(arquivo, carimbar(html));
 }

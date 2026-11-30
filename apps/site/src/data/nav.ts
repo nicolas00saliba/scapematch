@@ -11,7 +11,6 @@ export type Coluna = {
 
 export const jogarLinks: Link[] = [
   { rotulo: 'O que é escape room', href: '/o-que-e-escape-room' },
-  { rotulo: 'Como jogar escape room sozinho', href: '/guia/como-jogar-escape-room-sozinho' },
   { rotulo: 'Escape room sozinho', href: '/guia/escape-room-sozinho' },
   { rotulo: 'Escape room sozinho em Curitiba', href: '/guia/escape-room-sozinho-curitiba' },
   { rotulo: 'Onde achar grupo', href: '/guia/como-achar-grupo-escape-room' },
@@ -116,7 +115,6 @@ export const rodape: Coluna[] = [
 
 const nomes: Record<string, string> = {
   '/guia': 'Guias',
-  '/guia/como-jogar-escape-room-sozinho': 'Como jogar escape room sozinho',
   '/guia/escape-room-sozinho': 'Escape room sozinho',
   '/guia/escape-room-sozinho-curitiba': 'Escape room sozinho em Curitiba',
   '/guia/como-achar-grupo-escape-room': 'Onde achar grupo',

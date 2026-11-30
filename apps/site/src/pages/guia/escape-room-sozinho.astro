@@ -2,51 +2,169 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
-import { definicao, faqPage } from '../../data/seo';
+import { definicao, faqPage, textoAtualizado } from '../../data/seo';
 import { desambiguacaoMarca, ondeAcharGente, oQueE, semConhecer } from '../../data/perguntas-marca';
+import { modificadoGuiaSozinho, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+
+// Página da busca exata "escape room sozinho". A resposta do topo tem
+// entre 40 e 60 palavras para ser citada inteira por buscador e IA.
+// /guia/como-jogar-escape-room-sozinho redireciona para cá desde 30/11/2026.
+
+const titulo = 'Escape room sozinho: dá para jogar sem grupo?';
+
+const descricao =
+  'Escape room sozinho dá, sim: entre num grupo de desconhecidos pelo EscapeMatch e pague só a sua vaga. Veja também como jogar em casa e online.';
+
+const direta = {
+  pergunta: 'Dá para jogar escape room sozinho?',
+  resposta:
+    'Dá. Há três jeitos de jogar escape room sozinho: entrar num grupo de desconhecidos numa sala presencial (ou numa sala solo, quando a casa oferecer), jogar um jogo de escape em casa ou fazer um escape online. Na sala presencial, o EscapeMatch te coloca num grupo com outras pessoas que também foram sozinhas, e você paga só a sua vaga.',
+};
+
+const comoAchar = {
+  pergunta: 'Como achar um grupo de escape room?',
+  resposta:
+    'Escolha a sala e o horário no app. O EscapeMatch te coloca num grupo com outras pessoas. O jogo confirma quando o grupo bate o mínimo. Quem chega depois paga a própria vaga, até lotar.',
+};
+
+const emCasa = {
+  pergunta: 'Dá para jogar escape room sozinho em casa ou online?',
+  resposta:
+    'Dá. Existem jogos de escape em caixa para jogar em casa, escape rooms online no navegador e jogos de celular e de console com salas para uma pessoa. É outra experiência: você joga na tela ou na mesa, sem a sala de verdade. O EscapeMatch não vende esses jogos. Ele forma o grupo para a sala presencial.',
+};
+
+const preco = {
+  pergunta: 'Quanto custa jogar escape room sozinho?',
+  resposta:
+    'No EscapeMatch, você paga só a sua vaga. O preço é por pessoa e é o da sala, mostrado no app. Não existe um ingresso único do EscapeMatch.',
+};
+
+const naoFechou = {
+  pergunta: 'E se o grupo não fechar?',
+  resposta:
+    'O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.',
+};
+
+const seguro = {
+  pergunta: 'É seguro ir sozinho e jogar com desconhecidos?',
+  resposta:
+    'O encontro é na casa, no horário marcado, e a casa conduz a sessão. O combinado é respeito com todos, nada de discriminação ou assédio, chegar no horário e seguir as regras da casa. Conduta grave pode levar à suspensão da conta.',
+};
+
+const salaSolo = {
+  pergunta: 'Sala solo é a mesma coisa que chegar sem grupo?',
+  resposta:
+    'Não. Sala solo é um escape room feito para uma pessoa. Chegar sem grupo é ocupar uma vaga numa sala que ainda pede outras pessoas. As duas existem. A sala solo é menos comum. A sessão em grupo é o formato da maioria das casas.',
+};
+
+const soCuritiba = {
+  pergunta: 'O EscapeMatch é só em Curitiba?',
+  resposta:
+    'Não. O EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. O app está começando com as primeiras casas e vai crescer. Curitiba tem uma página de cidade, com o recorte local.',
+};
 
 const respostas = [
-  {
-    pergunta: 'Dá para jogar escape room sozinho?',
-    resposta:
-      'Dá. Sozinho, aqui, é chegar sem turma numa sala presencial, não um jogo de navegador. O escape room pede um grupo, e esse grupo não precisa ser o seu. O EscapeMatch junta quem chegou sozinho até o jogo confirmar. Você paga só a sua vaga.',
-  },
-  {
-    pergunta: 'Como achar um grupo de escape room?',
-    resposta:
-      'Escolha a sala e o horário no app. O EscapeMatch te coloca num grupo com outras pessoas. O jogo confirma quando o grupo bate o mínimo. Quem chega depois paga a própria vaga, até lotar.',
-  },
+  direta,
+  comoAchar,
   ondeAcharGente,
   semConhecer,
+  salaSolo,
+  emCasa,
+  preco,
+  naoFechou,
+  seguro,
+  soCuritiba,
   oQueE,
   ...desambiguacaoMarca,
 ];
+
+const artigo = {
+  headline: titulo,
+  datePublished: publicadoGuiaSozinho,
+  dateModified: modificadoGuiaSozinho,
+};
 ---
 
 <Base
-  title="Escape room sozinho: como achar grupo | EscapeMatch"
-  description="Dá para jogar escape room sozinho pelo EscapeMatch. O app começa com as primeiras casas. Não é um jogo de celular."
+  title="Escape room sozinho: como jogar sem grupo | EscapeMatch"
+  description={descricao}
   path="/guia/escape-room-sozinho"
   ogImage="/assets/og/home.png"
   jsonLd={faqPage(respostas)}
+  artigo={artigo}
 >
   <header class="miolo pagina-topo">
-    <h1>{respostas[0].pergunta}</h1>
+    <h1>{titulo}</h1>
+    <p class="resposta-direta">{direta.resposta}</p>
     <p class="definicao-marca">{definicao}</p>
-    <p class="resposta-direta">{respostas[0].resposta}</p>
+    <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
   <article class="miolo pagina leitura">
     <section>
-      <h2>{respostas[1].pergunta}</h2>
-      <p>{respostas[1].resposta}</p>
-      <p>O passo a passo completo está em <a href="/como-funciona">Como funciona</a>.</p>
+      <h2>{direta.pergunta}</h2>
       <p>
-        Em Curitiba, o caminho está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
-        Amigos, grupos e casas que completam a sala estão em <a href="/guia/como-achar-grupo-escape-room">onde achar grupo</a>.
+        Dá. A maioria das salas presenciais é pensada para grupos, mas o grupo não precisa ser o seu.
+        Sozinho, no EscapeMatch, é chegar sem turma numa sala presencial, não um jogo de navegador.
+        O app junta quem chegou sozinho até o jogo confirmar.
+      </p>
+    </section>
+    <section>
+      <h2>3 jeitos de jogar escape room sozinho</h2>
+      <h3>1. Sala presencial com um grupo de desconhecidos</h3>
+      <p>
+        É o escape room de verdade, numa casa, com outras pessoas que também foram sozinhas.
+        No EscapeMatch, você escolhe a sala e o horário, entra num grupo e paga só a sua vaga.
+        O jogo confirma quando o grupo bate o mínimo.
+        Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
       </p>
       <p>
-        O passo a passo, sem cidade no título, está em <a href="/guia/como-jogar-escape-room-sozinho">como jogar escape room sozinho</a>.
-        Outros guias: <a href="/guia/escape-room-com-desconhecidos">jogar com desconhecidos</a>, <a href="/guia/escape-room-para-2-pessoas">ir em dupla</a>, <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a> e <a href="/guia/primeira-vez-em-escape-room">a primeira vez</a>.
+        Algumas casas também completam a sala com quem chegou sem turma, e outras têm sala solo, feita para uma pessoa.
+        Isso depende da casa e do horário. Pergunte antes de contar com a vaga.
+      </p>
+      <p>
+        Também dá para achar gente fora do app: a <a href="https://www.escapersbr.com/" rel="noopener">Escapers BR</a> reúne jogadores no Brasil,
+        e em Curitiba o <a href="https://www.meetup.com/escaperoomcuritiba/" rel="noopener">Meetup Escape Room Curitiba</a> é um ponto de encontro.
+        Essas comunidades são independentes do EscapeMatch.
+      </p>
+      <h3>2. Em casa, com jogo de escape em caixa</h3>
+      <p>
+        Jogos de escape em caixa e kits trazem enigmas para resolver na mesa, sozinho ou com quem estiver por perto.
+        É um jogo de tabuleiro, não a sala de verdade.
+      </p>
+      <h3>3. Online, no navegador, no celular ou no console</h3>
+      <p>
+        Escape rooms online e jogos de celular e de console têm salas para uma pessoa.
+        Você joga na tela, no seu tempo. O EscapeMatch não é um desses jogos.
+      </p>
+    </section>
+    <section>
+      <h2>Como ir sozinho a um escape room presencial</h2>
+      <ol>
+        <li>Abra o app do EscapeMatch e escolha a sala e o horário.</li>
+        <li>Entre num grupo com outras pessoas que também foram sozinhas. Você paga só a sua vaga.</li>
+        <li>O jogo confirma quando o grupo bate o mínimo.</li>
+        <li>Chegue no horário. A casa explica a sessão e conduz o jogo.</li>
+      </ol>
+      <p>{comoAchar.resposta}</p>
+      <p>
+        O passo a passo completo está em <a href="/como-funciona">Como funciona</a>.
+        Amigos, grupos e casas que completam a sala estão em <a href="/guia/como-achar-grupo-escape-room">onde achar grupo</a>.
+        Em Curitiba, o recorte está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
+      </p>
+    </section>
+    <section>
+      <h2>Dicas para a primeira vez sozinho</h2>
+      <ul class="lista-simples">
+        <li>Chegue no horário. A casa explica a sessão antes de começar.</li>
+        <li>Fale em voz alta o que encontrou. Num grupo que acabou de se conhecer, isso ajuda todo mundo.</li>
+        <li>Divida as tarefas: uns procuram, outros resolvem.</li>
+        <li>Se a casa oferecer dicas durante o jogo, peça quando o grupo travar.</li>
+      </ul>
+      <p>
+        A primeira sessão está em <a href="/guia/primeira-vez-em-escape-room">a primeira vez</a>.
+        Jogar com gente que você não conhecia está em <a href="/guia/escape-room-com-desconhecidos">escape room com desconhecidos</a>.
+        Quem não tem com quem ir vê <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a>.
+        Em dupla, o caminho está em <a href="/guia/escape-room-para-2-pessoas">ir em dupla</a>.
         A lista está em <a href="/guia">guias</a>.
       </p>
     </section>
@@ -59,19 +177,43 @@ const respostas = [
       <p>{semConhecer.resposta}</p>
     </section>
     <section>
-      <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
-      <p>A modalidade disponível está em <a href="/experiencias/escape-room">Escape room</a>.</p>
+      <h2>{salaSolo.pergunta}</h2>
+      <p>{salaSolo.resposta}</p>
     </section>
-    <FaqMarca />
     <section>
-      <h2>Preço e pontos</h2>
-      <p>O preço é por pessoa e é o da sala, mostrado no app. Não existe um ingresso único do EscapeMatch.</p>
+      <h2>{emCasa.pergunta}</h2>
+      <p>{emCasa.resposta}</p>
+    </section>
+    <section>
+      <h2>{preco.pergunta}</h2>
+      <p>{preco.resposta}</p>
       <p>
         Jogue e ganhe pontos. Indique amigos e ganhe a cada jogo deles. Junte pontos e jogue de graça. Cashback de até 5% em pontos a cada jogo. 1 ponto vale R$ 0,01. Cashback e indicação se somam e pagam a vaga inteira. Só as boas-vindas dão desconto.
         As regras estão em <a href="/vantagens/regulamento">Regulamento dos pontos</a>.
       </p>
     </section>
+    <section>
+      <h2>{naoFechou.pergunta}</h2>
+      <p>{naoFechou.resposta}</p>
+      <p>
+        A cobrança está em <a href="/como-funciona/pagamento">Pagamento e regras</a> e em <a href="/cancelamento">Regras de cancelamento</a>.
+      </p>
+    </section>
+    <section>
+      <h2>{seguro.pergunta}</h2>
+      <p>{seguro.resposta}</p>
+      <p>O combinado está em <a href="/seguranca">Segurança</a>.</p>
+    </section>
+    <section>
+      <h2>{soCuritiba.pergunta}</h2>
+      <p>{soCuritiba.resposta}</p>
+    </section>
+    <section>
+      <h2>{oQueE.pergunta}</h2>
+      <p>{oQueE.resposta}</p>
+      <p>A modalidade disponível está em <a href="/experiencias/escape-room">Escape room</a>.</p>
+    </section>
+    <FaqMarca />
     <section>
       <h2>Onde tirar dúvidas</h2>
       <p>

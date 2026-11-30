@@ -11,6 +11,10 @@ export const publicadoGuiaComoJogarSozinho = '2026-11-20T00:00:00-03:00';
 export const modificadoGuiaComoJogarSozinho = '2026-11-20T00:00:00-03:00';
 export const modificadoGuiaNacional = '2026-11-25T00:00:00-03:00';
 
+// Guia da busca exata "escape room sozinho", reescrito em 30/11/2026.
+export const publicadoGuiaSozinho = '2026-11-11T15:10:53-03:00';
+export const modificadoGuiaSozinho = '2026-11-30T00:00:00-03:00';
+
 export const publicadoOQueE = '2026-11-25T00:00:00-03:00';
 export const modificadoOQueE = '2026-11-25T00:00:00-03:00';
 
@@ -18,15 +22,14 @@ const ajuda = '2026-11-13T09:32:15-03:00';
 const programas = '2026-11-11T15:10:53-03:00';
 
 export const lastmodPorRota = {
-  '/': modificadoGuiaComoJogarSozinho,
+  '/': modificadoGuiaSozinho,
   '/como-funciona': modificadoGuiaComoJogarSozinho,
   '/como-funciona/pagamento': '2026-11-24T12:00:00-03:00',
   '/experiencias': modificadoGuiaComoJogarSozinho,
   '/experiencias/escape-room': modificadoGuiaComoJogarSozinho,
   '/o-que-e-escape-room': modificadoOQueE,
-  '/guia': modificadoGuiaComoJogarSozinho,
-  '/guia/como-jogar-escape-room-sozinho': modificadoGuiaNacional,
-  '/guia/escape-room-sozinho': modificadoGuiaComoJogarSozinho,
+  '/guia': modificadoGuiaSozinho,
+  '/guia/escape-room-sozinho': modificadoGuiaSozinho,
   '/guia/escape-room-sozinho-curitiba': modificadoGuiaComoJogarSozinho,
   '/guia/como-achar-grupo-escape-room': modificadoGuiaComoJogarSozinho,
   '/guia/escape-room-com-desconhecidos': modificadoGuiaComoJogarSozinho,
@@ -57,7 +60,7 @@ export const lastmodPorRota = {
   '/ajuda/conta': ajuda,
   '/ajuda/pontos': ajuda,
   '/ajuda/casas': ajuda,
-  '/sobre': modificadoGuiaComoJogarSozinho,
+  '/sobre': modificadoGuiaSozinho,
   '/contato': '2026-11-14T08:31:48-03:00',
   '/termos': '2026-11-24T12:00:00-03:00',
   '/termos/parceiro': '2026-11-24T12:00:00-03:00',
