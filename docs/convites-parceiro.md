@@ -4,11 +4,10 @@ Os códigos de convite deixaram de ser palavras curtas escolhidas à mão. Cada
 código novo tem um prefixo legível opcional e um sufixo aleatório de 12
 caracteres em base32, gerado com `extensions.gen_random_bytes`.
 
-## Depois do deploy (não faça isso neste PR)
+## Aplicação em produção
 
 A migration `supabase/migrations/20261129115704_partner_invite_entropy.sql`
-ainda **não deve ser aplicada em produção**. Quando o Nícolas autorizar a
-aplicação e o deploy:
+foi aplicada em produção em 29/11/2026, com o ok do Nícolas. O que ela fez:
 
 1. A migration troca os códigos de todos os convites **ativos** (entre eles
    o convite-semente antigo, conhecido como `ninja-cwb`). Os códigos antigos
