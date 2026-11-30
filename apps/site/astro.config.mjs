@@ -99,7 +99,7 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const rota = new URL(page).pathname.replace(/\/$/, '') || '/';
-        return rota !== '/convite' && rota !== '/404' && rota !== '/cidades/curitiba';
+        return !['/convite', '/figurinhas', '/cobranca', '/404', '/cidades/curitiba'].includes(rota);
       },
       serialize(item) {
         const rota = new URL(item.url).pathname.replace(/\/$/, '') || '/';

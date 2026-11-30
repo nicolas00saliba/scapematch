@@ -34,6 +34,8 @@ ROTAS = [
     "/seguranca",
     "/app",
     "/convite",
+    "/figurinhas",
+    "/cobranca",
     "/vantagens",
     "/vantagens/indique-amigos",
     "/vantagens/indique-uma-casa",
@@ -64,7 +66,7 @@ ROTAS = [
     "/404",
 ]
 
-NOINDEX = {"/convite", "/404"}
+NOINDEX = {"/convite", "/figurinhas", "/cobranca", "/404"}
 FORA_DO_BUILD = ("/cidades/curitiba",)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 EMAIL_CONTATO = "contato@escapematch.com.br"
@@ -245,6 +247,22 @@ def palavras_coladas(html: str) -> list[str]:
     for no in re.findall(r">([^<>]+)<", sem_codigo):
         achados += [no.strip()[:90] for m in COLADO_FRASE.finditer(no)]
     return achados
+
+
+
+def alvo_interno(limpo: str) -> pathlib.Path:
+    """Resolve um href interno para um arquivo do dist, inclusive estático."""
+    if limpo in ("", "/"):
+        return DIST / "index.html"
+    relativo = pathlib.Path(limpo.lstrip("/"))
+    if relativo.is_absolute() or ".." in relativo.parts:
+        return DIST / "__inexistente__"
+    direto = DIST / relativo
+    if direto.is_file():
+        return direto
+    if limpo.endswith(".html"):
+        return direto
+    return DIST / f"{relativo}.html"
 
 
 def arquivo(rota: str) -> pathlib.Path:
@@ -437,14 +455,9 @@ def main() -> None:
             if not href.startswith("/"):
                 falha(f"{rota} link relativo: {href}")
             limpo = href.split("#")[0].split("?")[0]
-            if limpo in ("", "/"):
-                alvo = DIST / "index.html"
-            elif limpo.endswith(".html"):
-                alvo = DIST / limpo.lstrip("/")
-            else:
-                alvo = DIST / f"{limpo.lstrip('/')}.html"
+            alvo = alvo_interno(limpo)
             if not alvo.is_file():
-                falha(f"{rota} aponta para {href}, sem {alvo.relative_to(DIST)}")
+                falha(f"{rota} aponta para {href}, sem arquivo no dist")
 
     if not (DIST / "sitemap-index.xml").is_file() and not (DIST / "sitemap.xml").is_file():
         falha("sitemap ausente")
@@ -453,7 +466,7 @@ def main() -> None:
         arq = DIST / nome
         if arq.is_file():
             sitemap += arq.read_text()
-    for rota in ("/convite", "/404", *FORA_DO_BUILD):
+    for rota in ("/convite", "/figurinhas", "/cobranca", "/404", *FORA_DO_BUILD):
         if f"{SITE}{rota}<" in sitemap or f"{SITE}{rota}/" in sitemap:
             falha(f"{rota} entrou no sitemap")
     for rota in (

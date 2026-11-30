@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+
+const figurinhas = [
+  { arquivo: '01_bora-sim.webp', nome: 'Bora sim', animada: true },
+  { arquivo: '02_vejo-e-te-aviso.webp', nome: 'Vejo e te aviso', animada: false },
+  { arquivo: '03_to-dentro.webp', nome: 'Tô dentro', animada: false },
+  { arquivo: '04_quem-marca-a-data.webp', nome: 'Quem marca a data', animada: false },
+  { arquivo: '05_15-visualizaram.webp', nome: '15 visualizaram', animada: true },
+  { arquivo: '06_depois-a-gente-ve.webp', nome: 'Depois a gente vê', animada: false },
+  { arquivo: '07_meu-pix-ta-caindo.webp', nome: 'Meu Pix tá caindo', animada: true },
+  { arquivo: '08_charada.webp', nome: 'Charada', animada: false },
+  { arquivo: '09_e-sim-escapematch.webp', nome: 'É sim, EscapeMatch', animada: false },
+  { arquivo: '10_cria-a-enquete.webp', nome: 'Cria a enquete', animada: false },
+  { arquivo: '11_que-dia-serve.webp', nome: 'Que dia serve', animada: false },
+  { arquivo: '12_desisti-de-voces.webp', nome: 'Desisti de vocês', animada: true },
+];
+---
+
+<Base
+  title="Figurinhas do Grupo do Rolê | EscapeMatch"
+  description="Doze figurinhas da EscapeMatch para mandar no grupo. Baixe uma a uma ou o pacote inteiro."
+  path="/figurinhas"
+  noindex
+>
+  <header class="miolo pagina-topo campanha">
+    <h1>Figurinhas do <span class="nao-quebrar">Grupo do Rolê</span></h1>
+    <p class="hero-apoio definicao-marca">
+      Doze figurinhas para mandar no grupo quando ninguém marca a data. Baixe uma a uma ou o pacote inteiro.
+    </p>
+    <p>
+      Para adicionar no WhatsApp, baixe as figurinhas ou o pacote em zip e abra num app de figurinhas, como o Sticker Maker. Por lá, você envia o pacote para o WhatsApp. O EscapeMatch não instala figurinhas sozinho.
+    </p>
+    <p>
+      Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
+    </p>
+    <p>
+      <a
+        class="btn"
+        href="/figurinhas/figurinhas-grupo-do-role.zip"
+        download="figurinhas-grupo-do-role.zip"
+      >Baixar o pacote inteiro</a>
+    </p>
+  </header>
+  <section class="miolo pagina" aria-labelledby="lista-figurinhas">
+    <h2 id="lista-figurinhas">As 12 figurinhas</h2>
+    <ul class="grade-figurinhas">
+      {figurinhas.map((item) => (
+        <li class="cartao-figurinha">
+          <img
+            src={`/figurinhas/${item.arquivo}`}
+            alt={`Figurinha ${item.nome}`}
+            width="512"
+            height="512"
+          />
+          <h3>{item.nome}</h3>
+          <p class="selo-midia">{item.animada ? 'Animada' : 'Estática'}</p>
+          <a
+            class="btn"
+            href={`/figurinhas/${item.arquivo}`}
+            download={item.arquivo}
+            aria-label={`Baixar ${item.nome}`}
+          >
+            Baixar
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <aside class="cta">
+    <div class="miolo cta-miolo">
+      <h2>Criar conta</h2>
+      <a class="btn btn-noite" href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Criar conta</a>
+    </div>
+  </aside>
+</Base>
