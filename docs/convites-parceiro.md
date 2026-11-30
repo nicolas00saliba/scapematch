@@ -6,7 +6,7 @@ caracteres em base32, gerado com `extensions.gen_random_bytes`.
 
 ## Depois do deploy (não faça isso neste PR)
 
-A migration `supabase/migrations/20261129110000_partner_invite_entropy.sql`
+A migration `supabase/migrations/20261129115704_partner_invite_entropy.sql`
 ainda **não deve ser aplicada em produção**. Quando o Nícolas autorizar a
 aplicação e o deploy:
 
