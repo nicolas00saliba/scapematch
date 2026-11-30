@@ -405,27 +405,36 @@ class _AgendaHeader extends StatelessWidget {
                 onPressed: onPrevious,
                 icon: const Icon(Icons.chevron_left),
               ),
-            InkWell(
-              key: PartnerKeys.agendaMonthToggle,
-              borderRadius: BorderRadius.circular(8),
-              onTap: onTitle,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+            Flexible(
+              child: InkWell(
+                key: PartnerKeys.agendaMonthToggle,
+                borderRadius: BorderRadius.circular(8),
+                onTap: onTitle,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    AnimatedRotation(
-                      turns: miniOpen ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 180),
-                      child: const Icon(Icons.arrow_drop_down),
-                    ),
-                  ],
+                      AnimatedRotation(
+                        turns: miniOpen ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: const Icon(Icons.arrow_drop_down),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -947,12 +956,20 @@ class _DateHeading extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: solo ? 13 : 12,
-              fontWeight: FontWeight.w700,
-              color: isToday ? scheme.primary : scheme.onSurfaceVariant,
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: solo ? 13 : 12,
+                  fontWeight: FontWeight.w700,
+                  color: isToday ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 2),
