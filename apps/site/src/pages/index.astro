@@ -4,6 +4,7 @@ import PhoneShot from '../components/PhoneShot.astro';
 import ProgramCard from '../components/ProgramCard.astro';
 import DescontoPontos from '../components/DescontoPontos.astro';
 import CasasParceiras from '../components/CasasParceiras.astro';
+import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
 import { definicao, descricaoHome, faqPage, tituloHome } from '../data/seo';
 import { oQueE } from '../data/perguntas-marca';
@@ -135,6 +136,39 @@ const perguntas = [
           <h3>O grupo bate o mínimo e o jogo está confirmado</h3>
           <PhoneShot cena="confirmado" />
         </article>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="secao">
+    <div class="miolo">
+      <div class="secao-topo">
+        <h2>Encontros em Curitiba</h2>
+        <a href="https://www.meetup.com/escaperoomcuritiba/" target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>
+      </div>
+      <div class="fotos-encontros">
+        <FotoEncontro
+          id="puzzle-room"
+          alt="Quatro pessoas posam depois de uma sessão na Puzzle Room, em Curitiba, com placas da casa."
+          largura={1280}
+          altura={960}
+          sizes="(min-width: 721px) 36vw, 100vw"
+        />
+        <FotoEncontro
+          id="minos"
+          alt="Três pessoas posam depois de uma sessão na Minos Escape Room, em Curitiba, com chapéus e placas da casa."
+          largura={896}
+          altura={955}
+          sizes="(min-width: 721px) 22vw, 100vw"
+        />
+        <FotoEncontro
+          id="escape-60"
+          alt="Duas pessoas posam depois de uma sessão na Escape 60, em Curitiba, com placas da casa."
+          largura={720}
+          altura={845}
+          sizes="(min-width: 721px) 22vw, 100vw"
+        />
       </div>
     </div>
   </section>

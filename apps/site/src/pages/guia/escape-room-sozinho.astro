@@ -2,9 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
+import FotoEncontro from '../../components/FotoEncontro.astro';
 import { definicao, faqPage, textoAtualizado } from '../../data/seo';
 import { desambiguacaoMarca, ondeAcharGente, oQueE, semConhecer } from '../../data/perguntas-marca';
-import { modificadoGuiaSozinho, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { modificadoEncontros, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -81,7 +82,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoGuiaSozinho,
+  dateModified: modificadoEncontros,
 };
 ---
 
@@ -126,6 +127,12 @@ const artigo = {
         e em Curitiba o <a href="https://www.meetup.com/escaperoomcuritiba/" rel="noopener">Meetup Escape Room Curitiba</a> é um ponto de encontro.
         Essas comunidades são independentes do EscapeMatch.
       </p>
+      <FotoEncontro
+        id="puzzle-room-grupo"
+        alt="Quatro pessoas que se encontraram para jogar posam depois da sessão na Puzzle Room, em Curitiba."
+        largura={960}
+        altura={1280}
+      />
       <h3>2. Em casa, com jogo de escape em caixa</h3>
       <p>
         Jogos de escape em caixa e kits trazem enigmas para resolver na mesa, sozinho ou com quem estiver por perto.

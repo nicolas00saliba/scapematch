@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
+import FotoEncontro from '../components/FotoEncontro.astro';
 import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, meetup, tituloSobre } from '../data/seo';
 import { desambiguacaoMarca, oQueE } from '../data/perguntas-marca';
 ---
@@ -48,6 +49,12 @@ import { desambiguacaoMarca, oQueE } from '../data/perguntas-marca';
       e em <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a>.
       A lista dos recortes está nos <a href="/guia">guias</a>.
     </p>
+    <FotoEncontro
+      id="camisetas"
+      alt="Quatro pessoas de camiseta EscapeMatch posam juntas depois de um encontro de escape room em Curitiba."
+      largura={1201}
+      altura={1600}
+    />
     <h2>Missão</h2>
     <p>Colocar quem está sozinho num time e confirmar o jogo no mínimo. Quem já tem turma pode completar as vagas que faltam. Esse é o uso secundário.</p>
     <FaqMarca />

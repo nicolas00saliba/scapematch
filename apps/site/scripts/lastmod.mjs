@@ -15,6 +15,9 @@ export const modificadoGuiaNacional = '2026-11-25T00:00:00-03:00';
 export const publicadoGuiaSozinho = '2026-11-11T15:10:53-03:00';
 export const modificadoGuiaSozinho = '2026-11-30T00:00:00-03:00';
 
+// Fotos dos encontros do Meetup Escape Room Curitiba no site (01/12/2026).
+export const modificadoEncontros = '2026-12-01T00:00:00-03:00';
+
 export const publicadoOQueE = '2026-11-25T00:00:00-03:00';
 export const modificadoOQueE = '2026-11-25T00:00:00-03:00';
 
@@ -22,14 +25,14 @@ const ajuda = '2026-11-13T09:32:15-03:00';
 const programas = '2026-11-11T15:10:53-03:00';
 
 export const lastmodPorRota = {
-  '/': modificadoGuiaSozinho,
+  '/': modificadoEncontros,
   '/como-funciona': modificadoGuiaComoJogarSozinho,
   '/como-funciona/pagamento': '2026-11-24T12:00:00-03:00',
   '/experiencias': modificadoGuiaComoJogarSozinho,
   '/experiencias/escape-room': modificadoGuiaComoJogarSozinho,
   '/o-que-e-escape-room': modificadoOQueE,
   '/guia': modificadoGuiaSozinho,
-  '/guia/escape-room-sozinho': modificadoGuiaSozinho,
+  '/guia/escape-room-sozinho': modificadoEncontros,
   '/guia/escape-room-sozinho-curitiba': modificadoGuiaComoJogarSozinho,
   '/guia/como-achar-grupo-escape-room': modificadoGuiaComoJogarSozinho,
   '/guia/escape-room-com-desconhecidos': modificadoGuiaComoJogarSozinho,
@@ -37,7 +40,7 @@ export const lastmodPorRota = {
   '/guia/nao-tenho-amigos-para-escape-room': modificadoGuiaSemNinguem,
   '/guia/escape-room-em-grupo-curitiba': modificadoGuiaComoJogarSozinho,
   '/guia/primeira-vez-em-escape-room': modificadoGuiaComoJogarSozinho,
-  '/escape-room-curitiba': modificadoGuiaComoJogarSozinho,
+  '/escape-room-curitiba': modificadoEncontros,
   '/seguranca': '2026-11-11T13:26:32-03:00',
   '/app': '2026-11-14T08:31:48-03:00',
   '/vantagens': programas,
@@ -60,7 +63,7 @@ export const lastmodPorRota = {
   '/ajuda/conta': ajuda,
   '/ajuda/pontos': ajuda,
   '/ajuda/casas': ajuda,
-  '/sobre': modificadoGuiaSozinho,
+  '/sobre': modificadoEncontros,
   '/contato': '2026-11-14T08:31:48-03:00',
   '/termos': '2026-11-24T12:00:00-03:00',
   '/termos/parceiro': '2026-11-24T12:00:00-03:00',

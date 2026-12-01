@@ -181,6 +181,15 @@ a:hover {
   margin-top: 2rem;
 }
 
+.leitura .foto-encontro {
+  margin-top: 1.35rem;
+}
+
+.leitura .foto-encontro + h2,
+.leitura .foto-encontro + h3 {
+  margin-top: 2rem;
+}
+
 .pagina,
 .pagina-topo {
   padding-top: 1.75rem;
@@ -1751,5 +1760,44 @@ main {
   .parceiras-janela {
     -webkit-mask-image: none;
     mask-image: none;
+  }
+}
+
+.foto-encontro {
+  margin: 0;
+}
+
+.foto-encontro img {
+  width: 100%;
+  border-radius: var(--raio);
+  background: var(--creme-2);
+}
+
+.foto-encontro figcaption {
+  margin-top: 0.5rem;
+  color: var(--suave);
+  font-size: 0.95rem;
+}
+
+.fotos-encontros {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+.fotos-encontros > .foto-encontro:first-child img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+@media (min-width: 721px) {
+  .fotos-encontros {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .fotos-encontros > .foto-encontro:first-child {
+    grid-column: 1 / -1;
   }
 }
