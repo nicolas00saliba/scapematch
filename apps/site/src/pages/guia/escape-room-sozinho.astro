@@ -112,27 +112,32 @@ const artigo = {
     <section>
       <h2>3 jeitos de jogar escape room sozinho</h2>
       <h3>1. Sala presencial com um grupo de desconhecidos</h3>
-      <p>
-        É o escape room de verdade, numa casa, com outras pessoas que também foram sozinhas.
-        No EscapeMatch, você escolhe a sala e o horário, entra num grupo e paga só a sua vaga.
-        O jogo confirma quando o grupo bate o mínimo.
-        Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
-      </p>
-      <p>
-        Algumas casas também completam a sala com quem chegou sem turma, e outras têm sala solo, feita para uma pessoa.
-        Isso depende da casa e do horário. Pergunte antes de contar com a vaga.
-      </p>
-      <p>
-        Também dá para achar gente fora do app: a <a href="https://www.escapersbr.com/" rel="noopener">Escapers BR</a> reúne jogadores no Brasil,
-        e em Curitiba o <a href="https://www.meetup.com/escaperoomcuritiba/" rel="noopener">Meetup Escape Room Curitiba</a> é um ponto de encontro.
-        Essas comunidades são independentes do EscapeMatch.
-      </p>
-      <FotoEncontro
-        id="minos"
-        alt="Três pessoas posam depois de uma sessão na Minos Escape Room, em Curitiba, com chapéus e placas da casa."
-        largura={896}
-        altura={955}
-      />
+      <div class="foto-com-texto">
+        <FotoEncontro
+          id="minos"
+          alt="Três pessoas posam depois de uma sessão na Minos Escape Room, em Curitiba, com chapéus e placas da casa."
+          caption="Minos"
+          largura={896}
+          altura={955}
+          sizes="(min-width: 721px) 15rem, calc(100vw - 1.5rem)"
+          classe="foto-media"
+        />
+        <p>
+          É o escape room de verdade, numa casa, com outras pessoas que também foram sozinhas.
+          No EscapeMatch, você escolhe a sala e o horário, entra num grupo e paga só a sua vaga.
+          O jogo confirma quando o grupo bate o mínimo.
+          Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
+        </p>
+        <p>
+          Algumas casas também completam a sala com quem chegou sem turma, e outras têm sala solo, feita para uma pessoa.
+          Isso depende da casa e do horário. Pergunte antes de contar com a vaga.
+        </p>
+        <p>
+          Também dá para achar gente fora do app: a <a href="https://www.escapersbr.com/" rel="noopener">Escapers BR</a> reúne jogadores no Brasil,
+          e em Curitiba o <a href="https://www.meetup.com/escaperoomcuritiba/" rel="noopener">Meetup Escape Room Curitiba</a> é um ponto de encontro.
+          Essas comunidades são independentes do EscapeMatch.
+        </p>
+      </div>
       <h3>2. Em casa, com jogo de escape em caixa</h3>
       <p>
         Jogos de escape em caixa e kits trazem enigmas para resolver na mesa, sozinho ou com quem estiver por perto.

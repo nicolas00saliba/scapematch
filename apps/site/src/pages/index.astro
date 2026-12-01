@@ -142,26 +142,32 @@ const perguntas = [
 
 
   <section class="secao">
-    <div class="miolo">
-      <div class="secao-topo">
-        <h2>Encontros em Curitiba</h2>
-        <a href="https://www.meetup.com/escaperoomcuritiba/" target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>
+    <div class="miolo encontros-grade">
+      <div class="encontros-texto">
+        <h2>Encontros da comunidade</h2>
+        <p>
+          Quem joga escape room em Curitiba também se encontra no{' '}
+          <a href="https://www.meetup.com/escaperoomcuritiba/" target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
+          As fotos são de encontros na Minos e na Escape 60.
+        </p>
       </div>
       <div class="fotos-encontros">
         <FotoEncontro
           id="minos"
           alt="Três pessoas posam depois de uma sessão na Minos Escape Room, em Curitiba, com chapéus e placas da casa."
+          caption="Minos"
           largura={896}
           altura={955}
-          sizes="(min-width: 721px) min(1120px, calc(100vw - 2.5rem)), 100vw"
+          sizes="(min-width: 721px) 18rem, 70vw"
           eager
         />
         <FotoEncontro
           id="escape-60"
           alt="Duas pessoas posam depois de uma sessão na Escape 60, em Curitiba, com placas da casa."
+          caption="Escape 60"
           largura={720}
           altura={845}
-          sizes="(min-width: 721px) min(1120px, calc(100vw - 2.5rem)), 100vw"
+          sizes="(min-width: 721px) 18rem, 70vw"
           eager
         />
       </div>
