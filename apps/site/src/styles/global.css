@@ -181,6 +181,30 @@ a:hover {
   margin-top: 2rem;
 }
 
+.leitura .foto-encontro,
+.leitura .foto-com-texto {
+  margin-top: 1.35rem;
+}
+
+.leitura .foto-encontro + h2,
+.leitura .foto-encontro + h3,
+.leitura .foto-com-texto + h2,
+.leitura .foto-com-texto + h3 {
+  margin-top: 2rem;
+}
+
+.pagina.leitura > .foto-com-texto {
+  margin-top: 1rem;
+}
+
+.leitura .foto-com-texto > h2 {
+  margin-top: 0;
+}
+
+.foto-com-texto .foto-encontro {
+  margin-top: 0;
+}
+
 .pagina,
 .pagina-topo {
   padding-top: 1.75rem;
@@ -1751,5 +1775,174 @@ main {
   .parceiras-janela {
     -webkit-mask-image: none;
     mask-image: none;
+  }
+}
+
+.foto-encontro {
+  margin: 0;
+}
+
+.foto-encontro img {
+  width: 100%;
+  border-radius: var(--raio);
+  background: var(--creme-2);
+}
+
+.foto-encontro figcaption {
+  margin-top: 0.5rem;
+  color: var(--suave);
+  font-size: 0.95rem;
+}
+
+/* Home: texto ao lado de um mosaico compacto, no Cofre de Cobre. */
+.encontros-grade {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+
+.encontros-texto h2 {
+  max-width: 14ch;
+}
+
+.encontros-texto p {
+  margin-top: 1rem;
+  max-width: 42ch;
+  color: var(--tinta);
+}
+
+.encontros-texto a {
+  font-weight: 600;
+}
+
+.fotos-encontros {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  padding: 0.6rem 0.5rem 1.1rem;
+}
+
+.fotos-encontros > .foto-encontro {
+  width: 108%;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  padding: 0.4rem 0.4rem 0;
+  box-shadow: 0 12px 28px rgb(15 76 74 / 14%), 0 2px 6px rgb(22 21 19 / 6%);
+}
+
+.fotos-encontros > .foto-encontro img {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.fotos-encontros > .foto-encontro:first-child img {
+  object-position: center 42%;
+}
+
+.fotos-encontros > .foto-encontro:last-child img {
+  object-position: center 58%;
+}
+
+.fotos-encontros > .foto-encontro figcaption {
+  margin: 0;
+  padding: 0.5rem 0.3rem 0.65rem;
+  color: var(--petroleo);
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.fotos-encontros > .foto-encontro:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  z-index: 1;
+  margin: 1.1rem 0 0;
+  transform: rotate(-2.6deg);
+}
+
+.fotos-encontros > .foto-encontro:last-child {
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 2;
+  margin: 0 0 0.35rem -18%;
+  transform: rotate(3.2deg);
+}
+
+/* Páginas de leitura: foto média à direita, o texto envolve. */
+.foto-com-texto {
+  display: flow-root;
+}
+
+.foto-media {
+  width: 100%;
+}
+
+.foto-media img {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: center 45%;
+  border: 1px solid var(--linha);
+  box-shadow: 0 8px 20px rgb(15 76 74 / 12%);
+}
+
+.foto-media figcaption {
+  margin-top: 0.45rem;
+  color: var(--petroleo);
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.foto-media img[src*="camisetas"] {
+  object-position: center 58%;
+}
+
+@media (min-width: 721px) {
+  .encontros-grade {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+    gap: 2.5rem;
+  }
+
+  .foto-com-texto .foto-media {
+    float: right;
+    width: 15rem;
+    margin: 0.15rem 0 1.1rem 1.75rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .fotos-encontros {
+    padding: 0.85rem 0.4rem 1.25rem;
+  }
+
+  .foto-com-texto {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .foto-com-texto .foto-media {
+    order: 1;
+    margin-top: 0.35rem;
+  }
+
+  .foto-media img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fotos-encontros > .foto-encontro {
+    transform: none;
+  }
+
+  .fotos-encontros > .foto-encontro:last-child {
+    margin-left: -12%;
   }
 }

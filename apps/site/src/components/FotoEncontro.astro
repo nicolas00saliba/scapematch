@@ -1,0 +1,51 @@
+---
+interface Props {
+  id: string;
+  alt: string;
+  caption?: string;
+  largura: number;
+  altura: number;
+  sizes?: string;
+  prioridade?: boolean;
+  eager?: boolean;
+  classe?: string;
+}
+
+const {
+  id,
+  alt,
+  caption = 'Encontro do Meetup Escape Room Curitiba',
+  largura,
+  altura,
+  sizes = '(min-width: 42rem) 42rem, 100vw',
+  prioridade = false,
+  eager = false,
+  classe,
+} = Astro.props;
+
+const tem800 = largura > 800;
+const webpSrcset = tem800
+  ? `/assets/encontros/${id}-800.webp 800w, /assets/encontros/${id}.webp ${largura}w`
+  : `/assets/encontros/${id}.webp ${largura}w`;
+const jpgSrcset = tem800
+  ? `/assets/encontros/${id}-800.jpg 800w, /assets/encontros/${id}.jpg ${largura}w`
+  : `/assets/encontros/${id}.jpg ${largura}w`;
+---
+
+<figure class:list={['foto-encontro', classe]}>
+  <picture>
+    <source type="image/webp" srcset={webpSrcset} sizes={sizes} />
+    <img
+      src={`/assets/encontros/${id}.jpg`}
+      srcset={jpgSrcset}
+      sizes={sizes}
+      alt={alt}
+      width={largura}
+      height={altura}
+      loading={prioridade || eager ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchpriority={prioridade ? 'high' : undefined}
+    />
+  </picture>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

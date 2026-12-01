@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
+import FotoEncontro from '../components/FotoEncontro.astro';
 import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, meetup, tituloSobre } from '../data/seo';
 import { desambiguacaoMarca, oQueE } from '../data/perguntas-marca';
 ---
@@ -35,19 +36,30 @@ import { desambiguacaoMarca, oQueE } from '../data/perguntas-marca';
     <p>
       Não é um jogo de celular nem um jogo de quebra-cabeça ou match-3.
     </p>
-    <p>
-      O Instagram da marca é{' '}
-      <a href={instagram} target="_blank" rel="noopener noreferrer">instagram.com/escapematch</a>.
-      Quem não tem equipe para jogar em Curitiba também se encontra no{' '}
-      <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
-    </p>
-    <p>
-      As respostas diretas estão no guia <a href="/guia/escape-room-sozinho">escape room sozinho</a>,
-      em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>,
-      em <a href="/guia/como-achar-grupo-escape-room">onde achar grupo</a>{' '}
-      e em <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a>.
-      A lista dos recortes está nos <a href="/guia">guias</a>.
-    </p>
+    <div class="foto-com-texto">
+      <FotoEncontro
+        id="camisetas"
+        alt="Grupo do Meetup Escape Room Curitiba com camisetas iguais."
+        caption="Encontro"
+        largura={1201}
+        altura={1600}
+        sizes="(min-width: 721px) 15rem, calc(100vw - 1.5rem)"
+        classe="foto-media"
+      />
+      <p>
+        O Instagram da marca é{' '}
+        <a href={instagram} target="_blank" rel="noopener noreferrer">instagram.com/escapematch</a>.
+        Quem não tem equipe para jogar em Curitiba também se encontra no{' '}
+        <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
+      </p>
+      <p>
+        As respostas diretas estão no guia <a href="/guia/escape-room-sozinho">escape room sozinho</a>,
+        em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>,
+        em <a href="/guia/como-achar-grupo-escape-room">onde achar grupo</a>{' '}
+        e em <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a>.
+        A lista dos recortes está nos <a href="/guia">guias</a>.
+      </p>
+    </div>
     <h2>Missão</h2>
     <p>Colocar quem está sozinho num time e confirmar o jogo no mínimo. Quem já tem turma pode completar as vagas que faltam. Esse é o uso secundário.</p>
     <FaqMarca />

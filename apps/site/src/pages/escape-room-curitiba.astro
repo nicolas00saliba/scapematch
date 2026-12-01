@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
+import FotoEncontro from '../components/FotoEncontro.astro';
 import { faqPage, idOrganizacao } from '../data/seo';
 
 const descricao =
@@ -62,18 +63,29 @@ const servico = {
     frase="Você chega sozinho. O app junta o grupo. A vaga é sua."
   />
   <article class="miolo pagina leitura">
-    <h2>Achar um grupo</h2>
-    <p>
-      Esta página é de Curitiba. O EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. O app está começando com as primeiras casas e vai crescer.
-      Você escolhe a sala e o horário no app. O EscapeMatch te coloca num grupo com outras pessoas.
-      O jogo confirma quando o grupo bate o mínimo. Quem chega depois paga a própria vaga, até lotar.
-    </p>
-    <p>
-      O caminho completo está em <a href="/como-funciona">Como funciona</a>.
-      As respostas curtas estão no <a href="/guia/escape-room-sozinho">guia de escape room sozinho</a>.
-      Onde e como jogar sozinho na cidade está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
-      O grupo na cidade está em <a href="/guia/escape-room-em-grupo-curitiba">escape room em grupo em Curitiba</a>.
-    </p>
+    <div class="foto-com-texto">
+      <FotoEncontro
+        id="minos"
+        alt="Três pessoas posam depois de uma sessão na Minos Escape Room, em Curitiba, com chapéus e placas da casa."
+        caption="Minos"
+        largura={896}
+        altura={955}
+        sizes="(min-width: 721px) 15rem, calc(100vw - 1.5rem)"
+        classe="foto-media"
+      />
+      <h2>Achar um grupo</h2>
+      <p>
+        Esta página é de Curitiba. O EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. O app está começando com as primeiras casas e vai crescer.
+        Você escolhe a sala e o horário no app. O EscapeMatch te coloca num grupo com outras pessoas.
+        O jogo confirma quando o grupo bate o mínimo. Quem chega depois paga a própria vaga, até lotar.
+      </p>
+      <p>
+        O caminho completo está em <a href="/como-funciona">Como funciona</a>.
+        As respostas curtas estão no <a href="/guia/escape-room-sozinho">guia de escape room sozinho</a>.
+        Onde e como jogar sozinho na cidade está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
+        O grupo na cidade está em <a href="/guia/escape-room-em-grupo-curitiba">escape room em grupo em Curitiba</a>.
+      </p>
+    </div>
 
     <h2>Reservar</h2>
     <p>
