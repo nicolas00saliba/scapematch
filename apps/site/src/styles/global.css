@@ -1784,20 +1784,3 @@ main {
   gap: 1rem;
   grid-template-columns: 1fr;
 }
-
-.fotos-encontros > .foto-encontro:first-child img {
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  object-position: center 30%;
-}
-
-@media (min-width: 721px) {
-  .fotos-encontros {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-  }
-
-  .fotos-encontros > .foto-encontro:first-child {
-    grid-column: 1 / -1;
-  }
-}
