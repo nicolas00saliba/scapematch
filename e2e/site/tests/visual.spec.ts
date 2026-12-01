@@ -15,6 +15,24 @@ for (const [nome, caminho] of paginas) {
   test(`página ${nome}`, async ({ page }, testInfo) => {
     await page.goto(caminho);
     await page.evaluate(() => document.fonts.ready);
+    // O print full-page do Playwright percorre a página em fatias; imagens
+    // ainda não decodificadas saem como retângulo vazio na primeira fatia.
+    await page.evaluate(async () => {
+      const imagens = [...document.querySelectorAll('img')];
+      for (const img of imagens) {
+        img.removeAttribute('loading');
+        img.loading = 'eager';
+      }
+      for (const img of imagens) {
+        img.scrollIntoView({ block: 'center' });
+        try {
+          await img.decode();
+        } catch {
+          /* imagem quebrada não pode travar o print */
+        }
+      }
+      window.scrollTo(0, 0);
+    });
     if (nome === 'guia-sozinho-curitiba' && testInfo.project.name === 'desktop') {
       const h1 = await page.locator('header.pagina-topo h1').boundingBox();
       const h2 = await page.locator('article.leitura h2').first().boundingBox();
