@@ -1828,7 +1828,7 @@ main {
   background: var(--papel);
   border: 1px solid var(--linha);
   border-radius: 4px;
-  padding: 0.4rem 0.4rem 0;
+  padding: 0.4rem 0.4rem 0.85rem;
   box-shadow: 0 12px 28px rgb(15 76 74 / 14%), 0 2px 6px rgb(22 21 19 / 6%);
 }
 
