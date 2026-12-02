@@ -19,6 +19,7 @@ import 'package:scapematch_parceiro/features/partner/domain/partner_account.dart
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_referral_code.dart';
+import 'package:scapematch_parceiro/partner_keys.dart';
 
 void main() {
   setUpAll(() async {
@@ -72,19 +73,71 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    const highlight =
+        'Cadastrar com o código de uma casa parceira: comissão 5 pontos menor.';
     await tester.ensureVisible(
-      find.text(
-        'Com o código, 20% de desconto na primeira sessão. Sem código, 10%.',
-      ),
+      find.byKey(PartnerKeys.venueSignupReferralHighlight),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(PartnerKeys.venueSignupReferralHighlight),
+      findsOneWidget,
+    );
+    expect(find.text(highlight), findsOneWidget);
+    expect(find.byKey(PartnerKeys.venueSignupReferralField), findsOneWidget);
     expect(
       find.text(
         'Com o código, 20% de desconto na primeira sessão. Sem código, 10%.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     await _shot(tester, 'cadastro-casa');
+  });
+
+  testWidgets('o cadastro preenche o código quando ele vem no link', (
+    tester,
+  ) async {
+    const rules = PublicRewardRules(b2bBps: 500);
+    final database = buildSampleDatabase(now: DateTime(2026, 11, 4, 15));
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: noAutomaticRetry,
+        overrides: [
+          clockProvider.overrideWithValue(
+            FixedClock(DateTime(2026, 11, 4, 15)),
+          ),
+          cityRepositoryProvider.overrideWithValue(
+            FakeCityRepository(database, latency: Duration.zero),
+          ),
+          partnerSessionProvider.overrideWith(_OpenSession.new),
+          rewardRulesStoreProvider.overrideWithValue(
+            RewardRulesStore(current: rules),
+          ),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(Brightness.light),
+          home: PartnerVenueScreen(
+            page: Uri.parse(
+              'https://parceiro.escapematch.com.br/?indicacao=ABCD12EF',
+            ),
+          ),
+        ),
+      ),
+    );
+    tester.view.physicalSize = const Size(900, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(PartnerKeys.venueSignupReferralField),
+    );
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(
+      find.byKey(PartnerKeys.venueSignupReferralField),
+    );
+    expect(field.controller?.text, 'ABCD12EF');
   });
 
   testWidgets('o código da casa lembra o ganho', (tester) async {
@@ -101,9 +154,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('CASADEMO'), findsOneWidget);
     expect(
       find.text(
-        'Ganhe até 5% do que cada pessoa indicada gastar na EscapeMatch, ou 5% do faturamento de uma casa indicada.',
+        'Passe este código a outras casas e ganhe 5% da receita delas. '
+        'Esse crédito sai da comissão da EscapeMatch, não do líquido da casa indicada.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(PartnerKeys.venueReferralCopy), findsOneWidget);
+    expect(find.byKey(PartnerKeys.venueReferralShare), findsOneWidget);
+    await tester.tap(find.byKey(PartnerKeys.venueReferralShare));
+    await tester.pump();
+    expect(
+      find.text(
+        'Este aparelho não abriu a folha de compartilhar. Copie a mensagem.',
       ),
       findsOneWidget,
     );
@@ -134,9 +199,19 @@ Future<void> _shot(WidgetTester tester, String name) async {
     () => image.toByteData(format: ui.ImageByteFormat.png),
   );
   if (bytes == null) return;
-  final file = File('/opt/cursor/artifacts/$name.png');
   await tester.runAsync(() async {
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(bytes.buffer.asUint8List());
+    for (final path in [
+      '/opt/cursor/artifacts/$name.png',
+      '/tmp/scapematch-artifacts/$name.png',
+    ]) {
+      try {
+        final file = File(path);
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(bytes.buffer.asUint8List());
+        return;
+      } on FileSystemException {
+        continue;
+      }
+    }
   });
 }

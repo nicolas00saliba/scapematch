@@ -262,4 +262,10 @@ abstract final class PartnerKeys {
   static const pagbankAccountRenew = Key('pagbank-account-renew');
   static const pagbankAccountSwapConfirm = Key('pagbank-account-swap-confirm');
   static const pagbankAccountSwapCancel = Key('pagbank-account-swap-cancel');
+  static const venueReferralCopy = Key('venue-referral-copy');
+  static const venueReferralShare = Key('venue-referral-share');
+  static const venueSignupReferralHighlight = Key(
+    'venue-signup-referral-highlight',
+  );
+  static const venueSignupReferralField = Key('venue-signup-referral-field');
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/sharing/external_url_launch.dart';
+import 'package:scapematch/core/sharing/site_links.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/municipality_picker.dart';
@@ -26,6 +27,7 @@ class PartnerVenueScreen extends ConsumerStatefulWidget {
     this.queuedCities = const [],
     this.sameDocument,
     this.loadTemplate,
+    this.page,
   });
 
   /// Cadastro de outra unidade (outra cidade) por quem já tem casa no login.
@@ -44,6 +46,10 @@ class PartnerVenueScreen extends ConsumerStatefulWidget {
   /// Lê os dados da casa para "Cadastrar outra cidade" sem rascunho. Nos
   /// testes, troca o RPC `my_unit_template`.
   final Future<VenueDraft?> Function(String venueId)? loadTemplate;
+
+  /// Endereço da página, para preencher o código de indicação que veio no
+  /// link. Nos testes, um [Uri] explícito. No app, [Uri.base].
+  final Uri? page;
 
   @override
   ConsumerState<PartnerVenueScreen> createState() => _PartnerVenueScreenState();
@@ -106,6 +112,14 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
       _cityId = prefill.cityId;
     }
     _extraCities = List.unmodifiable(widget.queuedCities);
+    if (prefill != null && prefill.referralCode.trim().isNotEmpty) {
+      _referral.text = prefill.referralCode.trim().toUpperCase();
+    } else if (!widget.addingUnit) {
+      final fromLink = referralCodeFromUri(widget.page ?? Uri.base);
+      if (fromLink != null) {
+        _referral.text = fromLink;
+      }
+    }
     if (widget.addingUnit && prefill == null) _loadTemplate();
   }
 
@@ -508,16 +522,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _referral,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(
-              labelText: 'Código de indicação (opcional)',
-              helperText: referralCodeHint(ref.watch(rewardRulesProvider)),
-              helperMaxLines: 3,
-              border: const OutlineInputBorder(),
-            ),
-          ),
+          _SignupReferralHighlight(controller: _referral),
           const SizedBox(height: 8),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -650,6 +655,64 @@ class _ExtraCitiesField extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+class _SignupReferralHighlight extends ConsumerWidget {
+  const _SignupReferralHighlight({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final rules = ref.watch(rewardRulesProvider);
+    return Card(
+      key: PartnerKeys.venueSignupReferralHighlight,
+      color: scheme.tertiaryContainer,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: scheme.tertiary, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Tem o código de uma casa parceira?',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: scheme.onTertiaryContainer,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              venueReferralSignupHighlight(rules),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+                color: scheme.onTertiaryContainer,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: PartnerKeys.venueSignupReferralField,
+              controller: controller,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Código de indicação (opcional)',
+                hintText: '8 letras ou números',
+                border: OutlineInputBorder(),
+                filled: true,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

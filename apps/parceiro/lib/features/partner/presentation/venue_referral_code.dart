@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
@@ -60,48 +61,117 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final code = _code;
-    return Column(
+    final rules = ref.watch(rewardRulesProvider);
+    return Card(
       key: PartnerKeys.venueReferralCode,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Código da casa',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 6),
-        if (_loading)
-          const LinearProgressIndicator()
-        else if (_failed)
-          Text(
-            venueReferralCodeError,
-            key: PartnerKeys.venueReferralCodeError,
-            style: TextStyle(color: theme.colorScheme.error),
-          )
-        else if (code == null)
-          const Text('O código aparece quando a casa estiver cadastrada.')
-        else
-          Row(
-            children: [
-              Expanded(child: Text('Compartilhe: $code')),
-              IconButton(
-                tooltip: 'Copiar código',
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: code));
-                },
-                icon: const Icon(Icons.copy),
+      color: scheme.primaryContainer,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.primary, width: 1.5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Código da casa',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: scheme.onPrimaryContainer,
+              ),
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: LinearProgressIndicator(),
+              )
+            else if (_failed)
+              Text(
+                venueReferralCodeError,
+                key: PartnerKeys.venueReferralCodeError,
+                style: TextStyle(color: scheme.error),
+              )
+            else if (code == null)
+              Text(
+                'O código aparece quando a casa estiver cadastrada.',
+                style: TextStyle(color: scheme.onPrimaryContainer),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      code,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: PartnerKeys.venueReferralCopy,
+                    tooltip: 'Copiar',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: code));
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Código copiado.')),
+                      );
+                    },
+                    icon: const Icon(Icons.copy),
+                  ),
+                  IconButton(
+                    key: PartnerKeys.venueReferralShare,
+                    tooltip: 'Compartilhar',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () async {
+                      final shared = await sharePlainText(
+                        venueReferralShareText(code, rules),
+                      );
+                      if (!context.mounted || shared) return;
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Este aparelho não abriu a folha de compartilhar. Copie a mensagem.',
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.share),
+                  ),
+                ],
+              ),
+            if (code != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                venueB2bPassCodeInvite(rules),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                  color: scheme.onPrimaryContainer,
+                ),
               ),
             ],
-          ),
-        if (!scapeUsesLiveBackend)
-          Text(
-            'Exemplo. No app real este é o código da casa.',
-            style: theme.textTheme.bodySmall,
-          ),
-        Text(venueReferralHint(ref.watch(rewardRulesProvider))),
-      ],
+            if (!scapeUsesLiveBackend) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Exemplo. No app real este é o código da casa.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
