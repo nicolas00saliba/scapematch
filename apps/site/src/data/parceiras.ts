@@ -73,4 +73,15 @@ export const casasParceiras: CasaParceira[] = [
     // gravado sem reescala. Cubo amarelo e letras brancas, feito para fundo escuro.
     fonte: 'https://escapemaster.com.br/imagens/logomarca.png',
   },
+  {
+    id: 'elementar',
+    nome: 'Elementar Escape Room',
+    largura: 732,
+    altura: 192,
+    site: 'https://www.elementarescaperoom.com.br/',
+    // Logotipo oficial completo (símbolo e nome) do site da casa, PNG original
+    // 9934×2606 com fundo transparente. Já vem em laranja e branco, feito para
+    // fundo escuro. A altura foi reduzida para 3× o tamanho exibido.
+    fonte: 'https://static.wixstatic.com/media/cc20ab_b551133e111242b7841ba85a476398e0~mv2.png',
+  },
 ];

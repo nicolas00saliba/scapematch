@@ -1653,7 +1653,7 @@ main {
 .parceiras {
   --parceiras-h: 4rem;
   --parceiras-gap: 6.5rem;
-  --parceiras-dur: 37s;
+  --parceiras-dur: 45s;
   margin-top: 4.5rem;
   background: var(--noite);
   color: var(--creme);
@@ -1729,6 +1729,7 @@ main {
 .parceira-fabrica { --parceira-escala: 1.3; }
 .parceira-minos { --parceira-escala: 1.35; }
 .parceira-escapemaster { --parceira-escala: 0.75; }
+.parceira-elementar { --parceira-escala: 1; }
 
 @keyframes parceiras-correr {
   from { transform: translate3d(0, 0, 0); }
@@ -1739,7 +1740,7 @@ main {
   .parceiras {
     --parceiras-h: 3rem;
     --parceiras-gap: 3.5rem;
-    --parceiras-dur: 25s;
+    --parceiras-dur: 30s;
     margin-top: 3rem;
     padding: 2.5rem 0 2.75rem;
   }
