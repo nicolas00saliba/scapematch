@@ -163,6 +163,7 @@ EXTERNOS = {
     "https://fabricaescape.com.br/",
     "https://www.minosescaperoom.com.br/",
     "https://escapemaster.com.br/",
+    "https://www.elementarescaperoom.com.br/",
 }
 
 
@@ -1124,11 +1125,12 @@ CASAS_PARCEIRAS = (
     "Fábrica Escape Room",
     "Minos Escape Room",
     "Escape Master",
+    "Elementar Escape Room",
 )
 
 
 def conferir_parceiras() -> None:
-    """Carrossel da home: 5 logos com alt, cópias do laço escondidas e arquivos HD."""
+    """Carrossel da home: logos com alt, cópias do laço escondidas e arquivos HD."""
     home = (DIST / "index.html").read_text()
     if 'id="parceiras-titulo"' not in home:
         falha("home sem o carrossel de casas parceiras")
@@ -1154,11 +1156,11 @@ def conferir_parceiras() -> None:
         if "animation-play-state" in css.read_text():
             falha(f"{css.name} pausa animação; o carrossel não pode parar no hover")
     pasta = DIST / "assets" / "parceiras"
-    for id_ in ("ninja", "puzzle", "synapse", "fabrica", "minos", "escapemaster"):
+    for id_ in ("ninja", "puzzle", "synapse", "fabrica", "minos", "escapemaster", "elementar"):
         for ext in ("png", "webp"):
             if not (pasta / f"{id_}.{ext}").is_file():
                 falha(f"assets/parceiras/{id_}.{ext} ausente")
-    for id_ in ("ninja", "puzzle", "synapse", "fabrica", "minos", "escapemaster"):
+    for id_ in ("ninja", "puzzle", "synapse", "fabrica", "minos", "escapemaster", "elementar"):
         largura, altura = png_tamanho(pasta / f"{id_}.png")
         # A Escape Master só publica 180x70; o piso vale para as demais.
         if altura < 112 and id_ != "escapemaster":
