@@ -68,7 +68,7 @@ export const rodape: Coluna[] = [
       { rotulo: 'Pagamento e regras', href: '/como-funciona/pagamento' },
       { rotulo: 'Experiências', href: '/experiencias' },
       { rotulo: 'Segurança', href: '/seguranca' },
-      { rotulo: 'Baixar o app', href: '/app' },
+      { rotulo: 'O app', href: '/app' },
     ],
   },
   {
@@ -131,7 +131,7 @@ const nomes: Record<string, string> = {
   '/o-que-e-escape-room': 'O que é escape room',
   '/cidades/curitiba': 'Curitiba',
   '/seguranca': 'Segurança',
-  '/app': 'Baixar o app',
+  '/app': 'O app',
   '/vantagens': 'Vantagens',
   '/vantagens/indique-amigos': 'Indique amigos',
   '/vantagens/indique-uma-casa': 'Indique uma casa',
