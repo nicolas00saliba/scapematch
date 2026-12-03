@@ -37,17 +37,17 @@ export const programas: Programa[] = [
     publico: 'jogador',
     icone: 'presente',
     titulo: 'Boas-vindas',
-    beneficio: '100 pontos',
-    apoio: 'Só por criar a sua conta.',
-    passos: ['Crie a conta', 'Ganhe 100 pontos', 'Junte e use'],
+    beneficio: '100 pontos (R$ 1) de desconto',
+    apoio: 'Só por criar a conta. Valem R$ 1 para abater na reserva.',
+    passos: ['Crie a conta', 'Ganhe 100 pontos (R$ 1)', 'Use na reserva'],
     regras:
-      'Uma vez por conta. Só esses pontos dão desconto. Uma barra no app mostra quanto falta para usar.',
+      'Uma vez por conta. Esses pontos dão desconto na reserva; sozinhos, não pagam a vaga inteira. Uma barra no app mostra quanto falta para usar.',
     seoTitulo: 'Vantagens e pontos | EscapeMatch',
     seoDescricao:
-      'Ganhe pontos ao criar a conta, em toda reserva e indicando amigos. Use os pontos na próxima sala.',
+      'Crie a conta e ganhe 100 pontos (R$ 1) de desconto. Ganhe mais jogando e indicando amigos.',
     og: '/assets/og/vantagens.png',
     cta: {
-      rotulo: 'Criar conta e ganhar 100 pontos',
+      rotulo: 'Crie sua conta e ganhe 100 pontos (R$ 1)',
       href: 'https://app.escapematch.com.br/',
       externo: true,
     },
@@ -58,17 +58,17 @@ export const programas: Programa[] = [
     publico: 'jogador',
     icone: 'moeda',
     titulo: 'Pontos de volta',
-    beneficio: 'Até 5% em pontos',
-    apoio: 'Cashback de até 5% em pontos a cada jogo.',
+    beneficio: 'Cashback de 0,5% a 5%',
+    apoio: 'A cada jogo pago, um cashback em pontos. O valor é sorteado; as faixas estão no regulamento.',
     passos: ['Reserve', 'Pague sua vaga', 'Ganhe pontos'],
     regras:
-      'Vale em toda reserva paga. Esses pontos se somam aos de indicação e pagam a vaga inteira. O sorteio e as faixas estão no regulamento.',
+      'Vale em toda reserva paga. Esses pontos se somam aos de indicação e podem pagar a vaga inteira. O sorteio e as faixas estão no regulamento.',
     seoTitulo: 'Vantagens e pontos | EscapeMatch',
     seoDescricao:
-      'Ganhe pontos ao criar a conta, em toda reserva e indicando amigos. Use os pontos na próxima sala.',
+      'Crie a conta e ganhe 100 pontos (R$ 1) de desconto. Ganhe mais jogando e indicando amigos.',
     og: '/assets/og/vantagens.png',
     cta: {
-      rotulo: 'Criar conta e ganhar 100 pontos',
+      rotulo: 'Crie sua conta e ganhe 100 pontos (R$ 1)',
       href: 'https://app.escapematch.com.br/',
       externo: true,
     },
@@ -90,7 +90,7 @@ export const programas: Programa[] = [
       'Seu amigo ganha desconto na primeira reserva e você ganha pontos sempre que ele jogar, por 1 ano.',
     og: '/assets/og/indique-amigos.png',
     cta: {
-      rotulo: 'Pegar meu código no app',
+      rotulo: 'Copie seu código no app',
       href: 'https://app.escapematch.com.br/',
       externo: true,
     },
@@ -111,7 +111,7 @@ export const programas: Programa[] = [
       'Conhece uma casa de jogos? Indique e ganhe pontos sobre o que ela vender pelo app, por 1 ano.',
     og: '/assets/og/indique-uma-casa.png',
     cta: {
-      rotulo: 'Pegar meu código no app',
+      rotulo: 'Copie seu código no app',
       href: 'https://app.escapematch.com.br/',
       externo: true,
     },
@@ -155,7 +155,7 @@ export const programas: Programa[] = [
       'Indique outra casa e ganhe crédito sobre o que ela vender pelo app, por 1 ano.',
     og: '/assets/og/casa-indique-uma-casa.png',
     cta: {
-      rotulo: 'Pegar meu código no Parceiro',
+      rotulo: 'Copie seu código no Parceiro',
       href: 'https://parceiro.escapematch.com.br/',
       externo: true,
     },
@@ -177,7 +177,7 @@ export const programas: Programa[] = [
       'Seus clientes ganham desconto e você ganha crédito quando eles jogam em outras casas.',
     og: '/assets/og/indique-jogadores.png',
     cta: {
-      rotulo: 'Pegar meu código no Parceiro',
+      rotulo: 'Copie seu código no Parceiro',
       href: 'https://parceiro.escapematch.com.br/',
       externo: true,
     },
