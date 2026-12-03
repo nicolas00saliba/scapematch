@@ -17,8 +17,10 @@ mesma conta pelo RPC `venue_pagbank_account_view`.
 - **Mesmo dono, várias cidades (decisão do Nícolas, 27/11):** a mesma conta
   pode receber por todas as unidades do mesmo dono, inclusive com CNPJs
   diferentes. Ver "Conta compartilhada entre cidades" abaixo.
-- Trocar de conta é o Admin desconectar (`pagbank-disconnect`) e o dono
-  conectar de novo. A desconexão recusa (409 `pagbank_in_flight`) se houver
+- Trocar de conta é desconectar e conectar de novo. O dono faz isso no
+  Parceiro (decisão do Nícolas, 03/12): confirma na tela e a função
+  `pagbank-disconnect` apaga o token. O Admin com MFA também pode. A
+  desconexão recusa (409 `pagbank_in_flight`) se houver
   saque pendente ou cobrança a caminho para a conta atual. "A caminho" é:
   reserva `creating` ou `pending` com menos de 1 dia, `authorized` com menos de
   7 dias, ou `paid` **com split**, custódia ainda não solta, sem estorno e sem
@@ -49,13 +51,15 @@ mesma conta pelo RPC `venue_pagbank_account_view`.
   liberação de custódia (`settle-charges`) e a criação de cobrança param e
   alertam (`pagbank-payout` / `pagbank-custody`, códigos `conta_ambigua`,
   `token_sem_conta`, `conta_ilegivel`). Não escolhem conta.
-- **Só o Admin (com MFA) desconecta** (decisão do Nícolas, 26/11 16:20 BRT):
-  `ownerMayDisconnect = false` em `_shared/pagbank_binding.ts`, espelhado em
-  `partnerOwnerMayDisconnect` no Parceiro. O dono não vê botão de trocar; a
-  tela diz "Para trocar a conta PagBank, fale com o suporte". A função
-  `pagbank-disconnect` devolve 403 ao dono antes de ler token ou chamar o RPC.
-  O Admin ainda não tem botão: a troca é chamando `pagbank-disconnect` com a
-  sessão do Admin (MFA) ou com um script SQL como o da Ninja.
+- **O dono desconecta a própria casa** (decisão do Nícolas, 03/12):
+  `ownerMayDisconnect = true` em `_shared/pagbank_binding.ts`, espelhado em
+  `partnerOwnerMayDisconnect` no Parceiro. A tela pede confirmação e explica
+  que, até conectar de novo, não entram reservas pagas novas. Reserva já paga
+  não fica pausada: se ainda houver dinheiro a caminho, o botão nem abre e o
+  RPC recusa. Quem não é dono nem Admin com MFA recebe 403 (`not owner`). O
+  RPC `disconnect_venue_pagbank` só é executável por `service_role`; a função
+  confere o dono de novo. Publicar o app sem publicar `pagbank-disconnect`
+  deixa o botão no ar e a função antiga responde 403.
 - Auditoria em `admin_audit_log` (`connect_pagbank`, `disconnect_pagbank`), só
   com os 4 últimos caracteres da conta.
 
@@ -154,3 +158,102 @@ saque é única e fica por conta da casa escolher".
 - Entre donos diferentes, continua recusado.
 - Admin (com MFA): `admin_share_venue_pagbank_account`,
   `admin_reactivate_unit` e `admin_venue_units`, com auditoria.
+
+## Onde a conexão de cada casa fica
+
+Nada no aparelho. O servidor guarda:
+
+| O quê | Onde |
+| --- | --- |
+| Conta ligada | `public.venues.pagbank_account_id` (id `ACCO_...`). Vazio = desconectada. |
+| Cidade que guarda o token | `public.venues.pagbank_token_venue_id`. Nulo na cidade dona do token; nas outras, aponta para ela. |
+| Token cifrado | `public.venue_pagbank_tokens`: `venue_id`, `access_token`, `refresh_token`, `access_expires_at`, `account_id`. RLS ligada, sem policy, e `revoke all` para `anon` e `authenticated`. Só `service_role` lê, via `read_venue_pagbank_tokens`. |
+| State do OAuth ainda não usado | `public.pagbank_connect_states` (`used_at` nulo). |
+| Leitura da tela | RPC `venue_pagbank_account_view` (final da conta, nunca o token). |
+| Desconectar | Edge Function `pagbank-disconnect` → RPC `disconnect_venue_pagbank`. Apaga o token da cidade dona, zera `pagbank_account_id` (e o das cidades que apontavam para ela), apaga states não usados e grava `admin_audit_log` só com os 4 últimos caracteres. Em seguida chama `POST /oauth2/revoke` no PagBank. Se a revogação falhar, a casa já está desconectada e a função só registra um aviso, sem token. |
+
+Conectar de novo é o OAuth (`provision-venue-wallet` → `connect_venue_pagbank`). Não existe SQL que devolva o token apagado.
+
+## Desconectar a Ninja (não executar)
+
+Casa: `venues.id = 8e6cbbc4-ff74-4976-85b0-c684e7eb528f`, nome `Ninja Escape Room`.
+
+O caminho que também revoga no PagBank, depois do deploy de `pagbank-disconnect`, é o dono (ou o Admin com MFA) chamar a função com `{ "venue_id": "8e6cbbc4-ff74-4976-85b0-c684e7eb528f" }`. Isso não foi executado daqui.
+
+SQL equivalente, só desta casa, para conferir sem gravar. Roda como dono do banco (o papel que já executa os scripts em `supabase/ops`): `private.venue_pagbank_in_flight` não é concedida a `service_role`. O `rollback` no fim desfaz tudo. Trocar por `commit` grava: o token some e a volta é conectar de novo no Parceiro, não um update. Este SQL não chama o PagBank, então não revoga o token lá (a função `pagbank-disconnect` revoga). Não seleciona token nem a conta inteira. Não apaga casa, cobrança nem auditoria. O script antigo `supabase/ops/20261126_desativar_pagbank_ninja.sql` não solta cidades que apontam para a Ninja (`pagbank_token_venue_id`); o bloco abaixo segue o RPC atual.
+
+```sql
+begin;
+
+do $$
+declare
+  v_venue constant uuid := '8e6cbbc4-ff74-4976-85b0-c684e7eb528f';
+  v_name text;
+  v_owner uuid;
+  v_account text;
+  v_pointer uuid;
+  v_busy integer;
+  v_city uuid;
+begin
+  select v.name, v.owner_id, v.pagbank_account_id, v.pagbank_token_venue_id
+    into v_name, v_owner, v_account, v_pointer
+  from public.venues v
+  where v.id = v_venue
+  for update;
+  if not found or v_name is distinct from 'Ninja Escape Room' then
+    raise exception 'a casa não é a Ninja Escape Room; nada foi feito';
+  end if;
+  if v_account is null or pg_catalog.btrim(v_account) = '' then
+    raise exception 'a Ninja já está sem conta; nada foi feito';
+  end if;
+  v_busy := private.venue_pagbank_in_flight(v_venue);
+  if v_busy > 0 then
+    raise exception 'há % item(ns) a caminho; nada foi feito', v_busy;
+  end if;
+
+  if v_pointer is not null then
+    update public.venues
+    set pagbank_account_id = null, pagbank_token_venue_id = null
+    where id = v_venue;
+  else
+    for v_city in
+      select o.id from public.venues o
+      where o.pagbank_token_venue_id = v_venue
+      order by o.id
+      for update
+    loop
+      v_busy := private.venue_pagbank_in_flight(v_city);
+      if v_busy > 0 then
+        raise exception 'há % item(ns) a caminho em outra cidade; nada foi feito', v_busy;
+      end if;
+    end loop;
+    update public.venues
+    set pagbank_account_id = null, pagbank_token_venue_id = null
+    where pagbank_token_venue_id = v_venue;
+    delete from public.venue_pagbank_tokens where venue_id = v_venue;
+    delete from public.pagbank_connect_states
+    where venue_id = v_venue and used_at is null;
+    update public.venues set pagbank_account_id = null where id = v_venue;
+  end if;
+
+  insert into public.admin_audit_log (
+    actor_id, action, target_table, target_id, before_state, after_state
+  ) values (
+    v_owner, 'disconnect_pagbank', 'venues', v_venue::text,
+    pg_catalog.jsonb_build_object('account_last4', right(v_account, 4)),
+    pg_catalog.jsonb_build_object('account_last4', null, 'by_admin', false)
+  );
+end $$;
+
+select
+  v.name,
+  v.pagbank_account_id is null as sem_conta,
+  not exists (
+    select 1 from public.venue_pagbank_tokens t where t.venue_id = v.id
+  ) as sem_token
+from public.venues v
+where v.id = '8e6cbbc4-ff74-4976-85b0-c684e7eb528f'
+  and v.name = 'Ninja Escape Room';
+
+rollback;
+```

@@ -10,8 +10,8 @@ import 'package:scapematch_parceiro/partner_keys.dart';
 /// Conta PagBank da casa. Sem conta, duas escolhas. O formulário só entra
 /// no caminho de criar conta quando a API de Cadastro está liberada.
 /// Espelha `ownerMayDisconnect` em `supabase/functions/_shared/pagbank_binding.ts`.
-/// false: só o Admin desconecta; o dono vê como pedir a troca ao suporte.
-const partnerOwnerMayDisconnect = false;
+/// true: o dono desconecta a própria casa e conecta de novo. false: só o Admin.
+const partnerOwnerMayDisconnect = true;
 
 class VenuePagbankSignupCard extends ConsumerStatefulWidget {
   const VenuePagbankSignupCard({
@@ -339,7 +339,12 @@ class _VenuePagbankSignupCardState
       context: context,
       builder: (context) => AlertDialog(
         title: const Text(PartnerMessages.pagbankSwapTitle),
-        content: Text(PartnerMessages.pagbankSwapBody(_account.accountLast4)),
+        content: Text(
+          PartnerMessages.pagbankSwapBody(
+            _account.accountLast4,
+            shared: _account.sharedFrom != null,
+          ),
+        ),
         actions: [
           TextButton(
             key: PartnerKeys.pagbankAccountSwapCancel,
@@ -368,7 +373,7 @@ class _VenuePagbankSignupCardState
         _busy = false;
         _released = true;
         _account = PagbankAccountView.none;
-        _phase = _SignupPhase.choices;
+        _phase = _SignupPhase.connect;
       });
     } on PagbankSignupException catch (error) {
       if (!mounted) return;
@@ -412,6 +417,7 @@ class _VenuePagbankSignupCardState
             ),
             _SignupPhase.connect => _ConnectScreen(
               busy: _busy,
+              note: _released ? PartnerMessages.pagbankReconnectNote : null,
               onConnect: _connect,
               onBack: _back,
             ),
@@ -762,9 +768,11 @@ class _ConnectScreen extends StatelessWidget {
     required this.busy,
     required this.onConnect,
     required this.onBack,
+    this.note,
   });
 
   final bool busy;
+  final String? note;
   final VoidCallback onConnect;
   final VoidCallback onBack;
 
@@ -785,6 +793,14 @@ class _ConnectScreen extends StatelessWidget {
           PartnerMessages.pagbankConnectBody,
           style: theme.textTheme.bodyLarge?.copyWith(height: 1.35),
         ),
+        if (note != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            note!,
+            key: PartnerKeys.pagbankReconnectNote,
+            style: theme.textTheme.bodyLarge?.copyWith(height: 1.35),
+          ),
+        ],
         const SizedBox(height: 16),
         _NavButtons(
           busy: busy,

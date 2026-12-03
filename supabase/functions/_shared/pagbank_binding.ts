@@ -2,9 +2,11 @@
 /// O repasse confere a ligação entre a conta da casa e o token guardado e,
 /// se achar ambiguidade, para e alerta. Não escolhe conta.
 
-/// Quem pode desconectar. false (decisão do Nícolas, 26/11): só o Admin com
-/// MFA. true: dono (com confirmação na tela) e Admin. A função pagbank-disconnect lê esta constante.
-export const ownerMayDisconnect = false;
+/// Quem pode desconectar. true (decisão do Nícolas, 03/12): o dono desconecta
+/// a própria casa, com confirmação na tela, e o Admin com MFA também.
+/// A função pagbank-disconnect lê esta constante. false volta a recusar o
+/// dono antes de ler token.
+export const ownerMayDisconnect = true;
 
 export const accountExistsMessage =
   "Esta casa já tem uma conta PagBank conectada. Para trocar, desconecte a atual e conecte de novo.";
