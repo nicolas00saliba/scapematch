@@ -7,6 +7,7 @@ import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/scape_points/domain/passport_book.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
+import 'package:scapematch/features/scape_points/presentation/free_session_progress_bar.dart';
 import 'package:scapematch/features/scape_points/presentation/passport_card.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
 
@@ -282,6 +283,8 @@ class ScapePointsView extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        FreeSessionProgressBar(points: wallet.availablePoints),
         const SizedBox(height: 12),
         _CodeRow(code: wallet.referralCode, rules: rules),
         if (passport != null) ...[
