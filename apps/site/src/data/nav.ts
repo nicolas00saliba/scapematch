@@ -28,7 +28,7 @@ export const jogarLinks: Link[] = [
 ];
 
 export const vantagensLinks: Link[] = [
-  { rotulo: 'Boas-vindas e pontos de volta', href: '/vantagens' },
+  { rotulo: '10% de desconto e pontos de volta', href: '/vantagens' },
   { rotulo: 'Indique amigos', href: '/vantagens/indique-amigos' },
   { rotulo: 'Indique uma casa', href: '/vantagens/indique-uma-casa' },
   { rotulo: 'Níveis', href: '/vantagens/niveis' },
