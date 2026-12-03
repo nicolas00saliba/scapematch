@@ -81,6 +81,10 @@ export const temas: Tema[] = [
         resposta:
           'Quando o grupo bate o mínimo e o jogo confirma. Quem entra depois paga a própria vaga na hora. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.',
       },
+      {
+        pergunta: 'O app guarda o meu cartão?',
+        resposta: 'Não. O app não guarda o número do cartão.',
+      },
     ],
   },
   {
@@ -145,8 +149,7 @@ export const temas: Tema[] = [
       },
       {
         pergunta: 'Quando os pontos liberam?',
-        resposta:
-          'Os 100 pontos de boas-vindas ficam disponíveis na hora. Indicação e cashback, 30 dias depois do pagamento.',
+        resposta: '30 dias depois do pagamento.',
       },
       {
         pergunta: 'A partir de quando dá para usar?',
