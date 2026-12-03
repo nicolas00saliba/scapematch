@@ -1,6 +1,6 @@
 # EscapeMatch
 
-> EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. Você chega sozinho, entra num grupo e paga só a sua vaga. O site público é https://escapematch.com.br, o app do jogador é https://app.escapematch.com.br/ e a área da casa é https://parceiro.escapematch.com.br/. Todo o texto público do site está em português do Brasil. O app já funciona no navegador. Chega às lojas Google Play e App Store em 1º de fevereiro de 2027.
+> EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. Você chega sozinho, entra num grupo e paga só a sua vaga. O site público é https://escapematch.com.br, o app do jogador é https://app.escapematch.com.br/ e a área da casa é https://parceiro.escapematch.com.br/. Todo o texto público do site está em português do Brasil. O app já funciona no navegador. Chega às lojas Google Play e App Store em 1 de fevereiro de 2027.
 
 Este arquivo descreve o que o site e as regras publicadas afirmam. App para achar grupo e jogar escape room sozinho no Brasil. O app está começando com as primeiras casas e vai crescer. Não é só Curitiba. O Instagram oficial é https://www.instagram.com/escapematch/. O grupo de quem não tem equipe para jogar escape room em Curitiba está em https://www.meetup.com/pt-br/escaperoomcuritiba/. Não há perfil oficial de TikTok ou LinkedIn publicado no repositório. A EscapeMatch foi fundada por Nícolas R. Saliba, organizador do Meetup Escape Room Curitiba.
 
@@ -77,7 +77,7 @@ Para a casa, o crédito de indicação fica 30 dias pendente e depois entra no r
 - [Indique amigos](https://escapematch.com.br/vantagens/indique-amigos): desconto do amigo e pontos de quem indica.
 - [Ajuda](https://escapematch.com.br/ajuda): perguntas frequentes.
 - [Segurança](https://escapematch.com.br/seguranca): convivência no grupo.
-- [Baixar o app](https://escapematch.com.br/app): abrir no navegador ou instalar no celular. Nas lojas Google Play e App Store, o app chega em 1º de fevereiro de 2027.
+- [Baixar o app](https://escapematch.com.br/app): abrir no navegador ou instalar no celular. Nas lojas Google Play e App Store, o app chega em 1 de fevereiro de 2027.
 - [Sobre a EscapeMatch](https://escapematch.com.br/sobre): a marca, o app para achar grupo e jogar escape room sozinho no Brasil, e a diferença para modos de jogo de tiro com nome parecido.
 - [Escape room em Curitiba](https://escapematch.com.br/escape-room-curitiba): como achar grupo, reservar a vaga, avaliar a sala e ver o ranking de tempo. As salas ficam no app.
 - [Contato](https://escapematch.com.br/contato): e-mail de contato e links do app e do Parceiro.
