@@ -221,7 +221,7 @@ export const regrasVagaGratis = [
 
 export const regrasJogador = [
   '100 pontos valem R$ 1. Não viram dinheiro para saque. Pontos de indicação e de cashback podem cobrir a vaga quando a reserva de pontos cobre a casa. Pontos de boas-vindas abatem até a comissão.',
-  'Os pontos ganhos ficam disponíveis 30 dias depois do pagamento.',
+  'Os 100 pontos de boas-vindas ficam disponíveis na hora, depois que o CPF é cadastrado. Pontos de indicação e de cashback, 30 dias depois do pagamento.',
   'O código de quem indicou entra no cadastro ou nas primeiras 24 horas. Uma indicação vale por 1 ano.',
   'Se a reserva for cancelada, os pontos ganhos nela também saem da conta.',
 ];

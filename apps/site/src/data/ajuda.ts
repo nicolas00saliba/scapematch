@@ -149,7 +149,8 @@ export const temas: Tema[] = [
       },
       {
         pergunta: 'Quando os pontos liberam?',
-        resposta: '30 dias depois do pagamento.',
+        resposta:
+          'Os 100 pontos de boas-vindas ficam disponíveis na hora, depois que o CPF é cadastrado. Pontos de indicação e de cashback, 30 dias depois do pagamento.',
       },
       {
         pergunta: 'A partir de quando dá para usar?',
