@@ -496,10 +496,6 @@ html.js .menu-abre {
   margin-top: 1.5rem;
 }
 
-.chamada .selos-lojas {
-  flex: 0 0 auto;
-}
-
 .menu-selos {
   margin-left: 0.35rem;
   flex: 0 0 auto;
@@ -954,7 +950,6 @@ main {
   color: var(--creme);
 }
 
-.chamada .miolo,
 .cta-miolo {
   display: flex;
   justify-content: space-between;
@@ -1780,15 +1775,13 @@ main {
     grid-template-columns: 1fr;
   }
 
-  .chamada .miolo,
   .cta-miolo,
   .secao-topo {
     display: block;
   }
 
   .secao-topo a,
-  .cta-acoes,
-  .chamada .btn {
+  .cta-acoes {
     margin-top: 1rem;
   }
 }
