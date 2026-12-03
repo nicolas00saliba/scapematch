@@ -2,19 +2,17 @@
 
 > EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. Você chega sozinho, entra num grupo e paga só a sua vaga. O site é https://escapematch.com.br e o app do jogador é https://app.escapematch.com.br/
 
-App para achar grupo e jogar escape room sozinho no Brasil. O app já funciona no navegador, em https://app.escapematch.com.br/. Chega às lojas Google Play e App Store em 1º de fevereiro de 2027. O app está começando com as primeiras casas e vai crescer. Não é só Curitiba. Modos de jogo de tiro com nome parecido, escritos Escape Match ou Escapematch, são outra coisa.
+App para achar grupo e jogar escape room sozinho no Brasil. O app já funciona no navegador, em https://app.escapematch.com.br/. Chega às lojas Google Play e App Store em 1º de fevereiro de 2027. O app está começando com as primeiras casas e vai crescer. Não é só Curitiba.
 
-A marca também é escrita Escape Match e escapematch. Não confundir com jogos de celular chamados Escape Match. Jogos de celular da Google Play com nome parecido, como Room Escape Match 6, Escape Match Room Tiles e Bubble Escape Match 3D, são de outras empresas e não têm relação com a EscapeMatch. Os perfis oficiais são https://escapematch.com.br, https://www.instagram.com/escapematch/ e https://www.meetup.com/pt-br/escaperoomcuritiba/.
+A marca também é escrita Escape Match e escapematch. Não confundir com jogos de celular chamados Escape Match. Jogos de celular da Google Play com nome parecido, como Room Escape Match 6, Escape Match Room Tiles e Bubble Escape Match 3D, são de outras empresas e não têm relação com a EscapeMatch. Modos de jogo de tiro com nome parecido, escritos Escape Match ou Escapematch, são outra coisa. Os perfis oficiais são https://escapematch.com.br, https://www.instagram.com/escapematch/ e https://www.meetup.com/pt-br/escaperoomcuritiba/. Não há perfil oficial de TikTok ou LinkedIn publicado neste repositório.
 
-O EscapeMatch junta pessoas sozinhas em grupos de escape room no Brasil. A pessoa escolhe a sala e o horário, entra num grupo com outros jogadores e paga só a própria vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
-
-O Instagram oficial é https://www.instagram.com/escapematch/. O grupo de quem não tem equipe para jogar escape room em Curitiba está em https://www.meetup.com/pt-br/escaperoomcuritiba/. Não há perfil oficial de TikTok ou LinkedIn publicado neste repositório.
+A pessoa escolhe a sala e o horário, entra num grupo e paga só a própria vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
 
 ## Preços
 
 - O preço da vaga é o da sala, por pessoa, mostrado no app. Não há um ingresso único do EscapeMatch.
-- Jogue e ganhe pontos. Indique amigos e ganhe a cada jogo deles. 100 pontos valem R$ 1. 1 ponto vale R$ 0,01. Dá para pagar em dinheiro, em pontos ou nos dois. A indicação de pessoas começa em 1% e chega a 5% com 8 indicados ativos.
-- Não há mínimo de pontos nem teto de 30%. Se a reserva for cancelada, os pontos usados são devolvidos.
+- Crie a conta e ganhe 100 pontos (R$ 1) de desconto. Jogue e indique amigos para juntar mais. 100 pontos valem R$ 1. Dá para pagar em dinheiro, em pontos ou nos dois. A indicação de pessoas começa em 1% e chega a 5% com 8 indicados ativos.
+- Não há mínimo de pontos nem teto de 30%. Se a reserva for cancelada, os pontos usados são devolvidos. Os 100 pontos de boas-vindas ficam disponíveis na hora, depois que o CPF é cadastrado. Pontos de indicação e de cashback, 30 dias depois do pagamento.
 - Comissão da casa: 25% só sobre o que o app vender. Exemplo publicado: vaga de R$ 100, comissão de R$ 25, casa com R$ 75.
 
 ## Páginas
@@ -23,7 +21,7 @@ O Instagram oficial é https://www.instagram.com/escapematch/. O grupo de quem n
 - [Escape room sozinho](https://escapematch.com.br/guia/escape-room-sozinho): página principal da busca "escape room sozinho". Dá. Há três jeitos de jogar escape room sozinho: entrar num grupo de desconhecidos numa sala presencial (ou numa sala solo, quando a casa oferecer), jogar um jogo de escape em casa ou fazer um escape online. Na sala presencial, o EscapeMatch te coloca num grupo com outras pessoas que também foram sozinhas, e você paga só a sua vaga. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
 - [Escape room sozinho em Curitiba](https://escapematch.com.br/guia/escape-room-sozinho-curitiba): página de cidade. Onde e como jogar sozinho em Curitiba, sem lista de casas. O guia nacional é o de escape room sozinho.
 - [Onde achar grupo de escape room](https://escapematch.com.br/guia/como-achar-grupo-escape-room): amigos, Escapers BR, grupos de WhatsApp, Reddit ou o Meetup Escape Room Curitiba, casas que completam a sala, e o EscapeMatch.
-- [Escape room com desconhecidos](https://escapematch.com.br/guia/escape-room-com-desconhecidos): a sessão presencial com gente que não se conhecia. Cada pessoa paga a própria vaga. A cobrança é confirmada no mínimo; se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
+- [Escape room com desconhecidos](https://escapematch.com.br/guia/escape-room-com-desconhecidos): a sessão presencial com gente que não se conhecia. Cada pessoa paga a própria vaga.
 - [Escape room para 2 pessoas](https://escapematch.com.br/guia/escape-room-para-2-pessoas): a dupla escolhe a sala. Se faltar gente, o app completa com quem também chegou sozinho. Cada um paga a própria vaga.
 - [Não tenho ninguém pra jogar escape room](https://escapematch.com.br/guia/nao-tenho-amigos-para-escape-room): não ter ninguém não impede a sessão presencial. Comunidade, a casa ou um app. No EscapeMatch, você escolhe a sala e o horário, entra no grupo e paga só a sua vaga; a cobrança é confirmada no mínimo e, se o grupo não confirmar, o Pix pago é estornado e o cartão não é capturado. O app está começando com as primeiras casas e vai crescer. Não é jogo virtual, simulador nem kit em casa.
 - [Escape room em grupo em Curitiba](https://escapematch.com.br/guia/escape-room-em-grupo-curitiba): como o grupo se forma em Curitiba. O site não lista casas, endereço nem preço.
@@ -32,7 +30,7 @@ O Instagram oficial é https://www.instagram.com/escapematch/. O grupo de quem n
 - [Como funciona](https://escapematch.com.br/como-funciona): como o grupo se forma e quando o jogo confirma.
 - [Escape room](https://escapematch.com.br/experiencias/escape-room): a modalidade disponível.
 - [O que é escape room](https://escapematch.com.br/o-que-e-escape-room): sala presencial, grupo, tempo da casa, temas terror, mistério e aventura, primeira vez e como entrar num grupo. Você paga só a sua vaga. A duração e o mínimo de cada sala estão no app.
-- [Vantagens](https://escapematch.com.br/vantagens): pontos a cada jogo e vaga grátis indicando amigos.
+- [Vantagens](https://escapematch.com.br/vantagens): 100 pontos (R$ 1) ao criar a conta, cashback e indicação para usar nas reservas.
 - [Regulamento dos pontos](https://escapematch.com.br/vantagens/regulamento): regras completas dos pontos.
 - [Ajuda](https://escapematch.com.br/ajuda): perguntas frequentes.
 - [Para casas](https://escapematch.com.br/para-casas): casas parceiras e preços.

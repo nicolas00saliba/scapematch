@@ -149,7 +149,8 @@ export const temas: Tema[] = [
       },
       {
         pergunta: 'Quando os pontos liberam?',
-        resposta: '30 dias depois do pagamento.',
+        resposta:
+          'Os 100 pontos de boas-vindas ficam disponíveis na hora, depois que o CPF é cadastrado. Pontos de indicação e de cashback, 30 dias depois do pagamento.',
       },
       {
         pergunta: 'A partir de quando dá para usar?',
@@ -158,12 +159,12 @@ export const temas: Tema[] = [
       },
       {
         pergunta: 'Quantos pontos eu ganho ao criar a conta?',
-        resposta: '100 pontos, uma vez por conta. Esses pontos dão desconto.',
+        resposta: '100 pontos (R$ 1), uma vez por conta. Dão desconto na reserva; sozinhos, não pagam a vaga inteira.',
       },
       {
         pergunta: 'Quanto é o cashback?',
         resposta:
-          'Até 5% em pontos a cada jogo. O valor é sorteado e se soma aos pontos de indicação. Os dois pagam a vaga inteira. As faixas estão no regulamento.',
+          'De 0,5% a 5% em pontos a cada jogo, por sorteio. Soma-se à indicação e os dois podem pagar a vaga inteira. As faixas estão no regulamento.',
       },
     ],
   },

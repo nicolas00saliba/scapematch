@@ -564,18 +564,18 @@ def main() -> None:
 
     home_html = (DIST / "index.html").read_text()
     home_visivel = texto_visivel(home_html)
-    if "Jogue e ganhe pontos." not in home_visivel or "Junte pontos e jogue de graça." not in home_visivel:
+    if "100 pontos (R$ 1)" not in home_visivel or "usar nas reservas" not in home_visivel:
         falha("a home não mostra a mensagem dos pontos")
-    if not re.search(r'class="destaque-gratis"[^>]*>\s*jogue de graça\s*<', home_html):
-        falha("a home saiu sem o destaque de jogue de graça")
-    if "Cashback de até 5% em pontos a cada jogo." not in home_html:
+    if not re.search(r'class="destaque-gratis"[^>]*>\s*usar nas reservas\s*<', home_html):
+        falha("a home saiu sem o destaque de usar nas reservas")
+    if "Cashback de 0,5% a 5%" not in home_html:
         falha("a home não mostra o teto do cashback")
     if "limite mensal" in home_html:
         falha("a home ainda cita limite mensal")
     for rota in ("/vantagens", "/vantagens/niveis", "/vantagens/regulamento", "/ajuda"):
         texto = arquivo(rota).read_text()
-        if "jogue de graça" not in texto or "R$ 0,01" not in texto or "vaga inteira" not in texto:
-            falha(f"{rota} não mostra a vaga grátis")
+        if "R$ 1" not in texto or "vaga inteira" not in texto:
+            falha(f"{rota} não mostra o valor dos pontos ou a vaga inteira")
         if "limite mensal" in texto:
             falha(f"{rota} ainda cita limite mensal")
         if "até 25%" in texto or "até 30%" in texto:
@@ -1018,7 +1018,7 @@ def main() -> None:
         falha("sitemap ainda usa a mesma lastmod em todas as URLs")
     for nome in ("llms.txt", "llms-full.txt"):
         texto = (DIST / nome).read_text()
-        if "Curitiba" not in texto or "R$ 0,01" not in texto:
+        if "Curitiba" not in texto or "R$ 1" not in texto:
             falha(f"{nome} incompleto")
         if FRASE_REMOVIDA in texto:
             falha(f"{nome} ainda tem a frase removida do site")
