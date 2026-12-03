@@ -3,17 +3,75 @@ import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/features/scape_points/domain/free_session_progress.dart';
 
-/// Barra até a sessão grátis. O preenchimento anima; com reduzir movimento,
-/// já nasce no valor final. O rótulo de semântica está no cartão inteiro.
+/// Cartão, aviso neutro ou nada. Sem meta confirmada não há barra
+/// e não há "sala grátis liberada".
+class FreeSessionGoalView extends StatelessWidget {
+  const FreeSessionGoalView({super.key, required this.points, this.quote});
+
+  final int points;
+  final FreeSessionQuote? quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final quote = this.quote;
+    if (quote == null || quote.kind == FreeSessionQuoteKind.empty) {
+      return const SizedBox.shrink();
+    }
+    if (quote.kind == FreeSessionQuoteKind.loading) {
+      return const _FreeSessionNote(
+        'Vendo a sala mais barata…',
+        key: Key('free-session-loading'),
+      );
+    }
+    if (quote.kind == FreeSessionQuoteKind.failed) {
+      return const _FreeSessionNote(
+        'Não deu para ver o preço da sala mais barata.',
+        key: Key('free-session-error'),
+      );
+    }
+    final goal = quote.goalPoints;
+    if (goal == null || goal <= 0) return const SizedBox.shrink();
+    return FreeSessionProgressBar(points: points, goalPoints: goal);
+  }
+}
+
+class _FreeSessionNote extends StatelessWidget {
+  const _FreeSessionNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      text,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+        height: 1.35,
+      ),
+    );
+  }
+}
+
 class FreeSessionProgressBar extends StatelessWidget {
-  const FreeSessionProgressBar({super.key, required this.points});
+  const FreeSessionProgressBar({
+    super.key,
+    required this.points,
+    required this.goalPoints,
+  });
 
   /// Pontos disponíveis agora. Pendentes não entram: ainda não pagam sala.
   final int points;
 
+  /// Preço da sala mais barata, já em pontos.
+  final int goalPoints;
+
   @override
   Widget build(BuildContext context) {
-    final progress = FreeSessionProgress.of(points);
+    final progress = FreeSessionProgress(
+      currentPoints: points,
+      goalPoints: goalPoints,
+    );
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final status = theme.extension<ScapeStatusColors>();

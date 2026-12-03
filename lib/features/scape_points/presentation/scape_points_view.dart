@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
+import 'package:scapematch/features/scape_points/domain/free_session_progress.dart';
 import 'package:scapematch/features/scape_points/domain/passport_book.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
 import 'package:scapematch/features/scape_points/presentation/free_session_progress_bar.dart';
@@ -19,6 +21,7 @@ class ScapePointsBody extends ConsumerStatefulWidget {
     this.preview,
     this.passportPreview,
     this.rules,
+    this.freeSessionQuote,
   });
 
   /// Quando preenchido, a tela não chama o servidor.
@@ -29,6 +32,9 @@ class ScapePointsBody extends ConsumerStatefulWidget {
 
   /// Passaporte junto do preview. Nulo deixa a aba só com o extrato.
   final PassportBook? passportPreview;
+
+  /// Meta da prévia. Fora da prévia, a tela lê o catálogo da cidade.
+  final FreeSessionQuote? freeSessionQuote;
 
   @override
   ConsumerState<ScapePointsBody> createState() => _ScapePointsBodyState();
@@ -127,6 +133,7 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
         sample: identical(widget.preview, ScapeWallet.sample),
         passport: widget.passportPreview,
         rules: previewRules,
+        freeSessionQuote: widget.freeSessionQuote,
       );
     }
     if (!scapeUsesLiveBackend) {
@@ -135,6 +142,7 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
         sample: true,
         passport: PassportBook.sample,
         rules: previewRules,
+        freeSessionQuote: _quote(ScapeWallet.sample.pointValueCents),
       );
     }
     final liveRules = ref.watch(rewardRulesProvider);
@@ -156,6 +164,7 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
           sample: false,
           passport: _passport,
           rules: liveRules,
+          freeSessionQuote: _quote(wallet.pointValueCents),
         ),
         if (wallet.canClaim) ...[
           const SizedBox(height: 16),
@@ -183,6 +192,30 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
       ],
     );
   }
+
+  /// Sala mais barata da cidade selecionada. O preço é `price_cents`
+  /// por pessoa, o mesmo que a vitrine já mostra. A conversão é
+  /// [pointsFromCents] com o `point_value_cents` da carteira.
+  FreeSessionQuote _quote(int pointValueCents) {
+    final catalog = ref.watch(roomCatalogViewModelProvider);
+    return catalog.when(
+      loading: () => quoteFreeSession(
+        read: RoomPriceRead.loading,
+        priceCents: const [],
+        pointValueCents: pointValueCents,
+      ),
+      error: (error, stackTrace) => quoteFreeSession(
+        read: RoomPriceRead.failed,
+        priceCents: const [],
+        pointValueCents: pointValueCents,
+      ),
+      data: (rooms) => quoteFreeSession(
+        read: RoomPriceRead.ready,
+        priceCents: [for (final listing in rooms) listing.room.priceCents],
+        pointValueCents: pointValueCents,
+      ),
+    );
+  }
 }
 
 class ScapePointsView extends StatelessWidget {
@@ -192,12 +225,16 @@ class ScapePointsView extends StatelessWidget {
     required this.sample,
     this.passport,
     this.rules = PublicRewardRules.fallback,
+    this.freeSessionQuote,
   });
 
   final ScapeWallet wallet;
   final bool sample;
   final PassportBook? passport;
   final PublicRewardRules rules;
+
+  /// Nulo esconde a barra. A prévia de teste passa a meta na mão.
+  final FreeSessionQuote? freeSessionQuote;
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +321,10 @@ class ScapePointsView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        FreeSessionProgressBar(points: wallet.availablePoints),
+        FreeSessionGoalView(
+          points: wallet.availablePoints,
+          quote: freeSessionQuote,
+        ),
         const SizedBox(height: 12),
         _CodeRow(code: wallet.referralCode, rules: rules),
         if (passport != null) ...[
