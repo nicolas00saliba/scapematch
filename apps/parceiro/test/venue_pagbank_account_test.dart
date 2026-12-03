@@ -44,7 +44,10 @@ void main() {
     expect(view.houseName, 'Ninja Escape Room');
     expect(view.documentMasked, '**.***.***/****-95');
     expect(view.canDisconnect, isFalse);
-    expect(PagbankAccountView.fromJson({'connected': false}).connected, isFalse);
+    expect(
+      PagbankAccountView.fromJson({'connected': false}).connected,
+      isFalse,
+    );
     expect(PagbankAccountView.fromJson(null).connected, isFalse);
   });
 
@@ -86,36 +89,73 @@ void main() {
     },
   );
 
-  testWidgets('o dono não vê botão de desconectar: troca é com o suporte', (
-    tester,
-  ) async {
-    expect(partnerOwnerMayDisconnect, isFalse);
-    final server = MemoryPagbankServer()..link(accountId: _account);
-    final repo = MemoryPagbankSignupRepository(server: server);
-    await _pump(tester, repo);
-    expect(find.byKey(PartnerKeys.pagbankAccountCard), findsOneWidget);
-    expect(find.byKey(PartnerKeys.pagbankAccountSwap), findsNothing);
-    expect(find.text(PartnerMessages.pagbankSwap), findsNothing);
-    expect(find.byKey(PartnerKeys.pagbankAccountSwapSupport), findsOneWidget);
-    expect(find.textContaining('fale com o suporte'), findsOneWidget);
-    expect(find.byKey(PartnerKeys.pagbankAccountRenew), findsOneWidget);
-    expect(server.account.connected, isTrue);
+  test(
+    'desconectar libera a mesma conta ou outra, e só uma fica ligada',
+    () async {
+      final server = MemoryPagbankServer()..link(accountId: _account);
+      final repo = MemoryPagbankSignupRepository(server: server);
+      expect((await repo.account('casa')).connected, isTrue);
+      expect((await repo.account('casa')).accountLast4, '13CA');
+
+      await repo.disconnect('casa');
+      expect((await repo.account('casa')).connected, isFalse);
+      expect(await repo.connect('casa'), repo.connectUri);
+
+      server.link(accountId: _other);
+      expect((await repo.account('casa')).accountLast4, '9999');
+      expect(
+        () => server.link(accountId: _account),
+        throwsA(
+          isA<PagbankSignupException>().having(
+            (e) => e.code,
+            'code',
+            'pagbank_account_exists',
+          ),
+        ),
+      );
+
+      await repo.disconnect('casa');
+      server.link(accountId: _account);
+      expect((await repo.account('casa')).accountLast4, '13CA');
+    },
+  );
+
+  test('o aviso não diz que reserva já paga fica pausada', () {
+    final casa = PartnerMessages.pagbankSwapBody('13CA');
+    expect(casa, contains('conta final 13CA'));
+    expect(casa, contains('todas as cidades'));
+    expect(casa, contains('não entram reservas pagas novas'));
+    expect(casa, contains('não ficam pausadas'));
+    expect(casa, isNot(contains('ficam pausadas até')));
+
+    final compartilhada = PartnerMessages.pagbankSwapBody('13CA', shared: true);
+    expect(compartilhada, contains('só desta cidade'));
+    expect(compartilhada, isNot(contains('todas as cidades')));
+    expect(compartilhada, contains('não ficam pausadas'));
   });
 
-  testWidgets('trocar de conta pede confirmação e só depois desconecta', (
+  testWidgets('o dono desconecta, vê o conectar e liga de novo', (
     tester,
   ) async {
-    final server = MemoryPagbankServer()..link(accountId: _account);
+    expect(partnerOwnerMayDisconnect, isTrue);
+    final server = MemoryPagbankServer()
+      ..link(accountId: _account, houseName: 'Ninja Escape Room');
     final repo = MemoryPagbankSignupRepository(server: server);
-    await _pump(tester, repo, ownerMayDisconnect: true);
+    final opened = <Uri>[];
+    await _pump(tester, repo, opened: opened);
+
+    expect(find.byKey(PartnerKeys.pagbankAccountCard), findsOneWidget);
+    expect(find.text('Ninja Escape Room'), findsOneWidget);
+    expect(find.byKey(PartnerKeys.pagbankAccountSwap), findsOneWidget);
+    expect(find.text(PartnerMessages.pagbankSwap), findsOneWidget);
+    expect(find.byKey(PartnerKeys.pagbankAccountSwapSupport), findsNothing);
+    expect(find.byKey(PartnerKeys.pagbankSignupConnect), findsNothing);
 
     await tester.tap(find.byKey(PartnerKeys.pagbankAccountSwap));
     await tester.pumpAndSettle();
     expect(find.text(PartnerMessages.pagbankSwapTitle), findsOneWidget);
-    expect(
-      find.textContaining('conta final 13CA'),
-      findsOneWidget,
-    );
+    expect(find.text(PartnerMessages.pagbankSwapBody('13CA')), findsOneWidget);
+    expect(find.textContaining('pausadas até'), findsNothing);
 
     await tester.tap(find.byKey(PartnerKeys.pagbankAccountSwapCancel));
     await tester.pumpAndSettle();
@@ -128,12 +168,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.account.connected, isFalse);
     expect(find.byKey(PartnerKeys.pagbankAccountCard), findsNothing);
-    expect(find.byKey(PartnerKeys.pagbankHaveAccount), findsOneWidget);
+    expect(find.byKey(PartnerKeys.pagbankSignupConnect), findsOneWidget);
+    expect(find.text(PartnerMessages.pagbankSignupConnect), findsOneWidget);
+    expect(find.byKey(PartnerKeys.pagbankReconnectNote), findsOneWidget);
 
-    // Desconectada, conecta outra. Um segundo login já vê só a nova.
-    server.link(accountId: _other);
+    await tester.tap(find.byKey(PartnerKeys.pagbankSignupConnect));
+    await tester.pump();
+    expect(opened, [repo.connectUri]);
+
+    server.link(accountId: _other, houseName: 'Ninja Escape Room');
     final second = MemoryPagbankSignupRepository(server: server);
     expect((await second.account('casa')).accountLast4, '9999');
+    await _pump(tester, second);
+    expect(find.byKey(PartnerKeys.pagbankAccountCard), findsOneWidget);
+    expect(find.text('9999'), findsOneWidget);
+    expect(find.byKey(PartnerKeys.pagbankSignupConnect), findsNothing);
   });
 
   testWidgets('dinheiro a caminho trava a troca e explica', (tester) async {
@@ -204,19 +253,14 @@ void main() {
     });
     expect(old.houseName, '');
     expect(
-      PagbankAccountView.fromJson({
-        'connected': true,
-        'document_kind': 'cpf',
-      }).documentLabel,
+      PagbankAccountView.fromJson({'connected': true, 'document_kind': 'cpf'})
+          .documentLabel,
       'CPF da casa',
     );
   });
 
   test('conta de outra casa e conta que mudou têm mensagem própria', () {
-    expect(
-      signupErrorCode('pagbank_account_in_use'),
-      'pagbank_account_in_use',
-    );
+    expect(signupErrorCode('pagbank_account_in_use'), 'pagbank_account_in_use');
     expect(
       signupErrorCode('pagbank_account_changed'),
       'pagbank_account_changed',
@@ -229,7 +273,7 @@ Future<void> _pump(
   MemoryPagbankSignupRepository repo, {
   bool receivesPayments = true,
   List<Uri>? opened,
-  bool ownerMayDisconnect = false,
+  bool ownerMayDisconnect = true,
 }) async {
   tester.view.physicalSize = const Size(500, 2600);
   tester.view.devicePixelRatio = 1;

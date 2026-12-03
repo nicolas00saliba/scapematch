@@ -80,8 +80,8 @@ Deno.test("o alerta separa conta ambígua, token sem conta e ilegível", () => {
   }
 });
 
-Deno.test("só o Admin desconecta, e o Parceiro segue a mesma regra", async () => {
-  assertEquals(ownerMayDisconnect, false);
+Deno.test("o dono desconecta a própria casa, e o Parceiro segue a mesma regra", async () => {
+  assertEquals(ownerMayDisconnect, true);
   const card = await Deno.readTextFile(
     new URL(
       "../../../apps/parceiro/lib/features/partner/presentation/venue_pagbank_signup_card.dart",
@@ -92,7 +92,7 @@ Deno.test("só o Admin desconecta, e o Parceiro segue a mesma regra", async () =
   const fn = await Deno.readTextFile(
     new URL("../pagbank-disconnect/index.ts", import.meta.url),
   );
-  // a recusa ao dono vem antes de ler o token ou chamar o RPC
+  // com a flag falsa, a recusa ao dono vem antes de ler o token ou chamar o RPC
   const gate = fn.indexOf("!isAdmin && !ownerMayDisconnect");
   assert(gate > 0);
   assert(gate < fn.indexOf("read_venue_pagbank_tokens"));

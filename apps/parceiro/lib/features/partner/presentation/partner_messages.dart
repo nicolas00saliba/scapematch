@@ -423,17 +423,28 @@ abstract final class PartnerMessages {
   static const pagbankHouseAccountTitle = 'Conta de recebimento da casa';
   static const pagbankAccountOne =
       'A casa tem uma conta de recebimento só, escolhida por ela. Todas as cidades recebem e sacam por esta conta, com o mesmo CNPJ ou um por cidade.';
-  static const pagbankSwap = 'Trocar conta de recebimento';
+  static const pagbankSwap = 'Desconectar conta PagBank';
   static const pagbankSwapSupport =
-      'Para trocar a conta de recebimento da casa (vale para todas as cidades), fale com o suporte do EscapeMatch. A troca é feita pelo Admin, com confirmação.';
+      'Para desconectar a conta de recebimento, fale com o suporte do EscapeMatch.';
   static const pagbankRenew = 'Renovar autorização';
-  static const pagbankSwapTitle = 'Trocar a conta de recebimento?';
-  static String pagbankSwapBody(String last4) =>
-      'Vamos desconectar a conta final $last4 de todas as cidades da casa. Até conectar outra, a casa não recebe reservas novas. Só dá para trocar se não houver dinheiro a caminho.';
+  static const pagbankSwapTitle = 'Desconectar a conta PagBank?';
+  static const pagbankReconnectNote =
+      'Pode ser a mesma conta ou outra. A casa segue com uma conta de recebimento só.';
+
+  /// [shared] é cidade que usa a conta de outra: só ela sai. A conta que
+  /// guarda o token solta todas as cidades. Reserva já paga não é pausada.
+  static String pagbankSwapBody(String last4, {bool shared = false}) {
+    final conta = last4.isEmpty ? 'conectada' : 'final $last4';
+    final alcance = shared
+        ? 'A conta $conta sai só desta cidade. As outras continuam recebendo por ela.'
+        : 'A conta $conta sai de todas as cidades da casa.';
+    return '$alcance Até conectar de novo, não entram reservas pagas novas. Reservas já pagas não ficam pausadas.';
+  }
+
   static const pagbankSwapCancel = 'Cancelar';
   static const pagbankSwapConfirm = 'Desconectar';
   static const pagbankSwapBusy =
-      'Há dinheiro a caminho para esta conta. Espere cair para trocar.';
+      'Há dinheiro a caminho para esta conta. Espere cair para desconectar.';
   static const pagbankAccountInUse =
       'Esta conta PagBank já está ligada a casa de outro dono. Conecte uma conta que seja sua ou fale com o suporte.';
   static const pagbankAccountChanged =
