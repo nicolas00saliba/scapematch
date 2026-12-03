@@ -12,7 +12,7 @@ test.describe('menu suspenso no desktop', () => {
     const details = nav.locator('details').filter({ has: page.locator('summary', { hasText: 'Vantagens' }) });
     const summary = details.locator('summary');
     const painel = details.locator('.mega');
-    const link = painel.getByRole('link', { name: '10% de desconto e pontos de volta' });
+    const link = painel.getByRole('link', { name: '10% na primeira reserva e pontos de volta' });
 
     const aba = await summary.boundingBox();
     expect(aba).not.toBeNull();
@@ -54,7 +54,7 @@ test.describe('menu suspenso no desktop', () => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Seções' });
     await nav.locator('summary', { hasText: 'Vantagens' }).hover();
-    const vantagens = nav.getByRole('link', { name: '10% de desconto e pontos de volta' });
+    const vantagens = nav.getByRole('link', { name: '10% na primeira reserva e pontos de volta' });
     await expect(vantagens).toBeVisible();
     await nav.locator('summary', { hasText: 'Empresa' }).hover();
     await expect(nav.getByRole('link', { name: 'Contato' })).toBeVisible();
@@ -66,7 +66,7 @@ test.describe('menu suspenso no desktop', () => {
     const summary = page.locator('summary', { hasText: 'Vantagens' });
     await summary.focus();
     await page.keyboard.press('Enter');
-    const link = page.getByRole('link', { name: '10% de desconto e pontos de volta' });
+    const link = page.getByRole('link', { name: '10% na primeira reserva e pontos de volta' });
     await expect(link).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(link).toBeHidden();
@@ -91,5 +91,5 @@ test('toque no menu mobile abre Vantagens', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Menu' }).click();
   const nav = page.getByRole('navigation', { name: 'Seções' });
   await nav.locator('summary', { hasText: 'Vantagens' }).click();
-  await expect(nav.getByRole('link', { name: '10% de desconto e pontos de volta' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: '10% na primeira reserva e pontos de volta' })).toBeVisible();
 });

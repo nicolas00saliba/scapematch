@@ -564,8 +564,8 @@ def main() -> None:
 
     home_html = (DIST / "index.html").read_text()
     home_visivel = texto_visivel(home_html)
-    if "10% de desconto" not in home_visivel or "jogar de graça" not in home_visivel:
-        falha("a home não mostra o desconto ao criar a conta ou o acúmulo de pontos")
+    if "10% de desconto na primeira reserva" not in home_visivel or "jogar de graça" not in home_visivel:
+        falha("a home não mostra o desconto na primeira reserva ou o acúmulo de pontos")
     if not re.search(r'class="destaque-gratis"[^>]*>\s*jogar de graça\s*<', home_html):
         falha("a home saiu sem o destaque de jogar de graça")
     if "Cashback de 0,5% a 5%" not in home_html:

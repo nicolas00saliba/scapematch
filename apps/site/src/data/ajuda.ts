@@ -158,8 +158,8 @@ export const temas: Tema[] = [
           'Com qualquer saldo. Não há mínimo nem teto de 30%. Se a reserva for cancelada, os pontos usados são devolvidos.',
       },
       {
-        pergunta: 'Quanto de desconto eu ganho ao criar a conta?',
-        resposta: '10% de desconto ao criar a conta.',
+        pergunta: 'Quanto de desconto eu ganho na primeira reserva?',
+        resposta: '10% de desconto na primeira reserva.',
       },
       {
         pergunta: 'Quanto é o cashback?',

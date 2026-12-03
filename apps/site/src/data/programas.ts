@@ -37,17 +37,17 @@ export const programas: Programa[] = [
     publico: 'jogador',
     icone: 'presente',
     titulo: 'Boas-vindas',
-    beneficio: '10% de desconto',
-    apoio: '10% de desconto ao criar a conta.',
-    passos: ['Crie a conta', 'Ganhe 10% de desconto', 'Jogue'],
+    beneficio: '10% de desconto na primeira reserva',
+    apoio: '10% de desconto na primeira reserva.',
+    passos: ['Crie a conta', 'Ganhe 10% na primeira reserva', 'Jogue'],
     regras:
-      '10% de desconto ao criar a conta.',
+      '10% de desconto na primeira reserva.',
     seoTitulo: 'Vantagens e pontos | EscapeMatch',
     seoDescricao:
-      'Crie a conta e ganhe 10% de desconto. Ganhe mais jogando e indicando amigos.',
+      'Crie a conta e ganhe 10% de desconto na primeira reserva. Ganhe mais jogando e indicando amigos.',
     og: '/assets/og/vantagens.png',
     cta: {
-      rotulo: 'Crie sua conta e ganhe 10% de desconto',
+      rotulo: 'Crie sua conta e ganhe 10% de desconto na primeira reserva',
       href: 'https://app.escapematch.com.br/',
       externo: true,
     },
@@ -65,10 +65,10 @@ export const programas: Programa[] = [
       'Vale em toda reserva paga. Esses pontos se somam aos de indicação e podem pagar a vaga inteira. O sorteio e as faixas estão no regulamento.',
     seoTitulo: 'Vantagens e pontos | EscapeMatch',
     seoDescricao:
-      'Crie a conta e ganhe 10% de desconto. Ganhe mais jogando e indicando amigos.',
+      'Crie a conta e ganhe 10% de desconto na primeira reserva. Ganhe mais jogando e indicando amigos.',
     og: '/assets/og/vantagens.png',
     cta: {
-      rotulo: 'Crie sua conta e ganhe 10% de desconto',
+      rotulo: 'Crie sua conta e ganhe 10% de desconto na primeira reserva',
       href: 'https://app.escapematch.com.br/',
       externo: true,
     },
