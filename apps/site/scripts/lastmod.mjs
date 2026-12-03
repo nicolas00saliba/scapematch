@@ -67,7 +67,7 @@ export const lastmodPorRota = {
   '/ajuda/pontos': ajuda,
   '/ajuda/casas': ajuda,
   '/sobre': modificadoEncontros,
-  '/contato': '2026-11-14T08:31:48-03:00',
+  '/contato': modificadoLancamento,
   '/termos': '2026-11-24T12:00:00-03:00',
   '/termos/parceiro': '2026-11-24T12:00:00-03:00',
   '/privacidade': '2026-11-28T18:00:00-03:00',

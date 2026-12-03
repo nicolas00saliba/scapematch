@@ -4,23 +4,25 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import PhoneShot from '../components/PhoneShot.astro';
 import { definicao } from '../data/seo';
-import { fraseFaixaLancamento, fraseLojasNoNavegador } from '../data/lancamento';
+import { dataLancamentoLojas, fraseFaixaLancamento, fraseLojasNoNavegador } from '../data/lancamento';
+import SelosLojas from '../components/SelosLojas.astro';
 ---
 
 <Base
-  title="Baixe o app e ache um grupo | EscapeMatch"
+  title="O app | EscapeMatch"
   description="App gratuito para achar um grupo de escape room. Navegador, Android e iPhone. Não é um jogo de celular."
   path="/app"
 >
   <PageTop
-    titulo="Baixe o app"
-    frase="Abra no navegador ou instale na tela inicial do celular."
+    titulo="O app"
+    frase={`Nas lojas em ${dataLancamentoLojas}. Enquanto isso, abra no navegador.`}
   />
   <article class="miolo pagina leitura">
     <p class="aviso-lojas">
       <strong>{fraseFaixaLancamento}</strong>
       {' '}{fraseLojasNoNavegador}
     </p>
+    <SelosLojas />
     <p class="definicao-marca">{definicao}</p>
     <p>O aplicativo é gratuito. A vaga da sala tem o preço por pessoa mostrado no app.</p>
     <p>Funciona no navegador. No Android, instala pelo Chrome. No iPhone, adiciona à Tela de Início pelo Safari.</p>

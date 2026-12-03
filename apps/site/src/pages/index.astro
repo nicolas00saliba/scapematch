@@ -9,6 +9,7 @@ import { programaPorId } from '../data/programas';
 import { definicao, descricaoHome, faqPage, tituloHome } from '../data/seo';
 import { oQueE } from '../data/perguntas-marca';
 import FaixaApp from '../components/FaixaApp.astro';
+import SelosLojas from '../components/SelosLojas.astro';
 
 const cartoes = ['boas-vindas', 'pontos-de-volta', 'indique-amigos'].map(programaPorId);
 
@@ -54,6 +55,7 @@ const perguntas = [
         <p class="hero-badge">Escape room no Brasil.</p>
         <p class="hero-apoio definicao-marca">{definicao}</p>
         <p class="hero-ganho">Jogue e ganhe pontos.<br>Indique amigos e ganhe a cada jogo deles.<br>Junte pontos e <strong class="destaque-gratis">jogue de graça</strong>.</p>
+        <SelosLojas />
       </div>
       <PhoneShot cena="grupo" />
     </div>
@@ -79,7 +81,7 @@ const perguntas = [
           <li><a href="/seguranca">Jogar com segurança</a></li>
         </ul>
         <div class="painel-acoes">
-          <a class="btn" href="/app">Baixar o app</a>
+          <SelosLojas />
         </div>
       </div>
 
@@ -241,7 +243,7 @@ const perguntas = [
   <section class="chamada">
     <div class="miolo">
       <h2>Sua próxima sala começa com um grupo.</h2>
-      <a class="btn" href="/app">Baixar o app</a>
+      <SelosLojas placa />
     </div>
   </section>
 </Base>

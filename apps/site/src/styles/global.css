@@ -291,6 +291,10 @@ html.js .menu-abre {
 }
 
 @media (min-width: 1080px) {
+  .menu-selos {
+    display: none;
+  }
+
   .menu {
     align-self: stretch;
     height: 100%;
@@ -413,6 +417,114 @@ html.js .menu-abre {
   color: var(--noite);
   background: white;
 }
+
+.selos-lojas {
+  --selo-altura: 2.5rem;
+  --selo-respiro: calc(var(--selo-altura) / 4);
+}
+
+.selos-lojas-frase {
+  margin: 0 0 var(--selo-respiro);
+  color: var(--petroleo);
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.selos-lojas-lista {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--selo-respiro) * 2);
+  margin: 0;
+  padding: 0;
+}
+
+.selos-lojas-lista a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--selo-respiro);
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.selos-lojas-lista img {
+  display: block;
+  height: var(--selo-altura);
+  width: auto;
+}
+
+/* O PNG oficial da Google Play tem respiro interno; a altura do arquivo
+   é maior que a do selo desenhado (192 de 250). Ajuste para a arte
+   pintada ter a mesma altura mínima de 40px do selo da Apple. */
+.selos-lojas-lista .selo-google-play {
+  height: calc(var(--selo-altura) * 250 / 192);
+}
+
+.selos-lojas-placa {
+  background: var(--creme);
+  color: var(--petroleo);
+  border-radius: var(--raio);
+  padding: var(--selo-respiro) calc(var(--selo-respiro) * 1.5);
+}
+
+.selos-lojas-compacto {
+  --selo-altura: 2.5rem;
+}
+
+.selos-lojas-compacto .selos-lojas-frase {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.selos-lojas-compacto .selos-lojas-lista {
+  flex-wrap: nowrap;
+}
+
+.selos-lojas-compacto .selos-lojas-lista a {
+  padding: 0;
+  min-height: 0;
+}
+
+.hero .selos-lojas {
+  margin-top: 1.5rem;
+}
+
+.chamada .selos-lojas {
+  flex: 0 0 auto;
+}
+
+.menu-selos {
+  margin-left: 0.35rem;
+  flex: 0 0 auto;
+}
+
+.menu-selos .selos-lojas-compacto {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.menu-selos a,
+.menu-selos a:hover,
+.menu-selos a:focus,
+.menu-selos a:focus-visible {
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  padding: 0;
+}
+
 
 .menu-baixar {
   margin-left: 0.35rem;
@@ -1428,6 +1540,14 @@ main {
   margin-top: 0.4rem;
 }
 
+.rodape-selos {
+  margin-top: 2rem;
+}
+
+.rodape-selos .selos-lojas-placa {
+  display: inline-block;
+}
+
 .rodape-fim {
   margin-top: 2.5rem;
   padding-top: 1rem;
@@ -1573,13 +1693,26 @@ main {
     right: 1.25rem;
   }
 
-  html.js.is-menu-open .menu-baixar {
+  html.js.is-menu-open .menu-baixar,
+  html.js.is-menu-open .menu-selos {
     position: fixed;
     left: 1.25rem;
     right: 1.25rem;
     bottom: 1rem;
     z-index: 50;
     margin: 0;
+  }
+
+  html.js.is-menu-open .menu-selos {
+    background: var(--creme);
+    border-radius: var(--raio);
+    padding: 0.35rem 0.6rem 0.5rem;
+  }
+
+  html.js.is-menu-open .menu-selos .selos-lojas-compacto {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
   }
 
   .menu details {

@@ -1,5 +1,6 @@
 ---
 import Breadcrumb from './Breadcrumb.astro';
+import SelosLojas from './SelosLojas.astro';
 import { rodape, type Migalha } from '../data/nav';
 
 interface Props {
@@ -26,6 +27,9 @@ const { itens } = Astro.props;
           </ul>
         </section>
       ))}
+    </div>
+    <div class="rodape-selos">
+      <SelosLojas placa />
     </div>
     <div class="rodape-fim">
       {itens.length > 1 && <Breadcrumb itens={itens} />}

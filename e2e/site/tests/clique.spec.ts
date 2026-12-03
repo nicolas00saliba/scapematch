@@ -16,10 +16,10 @@ async function cronometrar(nome: string, acao: () => Promise<void>) {
   expect(ms, texto).toBeLessThan(LIMITE_MS);
 }
 
-test('Baixar o app abre a página do app', async ({ page }) => {
+test('O selo da App Store abre a página do app', async ({ page }) => {
   await page.goto('/');
-  await cronometrar('Baixar o app', async () => {
-    await page.getByRole('link', { name: 'Baixar o app' }).first().click();
+  await cronometrar('Selo da App Store', async () => {
+    await page.getByRole('link', { name: /Baixar na App Store, em breve/ }).first().click();
     await page.waitForURL(/\/app$/);
   });
 });

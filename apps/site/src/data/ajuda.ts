@@ -121,7 +121,7 @@ export const temas: Tema[] = [
     perguntas: [
       {
         pergunta: 'Onde crio a conta?',
-        resposta: `No app. A página Baixar o app explica como abrir no navegador e instalar no celular. Nas lojas Google Play e App Store, o app chega em ${dataLancamentoLojas}.`,
+        resposta: `No app. A página do app explica como abrir no navegador. Nas lojas Google Play e App Store, o app chega em ${dataLancamentoLojas}.`,
       },
       {
         pergunta: 'Onde entra o código de quem me indicou?',
