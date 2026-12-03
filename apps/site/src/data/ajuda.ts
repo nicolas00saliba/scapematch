@@ -139,18 +139,18 @@ export const temas: Tema[] = [
     nome: 'Pontos',
     frase: 'Como ganhar, quando liberam e como usar.',
     seoTitulo: 'Pontos para jogar de graça | EscapeMatch',
-    seoDescricao: '100 pontos valem R$ 1. Dá para pagar em dinheiro, em pontos ou nos dois.',
+    seoDescricao: '100 pontos valem R$ 1. Os pontos se acumulam para dar desconto e até para jogar de graça.',
     relacionados: ['conta', 'pagamento'],
     perguntas: [
       {
         pergunta: 'Quanto valem 100 pontos?',
         resposta:
-          'R$ 1. Não viram dinheiro para saque. Dá para pagar a reserva em dinheiro, em pontos ou nos dois.',
+          'R$ 1. Não viram dinheiro para saque. Os pontos se acumulam para dar desconto e até para jogar de graça. Dá para pagar a reserva em dinheiro, em pontos ou nos dois.',
       },
       {
         pergunta: 'Quando os pontos liberam?',
         resposta:
-          'Os 100 pontos de boas-vindas ficam disponíveis na hora, depois que o CPF é cadastrado. Pontos de indicação e de cashback, 30 dias depois do pagamento.',
+          'Pontos de indicação e de cashback, 30 dias depois do pagamento.',
       },
       {
         pergunta: 'A partir de quando dá para usar?',
@@ -158,8 +158,8 @@ export const temas: Tema[] = [
           'Com qualquer saldo. Não há mínimo nem teto de 30%. Se a reserva for cancelada, os pontos usados são devolvidos.',
       },
       {
-        pergunta: 'Quantos pontos eu ganho ao criar a conta?',
-        resposta: '100 pontos (R$ 1), uma vez por conta. Dão desconto na reserva; sozinhos, não pagam a vaga inteira.',
+        pergunta: 'Quanto de desconto eu ganho na primeira reserva?',
+        resposta: '10% de desconto na primeira reserva.',
       },
       {
         pergunta: 'Quanto é o cashback?',

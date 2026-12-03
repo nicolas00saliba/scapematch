@@ -5,7 +5,7 @@ import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
 import { definicao, faqPage, textoAtualizado } from '../../data/seo';
 import { desambiguacaoMarca, ondeAcharGente, oQueE, semConhecer } from '../../data/perguntas-marca';
-import { modificadoEncontros, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { modificadoDesconto10, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -82,7 +82,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoEncontros,
+  dateModified: modificadoDesconto10,
 };
 ---
 
@@ -198,7 +198,7 @@ const artigo = {
       <h2>{preco.pergunta}</h2>
       <p>{preco.resposta}</p>
       <p>
-        Crie a conta e ganhe 100 pontos (R$ 1) de desconto. Jogue e indique amigos para juntar mais.
+        Crie a conta e ganhe 10% de desconto na primeira reserva. Os pontos de indicação se acumulam para dar desconto e até para jogar de graça.
         Cashback de 0,5% a 5% por jogo, por sorteio. Cashback e indicação podem pagar a vaga inteira.
         As regras estão em <a href="/vantagens/regulamento">Regulamento dos pontos</a>.
       </p>

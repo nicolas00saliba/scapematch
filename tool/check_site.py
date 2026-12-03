@@ -564,18 +564,18 @@ def main() -> None:
 
     home_html = (DIST / "index.html").read_text()
     home_visivel = texto_visivel(home_html)
-    if "100 pontos (R$ 1)" not in home_visivel or "usar nas reservas" not in home_visivel:
-        falha("a home não mostra a mensagem dos pontos")
-    if not re.search(r'class="destaque-gratis"[^>]*>\s*usar nas reservas\s*<', home_html):
-        falha("a home saiu sem o destaque de usar nas reservas")
+    if "10% de desconto na primeira reserva" not in home_visivel or "jogar de graça" not in home_visivel:
+        falha("a home não mostra o desconto na primeira reserva ou o acúmulo de pontos")
+    if not re.search(r'class="destaque-gratis"[^>]*>\s*jogar de graça\s*<', home_html):
+        falha("a home saiu sem o destaque de jogar de graça")
     if "Cashback de 0,5% a 5%" not in home_html:
         falha("a home não mostra o teto do cashback")
     if "limite mensal" in home_html:
         falha("a home ainda cita limite mensal")
     for rota in ("/vantagens", "/vantagens/niveis", "/vantagens/regulamento", "/ajuda"):
         texto = arquivo(rota).read_text()
-        if "R$ 1" not in texto or "vaga inteira" not in texto:
-            falha(f"{rota} não mostra o valor dos pontos ou a vaga inteira")
+        if "R$ 1" not in texto or "jogar de graça" not in texto:
+            falha(f"{rota} não mostra o valor dos pontos ou que eles acumulam até para jogar de graça")
         if "limite mensal" in texto:
             falha(f"{rota} ainda cita limite mensal")
         if "até 25%" in texto or "até 30%" in texto:

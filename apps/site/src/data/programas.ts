@@ -1,4 +1,4 @@
-export const regrasVersao = '2026-11-24';
+export const regrasVersao = '2026-12-03';
 
 export const comissaoPadrao = {
   percentual: 25,
@@ -37,17 +37,17 @@ export const programas: Programa[] = [
     publico: 'jogador',
     icone: 'presente',
     titulo: 'Boas-vindas',
-    beneficio: '100 pontos (R$ 1) de desconto',
-    apoio: 'Só por criar a conta. Valem R$ 1 para abater na reserva.',
-    passos: ['Crie a conta', 'Ganhe 100 pontos (R$ 1)', 'Use na reserva'],
+    beneficio: '10% de desconto na primeira reserva',
+    apoio: '10% de desconto na primeira reserva.',
+    passos: ['Crie a conta', 'Ganhe 10% na primeira reserva', 'Jogue'],
     regras:
-      'Uma vez por conta. Esses pontos dão desconto na reserva; sozinhos, não pagam a vaga inteira. Uma barra no app mostra quanto falta para usar.',
+      '10% de desconto na primeira reserva.',
     seoTitulo: 'Vantagens e pontos | EscapeMatch',
     seoDescricao:
-      'Crie a conta e ganhe 100 pontos (R$ 1) de desconto. Ganhe mais jogando e indicando amigos.',
+      'Crie a conta e ganhe 10% de desconto na primeira reserva. Ganhe mais jogando e indicando amigos.',
     og: '/assets/og/vantagens.png',
     cta: {
-      rotulo: 'Crie sua conta e ganhe 100 pontos (R$ 1)',
+      rotulo: 'Crie sua conta e ganhe 10% de desconto na primeira reserva',
       href: 'https://app.escapematch.com.br/',
       externo: true,
     },
@@ -65,10 +65,10 @@ export const programas: Programa[] = [
       'Vale em toda reserva paga. Esses pontos se somam aos de indicação e podem pagar a vaga inteira. O sorteio e as faixas estão no regulamento.',
     seoTitulo: 'Vantagens e pontos | EscapeMatch',
     seoDescricao:
-      'Crie a conta e ganhe 100 pontos (R$ 1) de desconto. Ganhe mais jogando e indicando amigos.',
+      'Crie a conta e ganhe 10% de desconto na primeira reserva. Ganhe mais jogando e indicando amigos.',
     og: '/assets/og/vantagens.png',
     cta: {
-      rotulo: 'Crie sua conta e ganhe 100 pontos (R$ 1)',
+      rotulo: 'Crie sua conta e ganhe 10% de desconto na primeira reserva',
       href: 'https://app.escapematch.com.br/',
       externo: true,
     },
@@ -87,7 +87,7 @@ export const programas: Programa[] = [
       'O amigo usa o seu código no cadastro. Conta da mesma pessoa não vale: mesmo CPF, telefone ou cartão.',
     seoTitulo: 'Indique amigos e ganhe pontos | EscapeMatch',
     seoDescricao:
-      'Seu amigo ganha desconto na primeira reserva e você ganha pontos sempre que ele jogar, por 1 ano.',
+      'Seu amigo ganha desconto na primeira reserva. Você ganha pontos que se acumulam para dar desconto e até para jogar de graça.',
     og: '/assets/og/indique-amigos.png',
     cta: {
       rotulo: 'Copie seu código no app',
@@ -130,7 +130,7 @@ export const programas: Programa[] = [
       'Ativo é quem tem atribuição ativa e pagou uma reserva nos últimos 90 dias. Os níveis valem só para jogador que indica jogador. Casa indicada e casa que indica ficam em 5%, sem nível.',
     seoTitulo: 'Níveis para jogar de graça | EscapeMatch',
     seoDescricao:
-      '1% desde o primeiro indicado ativo. 100 pontos valem R$ 1.',
+      '1% desde o primeiro indicado ativo. Os pontos se acumulam para dar desconto e até para jogar de graça. 100 pontos valem R$ 1.',
     og: '/assets/og/niveis.png',
     cta: {
       rotulo: 'Ver meu nível no app',
@@ -220,8 +220,8 @@ export const regrasVagaGratis = [
 ];
 
 export const regrasJogador = [
-  '100 pontos valem R$ 1. Não viram dinheiro para saque. Pontos de indicação e de cashback podem cobrir a vaga quando a reserva de pontos cobre a casa. Pontos de boas-vindas abatem até a comissão.',
-  'Os 100 pontos de boas-vindas ficam disponíveis na hora, depois que o CPF é cadastrado. Pontos de indicação e de cashback, 30 dias depois do pagamento.',
+  'Os pontos se acumulam para dar desconto e até para jogar de graça. 100 pontos valem R$ 1. Não viram dinheiro para saque. Pontos de indicação e de cashback podem cobrir a vaga quando a reserva de pontos cobre a casa.',
+  'Pontos de indicação e de cashback, 30 dias depois do pagamento.',
   'O código de quem indicou entra no cadastro ou nas primeiras 24 horas. Uma indicação vale por 1 ano.',
   'Se a reserva for cancelada, os pontos ganhos nela também saem da conta.',
 ];

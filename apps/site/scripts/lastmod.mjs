@@ -21,6 +21,9 @@ export const modificadoEncontros = '2026-12-01T00:00:00-03:00';
 // Destaque do lançamento nas lojas (03/12/2026).
 export const modificadoLancamento = '2026-12-03T12:00:00-03:00';
 
+// Boas-vindas passam a ser 10% de desconto, sem pontos (03/12/2026).
+export const modificadoDesconto10 = '2026-12-03T16:00:00-03:00';
+
 export const publicadoOQueE = '2026-11-25T00:00:00-03:00';
 export const modificadoOQueE = '2026-11-25T00:00:00-03:00';
 
@@ -28,14 +31,14 @@ const ajuda = '2026-11-13T09:32:15-03:00';
 const programas = '2026-11-11T15:10:53-03:00';
 
 export const lastmodPorRota = {
-  '/': modificadoLancamento,
+  '/': modificadoDesconto10,
   '/como-funciona': modificadoGuiaComoJogarSozinho,
   '/como-funciona/pagamento': '2026-11-24T12:00:00-03:00',
   '/experiencias': modificadoGuiaComoJogarSozinho,
   '/experiencias/escape-room': modificadoGuiaComoJogarSozinho,
   '/o-que-e-escape-room': modificadoOQueE,
   '/guia': modificadoGuiaSozinho,
-  '/guia/escape-room-sozinho': modificadoEncontros,
+  '/guia/escape-room-sozinho': modificadoDesconto10,
   '/guia/escape-room-sozinho-curitiba': modificadoGuiaComoJogarSozinho,
   '/guia/como-achar-grupo-escape-room': modificadoGuiaComoJogarSozinho,
   '/guia/escape-room-com-desconhecidos': modificadoGuiaComoJogarSozinho,
@@ -46,11 +49,11 @@ export const lastmodPorRota = {
   '/escape-room-curitiba': modificadoEncontros,
   '/seguranca': '2026-11-11T13:26:32-03:00',
   '/app': modificadoLancamento,
-  '/vantagens': programas,
+  '/vantagens': modificadoDesconto10,
   '/vantagens/indique-amigos': '2026-11-11T13:26:32-03:00',
   '/vantagens/indique-uma-casa': '2026-11-11T13:26:32-03:00',
-  '/vantagens/niveis': programas,
-  '/vantagens/regulamento': programas,
+  '/vantagens/niveis': modificadoDesconto10,
+  '/vantagens/regulamento': modificadoDesconto10,
   '/para-casas': programas,
   '/para-casas/como-funciona': '2026-11-11T13:26:32-03:00',
   '/para-casas/precos': programas,
@@ -59,18 +62,18 @@ export const lastmodPorRota = {
   '/para-casas/indique-uma-casa': '2026-11-11T13:26:32-03:00',
   '/para-casas/indique-jogadores': '2026-11-11T13:26:32-03:00',
   '/para-casas/horario-vazio': '2026-11-11T13:26:32-03:00',
-  '/ajuda': modificadoLancamento,
+  '/ajuda': modificadoDesconto10,
   '/ajuda/grupo': ajuda,
   '/ajuda/pagamento': ajuda,
   '/ajuda/cancelamento': '2026-11-24T12:00:00-03:00',
   '/ajuda/conta': modificadoLancamento,
-  '/ajuda/pontos': ajuda,
+  '/ajuda/pontos': modificadoDesconto10,
   '/ajuda/casas': ajuda,
   '/sobre': modificadoEncontros,
   '/contato': modificadoLancamento,
   '/termos': '2026-11-24T12:00:00-03:00',
   '/termos/parceiro': '2026-11-24T12:00:00-03:00',
-  '/privacidade': '2026-11-28T18:00:00-03:00',
+  '/privacidade': modificadoDesconto10,
   '/cancelamento': '2026-11-24T12:00:00-03:00',
   '/mapa-do-site': '2026-11-11T13:26:32-03:00',
 };

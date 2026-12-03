@@ -6,15 +6,14 @@ interface Props {
 const { curto = false } = Astro.props;
 ---
 
-<aside class:list={['desconto-pontos', { 'desconto-curto': curto }]} aria-label="Junte pontos e use nas reservas">
+<aside class:list={['desconto-pontos', { 'desconto-curto': curto }]} aria-label="Pontos para desconto e para jogar de graça">
   <p class="desconto-olho">
-    Crie a conta e ganhe 100 pontos (R$ 1) de desconto.<br>
-    Jogue e indique amigos para juntar mais e <strong class="destaque-gratis">usar nas reservas</strong>.
+    Crie a conta e ganhe 10% de desconto na primeira reserva.<br>
+    Os pontos de indicação se acumulam para dar desconto e até para <strong class="destaque-gratis">jogar de graça</strong>.
   </p>
   <p class="desconto-nota">Cashback de 0,5% a 5% por jogo, por sorteio. 100 pontos valem R$ 1.</p>
   <ul class="lista-simples">
     <li>Cashback e indicação se somam e podem pagar a vaga inteira.</li>
-    <li>Os 100 pontos de boas-vindas dão desconto na reserva; sozinhos, não pagam a vaga inteira.</li>
   </ul>
   {curto && (
     <p class="desconto-nota"><a href="/vantagens">Ver as vantagens</a></p>

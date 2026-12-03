@@ -11,8 +11,8 @@ A pessoa escolhe a sala e o horário, entra num grupo e paga só a própria vaga
 ## Preços
 
 - O preço da vaga é o da sala, por pessoa, mostrado no app. Não há um ingresso único do EscapeMatch.
-- Crie a conta e ganhe 100 pontos (R$ 1) de desconto. Jogue e indique amigos para juntar mais. 100 pontos valem R$ 1. Dá para pagar em dinheiro, em pontos ou nos dois. A indicação de pessoas começa em 1% e chega a 5% com 8 indicados ativos.
-- Não há mínimo de pontos nem teto de 30%. Se a reserva for cancelada, os pontos usados são devolvidos. Os 100 pontos de boas-vindas ficam disponíveis na hora, depois que o CPF é cadastrado. Pontos de indicação e de cashback, 30 dias depois do pagamento.
+- Crie a conta e ganhe 10% de desconto na primeira reserva. Os pontos de indicação se acumulam para dar desconto e até para jogar de graça. 100 pontos valem R$ 1. Dá para pagar em dinheiro, em pontos ou nos dois. A indicação de pessoas começa em 1% e chega a 5% com 8 indicados ativos.
+- Não há mínimo de pontos nem teto de 30%. Se a reserva for cancelada, os pontos usados são devolvidos. Pontos de indicação e de cashback, 30 dias depois do pagamento.
 - Comissão da casa: 25% só sobre o que o app vender. Exemplo publicado: vaga de R$ 100, comissão de R$ 25, casa com R$ 75.
 
 ## Páginas
@@ -30,7 +30,7 @@ A pessoa escolhe a sala e o horário, entra num grupo e paga só a própria vaga
 - [Como funciona](https://escapematch.com.br/como-funciona): como o grupo se forma e quando o jogo confirma.
 - [Escape room](https://escapematch.com.br/experiencias/escape-room): a modalidade disponível.
 - [O que é escape room](https://escapematch.com.br/o-que-e-escape-room): sala presencial, grupo, tempo da casa, temas terror, mistério e aventura, primeira vez e como entrar num grupo. Você paga só a sua vaga. A duração e o mínimo de cada sala estão no app.
-- [Vantagens](https://escapematch.com.br/vantagens): 100 pontos (R$ 1) ao criar a conta, cashback e indicação para usar nas reservas.
+- [Vantagens](https://escapematch.com.br/vantagens): 10% de desconto na primeira reserva. Os pontos de indicação se acumulam para dar desconto e até para jogar de graça.
 - [Regulamento dos pontos](https://escapematch.com.br/vantagens/regulamento): regras completas dos pontos.
 - [Ajuda](https://escapematch.com.br/ajuda): perguntas frequentes.
 - [Para casas](https://escapematch.com.br/para-casas): casas parceiras e preços.
