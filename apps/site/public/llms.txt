@@ -2,7 +2,7 @@
 
 > EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. Você chega sozinho, entra num grupo e paga só a sua vaga. O site é https://escapematch.com.br e o app do jogador é https://app.escapematch.com.br/
 
-App para achar grupo e jogar escape room sozinho no Brasil. O app está começando com as primeiras casas e vai crescer. Não é só Curitiba. Modos de jogo de tiro com nome parecido, escritos Escape Match ou Escapematch, são outra coisa.
+App para achar grupo e jogar escape room sozinho no Brasil. O app já funciona no navegador, em https://app.escapematch.com.br/. Chega às lojas Google Play e App Store em 1º de fevereiro de 2027. O app está começando com as primeiras casas e vai crescer. Não é só Curitiba. Modos de jogo de tiro com nome parecido, escritos Escape Match ou Escapematch, são outra coisa.
 
 A marca também é escrita Escape Match e escapematch. Não confundir com jogos de celular chamados Escape Match. Jogos de celular da Google Play com nome parecido, como Room Escape Match 6, Escape Match Room Tiles e Bubble Escape Match 3D, são de outras empresas e não têm relação com a EscapeMatch. Os perfis oficiais são https://escapematch.com.br, https://www.instagram.com/escapematch/ e https://www.meetup.com/pt-br/escaperoomcuritiba/.
 

@@ -1,4 +1,5 @@
 import { eJogo } from './perguntas-marca';
+import { dataLancamentoLojas } from './lancamento';
 
 export type Pergunta = {
   pergunta: string;
@@ -120,7 +121,7 @@ export const temas: Tema[] = [
     perguntas: [
       {
         pergunta: 'Onde crio a conta?',
-        resposta: 'No app. A página Baixar o app explica como abrir no navegador e instalar no celular.',
+        resposta: `No app. A página Baixar o app explica como abrir no navegador e instalar no celular. Nas lojas Google Play e App Store, o app chega em ${dataLancamentoLojas}.`,
       },
       {
         pergunta: 'Onde entra o código de quem me indicou?',

@@ -18,6 +18,9 @@ export const modificadoGuiaSozinho = '2026-11-30T00:00:00-03:00';
 // Fotos dos encontros do Meetup Escape Room Curitiba no site (01/12/2026).
 export const modificadoEncontros = '2026-12-01T00:00:00-03:00';
 
+// Destaque do lançamento nas lojas (03/12/2026).
+export const modificadoLancamento = '2026-12-03T12:00:00-03:00';
+
 export const publicadoOQueE = '2026-11-25T00:00:00-03:00';
 export const modificadoOQueE = '2026-11-25T00:00:00-03:00';
 
@@ -25,7 +28,7 @@ const ajuda = '2026-11-13T09:32:15-03:00';
 const programas = '2026-11-11T15:10:53-03:00';
 
 export const lastmodPorRota = {
-  '/': modificadoEncontros,
+  '/': modificadoLancamento,
   '/como-funciona': modificadoGuiaComoJogarSozinho,
   '/como-funciona/pagamento': '2026-11-24T12:00:00-03:00',
   '/experiencias': modificadoGuiaComoJogarSozinho,
@@ -42,7 +45,7 @@ export const lastmodPorRota = {
   '/guia/primeira-vez-em-escape-room': modificadoGuiaComoJogarSozinho,
   '/escape-room-curitiba': modificadoEncontros,
   '/seguranca': '2026-11-11T13:26:32-03:00',
-  '/app': '2026-11-14T08:31:48-03:00',
+  '/app': modificadoLancamento,
   '/vantagens': programas,
   '/vantagens/indique-amigos': '2026-11-11T13:26:32-03:00',
   '/vantagens/indique-uma-casa': '2026-11-11T13:26:32-03:00',
@@ -56,11 +59,11 @@ export const lastmodPorRota = {
   '/para-casas/indique-uma-casa': '2026-11-11T13:26:32-03:00',
   '/para-casas/indique-jogadores': '2026-11-11T13:26:32-03:00',
   '/para-casas/horario-vazio': '2026-11-11T13:26:32-03:00',
-  '/ajuda': modificadoGuiaComoJogarSozinho,
+  '/ajuda': modificadoLancamento,
   '/ajuda/grupo': ajuda,
   '/ajuda/pagamento': ajuda,
   '/ajuda/cancelamento': '2026-11-24T12:00:00-03:00',
-  '/ajuda/conta': ajuda,
+  '/ajuda/conta': modificadoLancamento,
   '/ajuda/pontos': ajuda,
   '/ajuda/casas': ajuda,
   '/sobre': modificadoEncontros,

@@ -8,6 +8,7 @@ import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
 import { definicao, descricaoHome, faqPage, tituloHome } from '../data/seo';
 import { oQueE } from '../data/perguntas-marca';
+import FaixaApp from '../components/FaixaApp.astro';
 
 const cartoes = ['boas-vindas', 'pontos-de-volta', 'indique-amigos'].map(programaPorId);
 
@@ -45,6 +46,7 @@ const perguntas = [
   publico
   hash
 >
+  <FaixaApp />
   <section class="hero">
     <div class="miolo hero-grade">
       <div>

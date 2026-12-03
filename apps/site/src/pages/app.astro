@@ -4,6 +4,7 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import PhoneShot from '../components/PhoneShot.astro';
 import { definicao } from '../data/seo';
+import { fraseFaixaLancamento, fraseLojasNoNavegador } from '../data/lancamento';
 ---
 
 <Base
@@ -16,6 +17,10 @@ import { definicao } from '../data/seo';
     frase="Abra no navegador ou instale na tela inicial do celular."
   />
   <article class="miolo pagina leitura">
+    <p class="aviso-lojas">
+      <strong>{fraseFaixaLancamento}</strong>
+      {fraseLojasNoNavegador}
+    </p>
     <p class="definicao-marca">{definicao}</p>
     <p>O aplicativo é gratuito. A vaga da sala tem o preço por pessoa mostrado no app.</p>
     <p>Funciona no navegador. No Android, instala pelo Chrome. No iPhone, adiciona à Tela de Início pelo Safari.</p>
