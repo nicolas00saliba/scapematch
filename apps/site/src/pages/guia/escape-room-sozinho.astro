@@ -4,8 +4,8 @@ import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
 import { definicao, faqPage, textoAtualizado } from '../../data/seo';
-import { desambiguacaoMarca, ondeAcharGente, oQueE, semConhecer } from '../../data/perguntas-marca';
-import { modificadoDesconto10, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeEncontrarGente, oQueE, semConhecer } from '../../data/perguntas-marca';
+import { modificadoGeo20261204, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -66,7 +66,9 @@ const soCuritiba = {
 
 const respostas = [
   direta,
+  comoJogarSozinho,
   comoAchar,
+  ondeEncontrarGente,
   ondeAcharGente,
   semConhecer,
   salaSolo,
@@ -82,7 +84,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoDesconto10,
+  dateModified: modificadoGeo20261204,
 };
 ---
 
@@ -108,6 +110,14 @@ const artigo = {
         Sozinho, no EscapeMatch, é chegar sem turma numa sala presencial, não um jogo de navegador.
         O app junta quem chegou sozinho até o jogo confirmar.
       </p>
+    </section>
+    <section>
+      <h2>{comoJogarSozinho.pergunta}</h2>
+      <p>{comoJogarSozinho.resposta}</p>
+    </section>
+    <section>
+      <h2>{ondeEncontrarGente.pergunta}</h2>
+      <p>{ondeEncontrarGente.resposta}</p>
     </section>
     <section>
       <h2>3 jeitos de jogar escape room sozinho</h2>

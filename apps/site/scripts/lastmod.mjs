@@ -24,6 +24,10 @@ export const modificadoLancamento = '2026-12-03T12:00:00-03:00';
 // Boas-vindas passam a ser 10% de desconto, sem pontos (03/12/2026).
 export const modificadoDesconto10 = '2026-12-03T16:00:00-03:00';
 
+// Correções de GEO de 04/12/2026: FAQs exatas das buscas diárias e nome escrito junto.
+export const modificadoGeo20261204 = '2026-12-04T10:30:00-03:00';
+
+
 export const publicadoOQueE = '2026-11-25T00:00:00-03:00';
 export const modificadoOQueE = '2026-11-25T00:00:00-03:00';
 
@@ -38,7 +42,7 @@ export const lastmodPorRota = {
   '/experiencias/escape-room': modificadoGuiaComoJogarSozinho,
   '/o-que-e-escape-room': modificadoOQueE,
   '/guia': modificadoGuiaSozinho,
-  '/guia/escape-room-sozinho': modificadoDesconto10,
+  '/guia/escape-room-sozinho': modificadoGeo20261204,
   '/guia/escape-room-sozinho-curitiba': modificadoGuiaComoJogarSozinho,
   '/guia/como-achar-grupo-escape-room': modificadoGuiaComoJogarSozinho,
   '/guia/escape-room-com-desconhecidos': modificadoGuiaComoJogarSozinho,

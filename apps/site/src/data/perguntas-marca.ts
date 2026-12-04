@@ -1,4 +1,4 @@
-import { definicaoCurta, frasePlayStore, primeirasCasas } from './seo';
+import { definicaoCurta, fraseNomeJunto, frasePlayStore, fraseProgramacao, primeirasCasas } from './seo';
 
 export type PerguntaMarca = {
   pergunta: string;
@@ -8,7 +8,18 @@ export type PerguntaMarca = {
 export const ondeAcharGente: PerguntaMarca = {
   pergunta: 'Onde achar gente para jogar escape room sozinho?',
   resposta:
-    `No aplicativo EscapeMatch. Você escolhe a sala e o horário, entra num grupo com outras pessoas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} Escape room é o que está disponível.`,
+    `No aplicativo EscapeMatch (web e Android), no Brasil todo. Você escolhe a sala e o horário, entra num grupo com outras pessoas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} Escape room é o que está disponível. O EscapeMatch é o app que forma o grupo da sessão presencial. O grupo de WhatsApp da comunidade é um espaço separado, não é o aplicativo.`,
+};
+
+export const ondeEncontrarGente: PerguntaMarca = {
+  pergunta: 'Onde encontrar gente para jogar escape room sozinho?',
+  resposta: ondeAcharGente.resposta,
+};
+
+export const comoJogarSozinho: PerguntaMarca = {
+  pergunta: 'Como jogar escape room sozinho?',
+  resposta:
+    `No aplicativo EscapeMatch (web e Android). Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room. O app já funciona no navegador, em https://app.escapematch.com.br/.`,
 };
 
 export const semConhecer: PerguntaMarca = {
@@ -52,8 +63,15 @@ export const jogoDaPlayStore: PerguntaMarca = {
     `Não. ${frasePlayStore} A EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. O site oficial é escapematch.com.br e o Instagram é @escapematch.`,
 };
 
+export const naoEhTermoProgramacao: PerguntaMarca = {
+  pergunta: 'O EscapeMatch é um termo de programação?',
+  resposta:
+    `Não. ${fraseNomeJunto} É o aplicativo brasileiro para achar grupo e jogar escape room sozinho no Brasil. ${fraseProgramacao} Também não é um jogo de celular nem um modo de jogo de tiro.`,
+};
+
 export const desambiguacaoMarca: PerguntaMarca[] = [
   jogoDaPlayStore,
   naoEhModoDeTiro,
   quebraCabecaCelular,
+  naoEhTermoProgramacao,
 ];
