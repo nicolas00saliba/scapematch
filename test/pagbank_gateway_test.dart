@@ -26,9 +26,8 @@ void main() {
     expect(http.contains('https://nicolas00saliba.github.io'), isTrue);
     expect(http.contains('Access-Control-Allow-Origin": "*"'), isFalse);
     expect(http.contains("Access-Control-Allow-Origin': '*'"), isFalse);
-    final charge = File(
-      'supabase/functions/create-charge/index.ts',
-    ).readAsStringSync();
+    final charge = File('supabase/functions/create-charge/index.ts')
+        .readAsStringSync();
     expect(charge.contains('cardForCharge'), isTrue);
     expect(charge.contains('savedCardView'), isTrue);
     expect(charge.contains('publicError'), isTrue);
@@ -37,9 +36,8 @@ void main() {
     expect(charge.contains('tokenizeCreditCard'), isFalse);
     expect(charge.contains('tokenizeCard'), isFalse);
     expect(charge.contains('console.'), isFalse);
-    final tokenize = File(
-      'supabase/functions/tokenize-card/index.ts',
-    ).readAsStringSync();
+    final tokenize = File('supabase/functions/tokenize-card/index.ts')
+        .readAsStringSync();
     expect(tokenize.contains('tokenizeCard'), isTrue);
     expect(tokenize.contains('tokenizePublicResponse'), isTrue);
     expect(tokenize.contains('corsHeadersFor'), isTrue);
@@ -57,7 +55,7 @@ void main() {
     expect(text.contains('venue_provider_keys'), isTrue);
     expect(text.contains('accept_terms'), isTrue);
     final provision = File(
-      'supabase/functions/pagbank-connect/index.ts',
+      'supabase/functions/_shared/pagbank_account_change_live.ts',
     ).readAsStringSync();
     expect(provision.contains('connect_venue_pagbank'), isTrue);
     expect(provision.contains('p_access_token: tokens.accessToken'), isTrue);
@@ -67,9 +65,8 @@ void main() {
       isFalse,
     );
     expect(
-      RegExp(r'(?<![A-Za-z0-9_])wallet_id: created\.walletId').hasMatch(
-        provision,
-      ),
+      RegExp(r'(?<![A-Za-z0-9_])wallet_id: created\.walletId')
+          .hasMatch(provision),
       isFalse,
     );
     expect(provision.contains('apiKey: created.apiKey'), isFalse);

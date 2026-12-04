@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch_parceiro/features/partner/data/venue_payout_repository.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_account_mfa_dialog.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
@@ -46,6 +47,8 @@ class _VenuePayoutPanelState extends ConsumerState<VenuePayoutPanel> {
   }
 
   Future<void> _retry(String venueId) async {
+    final confirmed = await confirmPartnerAccountChange(context);
+    if (!confirmed || !mounted) return;
     setState(() => _busyId = venueId);
     final error = await ref.read(venuePayoutRepositoryProvider).retry(venueId);
     if (!mounted) return;

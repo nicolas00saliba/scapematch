@@ -12,6 +12,8 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_messag
 import 'package:scapematch_parceiro/features/partner/presentation/venue_pagbank_signup_card.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
+import 'enter_partner_mfa.dart';
+
 void main() {
   testWidgets('salva conectado, confirmação e desconectado', (tester) async {
     if (Platform.environment['SCAPEMATCH_PARTNER_SHOTS'] != '1') return;
@@ -35,7 +37,7 @@ void main() {
     await _shot(tester, dir, 'pagbank-desconectar-dialogo.png', size);
 
     await tester.tap(find.byKey(PartnerKeys.pagbankAccountSwapConfirm));
-    await tester.pumpAndSettle();
+    await enterPartnerMfa(tester);
     expect(find.byKey(PartnerKeys.pagbankSignupConnect), findsOneWidget);
     expect(server.account.connected, isFalse);
     await _shot(tester, dir, 'pagbank-desconectado.png', size);

@@ -210,6 +210,7 @@ abstract final class PartnerKeys {
   static const withdrawalAuto = Key('venue-withdrawal-auto');
   static const withdrawalWeekday = Key('venue-withdrawal-weekday');
   static const withdrawalPassword = Key('venue-withdrawal-password');
+  static const withdrawalTotp = Key('venue-withdrawal-totp');
   static const withdrawalConfirm = Key('venue-withdrawal-confirm');
   static const venueDocuments = Key('venue-documents');
   static const venueDocumentOnboarding = Key('venue-document-onboarding');
@@ -263,4 +264,7 @@ abstract final class PartnerKeys {
   static const pagbankAccountSwapConfirm = Key('pagbank-account-swap-confirm');
   static const pagbankAccountSwapCancel = Key('pagbank-account-swap-cancel');
   static const pagbankReconnectNote = Key('pagbank-reconnect-note');
+  static const pagbankMfaEnroll = Key('pagbank-mfa-enroll');
+  static const pagbankMfaEnrollStart = Key('pagbank-mfa-enroll-start');
+  static const pagbankMfaSecret = Key('pagbank-mfa-secret');
 }

@@ -25,7 +25,7 @@ Deno.test("subconta manda o tipo da casa e omite companyType no CPF", () => {
 
 Deno.test("provision-venue-wallet deriva o tipo e não fixa LIMITED", async () => {
   const source = await Deno.readTextFile(
-    new URL("../provision-venue-wallet/index.ts", import.meta.url),
+    new URL("./pagbank_provision_http.ts", import.meta.url),
   );
   assert(source.includes("connectAuthorizeUrl"));
   assert(source.includes("PAGBANK_CONNECT_CLIENT_ID"));

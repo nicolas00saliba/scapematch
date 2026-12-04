@@ -11,10 +11,7 @@ class PagbankSignupException implements Exception {
 }
 
 class PagbankSignupCreated {
-  const PagbankSignupCreated({
-    required this.accountStatus,
-    this.accountId,
-  });
+  const PagbankSignupCreated({required this.accountStatus, this.accountId});
 
   final String accountStatus;
   final String? accountId;
@@ -243,6 +240,9 @@ class SupabasePagbankSignupRepository implements PagbankSignupRepository {
         body: {'venue_id': venueId, if (reconnect) 'reconnect': true},
       );
       final data = response.data;
+      if (data is Map && data['error'] != null) {
+        throw PagbankSignupException(signupErrorCode('${data['error']}'));
+      }
       final url = data is Map ? data['connect_url'] : null;
       final uri = url is String ? Uri.tryParse(url) : null;
       if (uri != null && uri.scheme == 'https') return uri;
@@ -261,7 +261,9 @@ PagbankSignupCreated _created(Object? data) {
   }
   final account = data['account_id']?.toString();
   final status = data['account_status']?.toString() ?? '';
-  if (status == 'pending_activation' && account != null && account.startsWith('ACCO_')) {
+  if (status == 'pending_activation' &&
+      account != null &&
+      account.startsWith('ACCO_')) {
     return PagbankSignupCreated(accountId: account, accountStatus: status);
   }
   throw const PagbankSignupException('erro');
@@ -293,6 +295,8 @@ String signupErrorCode(String message) {
     'categoria',
     'termos',
     'ip',
+    'mfa_enroll',
+    'mfa',
     'not owner',
     'casa',
   ]) {
@@ -301,7 +305,9 @@ String signupErrorCode(String message) {
   return 'erro';
 }
 
-final pagbankSignupRepositoryProvider = Provider<PagbankSignupRepository>((ref) {
+final pagbankSignupRepositoryProvider = Provider<PagbankSignupRepository>((
+  ref,
+) {
   if (ref.watch(backendPlanProvider).connectsSupabase) {
     return SupabasePagbankSignupRepository();
   }

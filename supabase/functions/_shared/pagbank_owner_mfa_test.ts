@@ -1,0 +1,425 @@
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import { handlePagbankConnect } from "./pagbank_connect_http.ts";
+import type { ConnectDeps } from "./pagbank_connect_http.ts";
+import { handlePagbankDisconnect } from "./pagbank_disconnect_http.ts";
+import type { DisconnectDeps } from "./pagbank_disconnect_http.ts";
+import {
+  accountTail,
+  ownerAccountChangeAuth,
+  ownerMfaEnrollMessage,
+  ownerMfaMessage,
+  pagbankChangeNotice,
+} from "./pagbank_owner_mfa.ts";
+import { handleProvisionVenueWallet } from "./pagbank_provision_http.ts";
+import type { ProvisionDeps } from "./pagbank_provision_http.ts";
+import type { EnvLike } from "./http.ts";
+import { recentStrongAuth } from "./venue_payouts.ts";
+
+const actor = "a1111111-1111-4111-8111-111111111111";
+const venue = "b1111111-1111-4111-8111-111111111111";
+const now = 1_700_000_000;
+const fullAccount = "ACCO_F74B8490-77C0-4F9C-88EA-E98735B413CA";
+const accessToken = "access-token-que-nao-pode-vazar";
+
+function token(claims: Record<string, unknown>): string {
+  const payload = btoa(JSON.stringify(claims))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+  return `h.${payload}.s`;
+}
+
+function jwt(aal: "aal1" | "aal2", ageSec: number, method = "totp"): string {
+  return token({
+    sub: actor,
+    aal,
+    amr: [{ method, timestamp: now - ageSec }],
+  });
+}
+
+function env(): EnvLike {
+  const values: Record<string, string> = {
+    PAGBANK_CONNECT_CLIENT_ID: "client",
+    PAGBANK_CONNECT_CLIENT_SECRET: "secret-do-connect",
+    PAGBANK_CONNECT_REDIRECT_URI:
+      "https://parceiro.escapematch.com.br/pagbank/retorno",
+    RESEND_API_KEY: "re_test",
+    CLAIM_MAIL_FROM: "EscapeMatch <aviso@example.com>",
+  };
+  return { get: (name) => values[name] };
+}
+
+function post(body: unknown, jwtValue: string): Request {
+  return new Request("https://parceiro.escapematch.com.br/fn", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${jwtValue}`,
+      origin: "https://parceiro.escapematch.com.br",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+type Mail = { to: string; subject: string; text: string };
+
+function mailer(mails: Mail[], fail = false): typeof fetch {
+  return (_input, init) => {
+    if (fail) throw new Error("rede");
+    const body = JSON.parse(String(init?.body)) as {
+      to: string[];
+      subject: string;
+      text: string;
+    };
+    mails.push({
+      to: body.to[0] ?? "",
+      subject: body.subject,
+      text: body.text,
+    });
+    return Promise.resolve(new Response("{}", { status: 200 }));
+  };
+}
+
+function assertNoAccountLeak(text: string) {
+  assertEquals(text.includes(fullAccount), false);
+  assertEquals(text.includes("ACCO_"), false);
+  assertEquals(text.includes("F74B8490"), false);
+  assertEquals(text.includes(accessToken), false);
+  assertEquals(text.includes("secret-do-connect"), false);
+}
+
+Deno.test("a troca não aceita senha recente sem autenticador", () => {
+  const claims = {
+    aal: "aal1",
+    amr: [{ method: "password", timestamp: now - 10 }],
+  };
+  assertEquals(recentStrongAuth(claims, false, now), "ok");
+  assertEquals(ownerAccountChangeAuth(claims, false, now, true), "mfa_enroll");
+  assertEquals(
+    ownerAccountChangeAuth(
+      { aal: "aal2", amr: [{ method: "totp", timestamp: now - 10 }] },
+      true,
+      now,
+      true,
+    ),
+    "ok",
+  );
+  assertEquals(
+    ownerAccountChangeAuth(
+      { aal: "aal2", amr: [{ method: "totp", timestamp: now - 301 }] },
+      true,
+      now,
+      true,
+    ),
+    "mfa",
+  );
+  assertEquals(
+    ownerAccountChangeAuth(
+      { aal: "aal1", amr: [{ method: "totp", timestamp: now - 10 }] },
+      true,
+      now,
+      false,
+    ),
+    "mfa",
+  );
+  assertEquals(
+    ownerAccountChangeAuth(
+      { aal: "aal2", amr: [{ method: "totp", timestamp: now - 301 }] },
+      true,
+      now,
+      false,
+    ),
+    "ok",
+  );
+  assertEquals(accountTail(fullAccount), "13CA");
+  assertEquals(accountTail("12"), "");
+  assertEquals(accountTail("12-3"), "");
+  const notice = pagbankChangeNotice({
+    kind: "connected",
+    account: fullAccount,
+  });
+  assert(notice.text.includes("final 13CA"));
+  assertNoAccountLeak(notice.text);
+  assertNoAccountLeak(notice.subject);
+});
+
+function disconnectDeps(options?: {
+  totp?: boolean;
+  admin?: boolean;
+  owner?: string | null;
+  failMail?: boolean;
+  mails?: Mail[];
+  calls?: string[];
+}): DisconnectDeps {
+  const calls = options?.calls ?? [];
+  const mails = options?.mails ?? [];
+  return {
+    env: env(),
+    nowSec: now,
+    fetchFn: mailer(mails, options?.failMail),
+    actor: () => Promise.resolve({ id: actor }),
+    isAdmin: () => {
+      calls.push("admin");
+      return Promise.resolve(options?.admin === true);
+    },
+    hasVerifiedTotp: () => {
+      calls.push("totp");
+      return Promise.resolve(options?.totp !== false);
+    },
+    ownerEmail: () => Promise.resolve("dona@example.com"),
+    venueOwner: () =>
+      Promise.resolve(options?.owner === undefined ? actor : options.owner),
+    readTokens: () => {
+      calls.push("tokens");
+      return Promise.resolve({
+        accessToken,
+        refreshToken: "refresh-token",
+      });
+    },
+    disconnect: () => {
+      calls.push("disconnect");
+      return Promise.resolve({
+        ok: true,
+        disconnected: true,
+        shared: false,
+        accountLast4: fullAccount,
+      });
+    },
+    revoke: () => {
+      calls.push("revoke");
+      return Promise.resolve();
+    },
+  };
+}
+
+Deno.test("desconectar recusa aal1 e aceita aal2 com totp fresco", async () => {
+  const refusedCalls: string[] = [];
+  const refused = await handlePagbankDisconnect(
+    post({ venue_id: venue }, jwt("aal1", 10, "password")),
+    disconnectDeps({ calls: refusedCalls }),
+  );
+  const refusedBody = await refused.json();
+  assertEquals(refused.status, 403);
+  assertEquals(refusedBody.error, "mfa");
+  assertEquals(refusedBody.message, ownerMfaMessage);
+  assertEquals(refusedCalls.includes("disconnect"), false);
+  assertEquals(refusedCalls.includes("tokens"), false);
+  assertNoAccountLeak(JSON.stringify(refusedBody));
+
+  const enrollCalls: string[] = [];
+  const enroll = await handlePagbankDisconnect(
+    post({ venue_id: venue }, jwt("aal2", 10)),
+    disconnectDeps({ totp: false, calls: enrollCalls }),
+  );
+  const enrollBody = await enroll.json();
+  assertEquals(enroll.status, 403);
+  assertEquals(enrollBody.error, "mfa_enroll");
+  assertEquals(enrollBody.message, ownerMfaEnrollMessage);
+  assertEquals(enrollCalls.includes("disconnect"), false);
+
+  const stale = await handlePagbankDisconnect(
+    post({ venue_id: venue }, jwt("aal2", 301)),
+    disconnectDeps(),
+  );
+  assertEquals(stale.status, 403);
+  assertEquals((await stale.json()).error, "mfa");
+
+  const mails: Mail[] = [];
+  const calls: string[] = [];
+  const accepted = await handlePagbankDisconnect(
+    post({ venue_id: venue }, jwt("aal2", 10)),
+    disconnectDeps({ mails, calls }),
+  );
+  const body = await accepted.json();
+  assertEquals(accepted.status, 200);
+  assertEquals(body, { disconnected: true });
+  assertEquals(calls.includes("disconnect"), true);
+  assertEquals(mails.length, 1);
+  assertEquals(mails[0].to, "dona@example.com");
+  assert(mails[0].text.includes("final 13CA"));
+  assert(mails[0].subject.includes("desconectada"));
+  assertNoAccountLeak(mails[0].text);
+  assertNoAccountLeak(JSON.stringify(body));
+
+  const broken: Mail[] = [];
+  const still = await handlePagbankDisconnect(
+    post({ venue_id: venue }, jwt("aal2", 10)),
+    disconnectDeps({ mails: broken, failMail: true }),
+  );
+  assertEquals(still.status, 200);
+  assertEquals((await still.json()).disconnected, true);
+  assertEquals(broken.length, 0);
+});
+
+Deno.test("admin aal2 desconecta sem o totp do dono", async () => {
+  const calls: string[] = [];
+  const response = await handlePagbankDisconnect(
+    post({ venue_id: venue }, jwt("aal2", 400)),
+    disconnectDeps({ admin: true, totp: false, calls }),
+  );
+  assertEquals(response.status, 200);
+  assertEquals(calls.includes("totp"), false);
+  assertEquals(calls.includes("disconnect"), true);
+});
+
+function provisionDeps(options?: {
+  totp?: boolean;
+  calls?: string[];
+  accountId?: string;
+}): ProvisionDeps {
+  const calls = options?.calls ?? [];
+  return {
+    env: env(),
+    nowSec: now,
+    fetchFn: () => Promise.reject(new Error("sem e-mail neste passo")),
+    actor: () => Promise.resolve({ id: actor }),
+    isAdmin: () => Promise.resolve(false),
+    hasVerifiedTotp: () => Promise.resolve(options?.totp !== false),
+    ownerEmail: () => Promise.resolve("dona@example.com"),
+    venue: () =>
+      Promise.resolve({
+        ownerId: actor,
+        status: "approved",
+        accountId: options?.accountId ?? "",
+      }),
+    beginConnect: () => {
+      calls.push("begin");
+      return Promise.resolve("state-aleatorio");
+    },
+    authorizeUrl: () =>
+      "https://connect.pagbank.com.br/oauth2/authorize?state=state-aleatorio",
+  };
+}
+
+Deno.test("pedir o link recusa aal1 e aceita aal2", async () => {
+  const refusedCalls: string[] = [];
+  const refused = await handleProvisionVenueWallet(
+    post({ venue_id: venue, reconnect: true }, jwt("aal1", 10, "password")),
+    provisionDeps({ calls: refusedCalls, accountId: fullAccount }),
+  );
+  const refusedBody = await refused.json();
+  assertEquals(refused.status, 403);
+  assertEquals(refusedBody.error, "mfa");
+  assertEquals(refusedBody.message, ownerMfaMessage);
+  assertEquals(refusedCalls, []);
+  assertNoAccountLeak(JSON.stringify(refusedBody));
+
+  const enroll = await handleProvisionVenueWallet(
+    post({ venue_id: venue }, jwt("aal2", 10)),
+    provisionDeps({ totp: false }),
+  );
+  assertEquals(enroll.status, 403);
+  assertEquals((await enroll.json()).error, "mfa_enroll");
+
+  const calls: string[] = [];
+  const accepted = await handleProvisionVenueWallet(
+    post({ venue_id: venue }, jwt("aal2", 10)),
+    provisionDeps({ calls }),
+  );
+  const body = await accepted.json();
+  assertEquals(accepted.status, 200);
+  assertEquals(calls, ["begin"]);
+  assertEquals(body.venue_id, venue);
+  assert(
+    String(body.connect_url).startsWith("https://connect.pagbank.com.br/"),
+  );
+  assertNoAccountLeak(JSON.stringify(body));
+
+  const stale = await handleProvisionVenueWallet(
+    post({ venue_id: venue }, jwt("aal2", 301)),
+    provisionDeps(),
+  );
+  assertEquals(stale.status, 403);
+  assertEquals((await stale.json()).error, "mfa");
+});
+
+function connectDeps(options?: {
+  totp?: boolean;
+  calls?: string[];
+  mails?: Mail[];
+  failMail?: boolean;
+}): ConnectDeps {
+  const calls = options?.calls ?? [];
+  const mails = options?.mails ?? [];
+  return {
+    env: env(),
+    nowSec: now,
+    fetchFn: mailer(mails, options?.failMail),
+    actor: () => Promise.resolve({ id: actor }),
+    isAdmin: () => Promise.resolve(false),
+    hasVerifiedTotp: () => Promise.resolve(options?.totp !== false),
+    ownerEmail: () => Promise.resolve("dona@example.com"),
+    venueOwner: () => Promise.resolve(actor),
+    consume: () => {
+      calls.push("consume");
+      return Promise.resolve({
+        venueId: venue,
+        redirectUri: "https://parceiro.escapematch.com.br/pagbank/retorno",
+      });
+    },
+    exchange: () => {
+      calls.push("exchange");
+      return Promise.resolve({
+        accessToken,
+        refreshToken: "refresh-token",
+        expiresIn: 60,
+        accountId: fullAccount,
+      });
+    },
+    link: (_venueId, accountId) => {
+      calls.push(`link:${accountId}`);
+      return Promise.resolve();
+    },
+    revokeRefused: () => {
+      calls.push("revoke");
+      return Promise.resolve();
+    },
+  };
+}
+
+Deno.test("concluir o Connect recusa aal1 e aceita aal2", async () => {
+  const refusedCalls: string[] = [];
+  const refused = await handlePagbankConnect(
+    post({ code: "code-1", state: "state-1" }, jwt("aal1", 10, "password")),
+    connectDeps({ calls: refusedCalls }),
+  );
+  const refusedBody = await refused.json();
+  assertEquals(refused.status, 403);
+  assertEquals(refusedBody.error, "mfa");
+  assertEquals(refusedBody.message, ownerMfaMessage);
+  assertEquals(refusedCalls, []);
+  assertNoAccountLeak(JSON.stringify(refusedBody));
+
+  const enrollCalls: string[] = [];
+  const enroll = await handlePagbankConnect(
+    post({ code: "code-1", state: "state-1" }, jwt("aal2", 10)),
+    connectDeps({ totp: false, calls: enrollCalls }),
+  );
+  assertEquals(enroll.status, 403);
+  assertEquals((await enroll.json()).error, "mfa_enroll");
+  assertEquals(enrollCalls, []);
+
+  const mails: Mail[] = [];
+  const calls: string[] = [];
+  const accepted = await handlePagbankConnect(
+    post({ code: "code-1", state: "state-1" }, jwt("aal2", 301)),
+    connectDeps({ mails, calls }),
+  );
+  const body = await accepted.json();
+  assertEquals(accepted.status, 200);
+  assertEquals(body, { venue_id: venue, linked: true });
+  assertEquals(calls[0], "consume");
+  assertEquals(calls[1], "exchange");
+  assertEquals(calls[2], `link:${fullAccount}`);
+  assertEquals(mails.length, 1);
+  assert(mails[0].text.includes("final 13CA"));
+  assert(mails[0].subject.includes("conectada"));
+  assertNoAccountLeak(mails[0].text);
+  assertNoAccountLeak(JSON.stringify(body));
+
+  const broken = await handlePagbankConnect(
+    post({ code: "code-1", state: "state-1" }, jwt("aal2", 10)),
+    connectDeps({ failMail: true }),
+  );
+  assertEquals(broken.status, 200);
+  assertEquals((await broken.json()).linked, true);
+});
