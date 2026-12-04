@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/features/auth/data/google_oauth.dart';
+import 'package:scapematch/features/auth/data/password_recovery.dart';
 import 'package:scapematch/features/auth/presentation/google_logo.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -65,7 +66,15 @@ void main() {
     expect(
       googleAuthNoticeFromUri(
         Uri.parse(
-          'https://parceiro.escapematch.com.br/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+          'https://parceiro.escapematch.com.br/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&type=signup',
+        ),
+      ),
+      expiredEmailLinkMessage,
+    );
+    expect(
+      googleAuthNoticeFromUri(
+        Uri.parse(
+          'https://app.escapematch.com.br/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&type=recovery',
         ),
       ),
       isNull,

@@ -65,6 +65,8 @@ String? googleLaunchFailure({required bool launched, required bool web}) {
 /// Erro que o Supabase devolve na URL de volta (`error` na query ou no fragmento).
 String? googleAuthNoticeFromUri(Uri uri) {
   if (recoveryPhaseFromUri(uri) != PasswordRecoveryPhase.none) return null;
+  final expired = expiredEmailLinkNotice(uri);
+  if (expired != null) return expired;
   final params = <String, String>{...uri.queryParameters};
   if (uri.fragment.contains('=')) {
     params.addAll(Uri.splitQueryString(uri.fragment));

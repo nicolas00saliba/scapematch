@@ -39,16 +39,37 @@ void main() {
       PasswordRecoveryPhase.expiredLink,
     );
     expect(
+      recoveryPhaseFromError(const AuthException('Session expired.')),
+      PasswordRecoveryPhase.none,
+    );
+  });
+
+  test('só o link de senha entra na recuperação; o de cadastro usa o aviso comum', () {
+    const description = 'Email+link+is+invalid+or+has+expired';
+    final recovery = Uri.parse(
+      'https://app.escapematch.com.br/?error=access_denied&error_code=otp_expired&error_description=$description&type=recovery',
+    );
+    final signup = Uri.parse(
+      'https://app.escapematch.com.br/?error=access_denied&error_code=otp_expired&error_description=$description&type=signup',
+    );
+    final signupFlow = Uri.parse(
+      'https://app.escapematch.com.br/#error=access_denied&error_code=flow_state_expired&error_description=$description&type=signup',
+    );
+
+    expect(recoveryPhaseFromUri(recovery), PasswordRecoveryPhase.expiredLink);
+    expect(expiredEmailLinkNotice(recovery), isNull);
+
+    expect(recoveryPhaseFromUri(signup), PasswordRecoveryPhase.none);
+    expect(expiredEmailLinkNotice(signup), expiredEmailLinkMessage);
+    expect(recoveryPhaseFromUri(signupFlow), PasswordRecoveryPhase.none);
+    expect(expiredEmailLinkNotice(signupFlow), expiredEmailLinkMessage);
+    expect(
       recoveryPhaseFromUri(
         Uri.parse(
-          'https://app.escapematch.com.br/?error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+          'https://app.escapematch.com.br/?error_code=otp_expired&error_description=recovery+link+expired',
         ),
       ),
       PasswordRecoveryPhase.expiredLink,
-    );
-    expect(
-      recoveryPhaseFromError(const AuthException('Session expired.')),
-      PasswordRecoveryPhase.none,
     );
   });
 

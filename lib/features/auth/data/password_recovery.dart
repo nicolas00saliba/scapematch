@@ -67,28 +67,24 @@ PasswordRecoveryPhase recoveryPhaseFromError(Object error) {
   return PasswordRecoveryPhase.none;
 }
 
+/// Aviso do login quando o link vencido não é o de senha nova.
+const expiredEmailLinkMessage = 'Esse link não vale mais.';
+
 /// Falha que o Supabase deixa na URL quando o link não abre sessão.
+///
+/// `otp_expired` também volta do e-mail de cadastro. Sem `type=recovery`
+/// (ou uma descrição que fale de recuperação) a tela de senha nova não abre.
 PasswordRecoveryPhase recoveryPhaseFromUri(Uri uri) {
-  final params = <String, String>{...uri.queryParameters};
-  if (uri.fragment.contains('=')) {
-    params.addAll(Uri.splitQueryString(uri.fragment));
+  final params = _authRedirectParams(uri);
+  if (!_authRedirectMarksRecovery(params)) {
+    return PasswordRecoveryPhase.none;
   }
-  final type = params['type'] ?? '';
   final code = (params['error_code'] ?? '').toLowerCase();
   final description = params['error_description'] ?? '';
   final error = params['error'] ?? '';
   if (error.isEmpty && code.isEmpty && description.isEmpty) {
     return PasswordRecoveryPhase.none;
   }
-  final descriptionLower = description.toLowerCase();
-  final recovery =
-      type == 'recovery' ||
-      code == 'otp_expired' ||
-      code == 'flow_state_expired' ||
-      code == 'flow_state_not_found' ||
-      descriptionLower.contains('email link') ||
-      descriptionLower.contains('recovery');
-  if (!recovery) return PasswordRecoveryPhase.none;
   final phase = recoveryPhaseFromError(
     AuthException(
       description.isEmpty ? '$error $code' : description,
@@ -97,6 +93,39 @@ PasswordRecoveryPhase recoveryPhaseFromUri(Uri uri) {
   );
   if (phase != PasswordRecoveryPhase.none) return phase;
   return PasswordRecoveryPhase.expiredLink;
+}
+
+/// Link de e-mail vencido que o login mostra fora da tela de senha nova.
+String? expiredEmailLinkNotice(Uri uri) {
+  if (recoveryPhaseFromUri(uri) != PasswordRecoveryPhase.none) return null;
+  if (!_authRedirectLooksExpired(_authRedirectParams(uri))) return null;
+  return expiredEmailLinkMessage;
+}
+
+Map<String, String> _authRedirectParams(Uri uri) {
+  final params = <String, String>{...uri.queryParameters};
+  if (uri.fragment.contains('=')) {
+    params.addAll(Uri.splitQueryString(uri.fragment));
+  }
+  return params;
+}
+
+bool _authRedirectMarksRecovery(Map<String, String> params) {
+  final type = (params['type'] ?? '').toLowerCase();
+  final description = (params['error_description'] ?? '').toLowerCase();
+  return type == 'recovery' || description.contains('recovery');
+}
+
+bool _authRedirectLooksExpired(Map<String, String> params) {
+  final code = (params['error_code'] ?? '').toLowerCase();
+  final description = (params['error_description'] ?? '').toLowerCase();
+  return code == 'otp_expired' ||
+      code == 'flow_state_expired' ||
+      code == 'flow_state_not_found' ||
+      description.contains('email link is invalid') ||
+      description.contains('link is invalid') ||
+      description.contains('link has expired') ||
+      (description.contains('expired') && description.contains('link'));
 }
 
 PasswordRecoveryPhase _phase = PasswordRecoveryPhase.none;
@@ -147,7 +176,15 @@ Future<void> captureStartupPasswordRecovery() async {
       if (phase != PasswordRecoveryPhase.none) _publish(phase);
     },
     onError: (Object error, StackTrace _) {
+      final fromUri = recoveryPhaseFromUri(Uri.base);
+      if (fromUri != PasswordRecoveryPhase.none) {
+        _publish(fromUri);
+        return;
+      }
       final phase = recoveryPhaseFromError(error);
+      // O mesmo texto de link vencido sai no cadastro. Sem marcador de
+      // recuperação, o login mostra o aviso comum.
+      if (phase == PasswordRecoveryPhase.expiredLink) return;
       if (phase != PasswordRecoveryPhase.none) _publish(phase);
     },
   );
