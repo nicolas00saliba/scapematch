@@ -580,6 +580,10 @@ def main() -> None:
         falha("a seção de encontros da home ainda convoca o Meetup")
     if GRUPO_WHATSAPP not in home_html or "grupo de WhatsApp" not in home_visivel:
         falha("a home saiu sem o link do grupo de WhatsApp")
+    if "Quem joga escape room pelo Brasil também se encontra no nosso grupo de WhatsApp" not in home_visivel:
+        falha("a home ainda limita o grupo de WhatsApp a uma cidade")
+    if "em Curitiba também se encontra no nosso grupo de WhatsApp" in home_visivel:
+        falha("a home ainda limita o grupo de WhatsApp a Curitiba")
     for rota in ("/vantagens", "/vantagens/niveis", "/vantagens/regulamento", "/ajuda"):
         texto = arquivo(rota).read_text()
         if "R$ 1" not in texto or "jogar de graça" not in texto:
