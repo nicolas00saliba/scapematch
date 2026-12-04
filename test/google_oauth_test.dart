@@ -62,6 +62,14 @@ void main() {
       ),
       isNull,
     );
+    expect(
+      googleAuthNoticeFromUri(
+        Uri.parse(
+          'https://parceiro.escapematch.com.br/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+        ),
+      ),
+      isNull,
+    );
   });
 
   test('o redirect da web fica na raiz e leva o next interno', () {
@@ -81,7 +89,9 @@ void main() {
     );
     expect(
       googleWebRedirect(
-        Uri.parse('https://app.escapematch.com.br/login?next=https://evil.test'),
+        Uri.parse(
+          'https://app.escapematch.com.br/login?next=https://evil.test',
+        ),
         '/',
       ),
       'https://app.escapematch.com.br/',
@@ -94,10 +104,7 @@ void main() {
     expect(googleOnlyProviders(const ['email', 'google']), isFalse);
     expect(googleOnlyProviders(const []), isFalse);
     expect(
-      suggestedOAuthName(
-        const {'full_name': 'Ana Silva'},
-        'ana@gmail.com',
-      ),
+      suggestedOAuthName(const {'full_name': 'Ana Silva'}, 'ana@gmail.com'),
       'Ana Silva',
     );
     expect(suggestedOAuthName(const {}, 'ana.silva@gmail.com'), 'ana.silva');

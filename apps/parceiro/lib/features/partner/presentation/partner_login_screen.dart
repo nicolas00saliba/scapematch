@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/mode/app_mode.dart';
 import 'package:scapematch/features/auth/data/google_oauth.dart';
+import 'package:scapematch/features/auth/data/password_recovery.dart';
 import 'package:scapematch/features/auth/presentation/google_sign_in_button.dart';
+import 'package:scapematch/features/auth/presentation/password_field.dart';
+import 'package:scapematch/features/auth/presentation/password_reset_dialog.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
@@ -10,6 +13,7 @@ import 'package:scapematch_parceiro/features/partner/data/partner_account_loader
 import 'package:scapematch_parceiro/features/partner/domain/partner_account.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_google_account.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
+import 'package:scapematch_parceiro/features/partner/data/partner_password_reset.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_signup_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_terms_screen.dart';
@@ -28,6 +32,7 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   String? _error;
+  String? _notice;
   var _busy = false;
 
   @override
@@ -47,6 +52,7 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _notice = null;
     });
     final error = await partnerSignInWithGoogle();
     if (!mounted) return;
@@ -72,6 +78,7 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _notice = null;
     });
     final error = await ref
         .read(partnerSessionProvider.notifier)
@@ -83,6 +90,20 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
       _busy = false;
       _error = error;
     });
+  }
+
+  Future<void> _forgot() async {
+    final sent = await showPasswordResetDialog(
+      context: context,
+      initialEmail: _email.text,
+      requestReset: requestPartnerPasswordReset,
+    );
+    if (sent && mounted) {
+      setState(() {
+        _error = null;
+        _notice = scapeUsesLiveBackend ? resetSentLive : resetSentExample;
+      });
+    }
   }
 
   @override
@@ -141,16 +162,15 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 12),
-          TextField(
-            key: PartnerKeys.partnerPassword,
+          SecretPasswordField(
+            fieldKey: PartnerKeys.partnerPassword,
             controller: _password,
-            obscureText: true,
+            label: 'Senha',
             autofillHints: const [AutofillHints.password],
-            decoration: const InputDecoration(
-              labelText: 'Senha',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (_) => _submit(),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) {
+              if (!_busy) _submit();
+            },
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -160,11 +180,18 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
               style: theme.textTheme.bodyMedium?.copyWith(color: scheme.error),
             ),
           ],
+          if (_notice != null) ...[const SizedBox(height: 12), Text(_notice!)],
           const SizedBox(height: 16),
           FilledButton(
             key: PartnerKeys.partnerSubmit,
             onPressed: _busy ? null : _submit,
             child: const Text('Entrar'),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            key: PartnerKeys.partnerForgotPassword,
+            onPressed: _busy ? null : _forgot,
+            child: const Text('Esqueci a senha'),
           ),
           if (scapeUsesLiveBackend) ...[
             const SizedBox(height: 8),

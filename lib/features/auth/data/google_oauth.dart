@@ -1,5 +1,6 @@
 import 'package:scapematch/features/auth/data/auth_messages.dart';
 import 'package:scapematch/features/auth/data/auth_return_url.dart';
+import 'package:scapematch/features/auth/data/password_recovery.dart';
 
 /// Esquema do app nativo. O mesmo valor vai no AndroidManifest e no Info.plist.
 const googleNativeRedirect = 'dev.scapematch.scapematch://login-callback';
@@ -12,8 +13,7 @@ const googlePopupBlockedMessage =
 const googleProviderOffMessage =
     'A entrada com Google ainda não está disponível.';
 
-const googleExampleMessage =
-    'Neste exemplo a entrada com Google não conecta.';
+const googleExampleMessage = 'Neste exemplo a entrada com Google não conecta.';
 
 const googleGenericMessage =
     'Não foi possível entrar com o Google. Tente de novo.';
@@ -64,6 +64,7 @@ String? googleLaunchFailure({required bool launched, required bool web}) {
 
 /// Erro que o Supabase devolve na URL de volta (`error` na query ou no fragmento).
 String? googleAuthNoticeFromUri(Uri uri) {
+  if (recoveryPhaseFromUri(uri) != PasswordRecoveryPhase.none) return null;
   final params = <String, String>{...uri.queryParameters};
   if (uri.fragment.contains('=')) {
     params.addAll(Uri.splitQueryString(uri.fragment));
