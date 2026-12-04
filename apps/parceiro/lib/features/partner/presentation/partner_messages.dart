@@ -130,9 +130,9 @@ abstract final class PartnerMessages {
   static const pagbankBalanceBlocked = 'Bloqueado';
   static const pagbankBalanceHeld = 'A receber (retido)';
   static const pagbankBalanceUnavailable =
-      'Saldo do PagBank ainda indisponível';
+      'A PagBank ainda não liberou a consulta de saldo';
   static const pagbankBalanceUnavailableBody =
-      'A consulta de saldo ainda não foi liberada pela PagBank. Não mostramos número até ela responder.';
+      'A conta já está conectada. O que falta é a PagBank liberar essa consulta para o EscapeMatch; conectar de novo não resolve. O saldo real aparece no app do PagBank. Não mostramos número até a consulta ser liberada. Abaixo, o livro é só a estimativa das reservas no EscapeMatch.';
   static const pagbankBalanceFailed = 'Não foi possível ler o saldo do PagBank';
   static const pagbankBalanceFailedBody =
       'A PagBank não respondeu agora. Toque em Atualizar para tentar de novo. Não mostramos número até ela responder.';

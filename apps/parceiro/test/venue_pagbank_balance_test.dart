@@ -69,6 +69,9 @@ void main() {
       find.text(PartnerMessages.pagbankBalanceUnavailableBody),
       findsOneWidget,
     );
+    expect(find.textContaining('conta já está conectada'), findsOneWidget);
+    expect(find.textContaining('conectar de novo não resolve'), findsOneWidget);
+    expect(find.textContaining('app do PagBank'), findsOneWidget);
     expect(
       find.text(PartnerMessages.reservationsLedgerEstimated),
       findsOneWidget,
