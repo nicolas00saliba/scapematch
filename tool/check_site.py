@@ -71,6 +71,7 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 EMAIL_CONTATO = "contato@escapematch.com.br"
 INSTAGRAM = "https://www.instagram.com/escapematch/"
 MEETUP = "https://www.meetup.com/pt-br/escaperoomcuritiba/"
+GRUPO_WHATSAPP = "https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp"
 SAME_AS = [INSTAGRAM, MEETUP]
 ORG_ID = "https://escapematch.com.br/#organization"
 SITE_ID = "https://escapematch.com.br/#website"
@@ -156,6 +157,7 @@ EXTERNOS = {
     "https://www.meetup.com/escaperoomcuritiba/",
     INSTAGRAM,
     MEETUP,
+    GRUPO_WHATSAPP,
     # Sites oficiais das casas parceiras (carrossel da home).
     "https://ninjaescaperoom.com.br/",
     "https://cwb.puzzleroom.com.br/",
@@ -572,6 +574,16 @@ def main() -> None:
         falha("a home não mostra o teto do cashback")
     if "limite mensal" in home_html:
         falha("a home ainda cita limite mensal")
+    if "Encontros da comunidade" not in home_visivel:
+        falha("a home saiu sem a seção de encontros da comunidade")
+    if "Meetup Escape Room Curitiba" in home_visivel:
+        falha("a seção de encontros da home ainda convoca o Meetup")
+    if GRUPO_WHATSAPP not in home_html or "grupo de WhatsApp" not in home_visivel:
+        falha("a home saiu sem o link do grupo de WhatsApp")
+    if "Quem joga escape room pelo Brasil também se encontra no nosso grupo de WhatsApp" not in home_visivel:
+        falha("a home ainda limita o grupo de WhatsApp a uma cidade")
+    if "em Curitiba também se encontra no nosso grupo de WhatsApp" in home_visivel:
+        falha("a home ainda limita o grupo de WhatsApp a Curitiba")
     for rota in ("/vantagens", "/vantagens/niveis", "/vantagens/regulamento", "/ajuda"):
         texto = arquivo(rota).read_text()
         if "R$ 1" not in texto or "jogar de graça" not in texto:
@@ -695,6 +707,8 @@ def main() -> None:
         sobre_html,
     ):
         falha("a primeira frase do sobre não define a marca")
+    if GRUPO_WHATSAPP not in sobre_html:
+        falha("o sobre saiu sem o link do grupo de WhatsApp")
     if f'<meta property="og:title" content="{TITULO_HOME}">' not in home_html:
         falha("og:title da home divergiu")
     if f'<meta property="og:description" content="{HOME_DESCRICAO}">' not in home_html:
@@ -822,8 +836,8 @@ def main() -> None:
         falha("h1 de quem não tem ninguém divergiu")
     if 'aria-current="page">Não tenho ninguém pra jogar escape room</span>' not in sem_ninguem:
         falha("trilha de quem não tem ninguém divergiu")
-    if "https://www.escapersbr.com/" not in sem_ninguem or "https://www.meetup.com/escaperoomcuritiba/" not in sem_ninguem:
-        falha("a página de quem não tem ninguém saiu sem Escapers BR ou Meetup")
+    if "https://www.escapersbr.com/" not in sem_ninguem or GRUPO_WHATSAPP not in sem_ninguem:
+        falha("a página de quem não tem ninguém saiu sem Escapers BR ou o grupo de WhatsApp")
     if PRIMEIRAS_CASAS not in sem_ninguem:
         falha("a página de quem não tem ninguém não diz que o app começa com as primeiras casas")
     if "Por enquanto, só em Curitiba." in sem_ninguem:
@@ -895,8 +909,8 @@ def main() -> None:
         if ancora not in arquivo(rota).read_text():
             falha(f"{rota} saiu sem a âncora da busca")
     grupo_html = arquivo("/guia/como-achar-grupo-escape-room").read_text()
-    if "https://www.escapersbr.com/" not in grupo_html or "https://www.meetup.com/escaperoomcuritiba/" not in grupo_html:
-        falha("onde achar grupo saiu sem Escapers BR ou Meetup")
+    if "https://www.escapersbr.com/" not in grupo_html or GRUPO_WHATSAPP not in grupo_html:
+        falha("onde achar grupo saiu sem Escapers BR ou o grupo de WhatsApp")
     sozinho_html = arquivo("/guia/escape-room-sozinho").read_text()
     if "sala presencial, não um jogo de navegador" not in sozinho_html:
         falha("o guia sozinho não separa sala presencial de jogo de navegador")
@@ -935,8 +949,8 @@ def main() -> None:
         falha("h1 do guia escape room sozinho divergiu")
     if "Atualizado em" not in sozinho:
         falha("o guia escape room sozinho saiu sem data visível")
-    if "https://www.escapersbr.com/" not in sozinho or "https://www.meetup.com/escaperoomcuritiba/" not in sozinho:
-        falha("o guia escape room sozinho saiu sem Escapers BR ou Meetup")
+    if "https://www.escapersbr.com/" not in sozinho or GRUPO_WHATSAPP not in sozinho:
+        falha("o guia escape room sozinho saiu sem Escapers BR ou o grupo de WhatsApp")
     if PRIMEIRAS_CASAS not in sozinho:
         falha("o guia escape room sozinho não diz que o app começa com as primeiras casas")
     exigir_faq(

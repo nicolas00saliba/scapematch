@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
-import { definicao, faqPage } from '../../data/seo';
+import { definicao, faqPage, grupoWhatsapp } from '../../data/seo';
 import { desambiguacaoMarca, oQueE } from '../../data/perguntas-marca';
 
 const respostas = [
@@ -19,7 +19,7 @@ const respostas = [
   {
     pergunta: 'Grupos de WhatsApp, Reddit ou Meetup servem?',
     resposta:
-      'Dá para publicar, num grupo de WhatsApp, no Reddit ou no Meetup, que você precisa de gente ou que quer entrar num horário. Alguém livre no mesmo dia pode topar. A casa ainda precisa ter a sessão, e a reserva fica com quem combinou. O site do EscapeMatch não publica um grupo nesses espaços.',
+      'Dá para publicar, num grupo de WhatsApp, no Reddit ou no Meetup, que você precisa de gente ou que quer entrar num horário. Alguém livre no mesmo dia pode topar. A casa ainda precisa ter a sessão, e a reserva fica com quem combinou. A comunidade tem um grupo de WhatsApp para jogadores do Brasil todo, com link nesta página.',
   },
   {
     pergunta: 'A casa pode completar a sala?',
@@ -63,7 +63,7 @@ const respostas = [
       <p>{respostas[2].resposta}</p>
       <p>
         A <a href="https://www.escapersbr.com/" target="_blank" rel="noopener noreferrer">Escapers BR (https://www.escapersbr.com/)</a> reúne jogadores no Brasil.
-        Em Curitiba, o <a href="https://www.meetup.com/escaperoomcuritiba/" target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba (https://www.meetup.com/escaperoomcuritiba/)</a> é outro ponto de encontro.
+        O <a href={grupoWhatsapp} target="_blank" rel="noopener noreferrer">grupo de WhatsApp</a> da comunidade é outro ponto de encontro, para jogadores do Brasil todo.
         São opções independentes.
         O texto de quem está sem ninguém está em <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a>.
       </p>
