@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
-import { definicao, faqPage, textoAtualizado } from '../../data/seo';
+import { definicao, faqPage, textoAtualizado, grupoWhatsapp } from '../../data/seo';
 import { desambiguacaoMarca, oQueE } from '../../data/perguntas-marca';
 import {
   modificadoGuiaSemNinguem,
@@ -10,7 +10,6 @@ import {
 } from '../../../scripts/lastmod.mjs';
 
 const escapers = 'https://www.escapersbr.com/';
-const meetupCuritiba = 'https://www.meetup.com/escaperoomcuritiba/';
 
 const respostaDireta =
   'Não ter ninguém pra jogar escape room não te impede de ir à sessão presencial. Dá para entrar numa comunidade de jogadores, perguntar se a casa completa a sala com outras pessoas, ou usar um app que forma o grupo. No EscapeMatch, você escolhe a sala e o horário, entra no grupo e paga só a sua vaga; a cobrança é confirmada quando o grupo bate o mínimo e, se o grupo não confirmar, o Pix pago é estornado e o cartão não é capturado. O app está começando com as primeiras casas e vai crescer. Isso não é jogo de celular, simulador online nem kit para montar em casa.';
@@ -36,7 +35,7 @@ const respostas = [
   {
     pergunta: 'Como entrar em comunidades de jogadores?',
     resposta:
-      'A Escapers BR (https://www.escapersbr.com/) é uma comunidade de jogadores. Também dá para entrar em grupos de WhatsApp e de Facebook, acompanhar conversas no Reddit e ir ao Meetup Escape Room Curitiba (https://www.meetup.com/escaperoomcuritiba/). São opções independentes. O site do EscapeMatch não publica um grupo nesses espaços.',
+      'A Escapers BR (https://www.escapersbr.com/) é uma comunidade de jogadores. Também dá para entrar em grupos de Facebook, acompanhar conversas no Reddit e entrar no nosso grupo de WhatsApp. São opções independentes.',
   },
   {
     pergunta: 'A casa pode me colocar com outras pessoas?',
@@ -111,7 +110,8 @@ const artigo = {
     <section>
       <h2>{comunidades.pergunta}</h2>
       <p>
-        A <a href={escapers} target="_blank" rel="noopener noreferrer">Escapers BR ({escapers})</a> é uma comunidade de jogadores. Também dá para entrar em grupos de WhatsApp e de Facebook, acompanhar conversas no Reddit e ir ao <a href={meetupCuritiba} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba ({meetupCuritiba})</a>. São opções independentes. O site do EscapeMatch não publica um grupo nesses espaços.
+        A <a href={escapers} target="_blank" rel="noopener noreferrer">Escapers BR ({escapers})</a> é uma comunidade de jogadores. Também dá para entrar em grupos de Facebook, acompanhar conversas no Reddit e entrar no nosso{' '}
+        <a href={grupoWhatsapp} target="_blank" rel="noopener noreferrer">grupo de WhatsApp</a>. São opções independentes.
       </p>
     </section>
     <section>

@@ -61,6 +61,8 @@ export const instagram = 'https://www.instagram.com/escapematch/';
 
 export const meetup = 'https://www.meetup.com/pt-br/escaperoomcuritiba/';
 
+export const grupoWhatsapp = 'https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp';
+
 export const nomeFundador = 'Nícolas R. Saliba';
 
 export const fraseFundador =
