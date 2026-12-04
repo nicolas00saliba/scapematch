@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:scapematch/core/device/install_id.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
-import 'package:scapematch/core/web/document_base.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
-import 'package:scapematch/features/auth/data/auth_return_url.dart';
+import 'package:scapematch/features/auth/data/auth_redirect.dart';
 import 'package:scapematch/features/auth/data/password_strength.dart';
 import 'package:scapematch/features/auth/data/signup_confirmation.dart';
 
@@ -26,7 +24,7 @@ class PartnerSignupGateway {
       final response = await scapeSupabase.auth.signUp(
         email: email,
         password: password,
-        emailRedirectTo: _redirect(),
+        emailRedirectTo: webAuthRedirect(),
         data: {
           'display_name': name,
           'device_install_id': ?await InstallId.readOrCreate(),
@@ -55,14 +53,7 @@ class PartnerSignupGateway {
     return resendSignupConfirmation(
       client: scapeSupabase,
       email: email,
-      emailRedirectTo: _redirect(),
+      emailRedirectTo: webAuthRedirect(),
     );
-  }
-
-  String? _redirect() {
-    if (!kIsWeb) return null;
-    final href = documentBaseHref();
-    if (href == null || href.isEmpty) return null;
-    return authReturnUrl(Uri.base, href);
   }
 }

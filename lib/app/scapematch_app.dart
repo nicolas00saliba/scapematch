@@ -5,6 +5,8 @@ import 'package:scapematch/app/router.dart';
 import 'package:scapematch/app/splash_gate.dart';
 import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/pwa/pwa_frame.dart';
+import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/features/auth/presentation/password_recovery_gate.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_sync.dart';
 import 'package:scapematch/features/theme/presentation/theme_choice_controller.dart';
 
@@ -27,7 +29,16 @@ class ScapeMatchApp extends ConsumerWidget {
         // No celular, a abertura cobre o primeiro frame. O site largo segue.
         return SplashGate(
           child: RewardRulesSync(
-            child: PwaFrame(child: child ?? const SizedBox.shrink()),
+            child: PwaFrame(
+              child: PasswordRecoveryGate(
+                requestReset: (email) {
+                  return ref
+                      .read(authSessionProvider.notifier)
+                      .requestPasswordReset(email: email);
+                },
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
           ),
         );
       },

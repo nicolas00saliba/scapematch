@@ -2,13 +2,31 @@ import 'package:scapematch/features/auth/data/password_strength.dart';
 import 'package:scapematch/features/legal/legal_documents.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Traduz o erro do Supabase Auth para a frase que a tela mostra.
-String authErrorMessage(Object error, {required String fallback}) {
+/// O Auth às vezes diz que o e-mail não existe. O pedido de senha nova
+/// responde igual nos dois casos.
+bool authResetLooksAbsent(Object error) {
   final raw = switch (error) {
     AuthException(:final message) => message,
     _ => error.toString(),
   };
   final text = raw.toLowerCase();
+  return text.contains('user not found') ||
+      text.contains('email not found') ||
+      text.contains('email address not found');
+}
+
+/// Traduz o erro do Supabase Auth para a frase que a tela mostra.
+String authErrorMessage(Object error, {required String fallback}) {
+  final auth = error is AuthException ? error : null;
+  final raw = auth?.message ?? error.toString();
+  final code = (auth?.code ?? '').toLowerCase();
+  final text = raw.toLowerCase();
+  if (code == 'email_not_confirmed' || text.contains('email not confirmed')) {
+    return 'Confirme o e-mail desta conta antes de entrar.';
+  }
+  if (code == 'insufficient_aal' || text.contains('insufficient_aal')) {
+    return 'Confirme o autenticador da conta e tente de novo.';
+  }
   if (text.contains('invalid login') ||
       text.contains('invalid credentials') ||
       text.contains('invalid email or password')) {

@@ -28,6 +28,20 @@ void main() {
       authErrorMessage(Exception('socket'), fallback: 'sem rede'),
       'Sem conexão. Tente de novo.',
     );
+    expect(
+      authErrorMessage(
+        const AuthException('Email not confirmed', code: 'email_not_confirmed'),
+        fallback: 'falha',
+      ),
+      'Confirme o e-mail desta conta antes de entrar.',
+    );
+    expect(
+      authErrorMessage(
+        const AuthException('AAL2 required', code: 'insufficient_aal'),
+        fallback: 'falha',
+      ),
+      'Confirme o autenticador da conta e tente de novo.',
+    );
   });
 
   test('group function errors map to the screen reasons', () {
