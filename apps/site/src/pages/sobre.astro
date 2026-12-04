@@ -4,7 +4,7 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
-import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, meetup, tituloSobre } from '../data/seo';
+import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
 import { desambiguacaoMarca, oQueE } from '../data/perguntas-marca';
 ---
 
@@ -39,7 +39,7 @@ import { desambiguacaoMarca, oQueE } from '../data/perguntas-marca';
     <div class="foto-com-texto">
       <FotoEncontro
         id="camisetas"
-        alt="Grupo do Meetup Escape Room Curitiba com camisetas iguais."
+        alt="Grupo nos encontros da comunidade de escape room em Curitiba, com camisetas iguais."
         largura={1201}
         altura={1600}
         sizes="(min-width: 721px) 15rem, calc(100vw - 1.5rem)"
@@ -48,8 +48,8 @@ import { desambiguacaoMarca, oQueE } from '../data/perguntas-marca';
       <p>
         O Instagram da marca é{' '}
         <a href={instagram} target="_blank" rel="noopener noreferrer">instagram.com/escapematch</a>.
-        Quem não tem equipe para jogar em Curitiba também se encontra no{' '}
-        <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
+        Quem não tem equipe para jogar em Curitiba também se encontra no nosso{' '}
+        <a href={grupoWhatsapp} target="_blank" rel="noopener noreferrer">grupo de WhatsApp</a>.
       </p>
       <p>
         As respostas diretas estão no guia <a href="/guia/escape-room-sozinho">escape room sozinho</a>,
