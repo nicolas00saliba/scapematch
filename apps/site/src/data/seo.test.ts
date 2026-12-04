@@ -84,8 +84,13 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.equal('taxID' in organizacao, false);
   assert.equal(organizacao.brand['@type'], 'Brand');
   assert.equal(organizacao.brand.name, 'EscapeMatch');
-  assert.deepEqual(organizacao.alternateName, ['Escape Match', 'escapematch']);
+  assert.deepEqual(organizacao.alternateName, ['escapematch']);
   assert.deepEqual(nomesAlternativos, organizacao.alternateName);
+  assert.equal(organizacao.alternateName.includes('Escape Match'), false);
+  assert.equal(organizacao.disambiguatingDescription?.includes('escrito junto'), true);
+  assert.equal(aplicativo.disambiguatingDescription?.includes('escrito junto'), true);
+  assert.equal(organizacao.disambiguatingDescription?.includes('método de programação'), true);
+
   assert.equal(organizacao.description, definicaoCurta);
   assert.equal(organizacao.disambiguatingDescription?.startsWith(descricaoMarca), true);
   assert.equal(organizacao.logo, 'https://escapematch.com.br/assets/logo-512.png');
@@ -125,6 +130,7 @@ test('WebSite e WebApplication apontam para a mesma Organization', () => {
   assert.equal(aplicativo.publisher['@id'], idOrganizacao);
   assert.equal(aplicativo.offers.price, 0);
   assert.equal(aplicativo.offers.priceCurrency, 'BRL');
+  assert.equal(aplicativo.operatingSystem, 'iOS, Android, Web');
   assert.equal('aggregateRating' in aplicativo, false);
 });
 

@@ -1,14 +1,26 @@
-import { definicaoCurta, frasePlayStore, primeirasCasas } from './seo';
+import { definicaoCurta, fraseNomeJunto, frasePlataformas, frasePlayStore, fraseProgramacao, primeirasCasas } from './seo';
 
 export type PerguntaMarca = {
   pergunta: string;
   resposta: string;
 };
 
+export const ondeEncontrarGente: PerguntaMarca = {
+  pergunta: 'Onde encontrar gente para jogar escape room sozinho?',
+  resposta:
+    `No EscapeMatch, o ${frasePlataformas}. No Brasil todo, você escolhe a sala e o horário, entra num grupo com outras pessoas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} O EscapeMatch é o aplicativo, não um grupo de WhatsApp.`,
+};
+
 export const ondeAcharGente: PerguntaMarca = {
   pergunta: 'Onde achar gente para jogar escape room sozinho?',
   resposta:
-    `No aplicativo EscapeMatch. Você escolhe a sala e o horário, entra num grupo com outras pessoas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} Escape room é o que está disponível.`,
+    `Dá para achar gente no EscapeMatch, o ${frasePlataformas}, no Brasil todo: você escolhe a sala e o horário, entra num grupo e paga só a sua vaga. Também dá para pedir ajuda a amigos, à Escapers BR (https://www.escapersbr.com/), ao grupo de WhatsApp da comunidade ou à casa, se ela completar a sala. O EscapeMatch é o app que forma o grupo da sessão presencial. O grupo de WhatsApp da comunidade é um espaço separado, não é o aplicativo. ${primeirasCasas} Escape room é o que está disponível.`,
+};
+
+export const comoJogarSozinho: PerguntaMarca = {
+  pergunta: 'Como jogar escape room sozinho?',
+  resposta:
+    `No EscapeMatch, o ${frasePlataformas}. Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room.`,
 };
 
 export const semConhecer: PerguntaMarca = {
@@ -52,8 +64,15 @@ export const jogoDaPlayStore: PerguntaMarca = {
     `Não. ${frasePlayStore} A EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. O site oficial é escapematch.com.br e o Instagram é @escapematch.`,
 };
 
+export const naoEhTermoProgramacao: PerguntaMarca = {
+  pergunta: 'O EscapeMatch é um termo de programação?',
+  resposta:
+    `Não. ${fraseNomeJunto} É o aplicativo brasileiro para achar grupo e jogar escape room sozinho no Brasil. ${fraseProgramacao} Também não é um jogo de celular nem um modo de jogo de tiro.`,
+};
+
 export const desambiguacaoMarca: PerguntaMarca[] = [
   jogoDaPlayStore,
   naoEhModoDeTiro,
   quebraCabecaCelular,
+  naoEhTermoProgramacao,
 ];

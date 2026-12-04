@@ -89,7 +89,7 @@ FAIXA_REMOVIDA = "Começando por Curitiba"
 DESCRICAO_MARCA = (
     "App para achar grupo e jogar escape room sozinho no Brasil."
 )
-NOMES_ALTERNATIVOS = ["Escape Match", "escapematch"]
+NOMES_ALTERNATIVOS = ["escapematch"]
 HOME_DESCRICAO = (
     "EscapeMatch — app para jogar escape room sozinho no Brasil. "
     "Ache pessoas, entre num grupo e pague só a sua vaga."
@@ -670,7 +670,7 @@ def main() -> None:
         falha("alternateName do WebApplication divergiu")
     if apps[0].get("applicationCategory") != "SocialNetworkingApplication":
         falha("applicationCategory divergiu")
-    if apps[0].get("operatingSystem") != "Web, Android, iOS":
+    if apps[0].get("operatingSystem") != "iOS, Android, Web":
         falha("operatingSystem divergiu")
     if oferta.get("price") != 0 or oferta.get("priceCurrency") != "BRL":
         falha("offers do app divergiu")
@@ -741,9 +741,12 @@ def main() -> None:
         guia,
         "/guia/escape-room-sozinho",
         (
+            "Como jogar escape room sozinho?",
+            "Onde encontrar gente para jogar escape room sozinho?",
             "Onde achar gente para jogar escape room sozinho?",
             "Dá para jogar escape room sem conhecer ninguém?",
             "O que é a EscapeMatch?",
+            "O EscapeMatch é um termo de programação?",
         ),
     )
     guia_curitiba = arquivo("/guia/escape-room-sozinho-curitiba").read_text()
@@ -1038,6 +1041,14 @@ def main() -> None:
             falha(f"{nome} ainda tem a frase removida do site")
         if DEFINICAO_VISIVEL not in texto or "Não confundir com jogos de celular chamados Escape Match." not in texto:
             falha(f"{nome} sem a definição ou a desambiguação")
+        if "escrito junto" not in texto or "Como jogar escape room sozinho?" not in texto:
+            falha(f"{nome} sem o nome escrito junto ou a resposta de como jogar sozinho")
+        if "Onde encontrar gente para jogar escape room sozinho?" not in texto:
+            falha(f"{nome} sem a resposta de onde encontrar gente")
+        if "espaço separado" not in texto:
+            falha(f"{nome} não separa o app do grupo de WhatsApp")
+        if "método de programação" not in texto:
+            falha(f"{nome} sem a desambiguação de programação")
         if FRASE_TIRO not in texto or DESCRICAO_MARCA not in texto:
             falha(f"{nome} sem a definição da marca ou a diferença para o modo de tiro")
         if FRASE_PLAY not in texto:

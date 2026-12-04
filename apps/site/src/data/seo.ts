@@ -35,6 +35,18 @@ export const jogosParecidos =
 export const frasePlayStore =
   `Jogos de celular da Google Play com nome parecido, como ${jogosParecidos}, são de outras empresas e não têm relação com a EscapeMatch.`;
 
+// Evita ensinar o Google a tratar "escape match" (dois termos) como o nome oficial.
+export const fraseNomeJunto =
+  'O nome oficial é EscapeMatch, escrito junto, um só nome.';
+
+export const fraseProgramacao =
+  'EscapeMatch não é um método de programação nem um termo para escapar caracteres em texto.';
+
+// O app já funciona no navegador (também no iPhone e no Android).
+// As lojas nativas chegam em 1º de fevereiro de 2027; esta frase não diz que já está nas lojas.
+export const frasePlataformas =
+  'aplicativo para iOS e Android, e também na web em https://app.escapematch.com.br/';
+
 export const descricaoMarca =
   'App para achar grupo e jogar escape room sozinho no Brasil.';
 
@@ -61,7 +73,7 @@ export const nomeFundador = 'Nícolas R. Saliba';
 export const fraseFundador =
   `A EscapeMatch foi fundada por ${nomeFundador}, organizador do Meetup Escape Room Curitiba.`;
 
-export const nomesAlternativos = ['Escape Match', 'escapematch'];
+export const nomesAlternativos = ['escapematch'];
 
 function enderecoCuritiba() {
   return {
@@ -91,12 +103,14 @@ export const organizacao = {
   logo: `${origem}/assets/logo-512.png`,
   description: definicaoCurta,
   disambiguatingDescription:
-    `${descricaoMarca} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${frasePlayStore}`,
+    `${descricaoMarca} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   slogan: 'Ninguém pra jogar? Agora tem.',
   knowsAbout: [
     'escape room',
     'escape room sozinho',
     'jogar escape room sozinho no Brasil',
+    'como jogar escape room sozinho',
+    'onde encontrar gente para jogar escape room sozinho',
     'jogos presenciais em grupo',
   ],
   email: emailContato,
@@ -140,13 +154,13 @@ export const aplicativo = {
   alternateName: nomesAlternativos,
   url: 'https://app.escapematch.com.br/',
   applicationCategory: 'SocialNetworkingApplication',
-  operatingSystem: 'Web, Android, iOS',
+  operatingSystem: 'iOS, Android, Web',
   inLanguage: 'pt-BR',
   description: definicao,
   // Os nomes dos jogos parecidos ficam só aqui, não em alternateName:
   // alternateName diria que a EscapeMatch é esses jogos.
   disambiguatingDescription:
-    `${descricaoMarca} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${frasePlayStore}`,
+    `${descricaoMarca} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   areaServed: {
     '@type': 'Country',
     name: 'Brasil',
