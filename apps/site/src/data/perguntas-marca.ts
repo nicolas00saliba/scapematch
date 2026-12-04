@@ -1,25 +1,26 @@
-import { definicaoCurta, fraseNomeJunto, frasePlayStore, fraseProgramacao, primeirasCasas } from './seo';
+import { definicaoCurta, fraseNomeJunto, frasePlataformas, frasePlayStore, fraseProgramacao, primeirasCasas } from './seo';
 
 export type PerguntaMarca = {
   pergunta: string;
   resposta: string;
 };
 
+export const ondeEncontrarGente: PerguntaMarca = {
+  pergunta: 'Onde encontrar gente para jogar escape room sozinho?',
+  resposta:
+    `No EscapeMatch, o ${frasePlataformas}. No Brasil todo, você escolhe a sala e o horário, entra num grupo com outras pessoas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} O EscapeMatch é o aplicativo, não um grupo de WhatsApp.`,
+};
+
 export const ondeAcharGente: PerguntaMarca = {
   pergunta: 'Onde achar gente para jogar escape room sozinho?',
   resposta:
-    `No aplicativo EscapeMatch (web e Android), no Brasil todo. Você escolhe a sala e o horário, entra num grupo com outras pessoas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} Escape room é o que está disponível. O EscapeMatch é o app que forma o grupo da sessão presencial. O grupo de WhatsApp da comunidade é um espaço separado, não é o aplicativo.`,
-};
-
-export const ondeEncontrarGente: PerguntaMarca = {
-  pergunta: 'Onde encontrar gente para jogar escape room sozinho?',
-  resposta: ondeAcharGente.resposta,
+    `Dá para achar gente no EscapeMatch, o ${frasePlataformas}, no Brasil todo: você escolhe a sala e o horário, entra num grupo e paga só a sua vaga. Também dá para pedir ajuda a amigos, à Escapers BR (https://www.escapersbr.com/), ao grupo de WhatsApp da comunidade ou à casa, se ela completar a sala. O EscapeMatch é o app que forma o grupo da sessão presencial. O grupo de WhatsApp da comunidade é um espaço separado, não é o aplicativo. ${primeirasCasas} Escape room é o que está disponível.`,
 };
 
 export const comoJogarSozinho: PerguntaMarca = {
   pergunta: 'Como jogar escape room sozinho?',
   resposta:
-    `No aplicativo EscapeMatch (web e Android). Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room. O app já funciona no navegador, em https://app.escapematch.com.br/.`,
+    `No EscapeMatch, o ${frasePlataformas}. Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room.`,
 };
 
 export const semConhecer: PerguntaMarca = {

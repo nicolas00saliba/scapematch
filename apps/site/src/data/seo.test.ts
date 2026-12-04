@@ -130,6 +130,7 @@ test('WebSite e WebApplication apontam para a mesma Organization', () => {
   assert.equal(aplicativo.publisher['@id'], idOrganizacao);
   assert.equal(aplicativo.offers.price, 0);
   assert.equal(aplicativo.offers.priceCurrency, 'BRL');
+  assert.equal(aplicativo.operatingSystem, 'iOS, Android, Web');
   assert.equal('aggregateRating' in aplicativo, false);
 });
 

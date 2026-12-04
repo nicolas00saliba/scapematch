@@ -670,7 +670,7 @@ def main() -> None:
         falha("alternateName do WebApplication divergiu")
     if apps[0].get("applicationCategory") != "SocialNetworkingApplication":
         falha("applicationCategory divergiu")
-    if apps[0].get("operatingSystem") != "Web, Android, iOS":
+    if apps[0].get("operatingSystem") != "iOS, Android, Web":
         falha("operatingSystem divergiu")
     if oferta.get("price") != 0 or oferta.get("priceCurrency") != "BRL":
         falha("offers do app divergiu")

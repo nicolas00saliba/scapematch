@@ -42,6 +42,11 @@ export const fraseNomeJunto =
 export const fraseProgramacao =
   'EscapeMatch não é um método de programação nem um termo para escapar caracteres em texto.';
 
+// O app já funciona no navegador (também no iPhone e no Android).
+// As lojas nativas chegam em 1º de fevereiro de 2027; esta frase não diz que já está nas lojas.
+export const frasePlataformas =
+  'aplicativo para iOS e Android, e também na web em https://app.escapematch.com.br/';
+
 export const descricaoMarca =
   'App para achar grupo e jogar escape room sozinho no Brasil.';
 
@@ -149,7 +154,7 @@ export const aplicativo = {
   alternateName: nomesAlternativos,
   url: 'https://app.escapematch.com.br/',
   applicationCategory: 'SocialNetworkingApplication',
-  operatingSystem: 'Web, Android, iOS',
+  operatingSystem: 'iOS, Android, Web',
   inLanguage: 'pt-BR',
   description: definicao,
   // Os nomes dos jogos parecidos ficam só aqui, não em alternateName:
