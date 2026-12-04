@@ -25,6 +25,7 @@ class _PagbankConnectReturnPageState extends State<PagbankConnectReturnPage> {
   bool _linked = false;
   bool _conflict = false;
   String? _conflictText;
+  PagbankConnectRefusal? _refusal;
 
   @override
   void initState() {
@@ -36,11 +37,14 @@ class _PagbankConnectReturnPageState extends State<PagbankConnectReturnPage> {
     var linked = false;
     var conflict = false;
     String? conflictText;
+    PagbankConnectRefusal? refusal;
     try {
       linked = await widget.complete(widget.hit);
     } on PagbankConnectConflict catch (error) {
       conflictText = error.message;
       conflict = true;
+    } on PagbankConnectRefused catch (error) {
+      refusal = error.reason;
     } on Object {
       linked = false;
     }
@@ -50,6 +54,7 @@ class _PagbankConnectReturnPageState extends State<PagbankConnectReturnPage> {
       _linked = linked;
       _conflict = conflict;
       _conflictText = conflictText;
+      _refusal = refusal;
     });
     if (linked) widget.onDone();
   }
@@ -62,7 +67,13 @@ class _PagbankConnectReturnPageState extends State<PagbankConnectReturnPage> {
         ? 'A casa está ligada à PagBank.'
         : _conflict
         ? (_conflictText ?? pagbankConnectConflictMessage)
-        : 'Não foi possível ligar a casa. Peça um link novo.';
+        : switch (_refusal) {
+            PagbankConnectRefusal.signedOut => pagbankConnectSignedOutMessage,
+            PagbankConnectRefusal.mfa => pagbankConnectMfaMessage,
+            null =>
+              'Não foi possível ligar a casa. Comece a conexão pelo botão de '
+                  'conectar a PagBank dentro do Parceiro.',
+          };
     return Scaffold(
       body: Center(
         child: Padding(
