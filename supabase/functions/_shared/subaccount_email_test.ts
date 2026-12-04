@@ -146,7 +146,7 @@ Deno.test("e-mail duplicado no PagBank pede o alias; outro 400 não", () => {
 
 Deno.test("provision-venue-wallet não usa o e-mail de login", async () => {
   const source = await Deno.readTextFile(
-    new URL("../provision-venue-wallet/index.ts", import.meta.url),
+    new URL("./pagbank_provision_http.ts", import.meta.url),
   );
   assert(source.includes("connectAuthorizeUrl"));
   assert(source.includes("PAGBANK_CONNECT_REDIRECT_URI"));

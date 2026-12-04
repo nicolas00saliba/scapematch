@@ -8,6 +8,8 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_messag
 import 'package:scapematch_parceiro/features/partner/presentation/venue_pagbank_signup_card.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
+import 'enter_partner_mfa.dart';
+
 void main() {
   testWidgets('sem conta mostra as duas escolhas e esconde o formulário', (
     tester,
@@ -59,7 +61,7 @@ void main() {
     );
 
     await tester.tap(find.byKey(PartnerKeys.pagbankSignupConnect));
-    await tester.pump();
+    await enterPartnerMfa(tester);
     expect(opened.single, repo.connectUri);
     expect(repo.created, isEmpty);
 
@@ -191,7 +193,7 @@ void main() {
     expect(find.byKey(PartnerKeys.pagbankSignupSubmit), findsNothing);
     expect(repo.created, isEmpty);
     await tester.tap(find.byKey(PartnerKeys.pagbankSignupConnect));
-    await tester.pump();
+    await enterPartnerMfa(tester);
     expect(opened.single, repo.connectUri);
     expect(repo.created, isEmpty);
   });

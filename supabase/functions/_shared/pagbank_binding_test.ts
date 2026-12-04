@@ -90,13 +90,21 @@ Deno.test("o dono desconecta a própria casa, e o Parceiro segue a mesma regra",
   );
   assert(card.includes(`const partnerOwnerMayDisconnect = ${ownerMayDisconnect};`));
   const fn = await Deno.readTextFile(
-    new URL("../pagbank-disconnect/index.ts", import.meta.url),
+    new URL("./pagbank_disconnect_http.ts", import.meta.url),
   );
-  // com a flag falsa, a recusa ao dono vem antes de ler o token ou chamar o RPC
+  // com a flag falsa, a recusa ao dono vem antes de ler o token ou desconectar
   const gate = fn.indexOf("!isAdmin && !ownerMayDisconnect");
+  const tokens = fn.indexOf("await deps.readTokens");
+  const mfa = fn.indexOf("await requireOwnerMfa");
   assert(gate > 0);
-  assert(gate < fn.indexOf("read_venue_pagbank_tokens"));
-  assert(gate < fn.indexOf("disconnect_venue_pagbank"));
+  assert(tokens > gate);
+  assert(mfa > gate);
+  assert(mfa < tokens);
+  const live = await Deno.readTextFile(
+    new URL("./pagbank_account_change_live.ts", import.meta.url),
+  );
+  assert(live.includes("read_venue_pagbank_tokens"));
+  assert(live.includes("disconnect_venue_pagbank"));
 });
 
 // Reserva simulada: nenhuma cobrança, nenhuma chamada à PagBank. Só mostra que

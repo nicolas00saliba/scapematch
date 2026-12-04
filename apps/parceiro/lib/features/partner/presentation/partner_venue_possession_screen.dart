@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scapematch_parceiro/features/partner/data/venue_documents_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_claim.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_account_mfa_dialog.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_documents_card.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
@@ -300,6 +301,8 @@ class _VenueFinanceStepState extends State<VenueFinanceStep> {
   }
 
   Future<void> _provision() async {
+    final confirmed = await confirmPartnerAccountChange(context);
+    if (!confirmed || !mounted) return;
     setState(() => _busy = true);
     final failure = await widget.onProvision();
     if (!mounted) return;

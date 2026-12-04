@@ -5,6 +5,7 @@ import 'package:scapematch_parceiro/features/partner/data/venue_documents_reposi
 import 'package:scapematch_parceiro/features/partner/data/venue_withdrawal_repository.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/pagbank_share_offer.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_reauth_dialog.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_documents_card.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_pagbank_signup_card.dart';
@@ -116,7 +117,7 @@ class _VenueWithdrawalsPanelState extends ConsumerState<VenueWithdrawalsPanel> {
     if (!mounted) return false;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => _ReauthDialog(
+      builder: (context) => PartnerReauthDialog(
         needsTotp: totp,
         onSubmit: (password, code) =>
             repo.reauthenticate(email: email, password: password, totp: code),
@@ -205,89 +206,6 @@ class _VenueWithdrawalsPanelState extends ConsumerState<VenueWithdrawalsPanel> {
           onOpen: launchExternalUrl,
           onUpload: _uploadDocument,
           onRefresh: _refreshDocuments,
-        ),
-      ],
-    );
-  }
-}
-
-class _ReauthDialog extends StatefulWidget {
-  const _ReauthDialog({required this.needsTotp, required this.onSubmit});
-
-  final bool needsTotp;
-  final Future<String?> Function(String password, String? totp) onSubmit;
-
-  @override
-  State<_ReauthDialog> createState() => _ReauthDialogState();
-}
-
-class _ReauthDialogState extends State<_ReauthDialog> {
-  final _password = TextEditingController();
-  final _totp = TextEditingController();
-  String? _error;
-  var _busy = false;
-
-  @override
-  void dispose() {
-    _password.dispose();
-    _totp.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final error = await widget.onSubmit(
-      _password.text,
-      widget.needsTotp ? _totp.text : null,
-    );
-    if (!mounted) return;
-    if (error != null) {
-      setState(() {
-        _busy = false;
-        _error = error;
-      });
-      return;
-    }
-    Navigator.of(context).pop(true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text(PartnerMessages.withdrawalReauth),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            key: PartnerKeys.withdrawalPassword,
-            controller: _password,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: PartnerMessages.withdrawalPassword,
-            ),
-          ),
-          if (widget.needsTotp)
-            TextField(
-              controller: _totp,
-              decoration: const InputDecoration(
-                labelText: PartnerMessages.withdrawalTotp,
-              ),
-            ),
-          if (_error != null) ...[const SizedBox(height: 8), Text(_error!)],
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          key: PartnerKeys.withdrawalConfirm,
-          onPressed: _busy ? null : _submit,
-          child: const Text(PartnerMessages.withdrawalConfirm),
         ),
       ],
     );

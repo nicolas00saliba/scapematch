@@ -8,6 +8,8 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_messag
 import 'package:scapematch_parceiro/features/partner/presentation/venue_pagbank_signup_card.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
+import 'enter_partner_mfa.dart';
+
 const _account = 'ACCO_F74B8490-77C0-4F9C-88EA-E98735B413CA';
 const _other = 'ACCO_11111111-2222-3333-4444-555555559999';
 
@@ -165,7 +167,7 @@ void main() {
     await tester.tap(find.byKey(PartnerKeys.pagbankAccountSwap));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(PartnerKeys.pagbankAccountSwapConfirm));
-    await tester.pumpAndSettle();
+    await enterPartnerMfa(tester);
     expect(server.account.connected, isFalse);
     expect(find.byKey(PartnerKeys.pagbankAccountCard), findsNothing);
     expect(find.byKey(PartnerKeys.pagbankSignupConnect), findsOneWidget);
@@ -173,7 +175,7 @@ void main() {
     expect(find.byKey(PartnerKeys.pagbankReconnectNote), findsOneWidget);
 
     await tester.tap(find.byKey(PartnerKeys.pagbankSignupConnect));
-    await tester.pump();
+    await enterPartnerMfa(tester);
     expect(opened, [repo.connectUri]);
 
     server.link(accountId: _other, houseName: 'Ninja Escape Room');
@@ -219,7 +221,7 @@ void main() {
     await _pump(tester, repo, opened: opened);
 
     await tester.tap(find.byKey(PartnerKeys.pagbankAccountRenew));
-    await tester.pump();
+    await enterPartnerMfa(tester);
     expect(opened.single, repo.connectUri);
     expect(
       () => server.link(accountId: _other),

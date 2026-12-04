@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch_parceiro/features/partner/data/venue_documents_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_claim.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_possession_screen.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
+
+import 'enter_partner_mfa.dart';
 
 void main() {
   test('o código só segue com 6 dígitos', () {
@@ -109,8 +112,7 @@ void main() {
     expect(confirmed, '482193');
 
     await tester.tap(find.byKey(PartnerKeys.venueClaimProvision));
-    await tester.pump();
-    await tester.pump();
+    await enterPartnerMfa(tester);
     expect(provisions, 1);
     expect(find.text(PartnerMessages.claimProvisionDone), findsOneWidget);
   });
@@ -174,8 +176,7 @@ void main() {
     expect(find.text(PartnerMessages.claimStepPending), findsOneWidget);
 
     await tester.tap(find.byKey(PartnerKeys.venueClaimProvision));
-    await tester.pump();
-    await tester.pump();
+    await enterPartnerMfa(tester);
 
     expect(provisions, 1);
     expect(find.text(PartnerMessages.claimProvisionDone), findsOneWidget);
@@ -200,8 +201,7 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(PartnerKeys.venueClaimProvision));
-    await tester.pump();
-    await tester.pump();
+    await enterPartnerMfa(tester);
     expect(opened?.host, 'connect.pagbank.com.br');
     expect(find.text(PartnerMessages.claimConnectOpened), findsOneWidget);
     expect(find.text(PartnerMessages.claimProvisionDone), findsNothing);
@@ -346,5 +346,7 @@ ClaimableVenue _ninja(VenueClaimPath path) {
 }
 
 Widget _app(Widget child) {
-  return MaterialApp(home: Scaffold(body: child));
+  return ProviderScope(
+    child: MaterialApp(home: Scaffold(body: child)),
+  );
 }

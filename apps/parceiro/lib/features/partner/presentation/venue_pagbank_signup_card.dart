@@ -4,6 +4,7 @@ import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/sharing/external_url_launch.dart';
 import 'package:scapematch_parceiro/features/partner/data/pagbank_signup_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/pagbank_signup.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_account_mfa_dialog.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
@@ -314,6 +315,8 @@ class _VenuePagbankSignupCardState
   }
 
   Future<void> _connect({bool reconnect = false}) async {
+    final confirmed = await confirmPartnerAccountChange(context);
+    if (!confirmed || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -360,6 +363,8 @@ class _VenuePagbankSignupCardState
       ),
     );
     if (confirmed != true || !mounted) return;
+    final mfa = await confirmPartnerAccountChange(context);
+    if (!mfa || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -1244,6 +1249,8 @@ String pagbankSignupMessage(String code) {
     'pagbank_account_exists' ||
     'pagbank_account_mismatch' => PartnerMessages.pagbankAccountExists,
     'pagbank_in_flight' => PartnerMessages.pagbankSwapBusy,
+    'mfa' => PartnerMessages.pagbankMfa,
+    'mfa_enroll' => PartnerMessages.pagbankMfaEnroll,
     'ip' => 'Não foi possível registrar o aceite dos termos.',
     'connect' => 'Não foi possível abrir o PagBank Connect.',
     _ => 'Não foi possível cadastrar a conta agora.',

@@ -19,7 +19,12 @@ mesma conta pelo RPC `venue_pagbank_account_view`.
   diferentes. Ver "Conta compartilhada entre cidades" abaixo.
 - Trocar de conta é desconectar e conectar de novo. O dono faz isso no
   Parceiro (decisão do Nícolas, 03/12): confirma na tela e a função
-  `pagbank-disconnect` apaga o token. O Admin com MFA também pode. A
+  `pagbank-disconnect` apaga o token. Desde a revisão da troca, o dono
+  precisa de sessão `aal2` com autenticador fresco para desconectar e para
+  pedir o link (`provision-venue-wallet`); o retorno (`pagbank-connect`)
+  exige `aal2` da sessão que já subiu, sem os 5 minutos, porque a pessoa
+  está no site da PagBank. Sem TOTP cadastrado a troca para (`mfa_enroll`).
+  O Admin com MFA também pode. A
   desconexão recusa (409 `pagbank_in_flight`) se houver
   saque pendente ou cobrança a caminho para a conta atual. "A caminho" é:
   reserva `creating` ou `pending` com menos de 1 dia, `authorized` com menos de
@@ -53,8 +58,10 @@ mesma conta pelo RPC `venue_pagbank_account_view`.
   `token_sem_conta`, `conta_ilegivel`). Não escolhem conta.
 - **O dono desconecta a própria casa** (decisão do Nícolas, 03/12):
   `ownerMayDisconnect = true` em `_shared/pagbank_binding.ts`, espelhado em
-  `partnerOwnerMayDisconnect` no Parceiro. A tela pede confirmação e explica
-  que, até conectar de novo, não entram reservas pagas novas. Reserva já paga
+  `partnerOwnerMayDisconnect` no Parceiro. A tela pede confirmação, o código
+  do autenticador (o mesmo diálogo do saque) e explica
+  que, até conectar de novo, não entram reservas pagas novas. Quem ainda não
+  cadastrou o autenticador cadastra antes; a ação não segue. Reserva já paga
   não fica pausada: se ainda houver dinheiro a caminho, o botão nem abre e o
   RPC recusa. Quem não é dono nem Admin com MFA recebe 403 (`not owner`). O
   RPC `disconnect_venue_pagbank` só é executável por `service_role`; a função
@@ -62,6 +69,11 @@ mesma conta pelo RPC `venue_pagbank_account_view`.
   deixa o botão no ar e a função antiga responde 403.
 - Auditoria em `admin_audit_log` (`connect_pagbank`, `disconnect_pagbank`), só
   com os 4 últimos caracteres da conta.
+- Cada desconexão e cada conexão concluída manda um e-mail ao dono pelo
+  Resend que o saque e a reivindicação já usam (`RESEND_API_KEY` e
+  `CLAIM_MAIL_FROM` ou `PAYOUT_MAIL_FROM`). O texto leva só os 4 últimos
+  caracteres. Sem chave ou sem remetente, ou se o envio falhar, a troca
+  segue e o aviso fica de fora.
 
 ## Ordem do deploy (produção)
 

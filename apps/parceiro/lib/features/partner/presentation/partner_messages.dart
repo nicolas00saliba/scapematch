@@ -445,6 +445,18 @@ abstract final class PartnerMessages {
   static const pagbankSwapConfirm = 'Desconectar';
   static const pagbankSwapBusy =
       'Há dinheiro a caminho para esta conta. Espere cair para desconectar.';
+  static const pagbankMfaTitle = 'Confirme que é você';
+  static const pagbankMfa =
+      'Informe o código do autenticador para trocar a conta PagBank.';
+  static const pagbankMfaEnrollTitle = 'Cadastre o autenticador';
+  static const pagbankMfaEnrollBody =
+      'Para conectar ou desconectar a conta PagBank, cadastre o autenticador. O código é o mesmo do saque.';
+  static const pagbankMfaEnrollStart = 'Cadastrar autenticador';
+  static const pagbankMfaEnroll =
+      'Cadastre o autenticador antes de trocar a conta PagBank.';
+  static const pagbankMfaSecret = 'Chave do autenticador';
+  static const pagbankMfaUnavailable =
+      'Não foi possível confirmar o autenticador. Tente de novo.';
   static const pagbankAccountInUse =
       'Esta conta PagBank já está ligada a casa de outro dono. Conecte uma conta que seja sua ou fale com o suporte.';
   static const pagbankAccountChanged =

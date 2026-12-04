@@ -85,7 +85,9 @@ Deno.test("código fora da allowlist não entra no log", () => {
 
 Deno.test("as funções não devolvem error.message do PagBank", async () => {
   const files = [
-    "../provision-venue-wallet/index.ts",
+    "./pagbank_provision_http.ts",
+    "./pagbank_disconnect_http.ts",
+    "./pagbank_connect_http.ts",
     "../create-charge/index.ts",
     "../settle-charges/index.ts",
     "../cancel-house-group/index.ts",

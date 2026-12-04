@@ -19,6 +19,8 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_messag
 import 'package:scapematch_parceiro/features/partner/presentation/venue_payout_panel.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
+import 'enter_partner_mfa.dart';
+
 void main() {
   testWidgets('admin grava 15% na plataforma e 8% numa casa', (tester) async {
     await tester.runAsync(_loadFonts);
@@ -117,7 +119,7 @@ void main() {
     );
 
     await tester.tap(find.byKey(PartnerKeys.retryVenueWallet('v1')));
-    await tester.pumpAndSettle();
+    await enterPartnerMfa(tester);
     expect(repo.retried, ['v1']);
     expect(find.text('Subconta pronta'), findsOneWidget);
     expect(find.text('Tentar criar subconta de novo'), findsNothing);

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/providers/repositories.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:scapematch_parceiro/features/partner/data/partner_account_mfa.dart';
 
 class PayoutFailure implements Exception {
   const PayoutFailure(this.code);
@@ -220,8 +220,7 @@ String payoutErrorMessage(String code) {
     'reauth' => 'Confirme a senha de novo para sacar.',
     'mfa' => 'Informe o código do autenticador.',
     'sem conta' => 'Cadastre a conta de saque antes.',
-    'sem pix' =>
-      'Este banco ou esta chave não aceita Pix. Cadastre uma chave Pix ou uma conta que receba Pix.',
+    'sem pix' => 'Este banco ou esta chave não aceita Pix. Cadastre uma chave Pix ou uma conta que receba Pix.',
     'sem subconta' => 'A subconta da casa ainda não está pronta.',
     'reserva' => 'Essa conta não pode sacar.',
     'valor' => 'Confira os dados da conta e o valor.',
@@ -329,47 +328,15 @@ class SupabaseVenueWithdrawalRepository implements VenueWithdrawalRepository {
   }
 
   @override
-  Future<bool> needsTotp() async {
-    try {
-      final factors = await scapeSupabase.auth.mfa.listFactors();
-      return factors.totp.any(
-        (factor) => factor.status == FactorStatus.verified,
-      );
-    } on Object {
-      return false;
-    }
-  }
+  Future<bool> needsTotp() => partnerHasVerifiedTotp();
 
   @override
   Future<String?> reauthenticate({
     required String email,
     required String password,
     String? totp,
-  }) async {
-    try {
-      await scapeSupabase.auth.signInWithPassword(
-        email: email.trim(),
-        password: password,
-      );
-      final factors = await scapeSupabase.auth.mfa.listFactors();
-      final verified = factors.totp
-          .where((factor) => factor.status == FactorStatus.verified)
-          .toList();
-      if (verified.isEmpty) return null;
-      final code = totp?.trim() ?? '';
-      if (code.length != 6) return 'Informe o código do autenticador.';
-      final challenge = await scapeSupabase.auth.mfa.challenge(
-        factorId: verified.first.id,
-      );
-      await scapeSupabase.auth.mfa.verify(
-        factorId: verified.first.id,
-        challengeId: challenge.id,
-        code: code,
-      );
-      return null;
-    } on Object {
-      return 'Não foi possível confirmar que é você.';
-    }
+  }) {
+    return reauthenticatePartner(email: email, password: password, totp: totp);
   }
 
   @override
@@ -420,9 +387,9 @@ class SupabaseVenueWithdrawalRepository implements VenueWithdrawalRepository {
       'not owner',
       'reauth',
       'mfa',
-    'sem conta',
-    'sem pix',
-    'sem subconta',
+      'sem conta',
+      'sem pix',
+      'sem subconta',
       'reserva',
       'valor',
     ]) {
