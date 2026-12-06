@@ -8,16 +8,22 @@ import {
   accountTail,
   connectReturnPrimaryWindowSec,
   freshPrimaryLogin,
+  newestVerifiedTotpId,
   ownerAccountChangeAuth,
   ownerMfaEnrollMessage,
   ownerMfaMessage,
   pagbankChangeNotice,
+  shouldSendEnrollNotice,
   totpEnrolledNotice,
 } from "./pagbank_owner_mfa.ts";
 import { handleProvisionVenueWallet } from "./pagbank_provision_http.ts";
 import type { ProvisionDeps } from "./pagbank_provision_http.ts";
 import type { EnvLike } from "./http.ts";
-import { readJwtClaims, recentStrongAuth } from "./venue_payouts.ts";
+import {
+  readJwtClaims,
+  reauthWindowSec,
+  recentStrongAuth,
+} from "./venue_payouts.ts";
 
 const actor = "a1111111-1111-4111-8111-111111111111";
 const venue = "b1111111-1111-4111-8111-111111111111";
@@ -224,6 +230,85 @@ Deno.test("a troca não aceita senha recente sem autenticador", () => {
     ),
     "ok",
   );
+  assertEquals(
+    recentStrongAuth(
+      { aal: "aal2", amr: [{ method: "totp", timestamp: now + 30 }] },
+      true,
+      now,
+    ),
+    "ok",
+  );
+  assertEquals(
+    recentStrongAuth(
+      { aal: "aal2", amr: [{ method: "totp", timestamp: now + 31 }] },
+      true,
+      now,
+    ),
+    "mfa",
+  );
+  assertEquals(
+    ownerAccountChangeAuth(
+      {
+        aal: "aal2",
+        authTime: now + 30,
+        amr: [
+          { method: "totp", timestamp: now + 30 },
+          { method: "oauth", timestamp: now + 30 },
+        ],
+      },
+      true,
+      now,
+      true,
+    ),
+    "ok",
+  );
+  assertEquals(
+    ownerAccountChangeAuth(
+      {
+        aal: "aal2",
+        authTime: now + 31,
+        amr: [
+          { method: "totp", timestamp: now - 10 },
+          { method: "password", timestamp: now - 301 },
+        ],
+      },
+      true,
+      now,
+      true,
+    ),
+    "mfa",
+  );
+  assertEquals(
+    ownerAccountChangeAuth(
+      {
+        aal: "aal2",
+        amr: [
+          { method: "totp", timestamp: now - 10 },
+          { method: "oauth", timestamp: now + 31 },
+        ],
+      },
+      true,
+      now,
+      true,
+    ),
+    "mfa",
+  );
+  assertEquals(
+    ownerAccountChangeAuth(
+      {
+        aal: "aal2",
+        amr: [
+          { method: "totp", timestamp: now - 10 },
+          { method: "password", timestamp: now - 300 },
+        ],
+      },
+      true,
+      now,
+      true,
+    ),
+    "ok",
+  );
+  assertEquals(reauthWindowSec, 300);
   assertEquals(connectReturnPrimaryWindowSec, 900);
   const stalePrimary = readJwtClaims(token({
     sub: actor,
@@ -344,6 +429,29 @@ Deno.test("desconectar recusa aal1 e aceita aal2 com totp fresco", async () => {
   assertEquals(stolenCalls.includes("disconnect"), false);
   assertEquals(stolenCalls.includes("tokens"), false);
 
+  const googleCalls: string[] = [];
+  const google = await handlePagbankDisconnect(
+    post(
+      { venue_id: venue },
+      jwt("aal2", 10, "totp", { method: "oauth", ageSec: 10 }),
+    ),
+    disconnectDeps({ calls: googleCalls }),
+  );
+  assertEquals(google.status, 200);
+  assertEquals(googleCalls.includes("disconnect"), true);
+
+  const aheadCalls: string[] = [];
+  const ahead = await handlePagbankDisconnect(
+    post(
+      { venue_id: venue },
+      jwt("aal2", 10, "totp", { method: "oauth", ageSec: -31 }),
+    ),
+    disconnectDeps({ calls: aheadCalls }),
+  );
+  assertEquals(ahead.status, 403);
+  assertEquals((await ahead.json()).error, "mfa");
+  assertEquals(aheadCalls.includes("disconnect"), false);
+
   const mails: Mail[] = [];
   const calls: string[] = [];
   const accepted = await handlePagbankDisconnect(
@@ -460,6 +568,17 @@ Deno.test("pedir o link recusa aal1 e aceita aal2", async () => {
   assertEquals(stolen.status, 403);
   assertEquals((await stolen.json()).error, "mfa");
   assertEquals(stolenCalls, []);
+
+  const googleCalls: string[] = [];
+  const google = await handleProvisionVenueWallet(
+    post(
+      { venue_id: venue },
+      jwt("aal2", 10, "totp", { method: "oauth", ageSec: 10 }),
+    ),
+    provisionDeps({ calls: googleCalls }),
+  );
+  assertEquals(google.status, 200);
+  assertEquals(googleCalls, ["begin"]);
 });
 
 function connectDeps(options?: {
@@ -573,6 +692,27 @@ Deno.test("concluir o Connect recusa aal1 e aceita aal2", async () => {
   assertEquals(expired.status, 403);
   assertEquals((await expired.json()).error, "mfa");
   assertEquals(expiredCalls, []);
+
+  const google = await handlePagbankConnect(
+    post(
+      { code: "code-1", state: "state-1" },
+      jwt("aal2", 10, "totp", { method: "oauth", ageSec: 800 }),
+    ),
+    connectDeps(),
+  );
+  assertEquals(google.status, 200);
+
+  const googleExpiredCalls: string[] = [];
+  const googleExpired = await handlePagbankConnect(
+    post(
+      { code: "code-1", state: "state-1" },
+      jwt("aal2", 10, "totp", { method: "oauth", ageSec: 901 }),
+    ),
+    connectDeps({ calls: googleExpiredCalls }),
+  );
+  assertEquals(googleExpired.status, 403);
+  assertEquals((await googleExpired.json()).error, "mfa");
+  assertEquals(googleExpiredCalls, []);
 });
 
 Deno.test("o aviso do autenticador sai para o e-mail da sessão", async () => {
@@ -592,14 +732,7 @@ Deno.test("o aviso do autenticador sai para o e-mail da sessão", async () => {
   const mails: Mail[] = [];
   const sent = await handleMfaEnrolledNotice(
     post({}, jwt("aal2", 10)),
-    {
-      env: env(),
-      fetchFn: mailer(mails),
-      actor: () => Promise.resolve({ id: actor }),
-      isAdmin: () => Promise.resolve(false),
-      hasVerifiedTotp: () => Promise.resolve(true),
-      ownerEmail: () => Promise.resolve("dona@example.com"),
-    },
+    noticeDeps(mails),
   );
   assertEquals(sent.status, 200);
   assertEquals((await sent.json()).sent, true);
@@ -634,4 +767,92 @@ Deno.test("o aviso do autenticador sai para o e-mail da sessão", async () => {
     },
   );
   assertEquals(anon.status, 401);
+});
+
+function noticeDeps(
+  mails: Mail[],
+  options?: { fail?: boolean; factorId?: string; remembered?: string | null },
+) {
+  const state = {
+    factorId: options?.factorId ?? "factor-1",
+    remembered: options?.remembered ?? null as string | null,
+  };
+  return {
+    env: env(),
+    fetchFn: mailer(mails, options?.fail),
+    actor: () => Promise.resolve({ id: actor }),
+    isAdmin: () => Promise.resolve(false),
+    hasVerifiedTotp: () => Promise.resolve(true),
+    ownerEmail: () => Promise.resolve("dona@example.com"),
+    verifiedTotpFactorId: () => Promise.resolve(state.factorId),
+    enrollNoticeFactorId: () => Promise.resolve(state.remembered),
+    rememberEnrollNotice: (_userId: string, factorId: string) => {
+      state.remembered = factorId;
+      return Promise.resolve();
+    },
+    state,
+  };
+}
+
+Deno.test("o aviso do autenticador sai uma vez por fator", async () => {
+  assertEquals(shouldSendEnrollNotice("factor-1", null), true);
+  assertEquals(shouldSendEnrollNotice("factor-1", "factor-1"), false);
+  assertEquals(shouldSendEnrollNotice("", null), false);
+  assertEquals(
+    newestVerifiedTotpId([
+      {
+        id: "antigo",
+        factor_type: "totp",
+        status: "verified",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
+      {
+        id: "novo",
+        factor_type: "totp",
+        status: "verified",
+        updated_at: "2026-06-01T00:00:00Z",
+      },
+      { id: "aberto", factor_type: "totp", status: "unverified" },
+    ]),
+    "novo",
+  );
+
+  const mails: Mail[] = [];
+  const deps = noticeDeps(mails);
+  const first = await handleMfaEnrolledNotice(post({}, jwt("aal2", 10)), deps);
+  assertEquals((await first.json()).sent, true);
+  assertEquals(mails.length, 1);
+  assertEquals(deps.state.remembered, "factor-1");
+
+  const again = await handleMfaEnrolledNotice(post({}, jwt("aal2", 10)), deps);
+  assertEquals((await again.json()).sent, false);
+  assertEquals(mails.length, 1);
+
+  deps.state.factorId = "factor-2";
+  const next = await handleMfaEnrolledNotice(post({}, jwt("aal2", 10)), deps);
+  assertEquals((await next.json()).sent, true);
+  assertEquals(mails.length, 2);
+  assertEquals(deps.state.remembered, "factor-2");
+
+  const failed: Mail[] = [];
+  const retry = noticeDeps(failed, { fail: true, factorId: "factor-3" });
+  const broken = await handleMfaEnrolledNotice(
+    post({}, jwt("aal2", 10)),
+    retry,
+  );
+  assertEquals((await broken.json()).sent, false);
+  assertEquals(retry.state.remembered, null);
+  assertEquals(failed.length, 0);
+
+  const open: Mail[] = [];
+  const missing = await handleMfaEnrolledNotice(post({}, jwt("aal2", 10)), {
+    env: env(),
+    fetchFn: mailer(open),
+    actor: () => Promise.resolve({ id: actor }),
+    isAdmin: () => Promise.resolve(false),
+    hasVerifiedTotp: () => Promise.resolve(true),
+    ownerEmail: () => Promise.resolve("dona@example.com"),
+  });
+  assertEquals((await missing.json()).sent, false);
+  assertEquals(open.length, 0);
 });

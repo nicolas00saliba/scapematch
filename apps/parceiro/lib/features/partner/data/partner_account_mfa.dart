@@ -103,6 +103,15 @@ class MemoryPartnerAccountMfa implements PartnerAccountMfa {
     required String password,
     required String totp,
   }) async {
+    if (googleOnlyAccount) {
+      if (!googleFresh) {
+        return 'Entre de novo com o Google para trocar a conta PagBank.';
+      }
+      if (totp.trim().length != 6) return 'Informe o código do autenticador.';
+      confirmed = true;
+      googleFresh = false;
+      return null;
+    }
     if (password.trim().length < 4) return 'Informe a senha de novo.';
     if (totp.trim().length != 6) return 'Informe o código do autenticador.';
     confirmed = true;
@@ -163,6 +172,22 @@ Future<String?> reauthenticatePartner({
         return 'Cadastre o autenticador antes de trocar a conta PagBank.';
       }
       return null;
+    }
+    return await verifyPartnerTotp(totp);
+  } on Object {
+    return 'Não foi possível confirmar que é você.';
+  }
+}
+
+/// Código do autenticador já cadastrado. Não pede senha.
+Future<String?> verifyPartnerTotp(String? totp) async {
+  try {
+    final factors = await scapeSupabase.auth.mfa.listFactors();
+    final verified = factors.totp
+        .where((factor) => factor.status == FactorStatus.verified)
+        .toList();
+    if (verified.isEmpty) {
+      return 'Cadastre o autenticador antes de trocar a conta PagBank.';
     }
     final code = totp?.trim() ?? '';
     if (code.length != 6) return 'Informe o código do autenticador.';
@@ -257,7 +282,15 @@ class SupabasePartnerAccountMfa implements PartnerAccountMfa {
     required String email,
     required String password,
     required String totp,
-  }) {
+  }) async {
+    if (await googleOnly()) {
+      if (!await googleReauthReady()) {
+        return 'Entre de novo com o Google para trocar a conta PagBank.';
+      }
+      final error = await verifyPartnerTotp(totp);
+      if (error == null) await _clearGoogleMark();
+      return error;
+    }
     return reauthenticatePartner(
       email: email,
       password: password,

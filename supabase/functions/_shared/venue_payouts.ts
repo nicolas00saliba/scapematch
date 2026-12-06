@@ -35,6 +35,9 @@ import { bindJson, corsHeadersFor, todayInSaoPaulo } from "./http.ts";
 /// conta: o `iat` muda sem uma autenticação nova.
 export const reauthWindowSec = 300;
 
+/// Relógio do Auth um pouco à frente do nosso. Não alarga a janela.
+export const clockSkewSec = 30;
+
 /// A transferência Pix da PagBank pede liberação comercial e mTLS.
 /// O aviso vai em notification_urls no próprio POST /transfers.
 /// O cadastro com authToken, e-mail e TRANSFER_* não é dessa API.
@@ -115,7 +118,8 @@ export function recentStrongAuth(
       const timestamp = Number(item.timestamp);
       return item.method === method &&
         Number.isFinite(timestamp) &&
-        timestamp <= nowSec &&
+        timestamp > 0 &&
+        timestamp <= nowSec + clockSkewSec &&
         nowSec - timestamp <= reauthWindowSec;
     });
   if (hasTotp) {

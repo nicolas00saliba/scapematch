@@ -118,6 +118,65 @@ void main() {
     expect(opened, isEmpty);
   });
 
+  testWidgets('conta só Google com autenticador conecta sem senha', (
+    tester,
+  ) async {
+    final repo = MemoryPagbankSignupRepository();
+    final opened = <Uri>[];
+    final mfa = MemoryPartnerAccountMfa(
+      enrolled: true,
+      googleOnlyAccount: true,
+    );
+    await _pump(tester, repo, opened: opened, mfa: mfa);
+
+    await tester.tap(find.byKey(PartnerKeys.pagbankHaveAccount));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(PartnerKeys.pagbankSignupConnect));
+    await tester.pumpAndSettle();
+
+    expect(find.text(PartnerMessages.pagbankMfaGoogleBody), findsOneWidget);
+    expect(find.byKey(PartnerKeys.withdrawalPassword), findsNothing);
+    expect(find.byKey(PartnerKeys.withdrawalTotp), findsNothing);
+    expect(opened, isEmpty);
+
+    await tester.tap(find.byKey(PartnerKeys.pagbankMfaGoogle));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+    expect(find.byKey(PartnerKeys.withdrawalPassword), findsNothing);
+    expect(find.byKey(PartnerKeys.withdrawalTotp), findsOneWidget);
+
+    await tester.enterText(find.byKey(PartnerKeys.withdrawalTotp), '123456');
+    await tester.tap(find.byKey(PartnerKeys.withdrawalConfirm));
+    await tester.pumpAndSettle();
+    expect(opened, [repo.connectUri]);
+  });
+
+  testWidgets('conta só Google com autenticador desconecta sem senha', (
+    tester,
+  ) async {
+    final server = MemoryPagbankServer()..link(accountId: _account);
+    final repo = MemoryPagbankSignupRepository(server: server);
+    final mfa = MemoryPartnerAccountMfa(
+      enrolled: true,
+      googleOnlyAccount: true,
+    );
+    await _pump(tester, repo, mfa: mfa);
+
+    await tester.tap(find.byKey(PartnerKeys.pagbankAccountSwap));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(PartnerKeys.pagbankAccountSwapConfirm));
+    await tester.pumpAndSettle();
+    expect(find.byKey(PartnerKeys.withdrawalPassword), findsNothing);
+    expect(find.text(PartnerMessages.pagbankMfaGoogleBody), findsOneWidget);
+
+    await tester.tap(find.byKey(PartnerKeys.pagbankMfaGoogle));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(PartnerKeys.withdrawalTotp), '123456');
+    await tester.tap(find.byKey(PartnerKeys.withdrawalConfirm));
+    await tester.pumpAndSettle();
+    expect(server.account.connected, isFalse);
+  });
+
   testWidgets('com autenticador o connect pede o código antes do link', (
     tester,
   ) async {

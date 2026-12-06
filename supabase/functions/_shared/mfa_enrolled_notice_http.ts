@@ -2,9 +2,15 @@
 // O app chama depois que o código confere. Quem falar com o Auth direto não
 // passa aqui: o e-mail do Auth cobre esse caminho quando a notificação está
 // ligada. O destinatário é o e-mail da sessão. O corpo não escolhe ninguém.
+// Um fator verificado gera um aviso. O mesmo id não manda de novo. Sem
+// marcação de fator, a função não envia.
 
 import { bindJson, corsHeadersFor } from "./http.ts";
-import { notifyTotpEnrolled, type OwnerMfaIO } from "./pagbank_owner_mfa.ts";
+import {
+  notifyTotpEnrolled,
+  shouldSendEnrollNotice,
+  type OwnerMfaIO,
+} from "./pagbank_owner_mfa.ts";
 
 export async function handleMfaEnrolledNotice(
   req: Request,
@@ -25,6 +31,21 @@ export async function handleMfaEnrolledNotice(
       return json({ sent: false }, 200);
     }
     if (!hasTotp) return json({ sent: false }, 200);
+    const factorOf = deps.verifiedTotpFactorId;
+    const alreadyOf = deps.enrollNoticeFactorId;
+    const remember = deps.rememberEnrollNotice;
+    if (!factorOf || !alreadyOf || !remember) return json({ sent: false }, 200);
+    let factorId = "";
+    let already: string | null = null;
+    try {
+      factorId = await factorOf(user.id);
+      already = await alreadyOf(user.id);
+    } catch (_error) {
+      return json({ sent: false }, 200);
+    }
+    if (!shouldSendEnrollNotice(factorId, already)) {
+      return json({ sent: false }, 200);
+    }
     let to = "";
     try {
       to = await deps.ownerEmail(user.id);
@@ -32,6 +53,13 @@ export async function handleMfaEnrolledNotice(
       return json({ sent: false }, 200);
     }
     const result = await notifyTotpEnrolled(deps, to);
+    if (result === "sent") {
+      try {
+        await remember(user.id, factorId);
+      } catch (_error) {
+        // O e-mail saiu. Um novo chamado do mesmo fator pode repetir o aviso.
+      }
+    }
     return json({ sent: result === "sent" }, 200);
   } catch (_error) {
     return json({ sent: false }, 200);

@@ -74,6 +74,43 @@ void main() {
     );
   });
 
+  test('trinta segundos de relógio adiantado ainda contam', () {
+    expect(
+      freshPrimaryLogin(
+        _jwt({
+          'amr': [
+            {'method': 'oauth', 'timestamp': _now + 30},
+          ],
+        }),
+        nowSec: _now,
+      ),
+      isTrue,
+    );
+    expect(
+      freshPrimaryLogin(
+        _jwt({
+          'auth_time': _now + 31,
+          'amr': [
+            {'method': 'password', 'timestamp': _now - 301},
+          ],
+        }),
+        nowSec: _now,
+      ),
+      isFalse,
+    );
+    expect(
+      freshPrimaryLogin(
+        _jwt({
+          'amr': [
+            {'method': 'password', 'timestamp': _now - 301},
+          ],
+        }),
+        nowSec: _now,
+      ),
+      isFalse,
+    );
+  });
+
   test('o Google novo é estritamente posterior ao visto', () {
     expect(oauthReauthAdvanced(seen: 10, current: 11), isTrue);
     expect(oauthReauthAdvanced(seen: 10, current: 10), isFalse);

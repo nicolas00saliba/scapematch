@@ -10,8 +10,44 @@ import type {
   DisconnectDeps,
   DisconnectOutcome,
 } from "./pagbank_disconnect_http.ts";
-import type { OwnerMfaIO } from "./pagbank_owner_mfa.ts";
+import {
+  newestVerifiedTotpId,
+  type OwnerMfaIO,
+} from "./pagbank_owner_mfa.ts";
 import type { ProvisionDeps } from "./pagbank_provision_http.ts";
+
+type AuthFactor = {
+  id?: string;
+  factor_type?: string;
+  status?: string;
+  updated_at?: string;
+  created_at?: string;
+};
+
+/// O aviso guarda o id do fator em app_metadata. Não cria tabela.
+async function listAuthFactors(
+  url: string,
+  service: string,
+  userId: string,
+): Promise<AuthFactor[]> {
+  const response = await fetch(
+    `${url}/auth/v1/admin/users/${encodeURIComponent(userId)}/factors`,
+    {
+      headers: {
+        apikey: service,
+        authorization: `Bearer ${service}`,
+      },
+    },
+  );
+  if (!response.ok) throw new Error("fatores");
+  const body = await response.json().catch(() => null) as
+    | { factors?: AuthFactor[] }
+    | AuthFactor[]
+    | null;
+  if (body == null) throw new Error("fatores");
+  if (Array.isArray(body)) return body;
+  return Array.isArray(body.factors) ? body.factors : [];
+}
 
 function shared(env: EnvLike) {
   const url = env.get("SUPABASE_URL") ?? "";
@@ -38,29 +74,36 @@ function shared(env: EnvLike) {
       return Boolean(data);
     },
     async hasVerifiedTotp(userId) {
-      const response = await fetch(
-        `${url}/auth/v1/admin/users/${encodeURIComponent(userId)}/factors`,
-        {
-          headers: {
-            apikey: service,
-            authorization: `Bearer ${service}`,
-          },
-        },
-      );
-      if (!response.ok) throw new Error("fatores");
-      const body = await response.json().catch(() => null) as
-        | { factors?: { factor_type?: string; status?: string }[] }
-        | { factor_type?: string; status?: string }[]
-        | null;
-      if (body == null) throw new Error("fatores");
-      const factors = Array.isArray(body)
-        ? body
-        : Array.isArray(body.factors)
-        ? body.factors
-        : [];
+      const factors = await listAuthFactors(url, service, userId);
       return factors.some((item) =>
         item.factor_type === "totp" && item.status === "verified"
       );
+    },
+    async verifiedTotpFactorId(userId) {
+      return newestVerifiedTotpId(
+        await listAuthFactors(url, service, userId),
+      );
+    },
+    async enrollNoticeFactorId(userId) {
+      const { data, error } = await admin.auth.admin.getUserById(userId);
+      if (error || !data.user) return null;
+      const value = data.user.app_metadata?.mfa_enrolled_notice_factor;
+      return typeof value === "string" && value !== "" ? value : null;
+    },
+    async rememberEnrollNotice(userId, factorId) {
+      const { data, error } = await admin.auth.admin.getUserById(userId);
+      if (error || !data.user) throw new Error("aviso");
+      const current = data.user.app_metadata ?? {};
+      const { error: updateError } = await admin.auth.admin.updateUserById(
+        userId,
+        {
+          app_metadata: {
+            ...current,
+            mfa_enrolled_notice_factor: factorId,
+          },
+        },
+      );
+      if (updateError) throw new Error("aviso");
     },
     async ownerEmail(userId) {
       const { data, error } = await admin.auth.admin.getUserById(userId);

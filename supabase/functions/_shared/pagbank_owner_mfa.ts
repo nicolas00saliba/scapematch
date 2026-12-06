@@ -13,6 +13,7 @@ import type { EnvLike } from "./http.ts";
 import { sendClaimMail } from "./venue_claim.ts";
 import {
   type AuthClaims,
+  clockSkewSec,
   readJwtClaims,
   reauthWindowSec,
   recentStrongAuth,
@@ -48,6 +49,12 @@ export type OwnerMfaIO = {
   isAdmin(userId: string): Promise<boolean>;
   hasVerifiedTotp(userId: string): Promise<boolean>;
   ownerEmail(userId: string): Promise<string>;
+  /// TOTP verificado mais novo. Vazio quando não há. O aviso usa este id.
+  verifiedTotpFactorId?(userId: string): Promise<string>;
+  /// Fator que já gerou o aviso. Nulo quando este usuário ainda não foi avisado.
+  enrollNoticeFactorId?(userId: string): Promise<string | null>;
+  /// Grava o fator só depois do envio. Falha de rede não grava, para tentar de novo.
+  rememberEnrollNotice?(userId: string, factorId: string): Promise<void>;
 };
 
 /// Só os 4 últimos caracteres, e só se forem letras ou dígitos.
@@ -63,7 +70,7 @@ function freshStamp(raw: unknown, nowSec: number, windowSec: number): boolean {
   const timestamp = Number(raw);
   return Number.isFinite(timestamp) &&
     timestamp > 0 &&
-    timestamp <= nowSec &&
+    timestamp <= nowSec + clockSkewSec &&
     nowSec - timestamp <= windowSec;
 }
 
@@ -151,6 +158,38 @@ export function totpEnrolledNotice(): { subject: string; text: string } {
     text:
       "Um autenticador foi cadastrado na sua conta do EscapeMatch. Ele passa a ser exigido para trocar a conta PagBank que recebe as reservas. Se não foi você, entre no app Parceiro e fale com o suporte.",
   };
+}
+
+/// Um aviso por fator verificado. O mesmo id não manda de novo.
+export function shouldSendEnrollNotice(
+  factorId: string,
+  alreadyNotified: string | null,
+): boolean {
+  return factorId !== "" && factorId !== alreadyNotified;
+}
+
+/// TOTP verificado com o `updated_at` mais novo. Sem data, fica o último.
+export function newestVerifiedTotpId(
+  factors: {
+    id?: string;
+    factor_type?: string;
+    status?: string;
+    updated_at?: string;
+    created_at?: string;
+  }[],
+): string {
+  const verified = factors.filter((item) =>
+    item.factor_type === "totp" &&
+    item.status === "verified" &&
+    typeof item.id === "string" &&
+    item.id !== ""
+  );
+  verified.sort((left, right) => {
+    const a = left.updated_at || left.created_at || "";
+    const b = right.updated_at || right.created_at || "";
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
+  return verified.at(-1)?.id ?? "";
 }
 
 /// Mesmo Resend da troca de conta. Sem chave, sem remetente ou com a rede

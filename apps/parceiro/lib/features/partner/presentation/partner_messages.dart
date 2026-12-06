@@ -455,6 +455,8 @@ abstract final class PartnerMessages {
       'Confirme a senha desta conta. Só então o autenticador pode ser cadastrado.';
   static const pagbankMfaEnrollGoogleBody =
       'Esta conta entra só com o Google. Entre de novo com o Google para cadastrar o autenticador.';
+  static const pagbankMfaGoogleBody =
+      'Esta conta entra só com o Google. Entre de novo com o Google para trocar a conta PagBank.';
   static const pagbankMfaEnrollGoogleButton = 'Entrar com o Google';
   static const pagbankMfaEnrollContinue = 'Continuar';
   static const pagbankMfaEnrollStart = 'Cadastrar autenticador';

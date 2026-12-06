@@ -3,6 +3,9 @@ import 'dart:convert';
 /// A mesma janela do saque e da troca de conta PagBank.
 const partnerReauthWindowSec = 300;
 
+/// Relógio do Auth um pouco à frente do aparelho. Não alarga a janela.
+const partnerClockSkewSec = 30;
+
 /// Marca do login Google visto antes de pedir o Google de novo.
 const partnerMfaOAuthSeenKey = 'parceiro_mfa_oauth_seen';
 
@@ -34,7 +37,8 @@ bool _freshStamp(Object? raw, int nowSec, int windowSec) {
     _ => null,
   };
   if (timestamp == null || timestamp <= 0) return false;
-  return timestamp <= nowSec && nowSec - timestamp <= windowSec;
+  return timestamp <= nowSec + partnerClockSkewSec &&
+      nowSec - timestamp <= windowSec;
 }
 
 /// Senha, Google, otp, magic link ou `auth_time` dentro da janela.
