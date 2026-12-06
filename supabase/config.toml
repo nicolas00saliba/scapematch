@@ -7,6 +7,11 @@ verify_jwt = true
 [functions.pagbank-disconnect]
 verify_jwt = true
 
+# O Parceiro avisa o dono depois que o código do autenticador confere.
+# O destinatário é o e-mail da sessão. Não publica sozinho.
+[functions.mfa-enrolled-notice]
+verify_jwt = true
+
 # O dono manda o JWT. A função lê o token da casa e não o devolve.
 [functions.venue-pagbank-balance]
 verify_jwt = true
@@ -89,6 +94,15 @@ content_path = "./supabase/templates/email_change.html"
 [auth.email.template.invite]
 subject = "Você foi convidado para o EscapeMatch"
 content_path = "./supabase/templates/invite.html"
+
+# Aviso do Auth quando o fator passa a verificado. O CLI local lê este bloco.
+# O caminho da notificação é relativo à pasta supabase/, diferente dos
+# templates acima. O projeto remoto não muda com este arquivo: ligue em
+# Authentication > Emails ou rode tool/apply_auth_email_templates.sh.
+[auth.email.notification.mfa_factor_enrolled]
+enabled = true
+subject = "Autenticador cadastrado no EscapeMatch"
+content_path = "./templates/mfa_factor_enrolled_notification.html"
 
 # Google. O segredo não fica neste arquivo. Exporte
 # SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID e
