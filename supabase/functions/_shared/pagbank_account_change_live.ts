@@ -92,6 +92,10 @@ function disconnectError(error: {
   return { ok: false, kind: "error" };
 }
 
+export function mfaEnrolledNoticeDeps(env: EnvLike): OwnerMfaIO {
+  return shared(env).io;
+}
+
 export function disconnectDeps(env: EnvLike): DisconnectDeps {
   const { admin, io, ownerOf } = shared(env);
   return {

@@ -1,9 +1,12 @@
 // Troca da conta que recebe: desconectar ou iniciar/concluir o Connect.
 // O saque aceita senha recente quando não há autenticador. Aqui não: sem
 // TOTP verificado a troca para, e com TOTP a sessão tem de ser aal2.
-// Desconectar e pedir o link exigem o código fresco (mesma janela do saque).
-// O retorno do PagBank (pagbank-connect) aceita aal2 da sessão que já subiu,
-// porque a pessoa está no site da PagBank no meio do caminho.
+// Desconectar e pedir o link exigem o código fresco (mesma janela do saque)
+// e um login primário recente (senha, Google, otp ou magic link). Um TOTP
+// novo em sessão roubada sobe para aal2, mas não renova esse login.
+// O retorno do PagBank aceita o TOTP que já subiu. O login primário cabe
+// na janela da senha (5 min) mais os 10 min do state do Connect.
+// iat não prova login: o access token renovado muda o iat.
 
 import { bearerToken } from "./admin_session.ts";
 import type { EnvLike } from "./http.ts";
@@ -11,8 +14,17 @@ import { sendClaimMail } from "./venue_claim.ts";
 import {
   type AuthClaims,
   readJwtClaims,
+  reauthWindowSec,
   recentStrongAuth,
 } from "./venue_payouts.ts";
+
+/// O state do Connect expira em 10 minutos (`begin_pagbank_connect`).
+const connectStateTtlSec = 600;
+
+export const connectReturnPrimaryWindowSec = reauthWindowSec +
+  connectStateTtlSec;
+
+const primaryLoginMethods = new Set(["password", "oauth", "otp", "magiclink"]);
 
 export const ownerMfaMessage =
   "Informe o código do autenticador para trocar a conta PagBank.";
@@ -47,6 +59,28 @@ export function accountTail(value: unknown): string {
   return /^[A-Za-z0-9]{4}$/.test(tail) ? tail : "";
 }
 
+function freshStamp(raw: unknown, nowSec: number, windowSec: number): boolean {
+  const timestamp = Number(raw);
+  return Number.isFinite(timestamp) &&
+    timestamp > 0 &&
+    timestamp <= nowSec &&
+    nowSec - timestamp <= windowSec;
+}
+
+/// Login que a pessoa fez, não o segundo fator. `auth_time` vale quando o
+/// JWT traz. `iat` fica de fora de propósito.
+export function freshPrimaryLogin(
+  claims: AuthClaims,
+  nowSec: number,
+  windowSec: number,
+): boolean {
+  if (freshStamp(claims.authTime, nowSec, windowSec)) return true;
+  return (claims.amr ?? []).some((item) =>
+    primaryLoginMethods.has(item.method ?? "") &&
+    freshStamp(item.timestamp, nowSec, windowSec)
+  );
+}
+
 export function ownerAccountChangeAuth(
   claims: AuthClaims,
   hasVerifiedTotp: boolean,
@@ -54,6 +88,10 @@ export function ownerAccountChangeAuth(
   requireFreshTotp: boolean,
 ): "ok" | OwnerMfaCode {
   if (!hasVerifiedTotp) return "mfa_enroll";
+  const primaryWindow = requireFreshTotp
+    ? reauthWindowSec
+    : connectReturnPrimaryWindowSec;
+  if (!freshPrimaryLogin(claims, nowSec, primaryWindow)) return "mfa";
   if (!requireFreshTotp) return claims.aal === "aal2" ? "ok" : "mfa";
   return recentStrongAuth(claims, true, nowSec) === "ok" ? "ok" : "mfa";
 }
@@ -105,6 +143,32 @@ export function pagbankChangeNotice(input: {
     text:
       `Uma conta PagBank foi conectada à sua casa${where}. O dinheiro das próximas reservas cai nela. Se não foi você, desconecte no app Parceiro.`,
   };
+}
+
+export function totpEnrolledNotice(): { subject: string; text: string } {
+  return {
+    subject: "Autenticador cadastrado no EscapeMatch",
+    text:
+      "Um autenticador foi cadastrado na sua conta do EscapeMatch. Ele passa a ser exigido para trocar a conta PagBank que recebe as reservas. Se não foi você, entre no app Parceiro e fale com o suporte.",
+  };
+}
+
+/// Mesmo Resend da troca de conta. Sem chave, sem remetente ou com a rede
+/// fora, o cadastro do fator não desfaz.
+export async function notifyTotpEnrolled(
+  deps: { env: EnvLike; fetchFn?: typeof fetch },
+  to: string,
+): Promise<"sent" | "unconfigured" | "failed"> {
+  const notice = totpEnrolledNotice();
+  try {
+    return await sendClaimMail(
+      deps.env,
+      deps.fetchFn ?? fetch,
+      { to, subject: notice.subject, text: notice.text },
+    );
+  } catch (_error) {
+    return "failed";
+  }
 }
 
 /// Melhor esforço. Sem chave, sem remetente ou com a rede fora, a troca segue.

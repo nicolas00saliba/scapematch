@@ -31,7 +31,9 @@ import {
 } from "./pagbank_transfers.ts";
 import { bindJson, corsHeadersFor, todayInSaoPaulo } from "./http.ts";
 
-const reauthWindowSec = 300;
+/// Senha, código ou login social recentes. O access token renovado não
+/// conta: o `iat` muda sem uma autenticação nova.
+export const reauthWindowSec = 300;
 
 /// A transferência Pix da PagBank pede liberação comercial e mTLS.
 /// O aviso vai em notification_urls no próprio POST /transfers.
@@ -56,7 +58,7 @@ const knownErrors = [
 
 export type Amr = { method?: string; timestamp?: number };
 
-export type AuthClaims = { aal?: string; amr?: Amr[] };
+export type AuthClaims = { aal?: string; amr?: Amr[]; authTime?: number };
 
 export type PayoutActor = { id: string; email: string };
 
@@ -136,6 +138,8 @@ export function readJwtClaims(jwt: string): AuthClaims & { sub: string } {
       sub: typeof json.sub === "string" ? json.sub : "",
       aal: typeof json.aal === "string" ? json.aal : "",
       amr,
+      // auth_time é o login. iat renova com o access token e não entra.
+      authTime: unixSeconds(json.auth_time),
     };
   } catch {
     return { sub: "" };
@@ -790,6 +794,12 @@ function asRows(value: unknown): Record<string, unknown>[] {
     string,
     unknown
   >[];
+}
+
+function unixSeconds(value: unknown): number | undefined {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return n;
 }
 
 function decodeBase64Url(value: string): string {

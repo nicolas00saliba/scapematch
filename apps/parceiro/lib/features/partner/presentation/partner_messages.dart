@@ -451,6 +451,12 @@ abstract final class PartnerMessages {
   static const pagbankMfaEnrollTitle = 'Cadastre o autenticador';
   static const pagbankMfaEnrollBody =
       'Para conectar ou desconectar a conta PagBank, cadastre o autenticador. O código é o mesmo do saque.';
+  static const pagbankMfaEnrollPasswordBody =
+      'Confirme a senha desta conta. Só então o autenticador pode ser cadastrado.';
+  static const pagbankMfaEnrollGoogleBody =
+      'Esta conta entra só com o Google. Entre de novo com o Google para cadastrar o autenticador.';
+  static const pagbankMfaEnrollGoogleButton = 'Entrar com o Google';
+  static const pagbankMfaEnrollContinue = 'Continuar';
   static const pagbankMfaEnrollStart = 'Cadastrar autenticador';
   static const pagbankMfaEnroll =
       'Cadastre o autenticador antes de trocar a conta PagBank.';

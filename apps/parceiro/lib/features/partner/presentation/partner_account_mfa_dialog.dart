@@ -15,9 +15,10 @@ Future<bool> confirmPartnerAccountChange(BuildContext context) async {
   final enrolled = await mfa.hasVerifiedTotp();
   if (!context.mounted) return false;
   if (!enrolled) {
+    final email = _email(container);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => _EnrollDialog(mfa: mfa),
+      builder: (context) => _EnrollDialog(mfa: mfa, email: email),
     );
     return ok == true;
   }
@@ -44,32 +45,69 @@ String _email(ProviderContainer container) {
   return scapeSupabase.auth.currentUser?.email ?? '';
 }
 
+enum _EnrollGate { loading, password, google, ready }
+
 class _EnrollDialog extends StatefulWidget {
-  const _EnrollDialog({required this.mfa});
+  const _EnrollDialog({required this.mfa, required this.email});
 
   final PartnerAccountMfa mfa;
+  final String email;
 
   @override
   State<_EnrollDialog> createState() => _EnrollDialogState();
 }
 
 class _EnrollDialogState extends State<_EnrollDialog> {
+  final _password = TextEditingController();
   final _code = TextEditingController();
   PartnerTotpEnrollment? _enrollment;
   String? _error;
   var _busy = false;
+  var _gate = _EnrollGate.loading;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final google = await widget.mfa.googleOnly();
+    final ready = google && await widget.mfa.googleReauthReady();
+    if (!mounted) return;
+    setState(() {
+      _gate = !google
+          ? _EnrollGate.password
+          : ready
+          ? _EnrollGate.ready
+          : _EnrollGate.google;
+    });
+  }
 
   @override
   void dispose() {
+    _password.dispose();
     _code.dispose();
     super.dispose();
   }
 
-  Future<void> _start() async {
+  Future<void> _unlock() async {
     setState(() {
       _busy = true;
       _error = null;
     });
+    final error = await widget.mfa.reauthenticateForEnroll(
+      email: widget.email,
+      password: _password.text,
+    );
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+      return;
+    }
     final enrollment = await widget.mfa.beginEnroll();
     if (!mounted) return;
     if (enrollment == null) {
@@ -82,6 +120,29 @@ class _EnrollDialogState extends State<_EnrollDialog> {
     setState(() {
       _busy = false;
       _enrollment = enrollment;
+    });
+  }
+
+  Future<void> _google() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error = await widget.mfa.signInWithGoogle();
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+      return;
+    }
+    final ready = await widget.mfa.googleReauthReady();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _gate = ready ? _EnrollGate.ready : _EnrollGate.google;
+      if (!ready) _error = PartnerMessages.pagbankMfaEnrollGoogleBody;
     });
   }
 
@@ -110,6 +171,18 @@ class _EnrollDialogState extends State<_EnrollDialog> {
   @override
   Widget build(BuildContext context) {
     final enrollment = _enrollment;
+    final google = _gate == _EnrollGate.google && enrollment == null;
+    final password = _gate == _EnrollGate.password && enrollment == null;
+    final body = enrollment != null
+        ? PartnerMessages.pagbankMfaEnrollBody
+        : google
+        ? PartnerMessages.pagbankMfaEnrollGoogleBody
+        : _gate == _EnrollGate.ready
+        ? PartnerMessages.pagbankMfaEnrollBody
+        : PartnerMessages.pagbankMfaEnrollPasswordBody;
+    final startLabel = _gate == _EnrollGate.ready
+        ? PartnerMessages.pagbankMfaEnrollStart
+        : PartnerMessages.pagbankMfaEnrollContinue;
     return AlertDialog(
       key: PartnerKeys.pagbankMfaEnroll,
       title: const Text(PartnerMessages.pagbankMfaEnrollTitle),
@@ -117,7 +190,18 @@ class _EnrollDialogState extends State<_EnrollDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(PartnerMessages.pagbankMfaEnrollBody),
+          if (_gate != _EnrollGate.loading || enrollment != null) Text(body),
+          if (password) ...[
+            const SizedBox(height: 12),
+            TextField(
+              key: PartnerKeys.withdrawalPassword,
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: PartnerMessages.withdrawalPassword,
+              ),
+            ),
+          ],
           if (enrollment != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -148,18 +232,24 @@ class _EnrollDialogState extends State<_EnrollDialog> {
           child: const Text(PartnerMessages.pagbankSwapCancel),
         ),
         FilledButton(
-          key: enrollment == null
-              ? PartnerKeys.pagbankMfaEnrollStart
-              : PartnerKeys.withdrawalConfirm,
-          onPressed: _busy
+          key: enrollment != null
+              ? PartnerKeys.withdrawalConfirm
+              : google
+              ? PartnerKeys.pagbankMfaGoogle
+              : PartnerKeys.pagbankMfaEnrollStart,
+          onPressed: _busy || _gate == _EnrollGate.loading
               ? null
-              : enrollment == null
-              ? _start
-              : _confirm,
+              : enrollment != null
+              ? _confirm
+              : google
+              ? _google
+              : _unlock,
           child: Text(
-            enrollment == null
-                ? PartnerMessages.pagbankMfaEnrollStart
-                : PartnerMessages.withdrawalConfirm,
+            enrollment != null
+                ? PartnerMessages.withdrawalConfirm
+                : google
+                ? PartnerMessages.pagbankMfaEnrollGoogleButton
+                : startLabel,
           ),
         ),
       ],

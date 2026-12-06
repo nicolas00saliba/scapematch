@@ -1,7 +1,9 @@
 // Troca o code do PagBank Connect. O dono precisa de sessão aal2 (o código
 // do autenticador que pediu antes de abrir a PagBank). A frescura de 5
-// minutos fica no pedido do link: aqui a pessoa pode ter demorado no site
-// da PagBank. O token não volta na resposta. O e-mail leva só os 4 últimos.
+// minutos do código fica no pedido do link: aqui a pessoa pode ter demorado
+// no site da PagBank. O login primário (senha ou Google) ainda precisa caber
+// nos 5 minutos mais os 10 do state. O token não volta na resposta. O e-mail
+// leva só os 4 últimos.
 
 import { clientFailure, logCaught } from "./pagbank_client_error.ts";
 import {

@@ -55,12 +55,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(PartnerMessages.pagbankMfaEnrollTitle), findsOneWidget);
-    expect(find.text(PartnerMessages.pagbankMfaEnrollBody), findsOneWidget);
+    expect(
+      find.text(PartnerMessages.pagbankMfaEnrollPasswordBody),
+      findsOneWidget,
+    );
+    expect(find.byKey(PartnerKeys.pagbankMfaSecret), findsNothing);
     expect(opened, isEmpty);
     expect(find.text(_account), findsNothing);
 
     await tester.tap(find.byKey(PartnerKeys.pagbankMfaEnrollStart));
     await tester.pumpAndSettle();
+    expect(find.text('TESTSECRETO'), findsNothing);
+    expect(find.text('Informe a senha de novo.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(PartnerKeys.withdrawalPassword),
+      'senha-da-casa',
+    );
+    await tester.tap(find.byKey(PartnerKeys.pagbankMfaEnrollStart));
+    await tester.pumpAndSettle();
+    expect(find.text(PartnerMessages.pagbankMfaEnrollBody), findsOneWidget);
     expect(find.text('TESTSECRETO'), findsOneWidget);
     expect(find.textContaining('ACCO_'), findsNothing);
 
@@ -69,6 +83,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened, [repo.connectUri]);
     expect(mfa.enrolled, isTrue);
+    expect(mfa.notices, 1);
+  });
+
+  testWidgets('conta só Google pede o Google antes da chave', (tester) async {
+    final repo = MemoryPagbankSignupRepository();
+    final opened = <Uri>[];
+    final mfa = MemoryPartnerAccountMfa(
+      enrolled: false,
+      googleOnlyAccount: true,
+    );
+    await _pump(tester, repo, opened: opened, mfa: mfa);
+
+    await tester.tap(find.byKey(PartnerKeys.pagbankHaveAccount));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(PartnerKeys.pagbankSignupConnect));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(PartnerMessages.pagbankMfaEnrollGoogleBody),
+      findsOneWidget,
+    );
+    expect(find.byKey(PartnerKeys.withdrawalPassword), findsNothing);
+    expect(find.byKey(PartnerKeys.pagbankMfaSecret), findsNothing);
+    expect(opened, isEmpty);
+
+    await tester.tap(find.byKey(PartnerKeys.pagbankMfaGoogle));
+    await tester.pumpAndSettle();
+    expect(find.text('TESTSECRETO'), findsNothing);
+
+    await tester.tap(find.byKey(PartnerKeys.pagbankMfaEnrollStart));
+    await tester.pumpAndSettle();
+    expect(find.text('TESTSECRETO'), findsOneWidget);
+    expect(opened, isEmpty);
   });
 
   testWidgets('com autenticador o connect pede o código antes do link', (

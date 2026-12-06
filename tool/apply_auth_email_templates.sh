@@ -16,6 +16,8 @@
 #   Magic Link        supabase/templates/magic_link.html
 #   Change Email      supabase/templates/email_change.html
 #   Invite user       supabase/templates/invite.html
+#   MFA cadastrado    supabase/templates/mfa_factor_enrolled_notification.html
+#     (também liga mailer_notifications_mfa_factor_enrolled_enabled)
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -73,13 +75,24 @@ needed = {
     ),
     "invite": ("{{ .ConfirmationURL }}", "{{ .Email }}", "{{ .SiteURL }}"),
 }
+notifications = {
+    "mfa_factor_enrolled": (
+        "mailer_subjects_mfa_factor_enrolled_notification",
+        "mailer_templates_mfa_factor_enrolled_notification_content",
+        "mailer_notifications_mfa_factor_enrolled_enabled",
+        ("{{ .Email }}", "{{ .FactorType }}", "{{ .SiteURL }}"),
+    ),
+}
 
 text = (root / "supabase" / "config.toml").read_text(encoding="utf-8")
 current = None
 found = {}
 for raw in text.splitlines():
     line = raw.strip()
-    section = re.fullmatch(r"\[auth\.email\.template\.([a-z_]+)\]", line)
+    section = re.fullmatch(
+        r"\[auth\.email\.(?:template|notification)\.([a-z_]+)\]",
+        line,
+    )
     if section:
         current = section.group(1)
         found.setdefault(current, {})
@@ -116,6 +129,31 @@ for name, (subject_key, content_key) in fields.items():
         raise SystemExit(f"{path.name} não diz o destino do link")
     payload[subject_key] = subject
     payload[content_key] = html
+
+for name, (subject_key, content_key, enabled_key, tokens) in notifications.items():
+    block = found.get(name) or {}
+    subject = block.get("subject")
+    content_path = block.get("content_path")
+    if not subject or not content_path:
+        raise SystemExit(f"faltam subject ou content_path em {name}")
+    path = pathlib.Path(content_path)
+    if not path.is_absolute():
+        # A notificação do CLI resolve a partir de supabase/.
+        path = root / "supabase" / content_path.removeprefix("./")
+    html = path.read_text(encoding="utf-8")
+    for token in tokens:
+        if token not in html:
+            raise SystemExit(f"{path.name} não tem {token}")
+    lowered = html.lower()
+    if "<script" in lowered or "javascript:" in lowered:
+        raise SystemExit(f"{path.name} não pode ter script")
+    if "<img" in lowered or "https://" in lowered or "http://" in lowered:
+        raise SystemExit(f"{path.name} não pode carregar recurso remoto")
+    if "app.escapematch.com.br" not in html:
+        raise SystemExit(f"{path.name} não diz o destino do app")
+    payload[subject_key] = subject
+    payload[content_key] = html
+    payload[enabled_key] = True
 
 if dry:
     for key, value in payload.items():
