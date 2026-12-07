@@ -125,11 +125,7 @@ void main() {
           group.participants.any(_holdsSeat),
     );
     final freeIcon = find.byKey(PartnerKeys.partnerRemoveSlotIcon(free.id));
-    await tester.scrollUntilVisible(
-      freeIcon,
-      400,
-      scrollable: verticalScrollable,
-    );
+    await _bringIntoView(tester, freeIcon);
     await tester.tap(freeIcon);
     await tester.pumpAndSettle();
 

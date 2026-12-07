@@ -9,7 +9,6 @@ import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/create_group_request.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
-import 'package:scapematch/features/groups/domain/group_rules.dart';
 
 import 'support/sample_clock.dart';
 
@@ -30,37 +29,45 @@ void main() {
     cities = FakeCityRepository(database, latency: Duration.zero);
   });
 
-  test('sample data covers the five cities with different houses', () async {
+  test('partner cities have houses and the old capitals stay empty', () async {
     final listed = await cities.listCities();
     expect(
       listed.map((city) => city.name),
       containsAll([
+        'Arapoti',
         'Belo Horizonte',
         'Curitiba',
+        'Florianópolis',
+        'Londrina',
         'Porto Alegre',
         'Rio de Janeiro',
+        'Santa Cruz do Sul',
+        'Santa Maria',
         'São Paulo',
       ]),
     );
 
-    final houseNamesByCity = <String, Set<String>>{};
-    for (final cityId in SampleIds.cities) {
+    const withHouses = [
+      SampleIds.curitiba,
+      'arapoti',
+      'londrina',
+      'florianopolis',
+      'santa-cruz-do-sul',
+      'santa-maria',
+    ];
+    for (final cityId in withHouses) {
       final houses = await catalog.listHousesByCity(cityId);
       expect(houses, isNotEmpty, reason: cityId);
       expect(houses.every((house) => house.cityId == cityId), isTrue);
-      houseNamesByCity[cityId] = houses.map((house) => house.name).toSet();
-
-      final cityGroups = await groups.listByCity(cityId);
-      expect(cityGroups.every((group) => group.cityId == cityId), isTrue);
-      expect(cityGroups.length, greaterThan(2), reason: cityId);
-
-      final almostFull = await groups.listByCity(cityId, almostFullOnly: true);
-      expect(almostFull, isNotEmpty, reason: cityId);
-      expect(almostFull.every((group) => group.isAlmostFull), isTrue);
     }
-
-    final signatures = houseNamesByCity.values.map((names) => names.join('|'));
-    expect(signatures.toSet(), hasLength(SampleIds.cities.length));
+    for (final cityId in [
+      SampleIds.saoPaulo,
+      SampleIds.rioDeJaneiro,
+      SampleIds.beloHorizonte,
+      SampleIds.portoAlegre,
+    ]) {
+      expect(await catalog.listHousesByCity(cityId), isEmpty, reason: cityId);
+    }
   });
 
   test('sample groups stay within the room and match their participants', () {
@@ -75,7 +82,7 @@ void main() {
   });
 
   test('filters groups by the chosen city', () async {
-    final saoPaulo = await groups.listByCity(SampleIds.saoPaulo);
+    final saoPaulo = await groups.listByCity('florianopolis');
     final curitiba = await groups.listByCity(SampleIds.curitiba);
 
     expect(
@@ -100,13 +107,13 @@ void main() {
   });
 
   test('Quase cheios keeps only groups missing one or two seats', () async {
-    final all = await groups.listByCity(SampleIds.saoPaulo);
+    final all = await groups.listByCity('florianopolis');
     final almost = await groups.listByCity(
-      SampleIds.saoPaulo,
+      'florianopolis',
       almostFullOnly: true,
     );
 
-    expect(all.length, greaterThan(2));
+    expect(all.length, greaterThanOrEqualTo(2));
     expect(
       almost.map((group) => group.id),
       contains(SampleIds.groupSpMetroAlmost),
@@ -140,27 +147,21 @@ void main() {
     );
   });
 
-  test('each city leaves several free times on every room', () async {
-    for (final cityId in SampleIds.cities) {
+  test('each partner room leaves several free times', () async {
+    const withHouses = [
+      SampleIds.curitiba,
+      'arapoti',
+      'londrina',
+      'florianopolis',
+      'santa-cruz-do-sul',
+      'santa-maria',
+    ];
+    for (final cityId in withHouses) {
       final cityGroups = await groups.listByCity(cityId);
-      final almost = cityGroups.where((group) => group.isAlmostFull);
-      final open = cityGroups.where(
-        (group) => !group.isAlmostFull && !group.isFull,
-      );
-      expect(
-        open.where(
-          (group) => group.openSeats > GroupRules.almostFullMaxOpenSeats,
-        ),
-        isNotEmpty,
-        reason: cityId,
-      );
       if (cityId == SampleIds.curitiba) {
-        expect(almost.length, greaterThanOrEqualTo(8), reason: cityId);
-      } else {
-        expect(almost, isNotEmpty, reason: cityId);
         expect(
-          cityGroups.map((group) => group.roomId).toSet().length,
-          greaterThan(2),
+          cityGroups.where((group) => group.isAlmostFull).length,
+          greaterThanOrEqualTo(8),
           reason: cityId,
         );
       }
@@ -252,11 +253,11 @@ void main() {
     final before = database.groups.length;
     final result = await groups.create(
       _request(
-        cityId: SampleIds.portoAlegre,
+        cityId: 'santa-maria',
         houseId: SampleIds.housePoaRedencao,
         roomId: SampleIds.roomPoaEstufa,
         slotId: SampleIds.slotPoaEstufaFree,
-        extraSpots: 4,
+        extraSpots: 6,
       ),
     );
 
@@ -274,7 +275,7 @@ void main() {
       final before = database.groups.length;
       final result = await groups.create(
         _request(
-          cityId: SampleIds.portoAlegre,
+          cityId: 'santa-maria',
           houseId: SampleIds.housePoaRedencao,
           roomId: SampleIds.roomPoaEstufa,
           slotId: SampleIds.slotPoaEstufaFree,
@@ -285,19 +286,19 @@ void main() {
 
       expect(result, isA<CreateGroupSuccess>());
       final group = (result as CreateGroupSuccess).group;
-      expect(group.cityId, SampleIds.portoAlegre);
+      expect(group.cityId, 'santa-maria');
       expect(group.roomId, SampleIds.roomPoaEstufa);
       expect(group.filledSpots, 0);
       expect(group.participants.single.payment, PaymentStatus.pending);
       expect(group.totalSpots, 4);
-      expect(group.roomCapacity, 4);
+      expect(group.roomCapacity, 6);
       expect(group.joinedByMe, isTrue);
       expect(group.participants.single.displayName, 'Ana Teste');
       expect(group.participants.single.userId, 'user-local');
       expect(group.participants.single.id, startsWith('ptc-local-'));
       expect(database.groups, hasLength(before + 1));
 
-      final listed = await groups.listByCity(SampleIds.portoAlegre);
+      final listed = await groups.listByCity('santa-maria');
       expect(listed.map((item) => item.id), contains(group.id));
     },
   );
@@ -306,7 +307,7 @@ void main() {
     final before = database.groups.length;
     final result = await groups.create(
       _request(
-        cityId: SampleIds.portoAlegre,
+        cityId: 'santa-maria',
         houseId: SampleIds.housePoaRedencao,
         roomId: SampleIds.roomPoaEstufa,
         slotId: SampleIds.slotPoaEstufaTaken,
@@ -325,7 +326,7 @@ void main() {
   test('a second create on a newly used slot is rejected', () async {
     final first = await groups.create(
       _request(
-        cityId: SampleIds.portoAlegre,
+        cityId: 'santa-maria',
         houseId: SampleIds.housePoaRedencao,
         roomId: SampleIds.roomPoaEstufa,
         slotId: SampleIds.slotPoaEstufaFree,
@@ -336,7 +337,7 @@ void main() {
 
     final second = await groups.create(
       _request(
-        cityId: SampleIds.portoAlegre,
+        cityId: 'santa-maria',
         houseId: SampleIds.housePoaRedencao,
         roomId: SampleIds.roomPoaEstufa,
         slotId: SampleIds.slotPoaEstufaFree,

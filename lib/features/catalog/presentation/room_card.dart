@@ -87,9 +87,7 @@ class RoomCard extends StatelessWidget {
                     child: ScapePhoto(
                       key: AppKeys.roomCard(room.id),
                       bytes: image,
-                      asset: image == null
-                          ? roomCategoryImage(room.category)
-                          : '',
+                      asset: image == null ? roomCoverAsset(room) : '',
                       semanticLabel: room.name,
                     ),
                   ),

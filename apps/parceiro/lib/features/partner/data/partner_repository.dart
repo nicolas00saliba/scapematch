@@ -422,7 +422,7 @@ class PartnerRepository implements PartnerDesk {
         closesAt: GroupRules.closeDeadline(startsAt: slot.startsAt, now: now),
         cancelWindow: room.cancelWindow,
         streetAddress: house.streetAddress,
-        coverAsset: roomCategoryImage(room.category),
+        coverAsset: roomCoverAsset(room),
         participants: const [],
       ),
     );

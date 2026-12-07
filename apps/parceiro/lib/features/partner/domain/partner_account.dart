@@ -63,7 +63,7 @@ const partnerQuickPassword = 'b';
 const partnerDemoAccount = PartnerAccount(
   email: 'xv@scapematch.exemplo',
   houseId: SampleIds.houseCwbRuaXv,
-  houseName: 'Mistério da Rua XV',
+  houseName: 'Ninja Escape Room',
 );
 
 /// Senhas fixas só existem fora do release. O compilador de produção corta o resto.
@@ -89,7 +89,7 @@ PartnerAccount? matchPartnerLogin(String email, String password) {
 
 String partnerDemoEmailHint() {
   if (!kAllowSampleLogin) return '';
-  return 'Casa de exemplo: xv@scapematch.exemplo. Senha: demo.';
+  return 'Demonstração: xv@scapematch.exemplo. Senha: demo. Casa: Ninja Escape Room.';
 }
 
 String partnerDemoQuickLabel() {

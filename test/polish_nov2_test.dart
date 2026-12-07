@@ -26,12 +26,12 @@ void main() {
     final cofre = database.roomById(SampleIds.roomCwbCofre)!;
     expect(
       playerRangeLabel(minimum: cofre.minimumPlayers, maximum: cofre.capacity),
-      '4–6 jogadores',
+      '2–8 jogadores',
     );
     final almost = database.groups.singleWhere(
       (group) => group.id == SampleIds.groupCwbCofreAlmost,
     );
-    expect(almost.roomMinimum, 4);
+    expect(almost.roomMinimum, 2);
     expect(almost.minimumSpots, 6);
     expect(almost.filledSpots, 5);
     expect(almost.participants.where((person) => person.isCreator).length, 1);
@@ -85,7 +85,7 @@ void main() {
 
     await tester.tap(find.byKey(AppKeys.citySelector));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(AppKeys.cityOption(SampleIds.saoPaulo)));
+    await tapCityOption(tester, SampleIds.saoPaulo);
     await tester.pumpAndSettle();
 
     expect(_assets(tester), contains('assets/images/landmarks/sao-paulo.jpg'));

@@ -20,7 +20,7 @@ void main() {
       tester,
       overrides: [clockProvider.overrideWithValue(FixedClock(sampleNow))],
     );
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cofre');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Missão');
     await tester.pumpAndSettle();
 
     expect(
@@ -45,7 +45,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(AppKeys.groupCover),
-        matching: find.text('O Cofre do Café'),
+        matching: find.text('Missão Ninja'),
       ),
       findsOneWidget,
     );
@@ -64,19 +64,24 @@ void main() {
     expect(find.text('Sobre a sala'), findsOneWidget);
     expect(find.byKey(AppKeys.roomProfile), findsOneWidget);
     expect(find.text('História'), findsOneWidget);
-    expect(find.text('Um café que fecha a porta sozinho'), findsOneWidget);
+    expect(
+      find.text(
+        'Resgatar o elixir da sabedoria roubado do Imperador, num izakaya de Curitiba.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('60 min'), findsOneWidget);
     expect(find.text('Médio'), findsOneWidget);
-    expect(find.text('4–6 jogadores'), findsOneWidget);
+    expect(find.text('2–8 jogadores'), findsOneWidget);
     expect(find.textContaining('por pessoa'), findsWidgets);
-    expect(find.text('Mistério da Rua XV'), findsOneWidget);
-    expect(find.textContaining('Rua de exemplo'), findsOneWidget);
+    expect(find.text('Ninja Escape Room'), findsOneWidget);
+    expect(find.textContaining('Rua 24 de Maio'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(AppKeys.groupRoomGallery),
         matching: find.byType(ScapePhoto),
       ),
-      findsNWidgets(3),
+      findsNWidgets(1),
     );
 
     expect(find.byKey(AppKeys.inviteGroup), findsOneWidget);

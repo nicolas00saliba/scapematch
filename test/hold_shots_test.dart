@@ -73,17 +73,9 @@ Future<void> _flow(
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(AppKeys.payDone));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(
-    find.textContaining('Confirmado').first,
-  );
+  await tester.ensureVisible(find.textContaining('Confirmado').first);
   await _waitForPhotos(tester);
-  await _shot(
-    tester,
-    dir,
-    'grupo-$suffix.png',
-    size,
-    find.text('Pago'),
-  );
+  await _shot(tester, dir, 'grupo-$suffix.png', size, find.text('Pago'));
   await tester.pump(const Duration(seconds: 5));
   await tester.pumpAndSettle();
 
@@ -162,7 +154,10 @@ Future<void> _flow(
     () => repo.closeWithFewer(withGuest, userId: 'user-local'),
   );
   expect(closed, isA<CloseGroupFailure>());
-  expect((closed as CloseGroupFailure).reason, CloseGroupFailureReason.staysOpen);
+  expect(
+    (closed as CloseGroupFailure).reason,
+    CloseGroupFailureReason.staysOpen,
+  );
   await _openGroup(tester, withGuest);
   await tester.ensureVisible(find.text('Pago').first);
   await _shot(tester, dir, 'pago-$suffix.png', size, find.text('Pago'));
@@ -183,7 +178,7 @@ Future<String> _create(WidgetTester tester, FakeGroupRepository repo) async {
     tester,
     () => repo.create(
       CreateGroupRequest(
-        cityId: SampleIds.portoAlegre,
+        cityId: 'santa-maria',
         houseId: SampleIds.housePoaRedencao,
         roomId: SampleIds.roomPoaEstufa,
         slotId: _openSlot(tester),
@@ -206,7 +201,8 @@ Future<T> _call<T>(WidgetTester tester, Future<T> Function() action) async {
 
 String _openSlot(WidgetTester tester) {
   final context = tester.element(find.byType(Scaffold).first);
-  final database = ProviderScope.containerOf(context).read(fakeDatabaseProvider);
+  final database = ProviderScope.containerOf(context)
+      .read(fakeDatabaseProvider);
   final taken = {
     for (final group in database.groups)
       if (!group.isCancelled && group.roomId == SampleIds.roomPoaEstufa)
@@ -239,9 +235,9 @@ void _shift(WidgetTester tester, String id, DateTime startsAt) {
 Future<void> _openCobertura(WidgetTester tester) async {
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(SampleIds.saoPaulo)));
+  await tapCityOption(tester, 'florianopolis');
   await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cobertura');
+  await tester.enterText(find.byKey(AppKeys.groupSearch), 'Boate');
   await tester.pumpAndSettle();
   await tester.scrollUntilVisible(
     find.byKey(AppKeys.groupCard(SampleIds.groupSpCoberturaOpen)),
@@ -256,7 +252,8 @@ Future<void> _openCobertura(WidgetTester tester) async {
 
 Future<void> _openGroup(WidgetTester tester, String id) async {
   final context = tester.element(find.byType(Scaffold).first);
-  ProviderScope.containerOf(context).invalidate(groupDetailViewModelProvider(id));
+  ProviderScope.containerOf(context)
+      .invalidate(groupDetailViewModelProvider(id));
   GoRouter.of(context).go('/');
   await tester.pumpAndSettle();
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/groups/$id');

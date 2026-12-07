@@ -7,7 +7,9 @@ class EscapeHouse {
     required this.neighborhood,
     required this.latitude,
     required this.longitude,
-    this.streetAddress = 'Rua de exemplo, 100',
+    this.streetAddress = '',
+    this.logoAsset = '',
+    this.logoOnDark = false,
     this.receivesPayments = true,
     this.financeReady = true,
     this.featuredRank,
@@ -18,10 +20,16 @@ class EscapeHouse {
   final String name;
   final String neighborhood;
 
-  /// Endereço fictício. O mapa usa isso junto com o bairro e a cidade.
+  /// Rua e número. O mapa usa isso junto com o bairro e a cidade.
   final String streetAddress;
 
-  /// Ponto fictício no bairro, para o mapa. Não é o endereço de uma casa real.
+  /// Logo oficial. Vazio não desenha marca.
+  final String logoAsset;
+
+  /// Logo claro, que precisa de fundo escuro.
+  final bool logoOnDark;
+
+  /// Ponto da casa no mapa.
   final double latitude;
   final double longitude;
 

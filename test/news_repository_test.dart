@@ -26,10 +26,14 @@ void main() {
       GameTypes.escapeRoom,
     });
     expect(elsewhere.length, greaterThanOrEqualTo(4));
-    expect(
-      items.map((item) => item.cityId).toSet(),
-      containsAll(SampleIds.cities),
-    );
+    expect(items.map((item) => item.cityId).toSet(), {
+      SampleIds.curitiba,
+      'florianopolis',
+      'londrina',
+      'arapoti',
+      'santa-cruz-do-sul',
+      'santa-maria',
+    });
     expect(
       items.singleWhere((item) => item.id == SampleNewsIds.cwbGrade).image,
       isNull,
@@ -37,8 +41,8 @@ void main() {
     final combo = items.singleWhere(
       (item) => item.id == SampleNewsIds.cwbCombo,
     );
-    expect(combo.image, isNull);
-    expect(combo.illustration, NewsIllustration.coffee);
+    expect(combo.image, isNotNull);
+    expect(combo.houseName, 'Puzzle Room Escape Game');
   });
 
   test('filter keeps the city, the category, and newest first', () {
@@ -53,7 +57,7 @@ void main() {
 
     final promotions = filterNews(
       items,
-      cityId: SampleIds.curitiba,
+      cityId: 'londrina',
       category: NewsCategory.promotion,
     );
     expect(promotions, isNotEmpty);
@@ -78,20 +82,20 @@ void main() {
     'fake repository applies the same filter and can fail the list',
     () async {
       final fromRepo = await repository.list(
-        cityId: SampleIds.curitiba,
+        cityId: 'londrina',
         category: NewsCategory.promotion,
       );
       expect(
         fromRepo.map((item) => item.id),
         filterNews(
           items,
-          cityId: SampleIds.curitiba,
+          cityId: 'londrina',
           category: NewsCategory.promotion,
         ).map((item) => item.id),
       );
 
       final story = await repository.getById(SampleNewsIds.cwbBiblioteca);
-      expect(story?.houseName, 'Portal do Batel');
+      expect(story?.houseName, 'Minos Escape Room');
       expect(story?.sourceKind, NewsSourceKind.website);
       expect(await repository.getById('nao-existe'), isNull);
 

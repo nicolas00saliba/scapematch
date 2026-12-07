@@ -48,8 +48,8 @@ cd build/web && python3 -m http.server 8080
 9. **Sair do grupo**, se você não é o criador. Com 2 horas ou mais de antecedência o pagamento simulado é reembolsado. Com menos de 2 horas, a tela avisa antes de confirmar que não há reembolso. A vaga volta a ficar livre. Exatamente 2 horas ainda reembolsa. Sair é definitivo naquele grupo.
 10. **Excluir grupo**, só para quem criou. Isso cancela o evento para todo mundo e reembolsa integralmente, mesmo em cima da hora. Quem não criou não vê o botão. O criador não sai: ele exclui.
 11. **Editar** o tamanho desejado e uma observação, dentro de quem já entrou e da capacidade da sala. Dá para remover outra pessoa, com reembolso integral, e copiar o link do grupo.
-12. **Meus grupos**, na aba do meio, com as abas Próximos, Passados e Cancelados. Mostra presença, pagamento simulado e reembolso. O preço por pessoa é fictício. Nada é cobrado.
-13. **EscapeMatch Parceiro** é um app à parte, em `apps/parceiro`, publicado em `https://parceiro.escapematch.com.br/` (na transição ainda em `https://nicolas00saliba.github.io/scapematch/parceiro/`). A demonstração da casa fica em `https://parceiro-demo.escapematch.com.br/`. O endereço antigo `https://demo.escapematch.com.br/parceiro/` só redireciona para lá. Na demo do jogador, “Seja parceiro” abre essa demonstração; no app real, abre o Parceiro real. Login de exemplo `a` / `b`, ou `xv@scapematch.exemplo` / `demo`, da casa Mistério da Rua XV. Saldo, extrato (bruto, comissão, líquido), reservas, salas, agenda e falta. Cada app carrega o próprio livro de exemplo.
+12. **Meus grupos**, na aba do meio, com as abas Próximos, Passados e Cancelados. Mostra presença, pagamento simulado e reembolso. Nada é cobrado.
+13. **EscapeMatch Parceiro** é um app à parte, em `apps/parceiro`, publicado em `https://parceiro.escapematch.com.br/` (na transição ainda em `https://nicolas00saliba.github.io/scapematch/parceiro/`). A demonstração da casa fica em `https://parceiro-demo.escapematch.com.br/`. O endereço antigo `https://demo.escapematch.com.br/parceiro/` só redireciona para lá. Na demo do jogador, “Seja parceiro” abre essa demonstração; no app real, abre o Parceiro real. Login de exemplo `a` / `b`, ou `xv@scapematch.exemplo` / `demo`, da Ninja Escape Room. Saldo, extrato (bruto, comissão, líquido), reservas, salas, agenda e falta. O saldo é de exemplo.
 
 A aba Conta existe, mas ainda não há login. A pessoa que usa o app é um usuário fictício (`currentUserProvider`), e o nome de exemplo é “Nícolas”. O repositório não tem esse nome escrito: ele recebe quem o provider entregar, para o login substituir o provider depois. A carteira lê `WalletRepository` (saldo de exemplo) e os cartões leem `PaymentMethodsRepository` (lista vazia). O plano do pagamento real está em [docs/PAGAMENTOS_PLANO.md](docs/PAGAMENTOS_PLANO.md).
 
@@ -94,17 +94,13 @@ Cada feature segue o mesmo desenho:
 
 O mapa completo, com o caminho de uma tela, está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
-## O que é fictício
+## O que é de demonstração
 
-Tudo que aparece sobre casas e grupos. Os nomes (Escape Augusta, O Cofre do Café, e os outros) foram inventados. Não vêm de site de casa nenhuma. Os preços também são fictícios. O pagamento marcado como pago, e o reembolso, não movimentam dinheiro.
+Casas, salas, endereços, logos e fotos da demonstração são dos parceiros: Ninja, Minos, Puzzle Room, Synapse, Fábrica, Escape Master e Elementar. O que o site da casa não publica (preço, faixa de jogadores, duração ou horário) fica marcado como valor de demonstração no código. Grupos e jogadores continuam fictícios. O pagamento marcado como pago, e o reembolso, não movimentam dinheiro.
 
-As cidades de exemplo são Curitiba, São Paulo, Rio de Janeiro, Belo Horizonte e Porto Alegre, cada uma com casas e salas diferentes. Cada cidade começa com dois grupos: um quase cheio (falta 1 ou 2 vagas) que começa daqui a cerca de 90 minutos, e outro com mais vagas abertas que começa daqui a 3 dias. O de 90 minutos serve para testar a saída sem reembolso. O de 3 dias serve para testar a saída com reembolso. Em Curitiba, o de 90 minutos é O Cofre do Café e o de 3 dias é Enigma no Ópera. Os dois não se sobrepõem e ficam em salas diferentes. O resto dos horários futuros fica livre.
+A grade de reserva é 14:00, 16:30, 19:00 e 21:00, para a simulação. Não é a agenda publicada pela casa. São Paulo, Rio de Janeiro, Belo Horizonte e Porto Alegre seguem no seletor, sem casa.
 
-A tela de criar grupo não abre um calendário. Ela lista os horários cadastrados da sala, calculados a partir do relógio do app. Cada sala tem pelo menos quatro horários futuros e um horário que já passou.
-
-As notícias também são inventadas. Curitiba tem dez. As outras cidades de exemplo têm algumas. As figuras em `assets/images/news/` são ilustrações fictícias, não fotos de casas, em JPEG de cerca de 800 px. A grade de sexta não tem figura e o app desenha um degradê. O combo de café usa um degradê com xícara, não a foto da biblioteca. Os links usam o domínio `.invalid` e a tela não abre o navegador. Um link direto de notícia, sem pilha, mostra voltar para a Home.
-
-As salas dos carrosséis usam essas mesmas figuras, por tema. Aventura tem um arquivo novo em `assets/images/rooms/aventura.jpg`, também fictício e abaixo de 150 KB. Cada tema que aparece numa cidade tem pelo menos duas salas, para o carrossel rolar. Várias dessas salas não têm grupo marcado.
+As notícias repetem o que o site oficial escreve e apontam para ele. A capa é a foto da sala. Curitiba tem dez. A promoção da Fábrica (aniversariante e o preço de fim de semana) aparece no carrossel.
 
 ## Próximos passos
 

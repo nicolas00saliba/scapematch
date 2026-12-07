@@ -188,11 +188,21 @@ class _RoomDetailState extends State<_RoomDetail> {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                '${listing.houseName} · ${listing.cityName}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+              Row(
+                children: [
+                  if (room.logoAsset.isNotEmpty) ...[
+                    _HouseLogo(asset: room.logoAsset, onDark: room.logoOnDark),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Text(
+                      '${listing.houseName} · ${listing.cityName}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               Text(room.theme, style: theme.textTheme.bodyLarge),
@@ -264,7 +274,7 @@ class _RoomDetailState extends State<_RoomDetail> {
   ) {
     final pictures = room.pictures;
     if (pictures.isEmpty) {
-      final assets = roomGallery(room.category);
+      final assets = roomPhotoGallery(room);
       return [
         for (var index = 0; index < assets.length; index++)
           _GalleryShot(
@@ -419,4 +429,32 @@ class _GalleryShot {
   final String asset;
   final Uint8List? heroBytes;
   final Uint8List? thumbBytes;
+}
+
+class _HouseLogo extends StatelessWidget {
+  const _HouseLogo({required this.asset, required this.onDark});
+
+  final String asset;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: onDark ? const Color(0xFF0E1716) : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Image.asset(
+          asset,
+          width: 36,
+          height: 36,
+          fit: BoxFit.contain,
+          semanticLabel: 'Logo da casa',
+        ),
+      ),
+    );
+  }
 }

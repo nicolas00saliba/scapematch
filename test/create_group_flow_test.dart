@@ -28,7 +28,7 @@ void main() {
       ],
     );
 
-    await _selectCity(tester, SampleIds.portoAlegre);
+    await _selectCity(tester, 'santa-maria');
     await tester.tap(find.byKey(AppKeys.createGroup));
     await tester.pumpAndSettle();
     await _pick(tester, 'house', SampleIds.housePoaRedencao);
@@ -50,7 +50,7 @@ void main() {
     expect(find.byType(CreateGroupScreen), findsNothing);
     expect(find.byKey(AppKeys.createSubmit), findsNothing);
 
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Estufa');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Arquivado');
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
@@ -59,13 +59,13 @@ void main() {
       scrollable: verticalScrollable,
     );
     expect(find.text('0 jogadores · mín. 2 · máx. 3'), findsWidgets);
-    expect(find.text('A Estufa'), findsWidgets);
+    expect(find.text('Projeto Arquivado'), findsWidgets);
   });
 
   testWidgets('a reserved slot is not offered on its day', (tester) async {
     await pumpScapeMatch(tester);
 
-    await _selectCity(tester, SampleIds.portoAlegre);
+    await _selectCity(tester, 'santa-maria');
     await tester.tap(find.byKey(AppKeys.createGroup));
     await tester.pumpAndSettle();
     await _pick(tester, 'house', SampleIds.housePoaRedencao);
@@ -84,7 +84,7 @@ void main() {
   ) async {
     await pumpScapeMatch(tester);
 
-    await _selectCity(tester, SampleIds.saoPaulo);
+    await _selectCity(tester, 'florianopolis');
     await tester.tap(find.byKey(AppKeys.createGroup));
     await tester.pumpAndSettle();
     await _pick(tester, 'house', SampleIds.houseSpAugusta);
@@ -106,7 +106,7 @@ void main() {
 Future<void> _selectCity(WidgetTester tester, String cityId) async {
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+  await tapCityOption(tester, cityId);
   await tester.pumpAndSettle();
 }
 

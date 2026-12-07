@@ -79,6 +79,13 @@ flutter:
 
   assets:
     - assets/experience/example_house.json
+    - assets/demo/parceiros/ninja/
+    - assets/demo/parceiros/minos/
+    - assets/demo/parceiros/synapse/
+    - assets/demo/parceiros/fabrica/
+    - assets/demo/parceiros/puzzle/
+    - assets/demo/parceiros/escapemaster/
+    - assets/demo/parceiros/elementar/
     - assets/images/news/
     - assets/images/rooms/
     - assets/images/rooms/gallery/

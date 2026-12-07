@@ -61,7 +61,7 @@ void main() {
         find.byKey(AppKeys.roomCard(SampleIds.roomCwbCofre)),
         findsWidgets,
       );
-      await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cofre');
+      await tester.enterText(find.byKey(AppKeys.groupSearch), 'Missão');
       await tester.pumpAndSettle();
       expect(
         find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),
@@ -87,7 +87,7 @@ void main() {
 
   testWidgets('a saved city wins over the Curitiba default', (tester) async {
     SharedPreferences.setMockInitialValues({
-      SelectedCityStore.storageKey: SampleIds.saoPaulo,
+      SelectedCityStore.storageKey: 'florianopolis',
     });
     final store = SelectedCityStore();
     await store.load();
@@ -100,7 +100,7 @@ void main() {
       ],
     );
 
-    expect(find.text('São Paulo'), findsWidgets);
+    expect(find.text('Florianópolis'), findsWidgets);
     expect(find.text('Curitiba'), findsNothing);
     await revealCarouselItem(
       tester,
@@ -128,12 +128,9 @@ void main() {
       overrides: [clockProvider.overrideWithValue(FixedClock(sampleNow))],
     );
 
-    await _selectCity(tester, SampleIds.rioDeJaneiro);
+    await _selectCity(tester, 'londrina');
     final prefs = await SharedPreferences.getInstance();
-    expect(
-      prefs.getString(SelectedCityStore.storageKey),
-      SampleIds.rioDeJaneiro,
-    );
+    expect(prefs.getString(SelectedCityStore.storageKey), 'londrina');
 
     final restored = SelectedCityStore();
     await restored.load();
@@ -148,10 +145,10 @@ void main() {
       ],
     );
 
-    expect(find.text('Rio de Janeiro'), findsWidgets);
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Apartamento');
+    expect(find.text('Londrina'), findsWidgets);
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Vector');
     await tester.pumpAndSettle();
-    expect(find.text('O Apartamento da Avenida'), findsWidgets);
+    expect(find.text('Projeto Vector'), findsWidgets);
     expect(
       find.byKey(AppKeys.newsCard(SampleNewsIds.cwbBiblioteca)),
       findsNothing,
@@ -181,13 +178,13 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is Image &&
-            widget.semanticLabel == 'Sala nova: A Biblioteca Proibida',
+            widget.semanticLabel == 'Viagem ao Quarto de Andy',
       ),
       findsWidgets,
     );
 
     await _openNewsBrowse(tester);
-    expect(find.text('Ilustração fictícia'), findsNWidgets(2));
+    expect(find.text('Ilustração fictícia'), findsOneWidget);
     await _tapNewsChip(
       tester,
       AppKeys.newsCategory(NewsCategory.promotion.name),
@@ -198,11 +195,7 @@ void main() {
       findsNothing,
     );
     expect(
-      _inNewsBrowse(find.byKey(AppKeys.newsCard(SampleNewsIds.cwbOperaPromo))),
-      findsOneWidget,
-    );
-    expect(
-      _inNewsBrowse(find.byKey(AppKeys.newsCard(SampleNewsIds.cwbCombo))),
+      find.textContaining('Nenhuma novidade de promoções em Curitiba.'),
       findsOneWidget,
     );
 
@@ -214,19 +207,14 @@ void main() {
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    await _selectCity(tester, SampleIds.saoPaulo);
+    await _selectCity(tester, 'florianopolis');
     await _scrollNews(tester, AppKeys.newsCard(SampleNewsIds.spLinha));
     expect(
       find.byKey(AppKeys.newsCard(SampleNewsIds.cwbBiblioteca)),
       findsNothing,
     );
     expect(find.byKey(AppKeys.newsCard(SampleNewsIds.spLinha)), findsWidgets);
-    await revealCarouselItem(
-      tester,
-      'news',
-      find.byKey(AppKeys.newsCard(SampleNewsIds.spPromo)),
-    );
-    expect(find.byKey(AppKeys.newsCard(SampleNewsIds.spPromo)), findsWidgets);
+    expect(find.byKey(AppKeys.newsCard(SampleNewsIds.spPromo)), findsNothing);
   });
 
   testWidgets('a category with no stories in the city shows the empty feed', (
@@ -318,10 +306,10 @@ void main() {
     expect(find.text('Novidade'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
     expect(find.byKey(AppKeys.newsBackHome), findsNothing);
-    expect(find.text('Sala nova: A Biblioteca Proibida'), findsOneWidget);
-    expect(find.textContaining('Link de origem (fictício)'), findsOneWidget);
+    expect(find.text('Viagem ao Quarto de Andy'), findsOneWidget);
+    expect(find.textContaining('Link de origem'), findsOneWidget);
     expect(
-      find.textContaining('exemplo.escapematch.invalid/batel/biblioteca'),
+      find.textContaining('minosescaperoom.com.br/curitiba'),
       findsOneWidget,
     );
     expect(find.textContaining('há 2 h'), findsWidgets);
@@ -347,7 +335,7 @@ void main() {
         .go('/news/${SampleNewsIds.cwbBiblioteca}');
     await tester.pumpAndSettle();
 
-    expect(find.text('Sala nova: A Biblioteca Proibida'), findsOneWidget);
+    expect(find.text('Viagem ao Quarto de Andy'), findsOneWidget);
     expect(find.byKey(AppKeys.scapeBack), findsOneWidget);
 
     await tester.tap(find.byKey(AppKeys.scapeBack));
@@ -499,7 +487,7 @@ void main() {
       findsNothing,
     );
     expect(
-      _inNewsBrowse(find.byKey(AppKeys.newsCard(SampleNewsIds.cwbCombo))),
+      find.textContaining('Nenhuma novidade de promoções em Curitiba.'),
       findsOneWidget,
     );
 
@@ -511,7 +499,7 @@ void main() {
     repository.pause = Completer<void>();
     await tester.tap(find.byKey(AppKeys.citySelector));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(AppKeys.cityOption(SampleIds.saoPaulo)));
+    await tapCityOption(tester, 'florianopolis');
     await tester.pump();
 
     expect(find.text('Carregando novidades...'), findsNothing);
@@ -532,8 +520,8 @@ void main() {
 
   testWidgets('recreating Home clears the group search', (tester) async {
     await pumpScapeMatch(tester);
-    await _selectCity(tester, SampleIds.saoPaulo);
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Metrô');
+    await _selectCity(tester, 'florianopolis');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Volaris');
     await tester.pumpAndSettle();
 
     expect(
@@ -611,7 +599,7 @@ Future<void> _selectCity(WidgetTester tester, String cityId) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+  await tapCityOption(tester, cityId);
   await tester.pumpAndSettle();
 }
 

@@ -312,7 +312,7 @@ void main() {
       tester,
       overrides: [clockProvider.overrideWithValue(FixedClock(sampleNow))],
     );
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cofre');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Missão');
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),
@@ -321,7 +321,7 @@ void main() {
     expect(find.byType(GroupDetailScreen), findsOneWidget);
     expect(find.byKey(AppKeys.openMaps), findsOneWidget);
     expect(find.byKey(AppKeys.openWaze), findsOneWidget);
-    expect(find.textContaining('Rua de exemplo'), findsOneWidget);
+    expect(find.textContaining('Rua 24 de Maio'), findsOneWidget);
     expect(find.text('Falta 1 para confirmar'), findsOneWidget);
     expect(find.textContaining('Prazo para confirmar'), findsOneWidget);
   });
@@ -530,7 +530,7 @@ void main() {
       clock: FixedClock(now),
       latency: Duration.zero,
     );
-    final room = database.roomById(SampleIds.roomCwbCofre)!;
+    final room = database.roomById('room-cwb-acerto')!;
     final house = database.houseById(room.houseId)!;
     final slot = TimeSlot(
       id: 'slot-cofre-small',
@@ -761,7 +761,7 @@ void main() {
         communityBoardProvider.overrideWithValue(board),
       ],
     );
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Rua');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Ninja');
     await tester.pumpAndSettle();
     expect(
       find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),
@@ -797,7 +797,7 @@ void main() {
         groupRepositoryProvider.overrideWithValue(groups),
       ],
     );
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cofre');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Missão');
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),
@@ -956,7 +956,7 @@ void main() {
         groupRepositoryProvider.overrideWithValue(groups),
       ],
     );
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cofre');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Missão');
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),

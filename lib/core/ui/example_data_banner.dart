@@ -37,7 +37,7 @@ class _ExampleDataBannerState extends State<ExampleDataBanner> {
             ? ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 280),
                 child: Text(
-                  'Demonstração. Casas, salas, horários, grupos e notícias são fictícios.',
+                  'Demonstração. Casas e salas são de parceiros reais. Horários, grupos e parte dos preços são de exemplo.',
                   style: textStyle,
                 ),
               )
@@ -47,11 +47,7 @@ class _ExampleDataBannerState extends State<ExampleDataBanner> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.info_outline,
-                      color: status.alert,
-                      size: 16,
-                    ),
+                    Icon(Icons.info_outline, color: status.alert, size: 16),
                     const SizedBox(width: 6),
                     Text(
                       'Demonstração',
@@ -69,7 +65,7 @@ class _ExampleDataBannerState extends State<ExampleDataBanner> {
         button: true,
         onTap: _alternar,
         label: _open
-            ? 'Demonstração. Os dados desta versão são fictícios. Toque para recolher.'
+            ? 'Demonstração. Horários, grupos e parte dos preços são de exemplo. Toque para recolher.'
             : 'Demonstração. Toque para ler o aviso.',
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
@@ -81,10 +77,7 @@ class _ExampleDataBannerState extends State<ExampleDataBanner> {
               Positioned.fill(
                 child: Material(
                   type: MaterialType.transparency,
-                  child: InkWell(
-                    excludeFromSemantics: true,
-                    onTap: _alternar,
-                  ),
+                  child: InkWell(excludeFromSemantics: true, onTap: _alternar),
                 ),
               ),
             ],

@@ -41,7 +41,7 @@ void main() {
     expect(snap.reservedCents, greaterThan(0));
     expect(
       snap.lines.map((line) => line.title),
-      contains(contains('A Caldeira da XV')),
+      contains(contains('Missão Ninja')),
     );
     expect(
       snap.lines.fold<int>(0, (sum, line) => sum + line.netCents),

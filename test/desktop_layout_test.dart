@@ -43,7 +43,7 @@ void main() {
         .go('/sala/${SampleIds.roomCwbCofre}');
     await tester.pumpAndSettle();
 
-    final title = tester.getTopLeft(find.text('O Cofre do Café'));
+    final title = tester.getTopLeft(find.text('Missão Ninja'));
     final action = tester.getTopLeft(
       find.byKey(AppKeys.roomFindGroup(SampleIds.roomCwbCofre)),
     );
@@ -96,7 +96,7 @@ void main() {
         .go('/sala/${SampleIds.roomCwbCofre}');
     await tester.pumpAndSettle();
 
-    final title = tester.getTopLeft(find.text('O Cofre do Café'));
+    final title = tester.getTopLeft(find.text('Missão Ninja'));
     final action = tester.getTopLeft(
       find.byKey(AppKeys.roomFindGroup(SampleIds.roomCwbCofre)),
     );

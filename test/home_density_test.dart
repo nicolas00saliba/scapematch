@@ -267,7 +267,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(_promoDotCount(tester), 4);
+    expect(_promoDotCount(tester), promoFlyers.length);
     await tester.pumpAndSettle();
     expect(_promoDotCount(tester), promoFlyers.length);
     expect(_promoDotCount(tester), _reachablePromoStops(tester));
@@ -301,8 +301,7 @@ void main() {
       final carousel = tester.getRect(find.byKey(AppKeys.promoCarousel));
       final second = find.byWidgetPredicate(
         (widget) =>
-            widget is Image &&
-            widget.semanticLabel == '10% off no primeiro jogo',
+            widget is Image && widget.semanticLabel == promoFlyers[1].title,
       );
       expect(tester.getRect(second).left, closeTo(carousel.left, 2));
 
@@ -320,12 +319,12 @@ void main() {
   testWidgets(
     'promo arrows and dots update when the screen or the font changes',
     (tester) async {
-      tester.view.physicalSize = const Size(800, 900);
+      tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await pumpScapeMatch(tester);
-      tester.view.physicalSize = const Size(800, 900);
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
 
       await _tapPromoNext(tester);
@@ -521,14 +520,17 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'O Porão sem Luz');
+    await tester.enterText(
+      find.byKey(AppKeys.groupSearch),
+      'Incriminados pela Yakuza',
+    );
     await tester.pumpAndSettle();
 
     expect(
       find.byKey(AppKeys.groupCard('grp-cwb-porao-quase')),
       findsOneWidget,
     );
-    expect(find.text('O Porão sem Luz'), findsWidgets);
+    expect(find.text('Incriminados pela Yakuza'), findsWidgets);
     expect(
       find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),
       findsNothing,
@@ -594,14 +596,14 @@ void main() {
       tester,
       find.byKey(AppKeys.newsCard(SampleNewsIds.cwbBiblioteca)),
     );
-    expect(find.text('Sala nova: A Biblioteca Proibida'), findsWidgets);
+    expect(find.text('Viagem ao Quarto de Andy'), findsWidgets);
 
     await tester.scrollUntilVisible(
       find.byKey(AppKeys.roomsCarousel),
       400,
       scrollable: verticalScrollable,
     );
-    expect(find.text('O Cofre do Café'), findsWidgets);
+    expect(find.text('Missão Ninja'), findsWidgets);
   });
 }
 
@@ -750,7 +752,7 @@ Future<void> _selectCity(WidgetTester tester, String cityId) async {
   await tester.ensureVisible(find.byKey(AppKeys.citySelector));
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+  await tapCityOption(tester, cityId);
   await tester.pumpAndSettle();
 }
 

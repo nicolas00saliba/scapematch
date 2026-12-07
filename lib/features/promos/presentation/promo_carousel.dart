@@ -7,7 +7,7 @@ import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 
-/// Flyer fictício. A arte já traz o texto. Não há desconto de verdade.
+/// Oferta publicada pela casa. O texto da arte é o do site.
 class PromoFlyer {
   const PromoFlyer({
     required this.id,
@@ -22,28 +22,18 @@ class PromoFlyer {
 
 const promoFlyers = <PromoFlyer>[
   PromoFlyer(
-    id: 'promo-quarta',
-    title: '2 por 1 às quartas',
-    asset: 'assets/images/promos/promo-quarta.png',
+    id: 'promo-aniversario',
+    title: 'Aniversariante joga de graça com 4 pagantes',
+    asset: 'assets/demo/parceiros/fabrica/promo-aniversario.jpg',
   ),
   PromoFlyer(
-    id: 'promo-dez',
-    title: '10% off no primeiro jogo',
-    asset: 'assets/images/promos/promo-dez.png',
-  ),
-  PromoFlyer(
-    id: 'promo-combo',
-    title: 'Combo grupo de 6',
-    asset: 'assets/images/promos/promo-combo.png',
-  ),
-  PromoFlyer(
-    id: 'promo-sexta',
-    title: 'Sexta do terror',
-    asset: 'assets/images/promos/promo-sexta.png',
+    id: 'promo-fim-de-semana',
+    title: 'R\$ 75 de segunda a sexta. Fim de semana R\$ 85',
+    asset: 'assets/demo/parceiros/fabrica/promo-fim-de-semana.jpg',
   ),
 ];
 
-/// Flyers fictícios só na demonstração. O modo real não os carrega.
+/// Ofertas publicadas, só na demonstração. O modo real não as carrega.
 final visiblePromoFlyersProvider = Provider<List<PromoFlyer>>((ref) {
   if (kAllowSampleData && ref.watch(backendPlanProvider).loadsSampleDatabase) {
     return promoFlyers;

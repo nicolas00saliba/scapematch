@@ -40,7 +40,7 @@ void main() {
       if (cityId != SampleIds.curitiba) {
         await tester.tap(find.byKey(AppKeys.citySelector));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+        await tapCityOption(tester, cityId);
         await tester.pumpAndSettle();
       }
       final landmark = landmarkFor(cityId);

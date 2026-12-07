@@ -21,15 +21,19 @@ import 'support/pump_parceiro.dart';
 import 'support/sample_clock.dart';
 
 void main() {
-  testWidgets('framed photos keep the player mold and the simulated fill', (tester) async {
+  testWidgets('framed photos keep the player mold and the simulated fill', (
+    tester,
+  ) async {
     final source = (await tester.runAsync(_portrait))!;
     final image = (await tester.runAsync(() => decodePhoto(source)))!;
     for (final frame in RoomFrame.values) {
-      final png = (await tester.runAsync(() => renderRoomFrame(
-        source: image,
-        frame: frame,
-        placement: const FramePlacement(),
-      )))!;
+      final png = (await tester.runAsync(
+        () => renderRoomFrame(
+          source: image,
+          frame: frame,
+          placement: const FramePlacement(),
+        ),
+      ))!;
       final fitted = (await tester.runAsync(() => decodePhoto(png)))!;
       expect(fitted.width, frame.width, reason: frame.name);
       expect(fitted.height, frame.height, reason: frame.name);
@@ -48,62 +52,64 @@ void main() {
     image.dispose();
   });
 
-  testWidgets('a saved room keeps story, theme and photos for the player catalog', (
+  testWidgets(
+    'a saved room keeps story, theme and photos for the player catalog',
+    (tester) async {
+      final database = loadSampleDatabase();
+      final partner = PartnerRepository(
+        groups: FakeGroupRepository(
+          database,
+          clock: loadSampleClock(),
+          latency: Duration.zero,
+        ),
+        catalog: FakeCatalogRepository(database, latency: Duration.zero),
+        database: database,
+        clock: loadSampleClock(),
+      );
+      final source = (await tester.runAsync(_portrait))!;
+      final image = (await tester.runAsync(() => decodePhoto(source)))!;
+      final frames = <RoomFrame, Uint8List>{};
+      for (final frame in RoomFrame.values) {
+        frames[frame] = (await tester.runAsync(
+          () => renderRoomFrame(
+            source: image,
+            frame: frame,
+            placement: const FramePlacement(),
+          ),
+        ))!;
+      }
+      image.dispose();
+      final error = await partner.saveRoom(
+        houseId: SampleIds.houseCwbRuaXv,
+        name: 'Sala com foto',
+        theme: 'Uma história curta da casa.',
+        category: RoomCategory.terror,
+        difficulty: Difficulty.easy,
+        durationMinutes: 60,
+        minimumPlayers: 2,
+        capacity: 6,
+        priceCents: 9900,
+        accent: 0xFF1F6F8A,
+        pictures: [RoomPicture(id: 'pic-1', source: source, frames: frames)],
+      );
+      expect(error, isNull);
+      final catalog = FakeCatalogRepository(database, latency: Duration.zero);
+      final listed = await catalog.listRoomsByCity(SampleIds.curitiba);
+      final room = listed
+          .singleWhere((item) => item.room.name == 'Sala com foto')
+          .room;
+      expect(room.theme, 'Uma história curta da casa.');
+      expect(room.category, RoomCategory.terror);
+      expect(room.pictureBytes(RoomFrame.card), isNotNull);
+      expect(room.pictures.single.bytesFor(RoomFrame.hero), isNotNull);
+    },
+  );
+
+  testWidgets('a real portrait stays visible inside the card frame', (
     tester,
   ) async {
-    final database = loadSampleDatabase();
-    final partner = PartnerRepository(
-      groups: FakeGroupRepository(
-        database,
-        clock: loadSampleClock(),
-        latency: Duration.zero,
-      ),
-      catalog: FakeCatalogRepository(database, latency: Duration.zero),
-      database: database,
-      clock: loadSampleClock(),
-    );
-    final source = (await tester.runAsync(_portrait))!;
-    final image = (await tester.runAsync(() => decodePhoto(source)))!;
-    final frames = <RoomFrame, Uint8List>{};
-    for (final frame in RoomFrame.values) {
-      frames[frame] = (await tester.runAsync(
-        () => renderRoomFrame(
-          source: image,
-          frame: frame,
-          placement: const FramePlacement(),
-        ),
-      ))!;
-    }
-    image.dispose();
-    final error = await partner.saveRoom(
-      houseId: SampleIds.houseCwbRuaXv,
-      name: 'Sala com foto',
-      theme: 'Uma história curta da casa.',
-      category: RoomCategory.terror,
-      difficulty: Difficulty.easy,
-      durationMinutes: 60,
-      minimumPlayers: 2,
-      capacity: 6,
-      priceCents: 9900,
-      accent: 0xFF1F6F8A,
-      pictures: [
-        RoomPicture(id: 'pic-1', source: source, frames: frames),
-      ],
-    );
-    expect(error, isNull);
-    final catalog = FakeCatalogRepository(database, latency: Duration.zero);
-    final listed = await catalog.listRoomsByCity(SampleIds.curitiba);
-    final room = listed.singleWhere((item) => item.room.name == 'Sala com foto').room;
-    expect(room.theme, 'Uma história curta da casa.');
-    expect(room.category, RoomCategory.terror);
-    expect(room.pictureBytes(RoomFrame.card), isNotNull);
-    expect(room.pictures.single.bytesFor(RoomFrame.hero), isNotNull);
-  });
-
-  testWidgets('a real portrait stays visible inside the card frame', (tester) async {
-    final source = File(
-      '../../assets/images/rooms/gallery/egito.jpg',
-    ).readAsBytesSync();
+    final source = File('../../assets/images/rooms/gallery/egito.jpg')
+        .readAsBytesSync();
     final image = (await tester.runAsync(() => decodePhoto(source)))!;
     final png = (await tester.runAsync(
       () => renderRoomFrame(
@@ -126,7 +132,9 @@ void main() {
     fitted.dispose();
   });
 
-  testWidgets('the room form edits the story and expands a photo', (tester) async {
+  testWidgets('the room form edits the story and expands a photo', (
+    tester,
+  ) async {
     final portrait = (await tester.runAsync(_portrait))!;
     await pumpParceiro(
       tester,
@@ -134,8 +142,14 @@ void main() {
         photoPickerProvider.overrideWithValue(_BytesPicker([portrait])),
       ],
     );
-    await tester.enterText(find.byKey(PartnerKeys.partnerEmail), partnerDemoAccount.email);
-    await tester.enterText(find.byKey(PartnerKeys.partnerPassword), partnerDemoPassword);
+    await tester.enterText(
+      find.byKey(PartnerKeys.partnerEmail),
+      partnerDemoAccount.email,
+    );
+    await tester.enterText(
+      find.byKey(PartnerKeys.partnerPassword),
+      partnerDemoPassword,
+    );
     await tester.tap(find.byKey(PartnerKeys.partnerSubmit));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(PartnerMessages.rooms).first);
@@ -144,10 +158,13 @@ void main() {
     await tester.tap(find.byKey(PartnerKeys.agendaAddRoom));
     await tester.pumpAndSettle();
     expect(find.byKey(PartnerKeys.roomStory), findsOneWidget);
-    expect(find.text('Mistério'), findsWidgets);
+    expect(find.textContaining('Ninja'), findsWidgets);
     expect(find.text(PartnerMessages.roomPlayers), findsOneWidget);
 
-    await tester.enterText(find.byKey(PartnerKeys.agendaRoomName), 'Sala ilustrada');
+    await tester.enterText(
+      find.byKey(PartnerKeys.agendaRoomName),
+      'Sala ilustrada',
+    );
     await tester.enterText(
       find.byKey(PartnerKeys.roomStory),
       'O vapor guarda um retrato.',
@@ -158,7 +175,9 @@ void main() {
     await _reveal(tester, find.byKey(PartnerKeys.roomAddPhotos));
     await tester.tap(find.byKey(PartnerKeys.roomAddPhotos));
     await tester.pump(Duration.zero);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
     await tester.pumpAndSettle();
     await _reveal(tester, find.byKey(PartnerKeys.roomFramePreview));
     expect(find.byKey(PartnerKeys.roomFramePreview), findsOneWidget);
@@ -168,7 +187,9 @@ void main() {
     await tester.tap(find.byKey(PartnerKeys.roomExpand));
     await tester.pump();
     for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pump();
       if (find.byKey(PartnerKeys.roomSimulated).evaluate().isNotEmpty) {
         break;

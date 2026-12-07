@@ -16,10 +16,10 @@ void main() {
 
     final offering = await source.fetchOffering();
 
-    expect(offering.houseName, 'Casa Exemplo');
+    expect(offering.houseName, 'Ninja Escape Room');
     expect(offering.origin, 'local-json');
     expect(offering.rooms, hasLength(1));
-    expect(offering.rooms.single.capacity, 6);
+    expect(offering.rooms.single.capacity, 8);
     expect(
       offering.sessions.map((session) => session.availability).toSet(),
       ScheduleAvailability.values.toSet(),

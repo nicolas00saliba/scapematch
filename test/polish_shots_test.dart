@@ -82,7 +82,7 @@ void main() {
       dir,
       'room-390-light.png',
       const Size(390, 844),
-      find.textContaining('4–6 jogadores'),
+      find.textContaining('2–8 jogadores'),
     );
 
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/introducao');
@@ -98,7 +98,7 @@ void main() {
     );
     await tester.tap(find.byKey(AppKeys.citySelector));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(AppKeys.cityOption(SampleIds.saoPaulo)));
+    await tapCityOption(tester, SampleIds.saoPaulo);
     await tester.pumpAndSettle();
     await _shot(
       tester,
@@ -133,7 +133,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.citySelector));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(AppKeys.cityOption(SampleIds.curitiba)));
+    await tapCityOption(tester, SampleIds.curitiba);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.nearTab));
     await tester.pump();
@@ -176,7 +176,7 @@ void main() {
       dir,
       'room-390-dark.png',
       const Size(390, 844),
-      find.textContaining('4–6 jogadores'),
+      find.textContaining('2–8 jogadores'),
     );
 
     provider.dark = true;

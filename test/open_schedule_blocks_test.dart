@@ -286,7 +286,7 @@ void main() {
     );
     await tester.tap(find.byKey(AppKeys.createGroup));
     await tester.pumpAndSettle();
-    await _selectCity(tester, SampleIds.saoPaulo);
+    await _selectCity(tester, 'florianopolis');
     await tester.tap(find.byKey(AppKeys.selectionField('house')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.option(SampleIds.houseSpAugusta)));
@@ -311,7 +311,7 @@ void main() {
       findsNothing,
     );
 
-    await _selectCity(tester, SampleIds.portoAlegre);
+    await _selectCity(tester, 'santa-maria');
     await tester.tap(find.byKey(AppKeys.selectionField('house')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.option(SampleIds.housePoaRedencao)));
@@ -400,9 +400,9 @@ void main() {
     );
     await tester.tap(find.byKey(AppKeys.citySelector).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(AppKeys.cityOption(SampleIds.saoPaulo)));
+    await tapCityOption(tester, 'florianopolis');
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cobertura');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Boate');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(AppKeys.groupCard(SampleIds.groupSpCoberturaOpen)),
@@ -447,7 +447,7 @@ Future<void> _selectCity(WidgetTester tester, String cityId) async {
   await tester.pumpAndSettle();
   await tester.tap(selector);
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+  await tapCityOption(tester, cityId);
   await tester.pumpAndSettle();
 }
 

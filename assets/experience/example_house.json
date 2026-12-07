@@ -1,15 +1,15 @@
 {
   "houseId": "example-house",
-  "houseName": "Casa Exemplo",
-  "cityId": "sao-paulo",
-  "neighborhood": "Centro",
+  "houseName": "Ninja Escape Room",
+  "cityId": "curitiba",
+  "neighborhood": "Rebouças",
   "origin": "local-json",
   "rooms": [
     {
       "id": "example-room-galeria",
-      "name": "A Galeria de Exemplo",
-      "theme": "Sala inventada para o adaptador de JSON. Não vem de casa nenhuma.",
-      "capacity": 6,
+      "name": "Missão Ninja",
+      "theme": "Resgatar o elixir da sabedoria roubado do Imperador, num izakaya de Curitiba.",
+      "capacity": 8,
       "minimumPlayers": 2,
       "durationMinutes": 60,
       "difficulty": "medium"

@@ -110,7 +110,7 @@ class _Detail extends StatelessWidget {
         if (item.sourceUrl != null) ...[
           const SizedBox(height: 16),
           Text(
-            'Link de origem (fictício)',
+            'Link de origem',
             style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.w800,
             ),

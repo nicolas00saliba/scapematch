@@ -45,13 +45,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold).first))
         .go('/salas/${SampleIds.roomCwbCofre}');
     await tester.pumpAndSettle();
-    await _shot(
-      tester,
-      dir,
-      'sala-412.png',
-      size,
-      find.text('O Cofre do Café'),
-    );
+    await _shot(tester, dir, 'sala-412.png', size, find.text('Missão Ninja'));
 
     GoRouter.of(tester.element(find.byType(Scaffold).first))
         .go('/groups/${SampleIds.groupCwbCofreAlmost}');

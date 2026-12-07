@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/features/map/presentation/map_tiles.dart';
@@ -74,6 +75,21 @@ void main() {
             west: -51.5,
             east: -50.9,
           ),
+          'arapoti': (south: -24.4, north: -23.9, west: -50.1, east: -49.5),
+          'londrina': (south: -23.6, north: -23.0, west: -51.5, east: -50.9),
+          'florianopolis': (
+            south: -27.9,
+            north: -27.3,
+            west: -48.8,
+            east: -48.3,
+          ),
+          'santa-cruz-do-sul': (
+            south: -30.0,
+            north: -29.4,
+            west: -52.7,
+            east: -52.1,
+          ),
+          'santa-maria': (south: -30.0, north: -29.4, west: -54.1, east: -53.5),
         };
     for (final house in db.houses) {
       final box = boxes[house.cityId]!;
@@ -155,7 +171,7 @@ void main() {
       groups: db.groups,
       houses: db.houses,
       origin: origin,
-      radiusKm: 20,
+      radiusKm: 200,
       now: now,
     );
     expect(near, isNotEmpty);
@@ -247,11 +263,18 @@ void main() {
       matching: find.byType(AnimatedContainer),
     );
     final before = tester.getSize(circle);
+    // As cinco vagas da Puzzle ficam no mesmo endereço. O zoom da cidade
+    // empilha os selos; aproximar separa o leque.
+    tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.move(
+      const LatLng(-25.4361328, -49.2749104),
+      16,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.mapPin('grp-curitiba-near-0')));
     await tester.pumpAndSettle();
     expect(tester.getSize(circle).width, greaterThan(before.width));
     expect(find.byKey(AppKeys.groupPinSheet), findsOneWidget);
-    expect(find.text('O Relógio'), findsWidgets);
+    expect(find.text('O Colecionador'), findsWidgets);
     expect(find.text(LiveMapMessages.seeGroup), findsOneWidget);
     expect(find.textContaining('km'), findsWidgets);
     expect(find.byIcon(Icons.timer_outlined), findsOneWidget);

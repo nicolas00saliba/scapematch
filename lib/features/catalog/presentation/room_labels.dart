@@ -1,3 +1,4 @@
+import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 
 /// Nome do carrossel. A foto de cada tema fica em [roomCategoryImage].
@@ -40,6 +41,18 @@ List<String> roomGallery(RoomCategory category) {
     extra,
     'assets/images/rooms/gallery/amigos.jpg',
   ];
+}
+
+/// Capa da sala. Foto oficial quando a casa publicou uma. Sem isso, o tema.
+String roomCoverAsset(EscapeRoom room) {
+  if (room.photoAssets.isNotEmpty) return room.photoAssets.first;
+  return roomCategoryImage(room.category);
+}
+
+/// Faixa de fotos da sala. Sem arquivo oficial, fica a galeria do tema.
+List<String> roomPhotoGallery(EscapeRoom room) {
+  if (room.photoAssets.isNotEmpty) return room.photoAssets;
+  return roomGallery(room.category);
 }
 
 /// Foto fictícia do tema. Aventura é arquivo novo; o resto reaproveita

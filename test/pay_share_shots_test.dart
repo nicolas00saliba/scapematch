@@ -56,9 +56,9 @@ Future<void> _flow(
   await _resize(tester, size);
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(SampleIds.saoPaulo)));
+  await tapCityOption(tester, 'florianopolis');
   await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cobertura');
+  await tester.enterText(find.byKey(AppKeys.groupSearch), 'Boate');
   await tester.pumpAndSettle();
   await tester.scrollUntilVisible(
     find.byKey(AppKeys.groupCard(SampleIds.groupSpCoberturaOpen)),
