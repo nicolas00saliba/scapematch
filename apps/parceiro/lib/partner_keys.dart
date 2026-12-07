@@ -12,6 +12,7 @@ abstract final class PartnerKeys {
   static const partnerTermsDemo = Key('partner-terms-demo');
   static const partnerAdminDemo = Key('partner-admin-demo');
   static const partnerSignUp = Key('partner-sign-up');
+  static const partnerForgotPassword = Key('partner-forgot-password');
   static const googleSignIn = Key('partner-google-sign-in');
   static const partnerGoogleName = Key('partner-google-name');
   static const partnerGoogleTerms = Key('partner-google-terms');
@@ -266,5 +267,6 @@ abstract final class PartnerKeys {
   static const pagbankReconnectNote = Key('pagbank-reconnect-note');
   static const pagbankMfaEnroll = Key('pagbank-mfa-enroll');
   static const pagbankMfaEnrollStart = Key('pagbank-mfa-enroll-start');
+  static const pagbankMfaGoogle = Key('pagbank-mfa-google');
   static const pagbankMfaSecret = Key('pagbank-mfa-secret');
 }

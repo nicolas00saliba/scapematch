@@ -12,6 +12,10 @@ const scapeSupabasePublishableKey =
 /// O `main` de cada app liga isto depois de inicializar o cliente.
 bool scapeUsesLiveBackend = false;
 
+/// Verdadeiro só depois de [Supabase.initialize]. Os testes que só
+/// levantam [scapeUsesLiveBackend] não têm cliente.
+bool scapeSupabaseReady = false;
+
 SupabaseClient get scapeSupabase => Supabase.instance.client;
 
 Future<void> startScapeSupabase() async {
@@ -20,6 +24,7 @@ Future<void> startScapeSupabase() async {
     publishableKey: scapeSupabasePublishableKey,
   );
   scapeUsesLiveBackend = true;
+  scapeSupabaseReady = true;
 }
 
 /// Liga o backend deste binário. O release de demonstração não chega
@@ -27,6 +32,7 @@ Future<void> startScapeSupabase() async {
 Future<void> bootScapeBackend() async {
   if (kAppMode == AppMode.demo) {
     scapeUsesLiveBackend = false;
+    scapeSupabaseReady = false;
     return;
   }
   await startScapeSupabase();
@@ -40,6 +46,7 @@ Future<void> applyBackendPlan(
 }) async {
   if (mode == AppMode.demo) {
     scapeUsesLiveBackend = false;
+    scapeSupabaseReady = false;
     return;
   }
   await (startSupabase ?? startScapeSupabase)();

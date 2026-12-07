@@ -7,9 +7,12 @@ import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/features/auth/data/google_oauth.dart';
+import 'package:scapematch/features/auth/data/password_recovery.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
 import 'package:scapematch/features/auth/presentation/google_sign_in_button.dart';
+import 'package:scapematch/features/auth/presentation/password_field.dart';
+import 'package:scapematch/features/auth/presentation/password_reset_dialog.dart';
 import 'package:scapematch/features/groups/presentation/invite_join.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -23,6 +26,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   String? _error;
+  String? _notice;
   var _busy = false;
 
   @override
@@ -42,6 +46,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _notice = null;
     });
     final error = await ref
         .read(authSessionProvider.notifier)
@@ -63,6 +68,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _notice = null;
     });
     final error = await ref
         .read(authSessionProvider.notifier)
@@ -92,77 +98,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _forgot() async {
-    final email = TextEditingController(text: _email.text.trim());
-    final sent = await showDialog<bool>(
+    final sent = await showPasswordResetDialog(
       context: context,
-      builder: (context) {
-        var busy = false;
-        String? error;
-        return StatefulBuilder(
-          builder: (context, setLocal) {
-            return AlertDialog(
-              title: const Text('Nova senha'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Enviamos um link se este e-mail tiver conta.'),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: AppKeys.resetEmail,
-                    controller: email,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'E-mail',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  if (error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(error!),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: busy ? null : () => Navigator.pop(context, false),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  key: AppKeys.resetSubmit,
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          setLocal(() {
-                            busy = true;
-                            error = null;
-                          });
-                          final failure = await ref
-                              .read(authSessionProvider.notifier)
-                              .requestPasswordReset(email: email.text);
-                          if (!context.mounted) return;
-                          if (failure != null) {
-                            setLocal(() {
-                              busy = false;
-                              error = failure;
-                            });
-                            return;
-                          }
-                          Navigator.pop(context, true);
-                        },
-                  child: const Text('Enviar'),
-                ),
-              ],
-            );
-          },
-        );
+      initialEmail: _email.text,
+      requestReset: (email) {
+        return ref
+            .read(authSessionProvider.notifier)
+            .requestPasswordReset(email: email);
       },
     );
-    email.dispose();
-    if (sent == true && mounted) {
+    if (sent && mounted) {
       setState(() {
-        _error = scapeUsesLiveBackend
-            ? 'Se o e-mail tiver conta, o link já foi enviado.'
-            : 'Neste exemplo o link não é enviado.';
+        _error = null;
+        _notice = scapeUsesLiveBackend ? resetSentLive : resetSentExample;
       });
     }
   }
@@ -208,22 +156,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             key: AppKeys.loginEmail,
             controller: _email,
             keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
             decoration: const InputDecoration(
               labelText: 'E-mail',
               border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            key: AppKeys.loginPassword,
+          SecretPasswordField(
+            fieldKey: AppKeys.loginPassword,
             controller: _password,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Senha',
-              border: OutlineInputBorder(),
-            ),
+            label: 'Senha',
+            autofillHints: const [AutofillHints.password],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) {
+              if (!_busy) _submit();
+            },
           ),
-          if (_error != null) ...[const SizedBox(height: 12), Text(_error!)],
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          if (_notice != null) ...[const SizedBox(height: 12), Text(_notice!)],
           const SizedBox(height: 16),
           FilledButton(
             key: AppKeys.loginSubmit,

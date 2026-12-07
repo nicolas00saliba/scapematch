@@ -6,6 +6,8 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_admin_
 import 'package:scapematch_parceiro/features/partner/presentation/partner_home_screen.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_account.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_google_account.dart';
+import 'package:scapematch/features/auth/presentation/password_recovery_gate.dart';
+import 'package:scapematch_parceiro/features/partner/data/partner_password_reset.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_login_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_pending_screen.dart';
@@ -20,10 +22,13 @@ class PartnerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(partnerSessionProvider);
-    if (session == null) {
-      return const PartnerLoginScreen();
-    }
-    return PartnerGoogleAccountGate(child: _PartnerSignedIn(session: session));
+    final signedIn = session == null
+        ? const PartnerLoginScreen()
+        : PartnerGoogleAccountGate(child: _PartnerSignedIn(session: session));
+    return PasswordRecoveryGate(
+      requestReset: requestPartnerPasswordReset,
+      child: signedIn,
+    );
   }
 }
 
