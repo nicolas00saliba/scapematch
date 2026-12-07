@@ -4,8 +4,8 @@ import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
 import { definicao, faqPage, textoAtualizado, grupoWhatsapp } from '../../data/seo';
-import { comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeEncontrarGente, oQueE, semConhecer } from '../../data/perguntas-marca';
-import { modificadoGeo20261204, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeEncontrarGente, oQueE, semConhecer, tambemReserva } from '../../data/perguntas-marca';
+import { modificadoGeo20261207, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -19,7 +19,7 @@ const descricao =
 const direta = {
   pergunta: 'Dá para jogar escape room sozinho?',
   resposta:
-    'Dá. Há três jeitos de jogar escape room sozinho: entrar num grupo de desconhecidos numa sala presencial (ou numa sala solo, quando a casa oferecer), jogar um jogo de escape em casa ou fazer um escape online. Na sala presencial, o EscapeMatch te coloca num grupo com outras pessoas que também foram sozinhas, e você paga só a sua vaga.',
+    'Dá. Há três jeitos de jogar escape room sozinho: entrar num grupo de desconhecidos numa sala presencial (ou numa sala solo, quando a casa oferecer), jogar um jogo de escape em casa ou fazer um escape online. Na sala presencial, o EscapeMatch junta quem foi sozinho; você reserva e paga só a sua vaga no app.',
 };
 
 const comoAchar = {
@@ -67,6 +67,7 @@ const soCuritiba = {
 const respostas = [
   direta,
   comoJogarSozinho,
+  tambemReserva,
   comoAchar,
   ondeEncontrarGente,
   ondeAcharGente,
@@ -84,7 +85,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoGeo20261204,
+  dateModified: modificadoGeo20261207,
 };
 ---
 
@@ -116,6 +117,10 @@ const artigo = {
       <p>{comoJogarSozinho.resposta}</p>
     </section>
     <section>
+      <h2>{tambemReserva.pergunta}</h2>
+      <p>{tambemReserva.resposta}</p>
+    </section>
+    <section>
       <h2>{ondeEncontrarGente.pergunta}</h2>
       <p>{ondeEncontrarGente.resposta}</p>
     </section>
@@ -133,7 +138,7 @@ const artigo = {
         />
         <p>
           É o escape room de verdade, numa casa, com outras pessoas que também foram sozinhas.
-          No EscapeMatch, você escolhe a sala e o horário, entra num grupo e paga só a sua vaga.
+          No EscapeMatch, você escolhe a sala e o horário, entra num grupo, reserva e paga só a sua vaga no app.
           O jogo confirma quando o grupo bate o mínimo.
           Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
         </p>
@@ -162,7 +167,7 @@ const artigo = {
       <h2>Como ir sozinho a um escape room presencial</h2>
       <ol>
         <li>Abra o app do EscapeMatch e escolha a sala e o horário.</li>
-        <li>Entre num grupo com outras pessoas que também foram sozinhas. Você paga só a sua vaga.</li>
+        <li>Entre num grupo com outras pessoas que também foram sozinhas. Você reserva e paga só a sua vaga no app.</li>
         <li>O jogo confirma quando o grupo bate o mínimo.</li>
         <li>Chegue no horário. A casa explica a sessão e conduz o jogo.</li>
       </ol>

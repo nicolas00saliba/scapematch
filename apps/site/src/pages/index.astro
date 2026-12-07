@@ -7,7 +7,7 @@ import CasasParceiras from '../components/CasasParceiras.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
 import { definicao, descricaoHome, faqPage, grupoWhatsapp, tituloHome } from '../data/seo';
-import { oQueE } from '../data/perguntas-marca';
+import { oQueE, tambemReserva } from '../data/perguntas-marca';
 import FaixaApp from '../components/FaixaApp.astro';
 import SelosLojas from '../components/SelosLojas.astro';
 
@@ -15,6 +15,7 @@ const cartoes = ['boas-vindas', 'pontos-de-volta', 'indique-amigos'].map(program
 
 const perguntas = [
   oQueE,
+  tambemReserva,
   {
     pergunta: 'Eu pago a reserva inteira?',
     resposta: 'Não. O preço é por pessoa. Você paga só a sua vaga.',
