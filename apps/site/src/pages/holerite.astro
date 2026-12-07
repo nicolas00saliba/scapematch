@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import {
+  VAGA_EXEMPLO_REAIS,
+  nivelDoHolerite,
+  niveisHolerite,
+  progressoHolerite,
+  textosPecas,
+} from '../data/pecas';
+
+const inicial = 3;
+const nivel = nivelDoHolerite(inicial);
+---
+
+<Base
+  title="Holerite do 14º | EscapeMatch"
+  description="Paródia: veja quantos pontos você ganha quando seus amigos jogam. Em pontos, e é pouco. Crie a conta e guarde o seu código."
+  path="/holerite"
+  noindex
+  scripts={['/scripts/holerite.js']}
+>
+  <article class="miolo pagina leitura">
+    <p class="holerite-parodia">Paródia · holerite de brincadeira</p>
+    <h1 class="holerite-titulo">14º salário*</h1>
+    <p class="holerite-asterisco"><span aria-hidden="true">*</span>Em pontos, e é pouco. Sim, a gente avisa.</p>
+    <p class="hero-apoio">Veja quanto cada amigo ativo rende em pontos. Não é salário, nem renda, nem documento.</p>
+
+    <div class="holerite-conta so-js" hidden>
+      <label for="holerite-ativos">Quantos amigos ativos você arrastaria?</label>
+      <input id="holerite-ativos" type="number" inputmode="numeric" min="0" max="99" step="1" value={inicial} data-holerite-entrada>
+    </div>
+
+    <div class="holerite" data-holerite>
+      <p class="holerite-cabeca">Holerite do 14º · paródia</p>
+      <table class="holerite-tabela">
+        <caption class="so-leitor">Holerite de brincadeira</caption>
+        <thead>
+          <tr><th scope="col">Descrição</th><th scope="col">Referência</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Indicados ativos</th><td data-saida="ativos">{inicial}</td></tr>
+          <tr><th scope="row">Nível de pontos</th><td data-saida="taxa">{nivel.taxa}</td></tr>
+          <tr><th scope="row">Vale-rolê: pontos por vaga de R$ {VAGA_EXEMPLO_REAIS}</th><td data-saida="pontos">{nivel.pontos} pontos</td></tr>
+          <tr><th scope="row">Em reais, a 100 pontos = R$ 1,00</th><td data-saida="reais">{nivel.reais}</td></tr>
+          <tr><th scope="row">Adicional de insalubridade (grupo do zap)</th><td>R$ 0,00</td></tr>
+          <tr><th scope="row">Desconto: amigo que furou</th><td>R$ 0,00 (aqui cada um paga a sua vaga)</td></tr>
+          <tr><th scope="row">Forma de pagamento da vaga</th><td>dinheiro, pontos ou os dois</td></tr>
+          <tr><th scope="row">Carência dos pontos</th><td>30 dias depois do pagamento</td></tr>
+          <tr><th scope="row">Validade de cada indicação</th><td>1 ano</td></tr>
+        </tbody>
+      </table>
+      <p class="holerite-liquido">Líquido a receber: depende de quanto seus amigos jogam.</p>
+      <p class="holerite-progresso" data-saida="progresso" aria-live="polite">{progressoHolerite(inicial)}</p>
+    </div>
+
+    <section>
+      <h2>A conta honesta</h2>
+      <p>Seu amigo pagou uma vaga de R$ 100? No nível de 1% você ganhou 100 pontos, ou seja, R$ 1. Dá um chiclete. Com 8 amigos ativos o nível é 5%: 500 pontos por vaga de R$ 100.</p>
+      <table class="holerite-niveis">
+        <caption class="so-leitor">Níveis por indicados ativos</caption>
+        <thead>
+          <tr><th scope="col">Indicados ativos</th><th scope="col">Nível</th><th scope="col">Pontos numa vaga de R$ {VAGA_EXEMPLO_REAIS}</th></tr>
+        </thead>
+        <tbody>
+          {niveisHolerite.map((n) => (
+            <tr data-nivel-minimo={n.minimo} data-nivel-taxa={n.taxa} data-nivel-pontos={n.pontos} data-nivel-reais={n.reais} class:list={{ atual: n.minimo === nivel.minimo }}>
+              <td>{n.minimo === 0 ? 'Nenhum' : `Desde ${n.minimo}`}</td>
+              <td>{n.taxa}</td>
+              <td>{n.pontos} pontos</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Como os pontos funcionam</h2>
+      <p>{textosPecas.pontos}</p>
+      <p>{textosPecas.pagamento}</p>
+      <p>{textosPecas.carencia}</p>
+      <p>{textosPecas.indicacao}</p>
+      <p>Indicado ativo é quem pagou uma reserva nos últimos 90 dias, com a indicação ainda valendo. Os níveis valem só quando um jogador indica outro jogador. <a href="/vantagens/niveis">Ver os níveis</a>.</p>
+    </section>
+  </article>
+  <aside class="cta">
+    <div class="miolo cta-miolo">
+      <h2>Crie a conta e guarde o seu código</h2>
+      <p class="cta-apoio">O seu código aparece na carteira do app, no botão Copiar código.</p>
+      <a class="btn btn-noite" href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Criar conta</a>
+    </div>
+  </aside>
+</Base>

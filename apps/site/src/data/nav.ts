@@ -178,5 +178,11 @@ export function trilha(path: string): Migalha[] {
 
 export function semTrilha(path: string): boolean {
   const limpo = path.replace(/\/$/, '') || '/';
-  return limpo === '/' || limpo === '/convite' || limpo === '/404';
+  return (
+    limpo === '/' ||
+    limpo === '/convite' ||
+    limpo === '/palmilha' ||
+    limpo === '/holerite' ||
+    limpo === '/404'
+  );
 }

@@ -1,0 +1,87 @@
+---
+import Base from '../layouts/Base.astro';
+import { CODIGO_PECAS, textosPecas } from '../data/pecas';
+
+const caracteres = CODIGO_PECAS.split('');
+---
+
+<Base
+  title="Palmilha da vaga | EscapeMatch"
+  description="Palmilha de papel para imprimir: 1 vaga, só a sua. Crie a conta, guarde o código e entregue a metade destacável a uma pessoa."
+  path="/palmilha"
+  noindex
+  scripts={['/scripts/pecas.js']}
+>
+  <article class="miolo pagina leitura so-tela">
+    <h1>Palmilha da vaga</h1>
+    <p class="hero-apoio">Simpatia oficial, com nota fiscal. Imprima, cole dentro do sapato na virada e entregue a metade destacável a uma pessoa.</p>
+    <ol class="passos">
+      <li>Imprima em A4, na escala 100%</li>
+      <li>Recorte pelo pontilhado</li>
+      <li>Entregue a metade destacável</li>
+    </ol>
+    <p>{textosPecas.desconto}</p>
+    <p>{textosPecas.indicacao}</p>
+    <div class="codigo">
+      <p>Código desta palmilha</p>
+      <strong data-codigo-texto>{CODIGO_PECAS}</strong>
+      <button class="btn" type="button" data-copiar={CODIGO_PECAS} hidden>Copiar código</button>
+      <p data-codigo-aviso aria-live="polite"></p>
+    </div>
+    <p>
+      <button class="btn btn-linha" type="button" data-imprimir hidden>Imprimir ou salvar em PDF</button>
+    </p>
+    <noscript>
+      <p>Para imprimir, use o menu do navegador e escolha Imprimir. O código está na palmilha.</p>
+    </noscript>
+  </article>
+
+  <div class="miolo palmilha-pagina">
+    <div class="palmilha-folha">
+      <section class="palmilha-lado" aria-label="Frente da palmilha">
+        <h2 class="so-tela palmilha-legenda">Frente</h2>
+        <div class="palmilha palmilha-frente">
+          <div class="pal-cima">
+            <p class="pal-selo">Simpatia oficial<br>(com nota fiscal)</p>
+            <p class="pal-titulo">1 vaga<br>só a sua</p>
+            <ol class="pal-lista">
+              <li class="feito"><span class="pal-caixa" aria-hidden="true"></span>1. Ler esta simpatia</li>
+              <li><span class="pal-caixa" aria-hidden="true"></span>2. Escolher um sábado e um horário</li>
+              <li><span class="pal-caixa" aria-hidden="true"></span>3. Criar a conta e guardar o código</li>
+              <li><span class="pal-caixa" aria-hidden="true"></span>4. Pagar só a sua vaga, quando entrar num grupo</li>
+            </ol>
+            <p class="pal-nota">Você chega sozinho, entra num grupo e paga só a sua vaga.</p>
+          </div>
+          <p class="pal-corte">Destaque aqui</p>
+          <div class="pal-baixo">
+            <p class="pal-destaque">Esta metade é sua porque alguém te arrastou.</p>
+            <p class="pal-rotulo">Código de quem te arrastou</p>
+            <ol class="pal-codigo" aria-label={`Código ${CODIGO_PECAS}`}>
+              {caracteres.map((c) => <li>{c}</li>)}
+            </ol>
+            <p class="pal-nota">O desconto de 20% entra com o código, no cadastro ou nas primeiras 24 horas.</p>
+            <p class="pal-site">app.escapematch.com.br</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="palmilha-lado" aria-label="Verso da palmilha">
+        <h2 class="so-tela palmilha-legenda">Verso</h2>
+        <div class="palmilha palmilha-verso">
+          <p class="pal-instrucao">Cole dentro do sapato na virada.<br>Tire em janeiro.<br>Use.</p>
+          <p class="pal-data">Sábado <span class="pal-linha"></span>/<span class="pal-linha"></span> · <span class="pal-linha"></span>h</p>
+          <img class="pal-pin" src="/assets/logo-simbolo.svg" alt="" width="200" height="260">
+          <p class="pal-miudo">{textosPecas.indicacao}</p>
+          <p class="pal-miudo">Papel. Use por uma noite.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <aside class="cta so-tela">
+    <div class="miolo cta-miolo">
+      <h2>Criar conta</h2>
+      <a class="btn btn-noite" href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Criar conta</a>
+    </div>
+  </aside>
+</Base>

@@ -33,6 +33,8 @@ ROTAS = [
     "/seguranca",
     "/app",
     "/convite",
+    "/palmilha",
+    "/holerite",
     "/vantagens",
     "/vantagens/indique-amigos",
     "/vantagens/indique-uma-casa",
@@ -63,7 +65,7 @@ ROTAS = [
     "/404",
 ]
 
-NOINDEX = {"/convite", "/404"}
+NOINDEX = {"/convite", "/palmilha", "/holerite", "/404"}
 # Guias antigos que viraram redirecionamento (meta refresh + canonical, com CSP).
 REDIRECIONADOS = {"/guia/como-jogar-escape-room-sozinho": "/guia/escape-room-sozinho"}
 FORA_DO_BUILD = ("/cidades/curitiba",)
@@ -456,7 +458,7 @@ def main() -> None:
         arq = DIST / nome
         if arq.is_file():
             sitemap += arq.read_text()
-    for rota in ("/convite", "/404", *FORA_DO_BUILD, *REDIRECIONADOS):
+    for rota in ("/convite", "/palmilha", "/holerite", "/404", *FORA_DO_BUILD, *REDIRECIONADOS):
         if f"{SITE}{rota}<" in sitemap or f"{SITE}{rota}/" in sitemap:
             falha(f"{rota} entrou no sitemap")
     for rota in (
