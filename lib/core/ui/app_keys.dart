@@ -102,6 +102,17 @@ abstract final class AppKeys {
   static const signupResendEmail = Key('signup-resend-email');
   static const signupResendStatus = Key('signup-resend-status');
   static const forgotPassword = Key('forgot-password');
+  static const recoveryRule = Key('recovery-rule');
+  static const recoveryPassword = Key('recovery-password');
+  static const recoveryPasswordConfirm = Key('recovery-password-confirm');
+  static const recoverySubmit = Key('recovery-submit');
+  static const recoverySaved = Key('recovery-saved');
+  static const recoveryContinue = Key('recovery-continue');
+  static const recoveryEmail = Key('recovery-email');
+  static const recoveryRequestAnother = Key('recovery-request-another');
+  static const recoveryBack = Key('recovery-back');
+  static const recoveryError = Key('recovery-error');
+  static const recoveryNotice = Key('recovery-notice');
   static const changePassword = Key('change-password');
   static const changePasswordField = Key('change-password-field');
   static const changePasswordSubmit = Key('change-password-submit');

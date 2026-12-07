@@ -1,10 +1,8 @@
 import 'package:dominio/dominio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:scapematch/features/account/domain/current_user.dart';
-import 'package:scapematch/core/web/document_base.dart';
 import 'package:scapematch/core/device/install_id.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
-import 'package:scapematch/features/auth/data/auth_return_url.dart';
+import 'package:scapematch/features/auth/data/auth_redirect.dart';
 import 'package:scapematch/features/auth/data/google_oauth.dart';
 import 'package:scapematch/features/auth/data/google_oauth_flow.dart';
 import 'package:scapematch/features/auth/data/password_strength.dart';
@@ -119,7 +117,7 @@ class SupabaseAuthRepository implements AuthRepository {
       final response = await _client.auth.signUp(
         email: email.trim(),
         password: password,
-        emailRedirectTo: kIsWeb ? _webRedirect() : null,
+        emailRedirectTo: webAuthRedirect(),
         data: {
           'display_name': trimmed,
           'birth_date': _isoDate(birthDate),
@@ -149,7 +147,7 @@ class SupabaseAuthRepository implements AuthRepository {
     return resendSignupConfirmation(
       client: _client,
       email: email,
-      emailRedirectTo: kIsWeb ? _webRedirect() : null,
+      emailRedirectTo: webAuthRedirect(),
     );
   }
 
@@ -178,10 +176,11 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       await _client.auth.resetPasswordForEmail(
         trimmed,
-        redirectTo: kIsWeb ? _webRedirect() : null,
+        redirectTo: webAuthRedirect(),
       );
       return null;
     } on Object catch (error) {
+      if (authResetLooksAbsent(error)) return null;
       return authErrorMessage(
         error,
         fallback: 'Não foi possível enviar o e-mail. Tente de novo.',
@@ -314,12 +313,6 @@ class SupabaseAuthRepository implements AuthRepository {
     final month = date.month.toString().padLeft(2, '0');
     final day = date.day.toString().padLeft(2, '0');
     return '${date.year}-$month-$day';
-  }
-
-  static String? _webRedirect() {
-    final href = documentBaseHref();
-    if (href == null) return null;
-    return authReturnUrl(Uri.base, href);
   }
 }
 
