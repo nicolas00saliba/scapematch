@@ -21,7 +21,11 @@ void main() {
   test('sample news keeps Curitiba stories on escape room', () {
     final curitiba = items.where((item) => item.cityId == SampleIds.curitiba);
     final elsewhere = items.where((item) => item.cityId != SampleIds.curitiba);
-    expect(curitiba.length, 10);
+    expect(curitiba.length, 9);
+    expect(
+      items.where((item) => (item.image ?? '').contains('/logo.')),
+      isEmpty,
+    );
     expect(curitiba.map((item) => item.gameType).toSet(), {
       GameTypes.escapeRoom,
     });
@@ -47,7 +51,8 @@ void main() {
 
   test('filter keeps the city, the category, and newest first', () {
     final curitiba = filterNews(items, cityId: SampleIds.curitiba);
-    expect(curitiba, hasLength(10));
+    expect(curitiba, hasLength(9));
+    expect(curitiba.first.image, contains('acerto.jpg'));
     expect(curitiba.every((item) => item.cityId == SampleIds.curitiba), isTrue);
     expect(
       curitiba.first.publishedAt.isAfter(curitiba[1].publishedAt) ||

@@ -8,7 +8,6 @@ abstract final class SampleNewsIds {
   static const cwbCofreHorario = 'news-cwb-cofre-horario';
   static const cwbOperaPromo = 'news-cwb-opera-promo';
   static const cwbRanking = 'news-cwb-ranking';
-  static const cwbLab = 'news-cwb-lab';
   static const cwbGrade = 'news-cwb-grade';
   static const cwbAniversario = 'news-cwb-aniversario';
   static const cwbNoite = 'news-cwb-noite';
@@ -92,21 +91,6 @@ List<NewsItem> buildSampleNews(DateTime now) {
       cityName: curitiba,
       image: 'assets/demo/parceiros/ninja/yakuza.jpg',
       publishedAt: now.subtract(const Duration(hours: 3)),
-      sourceKind: NewsSourceKind.website,
-      sourceUrl: 'https://ninjaescaperoom.com.br/',
-    ),
-    _item(
-      id: SampleNewsIds.cwbLab,
-      title: 'Sayonara, Karen...',
-      summary:
-          'Karen desapareceu. O grupo entra no porão e a porta se fecha. A '
-          'sala da Ninja Escape Room é para 2 a 7 jogadores, em 60 minutos.',
-      category: NewsCategory.newRoom,
-      houseName: 'Ninja Escape Room',
-      cityId: SampleIds.curitiba,
-      cityName: curitiba,
-      image: 'assets/demo/parceiros/ninja/logo.png',
-      publishedAt: now.subtract(const Duration(minutes: 20)),
       sourceKind: NewsSourceKind.website,
       sourceUrl: 'https://ninjaescaperoom.com.br/',
     ),

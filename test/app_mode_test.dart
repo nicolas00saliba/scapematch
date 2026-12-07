@@ -112,7 +112,10 @@ void main() {
     final wallet = container.read(walletRepositoryProvider);
     expect(wallet, isA<FakeWalletRepository>());
     expect(await wallet.transactions(), isEmpty);
-    expect(container.read(visiblePromoFlyersProvider), isEmpty);
+    expect(
+      container.read(visiblePromoFlyersProvider).map((promo) => promo.id),
+      ['primeira', 'pontos', 'indique'],
+    );
     expect(sampleBuilt, isFalse);
     expect(clientReads, greaterThan(0));
   });
@@ -142,7 +145,10 @@ void main() {
       container.read(socialRepositoryProvider),
       isA<MemorySocialRepository>(),
     );
-    expect(container.read(visiblePromoFlyersProvider), isNotEmpty);
+    expect(
+      container.read(visiblePromoFlyersProvider).map((promo) => promo.id),
+      ['primeira', 'pontos', 'indique'],
+    );
     expect(clientReads, 0);
   });
 }

@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/window_class.dart';
-import 'package:scapematch/features/home/presentation/home_screen.dart';
 import 'package:scapematch/features/news/presentation/news_section.dart';
 import 'package:scapematch/features/promos/presentation/promo_carousel.dart';
 
@@ -24,13 +23,6 @@ void main() {
       await pumpScapeMatch(tester);
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      await tester.pumpAndSettle();
-      final context = tester.element(find.byType(HomeScreen));
-      await tester.runAsync(() async {
-        for (final flyer in promoFlyers) {
-          await precacheImage(AssetImage(flyer.asset), context);
-        }
-      });
       await tester.pumpAndSettle();
 
       for (final id in const ['promos', 'news', 'rooms']) {
@@ -170,6 +162,8 @@ CarouselLayout _layout(WidgetTester tester, String id, double viewport) {
       scapeDesktopMinWidth;
   final preferred = id == 'news'
       ? newsCarouselPreferredWidth(desktop: desktop, viewport: viewport)
+      : id == 'promos'
+      ? PromoCarousel.preferredItemWidth
       : carouselPreferredItemWidth;
   return CarouselLayout.fit(
     viewport: viewport,

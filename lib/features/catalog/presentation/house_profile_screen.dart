@@ -388,14 +388,18 @@ class _RoomTile extends StatelessWidget {
   }
 }
 
-/// Primeira foto de sala que não é a logo. Sem isso, a capa fica só a cor.
+/// Capa da casa. A da Ninja é a foto da Missão (o izakaya). Nas outras,
+/// a primeira foto de sala que não é a logo. Sem foto, a capa fica só a cor.
 String houseCoverAsset(List<EscapeRoom> rooms) {
+  String fallback = '';
   for (final room in rooms) {
     for (final asset in room.photoAssets) {
-      if (_isRoomPhoto(asset, room)) return asset;
+      if (!_isRoomPhoto(asset, room)) continue;
+      if (room.name == 'Missão Ninja') return asset;
+      if (fallback.isEmpty) fallback = asset;
     }
   }
-  return '';
+  return fallback;
 }
 
 /// Foto da sala. Se a única imagem for a logo, ela entra como miniatura.

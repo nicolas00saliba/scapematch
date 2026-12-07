@@ -33,26 +33,58 @@ void main() {
       tester.widget<ScapePhoto>(cover).asset,
       contains('missao-ninja.jpg'),
     );
-    final promoPhotos = find.descendant(
-      of: find.byKey(AppKeys.promoCarousel),
-      matching: find.byType(ScapePhoto),
+    expect(find.text('10% na primeira reserva'), findsWidgets);
+    expect(find.textContaining('2 por 1'), findsNothing);
+    expect(find.textContaining('Fábrica'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(AppKeys.promoCarousel),
+      400,
+      scrollable: verticalScrollable,
     );
-    final promoAssets = tester
-        .widgetList<ScapePhoto>(promoPhotos)
-        .map((photo) => photo.asset)
-        .toList();
-    expect(promoAssets, contains('assets/images/promos/promo-quarta.png'));
-    expect(promoAssets.join(' '), isNot(contains('fabrica')));
+    await tester.pumpAndSettle();
     await _paintPhotos(tester);
+    expect(
+      tester.getRect(find.byKey(AppKeys.promoCarousel)).bottom,
+      lessThanOrEqualTo(size.height),
+    );
+    await _shot(tester, dir, 'jogador-lista.png', size);
+
+    await tester.scrollUntilVisible(
+      find.byKey(AppKeys.newsFeed),
+      400,
+      scrollable: verticalScrollable,
+    );
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(verticalScrollable);
+    final viewTop = tester.getTopLeft(verticalScrollable).dy;
+    final feedTop = tester.getRect(find.byKey(AppKeys.newsFeed)).top;
+    final target = scroll.position.pixels + feedTop - viewTop - 8;
+    scroll.position.jumpTo(
+      target.clamp(
+        scroll.position.minScrollExtent,
+        scroll.position.maxScrollExtent,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _paintPhotos(tester);
+    final newsImage = find.descendant(
+      of: find.byKey(AppKeys.newsFeed),
+      matching: find.byType(Image),
+    );
+    final newsAsset = tester
+        .widgetList<Image>(newsImage)
+        .map((image) => _assetName(image.image))
+        .whereType<String>()
+        .toList();
+    expect(newsAsset, isNotEmpty);
+    expect(newsAsset.join(' '), isNot(contains('/logo.')));
+    expect(newsAsset, contains('assets/demo/parceiros/puzzle/acerto.jpg'));
     await _shot(
       tester,
       dir,
-      'jogador-lista.png',
+      'novidades.png',
       size,
-      regions: [
-        tester.getRect(cover),
-        tester.getRect(promoPhotos.first),
-      ],
+      regions: [tester.getRect(newsImage.first)],
     );
 
     GoRouter.of(tester.element(find.byType(HomeScreen)))
@@ -63,13 +95,21 @@ void main() {
   });
 }
 
+String? _assetName(ImageProvider provider) {
+  if (provider is ResizeImage) return _assetName(provider.imageProvider);
+  if (provider is AssetImage) return provider.assetName;
+  return null;
+}
+
 /// O quadro da foto chega depois do primeiro frame. Sem esta espera o
 /// print grava o bloco de cor do [ScapePhoto], não o arquivo.
 Future<void> _paintPhotos(WidgetTester tester) async {
   final context = tester.element(find.byType(HomeScreen));
-  final assets = <AssetImage>[
+  final assets = <ImageProvider>[
     for (final photo in tester.widgetList<ScapePhoto>(find.byType(ScapePhoto)))
       if (photo.asset.isNotEmpty) AssetImage(photo.asset),
+    for (final image in tester.widgetList<Image>(find.byType(Image)))
+      image.image,
   ];
   expect(assets, isNotEmpty);
   await tester.runAsync(() async {

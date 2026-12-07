@@ -49,8 +49,7 @@ void main() {
           )
           .first,
     );
-    expect(cover.asset, contains('assets/demo/parceiros/ninja/'));
-    expect(cover.asset, isNot(contains('logo')));
+    expect(cover.asset, 'assets/demo/parceiros/ninja/missao-ninja.jpg');
 
     await tester.ensureVisible(
       find.byKey(AppKeys.houseRoom(SampleIds.roomCwbCofre)),
