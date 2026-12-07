@@ -14,6 +14,7 @@ import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -188,21 +189,17 @@ class _RoomDetailState extends State<_RoomDetail> {
                 ),
               ),
               const SizedBox(height: 4),
-              Row(
-                children: [
-                  if (room.logoAsset.isNotEmpty) ...[
-                    _HouseLogo(asset: room.logoAsset, onDark: room.logoOnDark),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: Text(
-                      '${listing.houseName} · ${listing.cityName}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
+              HouseLink(
+                houseId: listing.houseId,
+                scope: 'detalhe-${room.id}',
+                label: '${listing.houseName} · ${listing.cityName}',
+                maxLines: 2,
+                leading: room.logoAsset.isEmpty
+                    ? null
+                    : HouseLogo(asset: room.logoAsset, onDark: room.logoOnDark),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
               Text(room.theme, style: theme.textTheme.bodyLarge),
@@ -373,8 +370,10 @@ class _RoomDetailState extends State<_RoomDetail> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              listing.houseName,
+            HouseLink(
+              houseId: listing.houseId,
+              scope: 'acao-${listing.room.id}',
+              label: listing.houseName,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -429,32 +428,4 @@ class _GalleryShot {
   final String asset;
   final Uint8List? heroBytes;
   final Uint8List? thumbBytes;
-}
-
-class _HouseLogo extends StatelessWidget {
-  const _HouseLogo({required this.asset, required this.onDark});
-
-  final String asset;
-  final bool onDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: onDark ? const Color(0xFF0E1716) : Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Image.asset(
-          asset,
-          width: 36,
-          height: 36,
-          fit: BoxFit.contain,
-          semanticLabel: 'Logo da casa',
-        ),
-      ),
-    );
-  }
 }

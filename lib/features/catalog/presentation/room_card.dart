@@ -8,6 +8,7 @@ import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/catalog/presentation/scape_pin_icon.dart';
 
@@ -49,7 +50,10 @@ double roomCardHeight(
       _textTop +
       _textHeight(listing.room.name, titleStyle, scaler, contentWidth, 2) +
       2 +
-      _textHeight(listing.houseName, houseStyle, scaler, contentWidth, 1) +
+      math.max(
+        48,
+        _textHeight(listing.houseName, houseStyle, scaler, contentWidth, 1),
+      ) +
       2 +
       _textHeight(range, _rangeStyle(theme), scaler, contentWidth, 1) +
       8 +
@@ -106,10 +110,10 @@ class RoomCard extends StatelessWidget {
                     style: _titleStyle(theme),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    listing.houseName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  HouseLink(
+                    houseId: listing.houseId,
+                    scope: 'sala-${listing.room.id}',
+                    label: listing.houseName,
                     style: _houseStyle(theme),
                   ),
                   const SizedBox(height: 2),

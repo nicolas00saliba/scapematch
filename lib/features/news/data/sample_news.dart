@@ -299,6 +299,7 @@ NewsItem _item({
     summary: summary,
     category: category,
     houseName: houseName,
+    houseId: _demoHouseId(cityId, houseName),
     cityId: cityId,
     cityName: cityName,
     image: image,
@@ -308,4 +309,19 @@ NewsItem _item({
     sourceKind: sourceKind,
     gameType: gameType,
   );
+}
+
+/// Casa da notícia de demonstração. Sem par, o nome fica só texto.
+String _demoHouseId(String cityId, String houseName) {
+  return switch ((cityId, houseName)) {
+    ('curitiba', 'Ninja Escape Room') => SampleIds.houseCwbRuaXv,
+    ('curitiba', 'Minos Escape Room') => 'cwb-batel',
+    ('curitiba', 'Puzzle Room Escape Game') => 'cwb-puzzle',
+    ('arapoti', 'Synapse Escape Room') => 'arapoti-synapse',
+    ('londrina', 'Fábrica Escape Room') => 'londrina-fabrica',
+    ('florianopolis', 'Escape Master') => SampleIds.houseSpAugusta,
+    ('santa-cruz-do-sul', 'Escape Master') => 'scs-master',
+    ('santa-maria', 'Elementar Escape Room') => SampleIds.housePoaRedencao,
+    _ => '',
+  };
 }

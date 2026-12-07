@@ -10,6 +10,7 @@ import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
@@ -79,7 +80,12 @@ class _InviteBody extends ConsumerWidget {
           style: theme.textTheme.bodyLarge?.copyWith(height: 1.35),
         ),
         const SizedBox(height: 8),
-        Text('${group.houseName} · ${group.neighborhood}'),
+        HouseLink(
+          houseId: group.houseId,
+          scope: 'convite-${group.id}',
+          label: '${group.houseName} · ${group.neighborhood}',
+          maxLines: 2,
+        ),
         Text(group.cityName),
         const SizedBox(height: 8),
         Text(formatSession(group.startsAt)),

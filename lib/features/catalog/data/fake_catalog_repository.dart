@@ -106,6 +106,32 @@ class FakeCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<HouseCatalog?> findHouse(String houseId) async {
+    await _pause();
+    EscapeHouse? house;
+    for (final item in _database.houses) {
+      if (item.id == houseId) {
+        house = item;
+        break;
+      }
+    }
+    if (house == null) return null;
+    var cityName = house.cityId;
+    for (final city in _database.cities) {
+      if (city.id == house.cityId) {
+        cityName = city.name;
+        break;
+      }
+    }
+    final rooms =
+        _database.rooms.where((room) => room.houseId == houseId).toList()..sort(
+          (a, b) =>
+              compareFeatured(a.featuredRank, b.featuredRank, a.name, b.name),
+        );
+    return HouseCatalog(house: house, cityName: cityName, rooms: rooms);
+  }
+
+  @override
   Future<RoomListing?> findRoom(String roomId) async {
     await _pause();
     for (final room in _database.rooms) {

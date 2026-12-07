@@ -23,6 +23,7 @@ import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/account/presentation/cpf_screen.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
@@ -467,6 +468,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
       reference: group.id,
       coverAsset: group.coverAsset,
       houseName: group.houseName,
+      houseId: group.houseId,
       roomName: group.roomName,
       points: spend,
       discountCents: spend?.discountCents ?? 0,
@@ -1192,8 +1194,11 @@ class _GroupCover extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  '${group.houseName} · ${group.neighborhood}',
+                HouseLink(
+                  houseId: group.houseId,
+                  scope: 'capa-${group.id}',
+                  label: '${group.houseName} · ${group.neighborhood}',
+                  maxLines: 2,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: Colors.white.withValues(alpha: 0.92),
                   ),
@@ -1370,10 +1375,45 @@ class _RoomProfile extends StatelessWidget {
             label: 'Preço',
             value: '${formatPrice(group.priceCents)} por pessoa',
           ),
-          _FactRow(
-            icon: Icons.storefront_outlined,
-            label: 'Casa',
-            value: group.houseName,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.storefront_outlined,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Casa',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      HouseLink(
+                        houseId: group.houseId,
+                        scope: 'fato-${group.id}',
+                        label: group.houseName,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           if (group.streetAddress.isNotEmpty) ...[
             _FactRow(

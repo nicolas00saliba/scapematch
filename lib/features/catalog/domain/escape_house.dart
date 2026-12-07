@@ -1,4 +1,4 @@
-/// A fictional escape-room venue inside one city.
+/// Casa de escape room em uma cidade.
 class EscapeHouse {
   const EscapeHouse({
     required this.id,
@@ -10,6 +10,7 @@ class EscapeHouse {
     this.streetAddress = '',
     this.logoAsset = '',
     this.logoOnDark = false,
+    this.website = '',
     this.receivesPayments = true,
     this.financeReady = true,
     this.featuredRank,
@@ -28,6 +29,10 @@ class EscapeHouse {
 
   /// Logo claro, que precisa de fundo escuro.
   final bool logoOnDark;
+
+  /// Página oficial. A vitrine do banco não tem essa coluna, então o modo
+  /// real deixa vazio e a tela não desenha o link.
+  final String website;
 
   /// Ponto da casa no mapa.
   final double latitude;

@@ -9,6 +9,7 @@ import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
@@ -58,8 +59,11 @@ class RoomGroupsScreen extends ConsumerWidget {
               const ExampleDataBanner(),
               const SizedBox(height: 12),
               if (room != null)
-                Text(
-                  '${room.houseName} · ${room.cityName}',
+                HouseLink(
+                  houseId: room.houseId,
+                  scope: 'grupos-${room.room.id}',
+                  label: '${room.houseName} · ${room.cityName}',
+                  maxLines: 2,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),

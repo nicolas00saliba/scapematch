@@ -14,6 +14,7 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/game_type_chips.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -718,9 +719,12 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                         style: Theme.of(context).textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
-                      Text(
-                        '${item.group.houseName} · ${formatSession(item.group.startsAt)}',
+                      HouseLink(
+                        houseId: item.group.houseId,
+                        scope: 'perto-${item.group.id}',
+                        label: item.group.houseName,
                       ),
+                      Text(formatSession(item.group.startsAt)),
                       Text(
                         '${GroupMessages.seatCount(item.group.filledSpots, item.group.totalSpots)} · ${GroupMessages.roomBounds(minimum: item.group.roomMinimum, maximum: item.group.roomCapacity)}',
                         maxLines: 1,

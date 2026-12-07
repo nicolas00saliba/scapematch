@@ -6,6 +6,7 @@ import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/news/domain/news_item.dart';
 import 'package:scapematch/features/news/presentation/news_artwork.dart';
@@ -72,8 +73,10 @@ class _Detail extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text(
-          item.houseName,
+        HouseLink(
+          houseId: item.houseId,
+          scope: 'noticia-detalhe-${item.id}',
+          label: item.houseName,
           style: theme.textTheme.labelLarge?.copyWith(
             color: theme.colorScheme.primary,
             fontWeight: FontWeight.w800,

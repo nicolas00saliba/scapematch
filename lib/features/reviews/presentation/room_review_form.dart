@@ -2,6 +2,7 @@ import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/reviews/presentation/review_stars.dart';
 import 'package:scapematch/providers/repositories.dart';
 
@@ -11,11 +12,13 @@ class RoomReviewForm extends StatefulWidget {
     super.key,
     required this.roomName,
     required this.houseName,
+    this.houseId = '',
     required this.onSubmit,
   });
 
   final String roomName;
   final String houseName;
+  final String houseId;
   final Future<String?> Function(ReviewScores scores, String comment) onSubmit;
 
   @override
@@ -89,8 +92,10 @@ class _RoomReviewFormState extends State<RoomReviewForm> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          widget.houseName,
+        HouseLink(
+          houseId: widget.houseId,
+          scope: 'avaliacao',
+          label: widget.houseName,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -154,8 +159,7 @@ class _RoomReviewFormState extends State<RoomReviewForm> {
           ),
           onChanged: (_) => setState(() {}),
         ),
-        if (tooLong)
-          const Text('O comentário passa de 280 caracteres.'),
+        if (tooLong) const Text('O comentário passa de 280 caracteres.'),
         if (overall != null) ...[
           const SizedBox(height: 8),
           const Text('Nota geral'),
@@ -233,6 +237,7 @@ Future<bool> showRoomReviewSheet({
   required String groupId,
   required String roomName,
   required String houseName,
+  String houseId = '',
 }) async {
   final gateway = ref.read(roomReviewGatewayProvider);
   final sent = await showModalBottomSheet<bool>(
@@ -245,6 +250,7 @@ Future<bool> showRoomReviewSheet({
         child: RoomReviewForm(
           roomName: roomName,
           houseName: houseName,
+          houseId: houseId,
           onSubmit: (scores, comment) => gateway.submit(
             groupId: groupId,
             scores: scores,

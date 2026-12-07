@@ -79,6 +79,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -25.4456229,
     -49.2701361,
     logoAsset: _asset('ninja', 'logo.png'),
+    website: 'https://ninjaescaperoom.com.br/',
   );
   final minos = _house(
     'cwb-batel',
@@ -89,6 +90,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -25.4406100,
     -49.2746436,
     logoAsset: _asset('minos', 'logo.png'),
+    website: 'https://www.minosescaperoom.com.br/curitiba',
   );
   final puzzle = _house(
     'cwb-puzzle',
@@ -100,6 +102,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -49.2749104,
     logoAsset: _asset('puzzle', 'logo.png'),
     logoOnDark: true,
+    website: 'https://www.puzzleroom.com.br/cenarios-curitiba/',
   );
   final synapse = _house(
     'arapoti-synapse',
@@ -110,6 +113,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -24.1406502,
     -49.8320539,
     logoAsset: _asset('synapse', 'logo.png'),
+    website: 'https://synapseescaperoom.com.br/room-lista.php',
   );
   final fabrica = _house(
     'londrina-fabrica',
@@ -121,6 +125,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -51.2031618,
     logoAsset: _asset('fabrica', 'logo.png'),
     logoOnDark: true,
+    website: 'https://fabricaescape.com.br/',
   );
   final masterFloripa = _house(
     SampleIds.houseSpAugusta,
@@ -132,6 +137,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -48.5213615,
     logoAsset: _asset('escapemaster', 'logo.png'),
     logoOnDark: true,
+    website: 'https://escapemaster.com.br/',
   );
   final masterSantaCruz = _house(
     'scs-master',
@@ -143,6 +149,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -52.4096451,
     logoAsset: _asset('escapemaster', 'logo.png'),
     logoOnDark: true,
+    website: 'https://escapemaster.com.br/',
   );
   final elementar = _house(
     SampleIds.housePoaRedencao,
@@ -154,6 +161,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -53.8013234,
     logoAsset: _asset('elementar', 'logo.png'),
     logoOnDark: true,
+    website: 'https://www.elementarescaperoom.com.br/',
   );
 
   final missao = _room(
@@ -902,6 +910,8 @@ City _city(String id, String name, String stateCode, String stateName) {
   return City(id: id, name: name, stateCode: stateCode, stateName: stateName);
 }
 
+/// [website] é a página oficial da casa. Só a demonstração preenche: a
+/// vitrine do banco não tem essa coluna.
 EscapeHouse _house(
   String id,
   City city,
@@ -912,6 +922,7 @@ EscapeHouse _house(
   double longitude, {
   String logoAsset = '',
   bool logoOnDark = false,
+  String website = '',
 }) {
   return EscapeHouse(
     id: id,
@@ -923,6 +934,7 @@ EscapeHouse _house(
     longitude: longitude,
     logoAsset: logoAsset,
     logoOnDark: logoOnDark,
+    website: website,
   );
 }
 

@@ -25,4 +25,20 @@ abstract class CatalogRepository {
 
   /// Uma sala pelo id, em qualquer cidade. Nulo se o id não existe.
   Future<RoomListing?> findRoom(String roomId);
+
+  /// Casa, cidade e salas. Nulo se o id não está na vitrine.
+  Future<HouseCatalog?> findHouse(String houseId);
+}
+
+/// O que o perfil da casa precisa do catálogo, numa leitura só.
+class HouseCatalog {
+  const HouseCatalog({
+    required this.house,
+    required this.cityName,
+    required this.rooms,
+  });
+
+  final EscapeHouse house;
+  final String cityName;
+  final List<EscapeRoom> rooms;
 }
