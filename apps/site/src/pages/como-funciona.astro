@@ -4,7 +4,7 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import PhoneShot from '../components/PhoneShot.astro';
 import { faqPage, idOrganizacao } from '../data/seo';
-import { completarGrupo } from '../data/perguntas-marca';
+import { completarGrupo, tambemReserva } from '../data/perguntas-marca';
 
 const servico = {
   '@context': 'https://schema.org',
@@ -12,7 +12,7 @@ const servico = {
   name: 'Grupo de escape room para quem está sozinho',
   serviceType: 'Formação de grupos para escape room',
   description:
-    'O EscapeMatch junta pessoas que querem jogar escape room e não têm grupo. Cada pessoa paga a própria vaga. O app está começando com as primeiras casas e vai crescer.',
+    'O EscapeMatch junta pessoas que querem jogar escape room e não têm grupo. Cada pessoa reserva e paga a própria vaga no app. O app está começando com as primeiras casas e vai crescer.',
   provider: { '@id': idOrganizacao },
   areaServed: { '@type': 'Country', name: 'Brasil' },
   url: 'https://escapematch.com.br/como-funciona',
@@ -23,7 +23,7 @@ const como = {
   '@type': 'HowTo',
   name: 'Como achar um grupo de escape room quando se está sozinho',
   description:
-    'Escolha a sala, entre num grupo e jogue quando o grupo bater o mínimo. Você paga só a sua vaga.',
+    'Escolha a sala, entre num grupo, reserve e pague a vaga no app. O jogo confirma quando o grupo bate o mínimo.',
   step: [
     {
       '@type': 'HowToStep',
@@ -35,7 +35,7 @@ const como = {
       '@type': 'HowToStep',
       position: 2,
       name: 'O app te coloca num grupo',
-      text: 'As vagas vão sendo preenchidas por jogadores que não se conheciam. Você paga só a sua vaga.',
+      text: 'As vagas vão sendo preenchidas por jogadores que não se conheciam. Você reserva e paga só a sua vaga no app.',
     },
     {
       '@type': 'HowToStep',
@@ -49,13 +49,13 @@ const como = {
 
 <Base
   title="Como achar grupo de escape room | EscapeMatch"
-  description="Não tem com quem jogar escape room? Escolha a sala, entre num grupo e jogue no mínimo. O app começa com as primeiras casas."
+  description="Não tem com quem jogar escape room? Escolha a sala, reserve e pague a vaga no app. O jogo confirma no mínimo."
   path="/como-funciona"
-  jsonLd={[servico, como, faqPage([completarGrupo])]}
+  jsonLd={[servico, como, faqPage([completarGrupo, tambemReserva])]}
 >
   <PageTop
     titulo="Como achar um grupo de escape room"
-    frase="Você chega sozinho. O app te coloca num grupo. O jogo confirma quando o grupo bate o mínimo."
+    frase="Você chega sozinho. O app te coloca num grupo, reserva e cobra a vaga. O jogo confirma no mínimo."
   />
   <article class="miolo pagina leitura">
     <h2>Você chega sozinho</h2>
@@ -63,7 +63,7 @@ const como = {
     <PhoneShot cena="escolhe" />
 
     <h2>O app te coloca num grupo</h2>
-    <p>As vagas vão sendo preenchidas por jogadores que não se conheciam. Você paga só a sua vaga.</p>
+    <p>As vagas vão sendo preenchidas por jogadores que não se conheciam. Você reserva e paga só a sua vaga no app. Não é só um lugar para achar pessoas.</p>
     <PhoneShot cena="grupo" />
 
     <h2>Mínimo e máximo</h2>
@@ -93,6 +93,8 @@ const como = {
 
     <h2>{completarGrupo.pergunta}</h2>
     <p>{completarGrupo.resposta}</p>
+    <h2>{tambemReserva.pergunta}</h2>
+    <p>{tambemReserva.resposta}</p>
   </article>
   <CtaBlock titulo="Entrar num time" acoes={[{ rotulo: 'Entrar num time', href: '/app' }]} />
 </Base>

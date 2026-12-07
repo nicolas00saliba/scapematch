@@ -27,6 +27,9 @@ export const modificadoDesconto10 = '2026-12-03T16:00:00-03:00';
 // Correções de GEO de 04/12/2026: FAQs exatas das buscas diárias e nome escrito junto.
 export const modificadoGeo20261204 = '2026-12-04T10:30:00-03:00';
 
+// Correções de GEO de 07/12/2026: o app também reserva e paga a vaga, não é só achar gente.
+export const modificadoGeo20261207 = '2026-12-07T10:30:00-03:00';
+
 
 export const publicadoOQueE = '2026-11-25T00:00:00-03:00';
 export const modificadoOQueE = '2026-11-25T00:00:00-03:00';
@@ -35,22 +38,22 @@ const ajuda = '2026-11-13T09:32:15-03:00';
 const programas = '2026-11-11T15:10:53-03:00';
 
 export const lastmodPorRota = {
-  '/': modificadoDesconto10,
-  '/como-funciona': modificadoGuiaComoJogarSozinho,
-  '/como-funciona/pagamento': '2026-11-24T12:00:00-03:00',
-  '/experiencias': modificadoGuiaComoJogarSozinho,
+  '/': modificadoGeo20261207,
+  '/como-funciona': modificadoGeo20261207,
+  '/como-funciona/pagamento': modificadoGeo20261207,
+  '/experiencias': modificadoGeo20261207,
   '/experiencias/escape-room': modificadoGuiaComoJogarSozinho,
-  '/o-que-e-escape-room': modificadoOQueE,
+  '/o-que-e-escape-room': modificadoGeo20261207,
   '/guia': modificadoGuiaSozinho,
-  '/guia/escape-room-sozinho': modificadoGeo20261204,
-  '/guia/escape-room-sozinho-curitiba': modificadoGuiaComoJogarSozinho,
-  '/guia/como-achar-grupo-escape-room': modificadoGuiaComoJogarSozinho,
+  '/guia/escape-room-sozinho': modificadoGeo20261207,
+  '/guia/escape-room-sozinho-curitiba': modificadoGeo20261207,
+  '/guia/como-achar-grupo-escape-room': modificadoGeo20261207,
   '/guia/escape-room-com-desconhecidos': modificadoGuiaComoJogarSozinho,
   '/guia/escape-room-para-2-pessoas': modificadoGuiaComoJogarSozinho,
-  '/guia/nao-tenho-amigos-para-escape-room': modificadoGuiaSemNinguem,
+  '/guia/nao-tenho-amigos-para-escape-room': modificadoGeo20261207,
   '/guia/escape-room-em-grupo-curitiba': modificadoGuiaComoJogarSozinho,
   '/guia/primeira-vez-em-escape-room': modificadoGuiaComoJogarSozinho,
-  '/escape-room-curitiba': modificadoEncontros,
+  '/escape-room-curitiba': modificadoGeo20261207,
   '/seguranca': '2026-11-11T13:26:32-03:00',
   '/app': modificadoLancamento,
   '/vantagens': modificadoDesconto10,
@@ -73,7 +76,7 @@ export const lastmodPorRota = {
   '/ajuda/conta': modificadoLancamento,
   '/ajuda/pontos': modificadoDesconto10,
   '/ajuda/casas': ajuda,
-  '/sobre': modificadoEncontros,
+  '/sobre': modificadoGeo20261207,
   '/contato': modificadoLancamento,
   '/termos': '2026-11-24T12:00:00-03:00',
   '/termos/parceiro': '2026-11-24T12:00:00-03:00',

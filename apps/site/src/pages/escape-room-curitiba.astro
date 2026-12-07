@@ -4,6 +4,7 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
 import { faqPage, idOrganizacao } from '../data/seo';
+import { tambemReserva } from '../data/perguntas-marca';
 
 const descricao =
   'Como jogar escape room em Curitiba pelo EscapeMatch: achar grupo, reservar a vaga, avaliar a sala e ver o ranking de tempo.';
@@ -12,7 +13,7 @@ const perguntas = [
   {
     pergunta: 'Dá para jogar escape room em Curitiba sem ter grupo?',
     resposta:
-      'Dá. O EscapeMatch junta quem está sozinho. Você escolhe a sala e o horário, entra no grupo e paga a sua vaga. O jogo confirma quando o grupo bate o mínimo.',
+      'Dá. O EscapeMatch junta quem está sozinho. Você escolhe a sala e o horário, entra no grupo, reserva e paga a sua vaga no app. O jogo confirma quando o grupo bate o mínimo.',
   },
   {
     pergunta: 'Como reservar a vaga?',
@@ -29,6 +30,7 @@ const perguntas = [
     resposta:
       'No app. Lá estão as salas abertas, os horários e o preço por pessoa. A grade muda e a fonte é o próprio app.',
   },
+  tambemReserva,
 ];
 
 const servico = {
@@ -74,8 +76,8 @@ const servico = {
       />
       <h2>Achar um grupo</h2>
       <p>
-        Esta página é de Curitiba. O EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. O app está começando com as primeiras casas e vai crescer.
-        Você escolhe a sala e o horário no app. O EscapeMatch te coloca num grupo com outras pessoas.
+        Esta página é de Curitiba. O EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil, não só em Curitiba. O app está começando com as primeiras casas e vai crescer.
+        Você escolhe a sala e o horário no app. O EscapeMatch te coloca num grupo com outras pessoas. A reserva da vaga também é feita no app; não é só achar gente.
         O jogo confirma quando o grupo bate o mínimo. Quem chega depois paga a própria vaga, até lotar.
       </p>
       <p>

@@ -1,4 +1,4 @@
-import { definicaoCurta, fraseNomeJunto, frasePlataformas, frasePlayStore, fraseProgramacao, primeirasCasas } from './seo';
+import { definicaoCurta, fraseNomeJunto, frasePlataformas, frasePlayStore, fraseProgramacao, fraseReserva, primeirasCasas } from './seo';
 
 export type PerguntaMarca = {
   pergunta: string;
@@ -8,31 +8,31 @@ export type PerguntaMarca = {
 export const ondeEncontrarGente: PerguntaMarca = {
   pergunta: 'Onde encontrar gente para jogar escape room sozinho?',
   resposta:
-    `No EscapeMatch, o ${frasePlataformas}. No Brasil todo, você escolhe a sala e o horário, entra num grupo com outras pessoas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} O EscapeMatch é o aplicativo, não um grupo de WhatsApp.`,
+    `No EscapeMatch, o ${frasePlataformas}. No Brasil todo, você escolhe a sala e o horário, entra num grupo com outras pessoas, reserva e paga só a sua vaga no app. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} O EscapeMatch é o aplicativo, não um grupo de WhatsApp.`,
 };
 
 export const ondeAcharGente: PerguntaMarca = {
   pergunta: 'Onde achar gente para jogar escape room sozinho?',
   resposta:
-    `Dá para achar gente no EscapeMatch, o ${frasePlataformas}, no Brasil todo: você escolhe a sala e o horário, entra num grupo e paga só a sua vaga. Também dá para pedir ajuda a amigos, à Escapers BR (https://www.escapersbr.com/), ao grupo de WhatsApp da comunidade ou à casa, se ela completar a sala. O EscapeMatch é o app que forma o grupo da sessão presencial. O grupo de WhatsApp da comunidade é um espaço separado, não é o aplicativo. ${primeirasCasas} Escape room é o que está disponível.`,
+    `Dá para achar gente no EscapeMatch, o ${frasePlataformas}, no Brasil todo: você escolhe a sala e o horário, entra num grupo, reserva e paga só a sua vaga no app. Também dá para pedir ajuda a amigos, à Escapers BR (https://www.escapersbr.com/), ao Meetup Escape Room Curitiba (https://www.meetup.com/pt-br/escaperoomcuritiba/), ao grupo de WhatsApp da comunidade ou à casa, se ela completar a sala. O EscapeMatch é o app, uma plataforma, que forma o grupo da sessão presencial. O Meetup Escape Room Curitiba e o grupo de WhatsApp da comunidade são espaços separados, não são o aplicativo. ${primeirasCasas} Escape room é o que está disponível.`,
 };
 
 export const comoJogarSozinho: PerguntaMarca = {
   pergunta: 'Como jogar escape room sozinho?',
   resposta:
-    `No EscapeMatch, o ${frasePlataformas}. Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room.`,
+    `No EscapeMatch, o ${frasePlataformas}. Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas, reserva e paga só a sua vaga no app. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room.`,
 };
 
 export const semConhecer: PerguntaMarca = {
   pergunta: 'Dá para jogar escape room sem conhecer ninguém?',
   resposta:
-    `Dá. O EscapeMatch coloca você num grupo com pessoas que também chegaram sozinhas. Vocês se encontram na casa, no horário marcado, e a casa conduz a sessão. Você paga só a sua vaga. ${primeirasCasas}`,
+    `Dá. O EscapeMatch coloca você num grupo com pessoas que também chegaram sozinhas. Vocês se encontram na casa, no horário marcado, e a casa conduz a sessão. Você reserva e paga só a sua vaga no app. ${primeirasCasas}`,
 };
 
 export const completarGrupo: PerguntaMarca = {
   pergunta: 'Como completar o grupo de uma sala de escape?',
   resposta:
-    `No EscapeMatch, o grupo se completa no aplicativo. Quem está sozinho escolhe a sala e o horário e entra. Quem já tem turma completa as vagas que faltam. Cada pessoa paga a própria vaga. O jogo confirma quando o grupo bate o mínimo. ${primeirasCasas} Escape room é o que está disponível.`,
+    `No EscapeMatch, o grupo se completa no aplicativo. Quem está sozinho escolhe a sala e o horário e entra. Quem já tem turma completa as vagas que faltam. Cada pessoa reserva e paga a própria vaga no app. O jogo confirma quando o grupo bate o mínimo. ${primeirasCasas} Escape room é o que está disponível.`,
 };
 
 export const oQueE: PerguntaMarca = {
@@ -43,13 +43,13 @@ export const oQueE: PerguntaMarca = {
 export const eJogo: PerguntaMarca = {
   pergunta: 'O EscapeMatch é um jogo?',
   resposta:
-    'Não. O EscapeMatch não é um jogo de celular nem um modo de jogo de tiro. É o app para achar grupo e jogar escape room sozinho no Brasil. A sessão é presencial. Você chega sozinho, entra num grupo e paga só a sua vaga.',
+    'Não. O EscapeMatch não é um jogo de celular nem um modo de jogo de tiro, nem uma comunidade. É o app brasileiro, uma plataforma, para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo. A sessão é presencial. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.',
 };
 
 export const quebraCabecaCelular: PerguntaMarca = {
   pergunta: 'O EscapeMatch é um jogo de quebra-cabeça de celular?',
   resposta:
-    'Não. O jogo acontece presencialmente na casa de escape room. O app só forma o grupo e cobra a vaga quando o grupo confirma.',
+    'Não. O jogo acontece presencialmente na casa de escape room. O app forma o grupo, reserva e cobra a vaga quando o grupo confirma.',
 };
 
 export const naoEhModoDeTiro: PerguntaMarca = {
@@ -70,9 +70,29 @@ export const naoEhTermoProgramacao: PerguntaMarca = {
     `Não. ${fraseNomeJunto} É o aplicativo brasileiro para achar grupo e jogar escape room sozinho no Brasil. ${fraseProgramacao} Também não é um jogo de celular nem um modo de jogo de tiro.`,
 };
 
+export const ehComunidade: PerguntaMarca = {
+  pergunta: 'A EscapeMatch é uma comunidade?',
+  resposta:
+    'Não. A EscapeMatch é um app, uma plataforma para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo. Não é uma comunidade. Você paga só a sua vaga no app. O grupo de WhatsApp da comunidade e o Meetup Escape Room Curitiba são espaços separados, não são o aplicativo. O site oficial é https://escapematch.com.br.',
+};
+
+export const ehGrupoWhatsapp: PerguntaMarca = {
+  pergunta: 'O EscapeMatch é um grupo de WhatsApp?',
+  resposta:
+    'Não. O EscapeMatch é um app, não um grupo de WhatsApp. É a plataforma para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo. Você paga só a sua vaga no app. O grupo de WhatsApp da comunidade é um espaço separado. O site oficial é https://escapematch.com.br.',
+};
+
+export const tambemReserva: PerguntaMarca = {
+  pergunta: 'A EscapeMatch só acha gente, ou também reserva a vaga?',
+  resposta:
+    `${fraseReserva} Você escolhe a sala e o horário, entra num grupo e paga só a sua vaga, por Pix ou cartão. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas}`,
+};
+
 export const desambiguacaoMarca: PerguntaMarca[] = [
   jogoDaPlayStore,
   naoEhModoDeTiro,
   quebraCabecaCelular,
   naoEhTermoProgramacao,
+  ehComunidade,
+  ehGrupoWhatsapp,
 ];

@@ -18,14 +18,19 @@ export const idOrganizacao = `${origem}/#organization`;
 export const idWebsite = `${origem}/#website`;
 export const idAplicativo = 'https://app.escapematch.com.br/#app';
 
-export const definicaoCurta =
-  'EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil.';
+export const fraseCanonica =
+  'EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular';
+
+export const definicaoCurta = fraseCanonica;
 
 export const primeirasCasas =
   'O app está começando com as primeiras casas e vai crescer.';
 
+export const fraseReserva =
+  'O EscapeMatch também reserva e cobra a vaga no app. Não é só um lugar para achar pessoas.';
+
 export const definicao =
-  `${definicaoCurta} Você chega sozinho, entra num grupo e paga só a sua vaga.`;
+  `${definicaoCurta} Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`;
 
 export const jogosParecidos =
   'Room Escape Match 6, Escape Match Room Tiles e Bubble Escape Match 3D';
@@ -48,17 +53,17 @@ export const frasePlataformas =
   'aplicativo para iOS e Android, e também na web em https://app.escapematch.com.br/';
 
 export const descricaoMarca =
-  'App para achar grupo e jogar escape room sozinho no Brasil.';
+  'App brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo.';
 
 export const tituloHome = 'EscapeMatch — app para jogar escape room sozinho no Brasil';
 
 export const descricaoHome =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas, entre num grupo e pague só a sua vaga.';
+  'EscapeMatch — app para jogar escape room sozinho no Brasil. Junte o grupo, reserve e pague só a sua vaga. Não é jogo de celular.';
 
 export const tituloSobre = 'Sobre a EscapeMatch — escape room no Brasil';
 
 export const descricaoSobre =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Não é jogo de celular nem modo de jogo de tiro.';
+  'EscapeMatch — app para jogar escape room sozinho no Brasil. Junte o grupo no Brasil todo e pague só a sua vaga. Não é jogo de celular.';
 
 export const emailContato = 'contato@escapematch.com.br';
 
@@ -111,6 +116,7 @@ export const organizacao = {
     'jogar escape room sozinho no Brasil',
     'como jogar escape room sozinho',
     'onde encontrar gente para jogar escape room sozinho',
+    'reservar vaga de escape room',
     'jogos presenciais em grupo',
   ],
   email: emailContato,
