@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/window_class.dart';
-import 'package:scapematch/features/home/presentation/home_screen.dart';
 import 'package:scapematch/features/news/presentation/news_section.dart';
 import 'package:scapematch/features/promos/presentation/promo_carousel.dart';
 
@@ -25,14 +24,6 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       await tester.pumpAndSettle();
-      final context = tester.element(find.byType(HomeScreen));
-      await tester.runAsync(() async {
-        for (final flyer in promoFlyers) {
-          await precacheImage(AssetImage(flyer.asset), context);
-        }
-      });
-      await tester.pumpAndSettle();
-
       for (final id in const ['promos', 'news', 'rooms']) {
         await _show(tester, id);
         tester.state<ScrollableState>(_horizontal(id)).position.jumpTo(0);
@@ -143,11 +134,25 @@ Future<void> _expectDragSnaps(WidgetTester tester, String id) async {
   final origin = scroll.pixels;
   await tester.drag(scrollable, Offset(-layout.stride * 0.62, 0));
   await tester.pumpAndSettle();
-  expect(scroll.pixels, closeTo(origin + layout.stride, 2), reason: id);
+  final next = _offsetAfterLoop(id, origin + layout.stride, layout.stride);
+  expect(scroll.pixels, closeTo(next, 2), reason: id);
   _expectWhole(tester, id, 'arrasto');
   await tester.drag(scrollable, Offset(layout.stride * 0.2, 0));
   await tester.pumpAndSettle();
-  expect(scroll.pixels, closeTo(origin + layout.stride, 2), reason: id);
+  expect(scroll.pixels, closeTo(next, 2), reason: id);
+}
+
+/// Com duas ofertas o avanço a partir da segunda volta ao começo do ciclo.
+double _offsetAfterLoop(String id, double offset, double stride) {
+  if (id != 'promos' || stride <= 1) {
+    return offset;
+  }
+  final cycle = promoFlyers.length * stride;
+  if (cycle <= 1) {
+    return offset;
+  }
+  final turns = (offset / cycle).floor();
+  return offset - turns * cycle;
 }
 
 CarouselLayout _layout(WidgetTester tester, String id, double viewport) {
@@ -156,6 +161,8 @@ CarouselLayout _layout(WidgetTester tester, String id, double viewport) {
       scapeDesktopMinWidth;
   final preferred = id == 'news'
       ? newsCarouselPreferredWidth(desktop: desktop, viewport: viewport)
+      : id == 'promos'
+      ? PromoCarousel.preferredItemWidth
       : carouselPreferredItemWidth;
   return CarouselLayout.fit(
     viewport: viewport,

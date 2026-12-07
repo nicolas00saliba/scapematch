@@ -253,9 +253,7 @@ void main() {
     );
   });
 
-  testWidgets('four promo flyers show the reachable dots before any tap', (
-    tester,
-  ) async {
+  testWidgets('promo dots match the offers before any tap', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -267,7 +265,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(_promoDotCount(tester), 4);
+    expect(_promoDotCount(tester), promoFlyers.length);
     await tester.pumpAndSettle();
     expect(_promoDotCount(tester), promoFlyers.length);
     expect(_promoDotCount(tester), _reachablePromoStops(tester));
@@ -299,12 +297,10 @@ void main() {
       expect(scroll.pixels - before, closeTo(step, 1.5));
 
       final carousel = tester.getRect(find.byKey(AppKeys.promoCarousel));
-      final second = find.byWidgetPredicate(
-        (widget) =>
-            widget is Image &&
-            widget.semanticLabel == '10% off no primeiro jogo',
+      expect(
+        _closestPromoLeft(tester, promoFlyers[1].title),
+        closeTo(carousel.left, 2),
       );
-      expect(tester.getRect(second).left, closeTo(carousel.left, 2));
 
       expect(_activeDot(tester), 1);
       for (var step = 1; step < promoFlyers.length; step++) {
@@ -778,27 +774,50 @@ int _reachablePromoStops(WidgetTester tester) {
 
 String _leadingPromoLabel(WidgetTester tester) {
   final frame = tester.getRect(find.byKey(AppKeys.carouselFrame('promos')));
-  final images = find.descendant(
-    of: find.byKey(AppKeys.carouselFrame('promos')),
-    matching: find.byType(Image),
-  );
   String? label;
   var best = double.infinity;
-  for (final element in images.evaluate()) {
-    final image = element.widget;
-    if (image is! Image) {
+  for (final flyer in promoFlyers) {
+    final left = _closestPromoLeft(tester, flyer.title, mustFind: false);
+    if (left == null) {
       continue;
     }
-    final box = element.renderObject! as RenderBox;
-    final left = box.localToGlobal(Offset.zero).dx;
     final delta = (left - frame.left).abs();
     if (delta < best) {
       best = delta;
-      label = image.semanticLabel;
+      label = flyer.title;
     }
   }
   expect(best, lessThan(8), reason: label);
   return label!;
+}
+
+double? _closestPromoLeft(
+  WidgetTester tester,
+  String title, {
+  bool mustFind = true,
+}) {
+  final cards = find.byWidgetPredicate(
+    (widget) => widget is Semantics && widget.properties.label == title,
+  );
+  double? best;
+  var bestDelta = double.infinity;
+  final frame = tester.getRect(find.byKey(AppKeys.carouselFrame('promos')));
+  for (final element in cards.evaluate()) {
+    final box = element.renderObject;
+    if (box is! RenderBox || !box.hasSize) {
+      continue;
+    }
+    final left = box.localToGlobal(Offset.zero).dx;
+    final delta = (left - frame.left).abs();
+    if (delta < bestDelta) {
+      bestDelta = delta;
+      best = left;
+    }
+  }
+  if (best == null && mustFind) {
+    fail('cartão "$title" não está no carrossel');
+  }
+  return best;
 }
 
 int _activeDot(WidgetTester tester) {
