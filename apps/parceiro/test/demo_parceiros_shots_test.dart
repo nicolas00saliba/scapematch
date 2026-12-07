@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_account.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/venue_referral_code.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
 import 'support/pump_parceiro.dart';
@@ -31,6 +32,11 @@ void main() {
     await tester.tap(find.byKey(PartnerKeys.partnerSubmit));
     await tester.pumpAndSettle();
     expect(find.text('Ninja Escape Room'), findsWidgets);
+    expect(
+      find.text('Compartilhe: $demoVenueReferralCode'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('CASADEMO'), findsNothing);
     await _shot(tester, dir, 'parceiro-casa.png', size);
 
     final rooms = find.widgetWithText(ChoiceChip, PartnerMessages.rooms);

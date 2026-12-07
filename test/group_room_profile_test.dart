@@ -89,7 +89,7 @@ void main() {
     expect(find.byKey(AppKeys.openMaps), findsOneWidget);
     expect(find.byKey(AppKeys.openWaze), findsOneWidget);
     expect(find.byKey(AppKeys.groupPhase), findsOneWidget);
-    expect(find.byKey(AppKeys.closeDeadline), findsOneWidget);
+    expect(find.byKey(AppKeys.closeDeadline), findsNothing);
     expect(find.text('Quem já está'), findsOneWidget);
 
     final scrollable = find.descendant(

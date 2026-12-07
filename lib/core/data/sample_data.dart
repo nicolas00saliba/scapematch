@@ -560,6 +560,8 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
   final slotSelecao = schedule.free('slot-sm-selecao', selecao.id, 3);
 
   final groups = [
+    // A sessão usa a faixa da sala (2–8 no site). Sete sentados e uma
+    // vaga: o cartão continua quase cheio, sem mínimo igual ao máximo.
     _group(
       now: now,
       id: SampleIds.groupCwbCofreAlmost,
@@ -567,9 +569,8 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       house: ninja,
       room: missao,
       slot: slotMissaoSoon,
-      totalSpots: 6,
-      names: ['Marina', 'Caio', 'Helena', 'Davi', 'Léo'],
-      minimumSpots: 6,
+      totalSpots: 8,
+      names: ['Marina', 'Caio', 'Helena', 'Davi', 'Léo', 'Bia', 'Duda'],
     ),
     _group(
       now: now,

@@ -120,7 +120,7 @@ void main() {
     );
     final rua = pins.singleWhere((pin) => pin.house.id == 'cwb-rua-xv');
     final batel = pins.singleWhere((pin) => pin.house.id == 'cwb-batel');
-    expect(rua.formingCount, 3);
+    expect(rua.formingCount, 2, reason: 'Sayonara e Yakuza ainda se formam');
     expect(rua.isForming, isTrue);
     expect(batel.formingCount, 0);
     expect(batel.priceCents, isNotNull);
@@ -208,24 +208,29 @@ void main() {
     final db = buildSampleDatabase(now: now);
     final curitiba = db.groups
         .where((group) => group.cityId == SampleIds.curitiba)
-        .toList()
-        .reversed
         .toList();
-    expect(pickSeatTarget(curitiba, now)!.id, 'grp-cwb-cofre-almost');
+    // A Missão já está na faixa da sala (7 de 2–8), então não é mais
+    // o grupo que ainda se forma. O lugar vai para o que começa antes.
+    const formingId = 'grp-cwb-sotao-quase';
+    expect(pickSeatTarget(curitiba, now)!.id, formingId);
 
     final presence = SampleLivePresence(database: db, clock: FixedClock(now));
-    final seat = presence.takeSeat(SampleIds.curitiba);
-    expect(seat, isNotNull);
-    expect(seat!.groupId, 'grp-cwb-cofre-almost');
-    final group = db.groups.singleWhere((item) => item.id == seat.groupId);
-    expect(group.participants.last.displayName, seat.displayName);
+    LiveSeat? seat;
+    final open = db.groups.singleWhere((item) => item.id == formingId).openSeats;
+    for (var n = 0; n < open; n++) {
+      seat = presence.takeSeat(SampleIds.curitiba);
+      expect(seat, isNotNull);
+      expect(seat!.groupId, formingId);
+    }
+    final group = db.groups.singleWhere((item) => item.id == formingId);
+    expect(group.participants.last.displayName, seat!.displayName);
     expect(group.participants.last.isLocalUser, isFalse);
-    expect(group.filledSpots, 6);
+    expect(group.isFull, isTrue);
     expect(group.phaseAt(now), GroupPhase.readyToReserve);
 
     final again = presence.takeSeat(SampleIds.curitiba);
     expect(again, isNotNull);
-    expect(again!.groupId, isNot('grp-cwb-cofre-almost'));
+    expect(again!.groupId, isNot(formingId));
   });
 
   testWidgets('denied location explains the fallback and can try again', (

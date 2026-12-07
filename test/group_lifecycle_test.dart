@@ -322,8 +322,10 @@ void main() {
     expect(find.byKey(AppKeys.openMaps), findsOneWidget);
     expect(find.byKey(AppKeys.openWaze), findsOneWidget);
     expect(find.textContaining('Rua 24 de Maio'), findsOneWidget);
-    expect(find.text('Falta 1 para confirmar'), findsOneWidget);
-    expect(find.textContaining('Prazo para confirmar'), findsOneWidget);
+    expect(find.text('7 jogadores · mín. 2 · máx. 8'), findsWidgets);
+    expect(find.text('Sala: mín. 2 · máx. 8'), findsWidgets);
+    expect(find.text('Confirmado — ainda cabe 1'), findsWidgets);
+    expect(find.textContaining('Prazo para confirmar'), findsNothing);
   });
 
   test('copyWith can clear the close deadline and the portal phase', () {
@@ -560,20 +562,11 @@ void main() {
       CreateGroupFailureReason.belowRoomMinimum,
     );
 
-    final index = database.groups.indexWhere(
-      (group) => group.id == SampleIds.groupCwbCofreAlmost,
-    );
-    final current = database.groups[index];
-    database.groups[index] = current.copyWith(
-      participants: [
-        for (final person in current.participants)
-          if (person.isCreator) _withUser(person, 'user-marina') else person,
-      ],
-    );
+    _setCreator(database, 'grp-cwb-sotao-quase', 'user-marina');
     final edited = await groups.edit(
-      SampleIds.groupCwbCofreAlmost,
+      'grp-cwb-sotao-quase',
       actorUserId: 'user-marina',
-      totalSpots: 5,
+      totalSpots: 4,
       note: '',
     );
     expect(

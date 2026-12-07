@@ -32,8 +32,10 @@ void main() {
       (group) => group.id == SampleIds.groupCwbCofreAlmost,
     );
     expect(almost.roomMinimum, 2);
-    expect(almost.minimumSpots, 6);
-    expect(almost.filledSpots, 5);
+    expect(almost.roomCapacity, 8);
+    expect(almost.minimumSpots, 2);
+    expect(almost.totalSpots, 8);
+    expect(almost.filledSpots, 7);
     expect(almost.participants.where((person) => person.isCreator).length, 1);
     expect(almost.spotsUntilClose, almost.totalSpots - almost.filledSpots);
     for (final group in database.groups) {

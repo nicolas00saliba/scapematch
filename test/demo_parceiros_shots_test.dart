@@ -1,11 +1,14 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
+import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/home/presentation/home_screen.dart';
 
 import 'support/pump_app.dart';
@@ -20,7 +23,37 @@ void main() {
     const size = Size(412, 915);
     await pumpScapeMatch(tester, viewport: size);
     expect(find.text('Missão Ninja'), findsWidgets);
-    await _shot(tester, dir, 'jogador-lista.png', size);
+    expect(find.text('7 jogadores · mín. 2 · máx. 8'), findsWidgets);
+    expect(find.text('Sala: mín. 2 · máx. 8'), findsWidgets);
+    final cover = find.descendant(
+      of: find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),
+      matching: find.byType(ScapePhoto),
+    );
+    expect(
+      tester.widget<ScapePhoto>(cover).asset,
+      contains('missao-ninja.jpg'),
+    );
+    final promoPhotos = find.descendant(
+      of: find.byKey(AppKeys.promoCarousel),
+      matching: find.byType(ScapePhoto),
+    );
+    final promoAssets = tester
+        .widgetList<ScapePhoto>(promoPhotos)
+        .map((photo) => photo.asset)
+        .toList();
+    expect(promoAssets, contains('assets/images/promos/promo-quarta.png'));
+    expect(promoAssets.join(' '), isNot(contains('fabrica')));
+    await _paintPhotos(tester);
+    await _shot(
+      tester,
+      dir,
+      'jogador-lista.png',
+      size,
+      regions: [
+        tester.getRect(cover),
+        tester.getRect(promoPhotos.first),
+      ],
+    );
 
     GoRouter.of(tester.element(find.byType(HomeScreen)))
         .go('/sala/${SampleIds.roomCwbCofre}');
@@ -30,12 +63,30 @@ void main() {
   });
 }
 
+/// O quadro da foto chega depois do primeiro frame. Sem esta espera o
+/// print grava o bloco de cor do [ScapePhoto], não o arquivo.
+Future<void> _paintPhotos(WidgetTester tester) async {
+  final context = tester.element(find.byType(HomeScreen));
+  final assets = <AssetImage>[
+    for (final photo in tester.widgetList<ScapePhoto>(find.byType(ScapePhoto)))
+      if (photo.asset.isNotEmpty) AssetImage(photo.asset),
+  ];
+  expect(assets, isNotEmpty);
+  await tester.runAsync(() async {
+    for (final asset in assets) {
+      await precacheImage(asset, context);
+    }
+  });
+  await tester.pump();
+}
+
 Future<void> _shot(
   WidgetTester tester,
   Directory dir,
   String name,
-  Size expected,
-) async {
+  Size expected, {
+  List<Rect> regions = const [],
+}) async {
   await tester.pump();
   final view = tester.binding.renderViews.first;
   // ignore: invalid_use_of_protected_member
@@ -45,6 +96,18 @@ Future<void> _shot(
         (layer! as OffsetLayer).toImage(Offset.zero & view.size, pixelRatio: 1),
   );
   expect(image!.width, expected.width.round(), reason: name);
+  if (regions.isNotEmpty) {
+    final raw = await tester.runAsync(
+      () => image.toByteData(format: ui.ImageByteFormat.rawRgba),
+    );
+    for (final region in regions) {
+      expect(
+        _saturated(raw!, image.width, image.height, region),
+        greaterThan(0.08),
+        reason: name,
+      );
+    }
+  }
   final bytes = await tester.runAsync(
     () => image.toByteData(format: ui.ImageByteFormat.png),
   );
@@ -70,4 +133,30 @@ Future<void> _loadFonts() async {
     ..addFont(bytes('MaterialIcons-Regular.otf'));
   await roboto.load();
   await icons.load();
+}
+
+/// Fração de pixels com cor de verdade. O bloco de espera é um degradê claro.
+double _saturated(ByteData raw, int width, int height, Rect region) {
+  final left = region.left.floor().clamp(0, width - 1);
+  final top = region.top.floor().clamp(0, height - 1);
+  final right = region.right.ceil().clamp(left + 1, width);
+  final bottom = region.bottom.ceil().clamp(top + 1, height);
+  var seen = 0;
+  var saturated = 0;
+  for (var y = top; y < bottom; y += 2) {
+    for (var x = left; x < right; x += 2) {
+      final index = (y * width + x) * 4;
+      final r = raw.getUint8(index);
+      final g = raw.getUint8(index + 1);
+      final b = raw.getUint8(index + 2);
+      final hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      final lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      final spread = hi - lo;
+      seen += 1;
+      if (spread > 35) {
+        saturated += 1;
+      }
+    }
+  }
+  return seen == 0 ? 0 : saturated / seen;
 }

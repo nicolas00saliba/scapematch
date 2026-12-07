@@ -212,7 +212,7 @@ void main() {
     expect(
       find.descendant(
         of: webCard,
-        matching: find.textContaining('para confirmar'),
+        matching: find.textContaining('Confirmado'),
       ),
       findsWidgets,
     );
