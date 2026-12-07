@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,60 +30,156 @@ class PromoCarousel extends ConsumerWidget {
 
   /// Um cartão por faixa no celular. No site, dois cabem na coluna.
   static const preferredItemWidth = 300.0;
-  static const cardHeight = 220.0;
+
+  /// Folga da borda colorida e do recuo das setas. A altura usa a mesma conta.
+  static const contentInset = 120.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final flyers = ref.watch(visiblePromoFlyersProvider);
     if (flyers.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    return Column(
+    return LayoutBuilder(
       key: AppKeys.promoCarousel,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.tertiary,
-                shape: BoxShape.circle,
-                border: Border.all(color: theme.colorScheme.onTertiary),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: Icon(
-                  Icons.local_offer_outlined,
-                  size: 16,
-                  color: theme.colorScheme.onTertiary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Promoções',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ArrowCarousel(
-          id: 'promos',
-          height: cardHeight,
+      builder: (context, constraints) {
+        final layout = CarouselLayout.fit(
+          viewport: constraints.maxWidth,
           itemCount: flyers.length,
           gap: gap,
           preferredItemWidth: preferredItemWidth,
-          showDots: true,
-          loop: true,
-          autoAdvance: true,
-          itemBuilder: (context, index) {
-            return _PromoCard(promo: flyers[index], tone: index);
-          },
+        );
+        final height = promoCardHeight(context, flyers, layout.itemWidth);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _PromoHeading(theme: theme),
+            const SizedBox(height: 6),
+            ArrowCarousel(
+              id: 'promos',
+              height: height,
+              itemCount: flyers.length,
+              gap: gap,
+              preferredItemWidth: preferredItemWidth,
+              showDots: true,
+              loop: true,
+              autoAdvance: true,
+              itemBuilder: (context, index) {
+                return _PromoCard(promo: flyers[index], tone: index);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PromoHeading extends StatelessWidget {
+  const _PromoHeading({required this.theme});
+
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.tertiary,
+            shape: BoxShape.circle,
+            border: Border.all(color: theme.colorScheme.onTertiary),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Icon(
+              Icons.local_offer_outlined,
+              size: 16,
+              color: theme.colorScheme.onTertiary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'Promoções',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ],
     );
   }
+}
+
+/// Altura do cartão mais alto, na largura real do quadro. Sem altura fixa
+/// sobrando embaixo e sem cortar o texto.
+double promoCardHeight(
+  BuildContext context,
+  List<EscapeMatchPromo> promos,
+  double itemWidth,
+) {
+  final theme = Theme.of(context);
+  final scaler = MediaQuery.textScalerOf(context);
+  final direction = Directionality.of(context);
+  final inner = math.max(1.0, itemWidth - PromoCarousel.contentInset);
+  var tallest = 0.0;
+  for (final promo in promos) {
+    final kicker = _lineHeight(
+      promo.kicker,
+      theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      scaler,
+      direction,
+      inner,
+      1,
+    );
+    final title = _lineHeight(
+      promo.title,
+      theme.textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+        height: 1.1,
+      ),
+      scaler,
+      direction,
+      inner,
+      2,
+    );
+    final detail = _lineHeight(
+      promo.detail,
+      theme.textTheme.bodyMedium?.copyWith(height: 1.25),
+      scaler,
+      direction,
+      inner,
+      null,
+    );
+    final action = _lineHeight(
+      promo.action,
+      theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      scaler,
+      direction,
+      inner,
+      1,
+    );
+    final height =
+        16 + kicker + 6 + title + 8 + detail + 8 + math.max(action, 18) + 14;
+    if (height > tallest) tallest = height;
+  }
+  return tallest.ceilToDouble() + 2;
+}
+
+double _lineHeight(
+  String text,
+  TextStyle? style,
+  TextScaler scaler,
+  TextDirection direction,
+  double width,
+  int? maxLines,
+) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textScaler: scaler,
+    textDirection: direction,
+    maxLines: maxLines,
+  )..layout(maxWidth: width);
+  return painter.height;
 }
 
 class _PromoCard extends StatelessWidget {
@@ -135,16 +233,14 @@ class _PromoCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Expanded(
-                    child: Text(
-                      promo.detail,
-                      overflow: TextOverflow.fade,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: ink.foreground,
-                        height: 1.25,
-                      ),
+                  Text(
+                    promo.detail,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: ink.foreground,
+                      height: 1.25,
                     ),
                   ),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Flexible(

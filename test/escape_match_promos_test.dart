@@ -11,11 +11,7 @@ void main() {
   test('as ofertas usam a regra que o checkout aplica', () {
     const rules = PublicRewardRules();
     final promos = escapeMatchPromos(rules);
-    expect(promos.map((promo) => promo.id), [
-      'primeira',
-      'pontos',
-      'indique',
-    ]);
+    expect(promos.map((promo) => promo.id), ['primeira', 'pontos', 'indique']);
     expect(promos[0].detail, contains('10%'));
     expect(promos[0].detail, contains('20%'));
     expect(promos[0].route, '/cadastro');
@@ -73,4 +69,52 @@ void main() {
     expect(find.text('Indique e ganhe'), findsOneWidget);
     expect(find.byKey(const Key('reward-program-line')), findsOneWidget);
   });
+
+  testWidgets('o cartão cabe no texto no celular e no desktop', (tester) async {
+    for (final viewport in const [Size(390, 900), Size(1440, 900)]) {
+      await pumpScapeMatch(tester, viewport: viewport);
+      await tester.scrollUntilVisible(
+        find.byKey(AppKeys.promoCarousel),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(AppKeys.carouselNext('promos')));
+      await tester.pumpAndSettle();
+      _expectPromoCardFits(tester);
+      expect(find.textContaining('Conferido em'), findsNothing);
+      expect(find.text('Validade: sem validade informada'), findsNothing);
+      expect(find.textContaining('Oferta da casa'), findsNothing);
+      expect(find.text('Sala: todas'), findsNothing);
+      expect(find.textContaining('menores de 6'), findsNothing);
+    }
+  });
+
+  testWidgets('trocar a cidade não esconde a promoção da EscapeMatch', (
+    tester,
+  ) async {
+    await pumpScapeMatch(tester, viewport: const Size(1440, 900));
+    expect(find.text('Curitiba'), findsWidgets);
+    expect(find.text('10% na primeira reserva'), findsWidgets);
+
+    await tester.tap(find.byKey(AppKeys.citySelector));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(AppKeys.cityOption('sao-paulo')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('São Paulo'), findsWidgets);
+    expect(find.text('10% na primeira reserva'), findsWidgets);
+    expect(find.textContaining('Londrina'), findsNothing);
+    _expectPromoCardFits(tester);
+  });
+}
+
+void _expectPromoCardFits(WidgetTester tester) {
+  final detail = find.textContaining('sala mais barata');
+  final card = find.ancestor(of: detail, matching: find.byType(Material)).first;
+  final cardRect = tester.getRect(card);
+  final detailRect = tester.getRect(detail);
+  final below = cardRect.bottom - detailRect.bottom;
+  expect(detailRect.top, greaterThanOrEqualTo(cardRect.top));
+  expect(below, inInclusiveRange(20, 80));
+  expect(tester.takeException(), isNull);
 }
