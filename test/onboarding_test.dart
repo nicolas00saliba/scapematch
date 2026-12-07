@@ -76,7 +76,7 @@ void main() {
 
     await tester.tap(find.byKey(AppKeys.citySelector));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(AppKeys.cityOption(SampleIds.saoPaulo)));
+    await tapCityOption(tester, SampleIds.saoPaulo);
     await tester.pumpAndSettle();
     expect(find.text('São Paulo'), findsWidgets);
 

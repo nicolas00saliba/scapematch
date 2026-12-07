@@ -75,18 +75,11 @@ Future<void> _flow(
   await _waitForPhotos(tester);
   await _shot(tester, dir, 'home-$suffix.png', size, find.text('EscapeMatch'));
 
-  GoRouter.of(
-    tester.element(find.byType(Scaffold).first),
-  ).go('/sala/${SampleIds.roomCwbCofre}');
+  GoRouter.of(tester.element(find.byType(Scaffold).first))
+      .go('/sala/${SampleIds.roomCwbCofre}');
   await tester.pumpAndSettle();
   await _waitForPhotos(tester);
-  await _shot(
-    tester,
-    dir,
-    'sala-$suffix.png',
-    size,
-    find.text('O Cofre do Café'),
-  );
+  await _shot(tester, dir, 'sala-$suffix.png', size, find.text('Missão Ninja'));
 
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/perto');
   await _until(tester, find.byType(FlutterMap));
@@ -204,7 +197,9 @@ Future<void> _fillTiles(
       }
       continue;
     }
-    final fetched = await tester.runAsync(() => _downloadTiles(client, missing));
+    final fetched = await tester.runAsync(
+      () => _downloadTiles(client, missing),
+    );
     store.deliver(fetched ?? const {});
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 80)),

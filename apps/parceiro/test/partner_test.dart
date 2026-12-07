@@ -41,7 +41,7 @@ void main() {
     expect(snap.reservedCents, greaterThan(0));
     expect(
       snap.lines.map((line) => line.title),
-      contains(contains('A Caldeira da XV')),
+      contains(contains('Missão Ninja')),
     );
     expect(
       snap.lines.fold<int>(0, (sum, line) => sum + line.netCents),
@@ -257,7 +257,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(PartnerMessages.upcoming), findsWidgets);
     expect(find.text('Aberto'), findsWidgets);
-    expect(find.text('5 de 6 reservaram'), findsWidgets);
+    expect(find.text('Confirmado'), findsWidgets);
+    expect(find.text('7 de 8 pagaram'), findsWidgets);
     expect(find.textContaining('· Reservado'), findsWidgets);
     expect(find.textContaining('Bruto'), findsWidgets);
     expect(find.textContaining('Comissão'), findsWidgets);

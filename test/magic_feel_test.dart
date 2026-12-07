@@ -45,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RoomDetailScreen), findsOneWidget);
     expect(find.byKey(AppKeys.roomGallery), findsOneWidget);
-    expect(find.text('O Cofre do Café'), findsWidgets);
+    expect(find.text('Missão Ninja'), findsWidgets);
   });
 
   testWidgets('reduce motion keeps the press scale at rest', (tester) async {

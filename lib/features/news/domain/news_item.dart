@@ -23,6 +23,7 @@ class NewsItem {
     required this.summary,
     required this.category,
     required this.houseName,
+    this.houseId = '',
     required this.cityId,
     required this.cityName,
     required this.publishedAt,
@@ -39,6 +40,9 @@ class NewsItem {
   final String summary;
   final NewsCategory category;
   final String houseName;
+
+  /// Id da casa no catálogo. Vazio não vira link.
+  final String houseId;
   final String cityId;
   final String cityName;
 

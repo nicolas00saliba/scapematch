@@ -41,7 +41,7 @@ class GroupSeatFacts extends StatelessWidget {
       borderRadius: BorderRadius.circular(99),
       child: LinearProgressIndicator(
         value: progress,
-        minHeight: dense ? 4 : (compact ? 6 : 8),
+        minHeight: dense ? 3 : (compact ? 6 : 8),
         backgroundColor: scheme.primaryContainer,
         color: group.isFull ? scheme.onSurfaceVariant : scheme.primary,
       ),
@@ -50,7 +50,7 @@ class GroupSeatFacts extends StatelessWidget {
       final line = theme.textTheme.bodySmall?.copyWith(
         fontWeight: FontWeight.w800,
         letterSpacing: -0.2,
-        height: 1.15,
+        height: 1.05,
       );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,7 +62,7 @@ class GroupSeatFacts extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: line?.copyWith(color: scheme.secondary),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           bar,
         ],
       );

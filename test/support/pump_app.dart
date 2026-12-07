@@ -10,6 +10,22 @@ import 'package:scapematch/features/groups/presentation/find_groups_section.dart
 import 'package:scapematch/features/onboarding/data/onboarding_store.dart';
 import 'package:scapematch/features/onboarding/presentation/onboarding_controller.dart';
 
+/// A lista de cidades da demonstração não cabe inteira na folha. O item
+/// fora da área ainda não foi montado, então a busca rola até ele.
+Future<void> tapCityOption(WidgetTester tester, String cityId) async {
+  final option = find.byKey(AppKeys.cityOption(cityId));
+  if (option.hitTestable().evaluate().isEmpty) {
+    final sheetScroll = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Scrollable && widget.axis == Axis.vertical,
+      ),
+    );
+    await tester.scrollUntilVisible(option, 180, scrollable: sheetScroll);
+  }
+  await tester.tap(option);
+}
+
 /// The page scroll. A single-line search field also owns a horizontal
 /// scrollable, and the group window has its own vertical one.
 final Finder verticalScrollable = find.byWidgetPredicate(

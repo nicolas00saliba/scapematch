@@ -736,7 +736,7 @@ class FakeGroupRepository implements GroupRepository {
       confirmedAt: _occupied(seated) >= minimumPlayers ? now : null,
       cancelWindow: room.cancelWindow,
       streetAddress: house.streetAddress,
-      coverAsset: roomCategoryImage(room.category),
+      coverAsset: roomCoverAsset(room),
       closesAt: GroupRules.closeDeadline(startsAt: slot.startsAt, now: now),
       participants: seated,
     );

@@ -2,18 +2,18 @@ import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 
-/// Ordem fictícia de procura. Não é uma medição: é um ranking de exemplo.
+/// Ordem de exemplo na vitrine. Não é medição de procura.
 const popularRoomRank = <String>[
   SampleIds.roomCwbCofre,
   'room-cwb-opera',
   SampleIds.roomSpMetro,
-  'room-rj-apartamento',
-  'room-cwb-sotao',
+  'room-cwb-colecionador',
+  'room-cwb-tumba',
   SampleIds.roomPoaEstufa,
-  'room-sp-cobertura',
-  'room-bh-bar',
-  'room-cwb-nave',
-  'room-rj-bond',
+  SampleIds.roomSpCobertura,
+  'room-cwb-caldeira',
+  'room-ldn-vector',
+  'room-apt-gama',
 ];
 
 List<RoomListing> rankPopularRooms(List<RoomListing> rooms) {

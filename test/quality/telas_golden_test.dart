@@ -53,7 +53,7 @@ void main() {
     expect(faixa.height, greaterThanOrEqualTo(48));
     await tester.tapAt(faixa.bottomCenter - const Offset(0, 2));
     await tester.pumpAndSettle();
-    expect(find.textContaining('fictícios'), findsOneWidget);
+    expect(find.textContaining('parceiros reais'), findsOneWidget);
   });
 }
 

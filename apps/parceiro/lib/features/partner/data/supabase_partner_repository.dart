@@ -640,7 +640,7 @@ Group _group(
       minutes: intOf(row['cancel_window_minutes'], fallback: 120),
     ),
     streetAddress: house.streetAddress,
-    coverAsset: room == null ? '' : roomCategoryImage(room.category),
+    coverAsset: room == null ? '' : roomCoverAsset(room),
   );
 }
 

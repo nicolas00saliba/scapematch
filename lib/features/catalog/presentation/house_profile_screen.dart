@@ -1,0 +1,427 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:scapematch/core/formatting/money_format.dart';
+import 'package:scapematch/core/sharing/external_places.dart';
+import 'package:scapematch/core/sharing/external_url.dart';
+import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/scape_back_button.dart';
+import 'package:scapematch/core/ui/scape_photo.dart';
+import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/core/ui/window_class.dart';
+import 'package:scapematch/features/catalog/data/catalog_repository.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
+import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/player_range.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/presentation/group_card.dart';
+import 'package:scapematch/features/groups/presentation/group_messages.dart';
+import 'package:scapematch/providers/repositories.dart';
+
+/// Casa, salas e as vagas que ainda não começaram.
+class HouseProfile {
+  const HouseProfile({required this.catalog, required this.groups});
+
+  final HouseCatalog catalog;
+  final List<Group> groups;
+
+  EscapeHouse get house => catalog.house;
+}
+
+final houseProfileProvider = FutureProvider.autoDispose
+    .family<HouseProfile?, String>((ref, houseId) async {
+      final found = await ref
+          .watch(catalogRepositoryProvider)
+          .findHouse(houseId);
+      if (found == null) return null;
+      final now = ref.watch(clockProvider).now();
+      final groups = await ref
+          .watch(groupRepositoryProvider)
+          .listByCity(found.house.cityId);
+      final upcoming = [
+        for (final group in groups)
+          if (group.houseId == houseId &&
+              !group.isCancelled &&
+              group.startsAt.isAfter(now))
+            group,
+      ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+      return HouseProfile(catalog: found, groups: upcoming);
+    });
+
+/// Perfil da casa, no mesmo espírito de uma loja: capa, marca, endereço,
+/// salas e as próximas vagas. Sem nota, avaliação ou horário de
+/// funcionamento — esses dados não existem.
+class HouseProfileScreen extends ConsumerWidget {
+  const HouseProfileScreen({super.key, required this.houseId});
+
+  final String houseId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(houseProfileProvider(houseId));
+    return profile.when(
+      skipLoadingOnReload: true,
+      loading: () => AppScaffold(
+        appBar: AppBar(
+          leading: const ScapeBackButton(),
+          title: const Text('Casa'),
+        ),
+        body: const LoadingView(message: 'Carregando a casa...'),
+      ),
+      error: (error, stackTrace) => AppScaffold(
+        appBar: AppBar(
+          leading: const ScapeBackButton(),
+          title: const Text('Casa'),
+        ),
+        body: ErrorView(
+          message: 'Não foi possível carregar esta casa.',
+          onRetry: () => ref.invalidate(houseProfileProvider(houseId)),
+        ),
+      ),
+      data: (page) {
+        if (page == null) {
+          return AppScaffold(
+            appBar: AppBar(
+              leading: const ScapeBackButton(),
+              title: const Text('Casa'),
+            ),
+            body: const Center(
+              key: AppKeys.houseMissing,
+              child: Text('Não encontramos essa casa.'),
+            ),
+          );
+        }
+        return _HouseBody(page: page);
+      },
+    );
+  }
+}
+
+class _HouseBody extends StatelessWidget {
+  const _HouseBody({required this.page});
+
+  final HouseProfile page;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = isScapeDesktop(context);
+    final cover = houseCoverAsset(page.catalog.rooms);
+    final info = _HouseInfo(page: page);
+    final lists = _HouseLists(page: page);
+    return AppScaffold(
+      key: AppKeys.houseProfile,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Cover(house: page.house, asset: cover, tall: wide),
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: wide ? 1100 : 720),
+                child: wide
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: ListView(children: [info])),
+                          Expanded(child: ListView(children: [lists])),
+                        ],
+                      )
+                    : ListView(children: [info, lists]),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Cover extends StatelessWidget {
+  const _Cover({required this.house, required this.asset, required this.tall});
+
+  final EscapeHouse house;
+  final String asset;
+  final bool tall;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final height = tall ? 280.0 : 200.0;
+    return SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (asset.isEmpty)
+            ColoredBox(color: scheme.primaryContainer)
+          else
+            ScapePhoto(asset: asset, semanticLabel: house.name),
+          const Positioned(
+            left: 4,
+            top: 4,
+            child: ScapeCoverBackButton(size: 48),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HouseInfo extends StatelessWidget {
+  const _HouseInfo({required this.page});
+
+  final HouseProfile page;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final house = page.house;
+    final place = [
+      if (page.catalog.cityName.isNotEmpty) page.catalog.cityName,
+      if (house.neighborhood.isNotEmpty) house.neighborhood,
+    ].join(' · ');
+    final query = _mapQuery(house, page.catalog.cityName);
+    final site = Uri.tryParse(house.website.trim());
+    final siteOk = site != null && site.hasScheme && site.host.isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (house.logoAsset.isNotEmpty)
+            HouseLogo(
+              asset: house.logoAsset,
+              onDark: house.logoOnDark,
+              size: 56,
+            ),
+          if (house.logoAsset.isNotEmpty) const SizedBox(height: 12),
+          Text(
+            house.name,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+            ),
+          ),
+          if (place.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              place,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (house.streetAddress.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              house.streetAddress,
+              key: AppKeys.roomAddress,
+              style: theme.textTheme.bodyLarge,
+            ),
+          ],
+          if (query != null) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: AppKeys.openMaps,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () => openExternalUrl(googleMapsUri(query)),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text(GroupMessages.openMaps),
+                ),
+                OutlinedButton.icon(
+                  key: AppKeys.openWaze,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () => openExternalUrl(wazeUri(query)),
+                  icon: const Icon(Icons.navigation_outlined),
+                  label: const Text(GroupMessages.openWaze),
+                ),
+              ],
+            ),
+          ],
+          if (siteOk) ...[
+            const SizedBox(height: 4),
+            TextButton.icon(
+              key: AppKeys.houseWebsite,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => openExternalUrl(site),
+              icon: const Icon(Icons.language),
+              label: const Text('Site oficial'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HouseLists extends ConsumerWidget {
+  const _HouseLists({required this.page});
+
+  final HouseProfile page;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final now = ref.watch(clockProvider).now();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Salas',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (page.catalog.rooms.isEmpty)
+            const Text('Esta casa ainda não publicou salas.')
+          else
+            for (final room in page.catalog.rooms) ...[
+              _RoomTile(room: room),
+              const SizedBox(height: 8),
+            ],
+          const SizedBox(height: 16),
+          Text(
+            'Próximas vagas',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (page.groups.isEmpty)
+            const Text('Não há vaga aberta nesta casa agora.')
+          else
+            for (final group in page.groups) ...[
+              GroupCard(
+                group: group,
+                now: now,
+                onTap: () => context.push('/groups/${group.id}'),
+              ),
+              const SizedBox(height: 8),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RoomTile extends StatelessWidget {
+  const _RoomTile({required this.room});
+
+  final EscapeRoom room;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final thumb = roomThumbAsset(room);
+    return Material(
+      color: scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: AppKeys.houseRoom(room.id),
+        onTap: () => context.push('/salas/${room.id}'),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 96,
+                    height: 72,
+                    child: thumb.isEmpty
+                        ? ColoredBox(color: scheme.primaryContainer)
+                        : ScapePhoto(asset: thumb, semanticLabel: room.name),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        room.name,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)}',
+                      ),
+                      Text(
+                        '${formatPrice(room.priceCents)} por pessoa',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Capa da casa. A da Ninja é a foto da Missão (o izakaya). Nas outras,
+/// a primeira foto de sala que não é a logo. Sem foto, a capa fica só a cor.
+String houseCoverAsset(List<EscapeRoom> rooms) {
+  String fallback = '';
+  for (final room in rooms) {
+    for (final asset in room.photoAssets) {
+      if (!_isRoomPhoto(asset, room)) continue;
+      if (room.name == 'Missão Ninja') return asset;
+      if (fallback.isEmpty) fallback = asset;
+    }
+  }
+  return fallback;
+}
+
+/// Foto da sala. Se a única imagem for a logo, ela entra como miniatura.
+String roomThumbAsset(EscapeRoom room) {
+  for (final asset in room.photoAssets) {
+    if (_isRoomPhoto(asset, room)) return asset;
+  }
+  if (room.logoAsset.isNotEmpty) return room.logoAsset;
+  if (room.photoAssets.isNotEmpty) return room.photoAssets.first;
+  return '';
+}
+
+bool _isRoomPhoto(String asset, EscapeRoom room) {
+  if (asset.isEmpty) return false;
+  if (asset == room.logoAsset) return false;
+  return !asset.contains('/logo.');
+}
+
+String? _mapQuery(EscapeHouse house, String cityName) {
+  if (house.streetAddress.isNotEmpty) {
+    return '${house.streetAddress}, ${house.neighborhood}, $cityName';
+  }
+  if (house.latitude == 0 && house.longitude == 0) return null;
+  return '${house.latitude},${house.longitude}';
+}

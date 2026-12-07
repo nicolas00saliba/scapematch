@@ -14,6 +14,7 @@ import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -188,8 +189,14 @@ class _RoomDetailState extends State<_RoomDetail> {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                '${listing.houseName} · ${listing.cityName}',
+              HouseLink(
+                houseId: listing.houseId,
+                scope: 'detalhe-${room.id}',
+                label: '${listing.houseName} · ${listing.cityName}',
+                maxLines: 2,
+                leading: room.logoAsset.isEmpty
+                    ? null
+                    : HouseLogo(asset: room.logoAsset, onDark: room.logoOnDark),
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -264,7 +271,7 @@ class _RoomDetailState extends State<_RoomDetail> {
   ) {
     final pictures = room.pictures;
     if (pictures.isEmpty) {
-      final assets = roomGallery(room.category);
+      final assets = roomPhotoGallery(room);
       return [
         for (var index = 0; index < assets.length; index++)
           _GalleryShot(
@@ -363,8 +370,10 @@ class _RoomDetailState extends State<_RoomDetail> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              listing.houseName,
+            HouseLink(
+              houseId: listing.houseId,
+              scope: 'acao-${listing.room.id}',
+              label: listing.houseName,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),

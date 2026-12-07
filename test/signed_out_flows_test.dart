@@ -67,7 +67,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(AccountScreen)))
         .go('/convite/${SampleIds.groupSpCoberturaOpen}');
     await tester.pumpAndSettle();
-    expect(find.text('Cobertura da Paulista'), findsWidgets);
+    expect(find.text('Boate 319'), findsWidgets);
     await tester.tap(find.byKey(AppKeys.participate));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
@@ -91,7 +91,7 @@ void main() {
 
     expect(find.text(GroupMessages.signInToSeeGroups), findsOneWidget);
     expect(find.byKey(AppKeys.myGroupsUpcoming), findsNothing);
-    expect(find.text('Cobertura da Paulista'), findsNothing);
+    expect(find.text('Boate 319'), findsNothing);
 
     await tester.tap(find.byKey(AppKeys.myGroupsSignIn));
     await tester.pumpAndSettle();

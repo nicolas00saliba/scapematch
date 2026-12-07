@@ -26,7 +26,10 @@ class ScapeBackButton extends StatelessWidget {
 
 /// Seta sobre a capa: círculo translúcido, no canto superior esquerdo.
 class ScapeCoverBackButton extends StatelessWidget {
-  const ScapeCoverBackButton({super.key});
+  const ScapeCoverBackButton({super.key, this.size = 44});
+
+  /// O perfil da casa pede 48. As capas que já existiam ficam em 44.
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -50,8 +53,8 @@ class ScapeCoverBackButton extends StatelessWidget {
           style: IconButton.styleFrom(
             backgroundColor: Colors.white.withValues(alpha: 0.92),
             foregroundColor: ink,
-            fixedSize: const Size(44, 44),
-            minimumSize: const Size(44, 44),
+            fixedSize: Size(size, size),
+            minimumSize: Size(size, size),
             shape: const CircleBorder(),
           ),
           onPressed: () => scapeBack(context),

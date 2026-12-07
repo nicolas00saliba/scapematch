@@ -25,7 +25,7 @@ void main() {
       dir,
       const Size(1280, 720),
       'home-1280.png',
-      cityId: SampleIds.saoPaulo,
+      cityId: SampleIds.curitiba,
       showNews: true,
     );
     await _shotHome(
@@ -33,7 +33,7 @@ void main() {
       dir,
       const Size(1440, 900),
       'home-1440.png',
-      cityId: SampleIds.saoPaulo,
+      cityId: SampleIds.curitiba,
       showNews: true,
     );
     await _shotHome(
@@ -41,7 +41,7 @@ void main() {
       dir,
       const Size(390, 844),
       'home-390.png',
-      cityId: SampleIds.saoPaulo,
+      cityId: SampleIds.curitiba,
       showNews: false,
     );
   });
@@ -60,7 +60,7 @@ Future<void> _shotHome(
   await pumpScapeMatch(tester);
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+  await tapCityOption(tester, cityId);
   await tester.pumpAndSettle();
 
   tester.view.physicalSize = size;

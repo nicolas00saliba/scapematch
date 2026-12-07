@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/features/map/presentation/map_tiles.dart';
@@ -74,6 +75,21 @@ void main() {
             west: -51.5,
             east: -50.9,
           ),
+          'arapoti': (south: -24.4, north: -23.9, west: -50.1, east: -49.5),
+          'londrina': (south: -23.6, north: -23.0, west: -51.5, east: -50.9),
+          'florianopolis': (
+            south: -27.9,
+            north: -27.3,
+            west: -48.8,
+            east: -48.3,
+          ),
+          'santa-cruz-do-sul': (
+            south: -30.0,
+            north: -29.4,
+            west: -52.7,
+            east: -52.1,
+          ),
+          'santa-maria': (south: -30.0, north: -29.4, west: -54.1, east: -53.5),
         };
     for (final house in db.houses) {
       final box = boxes[house.cityId]!;
@@ -104,7 +120,7 @@ void main() {
     );
     final rua = pins.singleWhere((pin) => pin.house.id == 'cwb-rua-xv');
     final batel = pins.singleWhere((pin) => pin.house.id == 'cwb-batel');
-    expect(rua.formingCount, 3);
+    expect(rua.formingCount, 2, reason: 'Sayonara e Yakuza ainda se formam');
     expect(rua.isForming, isTrue);
     expect(batel.formingCount, 0);
     expect(batel.priceCents, isNotNull);
@@ -155,7 +171,7 @@ void main() {
       groups: db.groups,
       houses: db.houses,
       origin: origin,
-      radiusKm: 20,
+      radiusKm: 200,
       now: now,
     );
     expect(near, isNotEmpty);
@@ -192,24 +208,29 @@ void main() {
     final db = buildSampleDatabase(now: now);
     final curitiba = db.groups
         .where((group) => group.cityId == SampleIds.curitiba)
-        .toList()
-        .reversed
         .toList();
-    expect(pickSeatTarget(curitiba, now)!.id, 'grp-cwb-cofre-almost');
+    // A Missão já está na faixa da sala (7 de 2–8), então não é mais
+    // o grupo que ainda se forma. O lugar vai para o que começa antes.
+    const formingId = 'grp-cwb-sotao-quase';
+    expect(pickSeatTarget(curitiba, now)!.id, formingId);
 
     final presence = SampleLivePresence(database: db, clock: FixedClock(now));
-    final seat = presence.takeSeat(SampleIds.curitiba);
-    expect(seat, isNotNull);
-    expect(seat!.groupId, 'grp-cwb-cofre-almost');
-    final group = db.groups.singleWhere((item) => item.id == seat.groupId);
-    expect(group.participants.last.displayName, seat.displayName);
+    LiveSeat? seat;
+    final open = db.groups.singleWhere((item) => item.id == formingId).openSeats;
+    for (var n = 0; n < open; n++) {
+      seat = presence.takeSeat(SampleIds.curitiba);
+      expect(seat, isNotNull);
+      expect(seat!.groupId, formingId);
+    }
+    final group = db.groups.singleWhere((item) => item.id == formingId);
+    expect(group.participants.last.displayName, seat!.displayName);
     expect(group.participants.last.isLocalUser, isFalse);
-    expect(group.filledSpots, 6);
+    expect(group.isFull, isTrue);
     expect(group.phaseAt(now), GroupPhase.readyToReserve);
 
     final again = presence.takeSeat(SampleIds.curitiba);
     expect(again, isNotNull);
-    expect(again!.groupId, isNot('grp-cwb-cofre-almost'));
+    expect(again!.groupId, isNot(formingId));
   });
 
   testWidgets('denied location explains the fallback and can try again', (
@@ -247,11 +268,18 @@ void main() {
       matching: find.byType(AnimatedContainer),
     );
     final before = tester.getSize(circle);
+    // As cinco vagas da Puzzle ficam no mesmo endereço. O zoom da cidade
+    // empilha os selos; aproximar separa o leque.
+    tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.move(
+      const LatLng(-25.4361328, -49.2749104),
+      16,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.mapPin('grp-curitiba-near-0')));
     await tester.pumpAndSettle();
     expect(tester.getSize(circle).width, greaterThan(before.width));
     expect(find.byKey(AppKeys.groupPinSheet), findsOneWidget);
-    expect(find.text('O Relógio'), findsWidgets);
+    expect(find.text('O Colecionador'), findsWidgets);
     expect(find.text(LiveMapMessages.seeGroup), findsOneWidget);
     expect(find.textContaining('km'), findsWidgets);
     expect(find.byIcon(Icons.timer_outlined), findsOneWidget);

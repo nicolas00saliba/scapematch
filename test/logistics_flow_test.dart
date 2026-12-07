@@ -26,11 +26,7 @@ import 'support/sample_clock.dart';
 void main() {
   testWidgets('confirms attendance and copies the group link', (tester) async {
     await pumpScapeMatch(tester);
-    await _openGroup(
-      tester,
-      SampleIds.saoPaulo,
-      SampleIds.groupSpCoberturaOpen,
-    );
+    await _openGroup(tester, 'florianopolis', SampleIds.groupSpCoberturaOpen);
 
     expect(find.byKey(AppKeys.deleteGroup), findsNothing);
     expect(_spotSummary(tester), '1 jogador · mín. 4 · máx. 4');
@@ -81,11 +77,7 @@ void main() {
     tester,
   ) async {
     await pumpScapeMatch(tester);
-    await _openGroup(
-      tester,
-      SampleIds.saoPaulo,
-      SampleIds.groupSpCoberturaOpen,
-    );
+    await _openGroup(tester, 'florianopolis', SampleIds.groupSpCoberturaOpen);
     await tester.tap(find.byKey(AppKeys.joinButton));
     await tester.pumpAndSettle();
     expect(_spotSummary(tester), '1 jogador · mín. 4 · máx. 4');
@@ -160,11 +152,7 @@ void main() {
         fakeDatabaseProvider.overrideWithValue(database),
       ],
     );
-    await _openGroup(
-      tester,
-      SampleIds.saoPaulo,
-      SampleIds.groupSpCoberturaOpen,
-    );
+    await _openGroup(tester, 'florianopolis', SampleIds.groupSpCoberturaOpen);
     await tester.scrollUntilVisible(
       find.byKey(AppKeys.leaveGroup),
       300,
@@ -200,7 +188,7 @@ void main() {
         ),
       ],
     );
-    await _openGroup(tester, SampleIds.saoPaulo, SampleIds.groupSpMetroAlmost);
+    await _openGroup(tester, 'florianopolis', SampleIds.groupSpMetroAlmost);
     await tester.tap(find.byKey(AppKeys.joinButton));
     await tester.pumpAndSettle();
     expect(_spotSummary(tester), '5 jogadores · mín. 2 · máx. 6');
@@ -250,7 +238,7 @@ void main() {
     tester,
   ) async {
     await pumpScapeMatch(tester);
-    await _selectCity(tester, SampleIds.portoAlegre);
+    await _selectCity(tester, 'santa-maria');
     await tester.tap(find.byKey(AppKeys.createGroup));
     await tester.pumpAndSettle();
     await _pick(tester, 'house', SampleIds.housePoaRedencao);
@@ -288,7 +276,7 @@ void main() {
     expect(find.text('1 jogador · mín. 2 · máx. 3'), findsNothing);
     await tester.tap(find.text('Cancelados'));
     await tester.pumpAndSettle();
-    expect(find.text('A Estufa'), findsWidgets);
+    expect(find.text('Projeto Arquivado'), findsWidgets);
     expect(find.textContaining(GroupMessages.holdReleased), findsWidgets);
     expect(find.text('Nenhum cancelamento'), findsNothing);
     await tester.tap(find.text('Passados'));
@@ -298,14 +286,14 @@ void main() {
       find.byKey(AppKeys.groupCard(SampleIds.groupCwbClosed)),
       findsOneWidget,
     );
-    expect(find.text('A Estufa'), findsNothing);
+    expect(find.text('Projeto Arquivado'), findsNothing);
   });
 
   testWidgets('a past slot and an overlapping booking explain themselves', (
     tester,
   ) async {
     await pumpScapeMatch(tester);
-    await _openGroup(tester, SampleIds.saoPaulo, SampleIds.groupSpMetroAlmost);
+    await _openGroup(tester, 'florianopolis', SampleIds.groupSpMetroAlmost);
     await tester.tap(find.byKey(AppKeys.joinButton));
     await tester.pumpAndSettle();
     await _home(tester);
@@ -314,8 +302,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.createGroup));
     await tester.pumpAndSettle();
-    await _pick(tester, 'house', SampleIds.houseSpLiberdade);
-    await _pick(tester, 'room', SampleIds.roomSpIzakaya);
+    await _pick(tester, 'house', SampleIds.houseSpAugusta);
+    await _pick(tester, 'room', SampleIds.roomSpCobertura);
     await pickOpenSlot(tester, SampleIds.slotSpIzakayaOverlap);
     await tester.tap(find.byKey(AppKeys.createSubmit));
     await tester.pumpAndSettle();
@@ -362,11 +350,7 @@ void main() {
           fakeDatabaseProvider.overrideWithValue(loadSampleDatabase()),
         ],
       );
-      await _openGroup(
-        tester,
-        SampleIds.saoPaulo,
-        SampleIds.groupSpCoberturaOpen,
-      );
+      await _openGroup(tester, 'florianopolis', SampleIds.groupSpCoberturaOpen);
       await tester.tap(find.byKey(AppKeys.joinButton));
       await tester.pumpAndSettle();
       await _pay(tester);
@@ -399,7 +383,7 @@ void main() {
       );
       final created = await groups.create(
         CreateGroupRequest(
-          cityId: SampleIds.portoAlegre,
+          cityId: 'santa-maria',
           houseId: SampleIds.housePoaRedencao,
           roomId: SampleIds.roomPoaEstufa,
           slotId: SampleIds.slotPoaEstufaFree,
@@ -441,7 +425,7 @@ Future<void> _openGroup(
   await _selectCity(tester, cityId);
   await tester.enterText(
     find.byKey(AppKeys.groupSearch),
-    groupId == SampleIds.groupSpCoberturaOpen ? 'Cobertura' : 'Metrô',
+    groupId == SampleIds.groupSpCoberturaOpen ? 'Boate' : 'Volaris',
   );
   await tester.pumpAndSettle();
   await tester.scrollUntilVisible(
@@ -472,7 +456,7 @@ Future<void> _home(WidgetTester tester) async {
 Future<void> _selectCity(WidgetTester tester, String cityId) async {
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+  await tapCityOption(tester, cityId);
   await tester.pumpAndSettle();
 }
 

@@ -10,6 +10,7 @@ import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -57,8 +58,7 @@ class MyGroupsScreen extends ConsumerWidget {
     final groups = ref.watch(myGroupsViewModelProvider);
     final now = ref.watch(clockProvider).now();
     final userId = session.id;
-    final reviewsOn =
-        ref.watch(reviewsEnabledProvider).asData?.value ?? false;
+    final reviewsOn = ref.watch(reviewsEnabledProvider).asData?.value ?? false;
     final invites =
         ref.watch(venueInvitesProvider).asData?.value ?? const <VenueInvite>[];
 
@@ -79,7 +79,8 @@ class MyGroupsScreen extends ConsumerWidget {
               children: [
                 VenueInviteBanner(
                   invites: invites,
-                  onAccept: (invite) => _answerInvite(ref, invite, accept: true),
+                  onAccept: (invite) =>
+                      _answerInvite(ref, invite, accept: true),
                   onDecline: (invite) =>
                       _answerInvite(ref, invite, accept: false),
                 ),
@@ -184,6 +185,7 @@ class _GroupList extends ConsumerWidget {
                         groupId: group.id,
                         roomName: group.roomName,
                         houseName: group.houseName,
+                        houseId: group.houseId,
                       )
                     : null,
               ),
@@ -234,8 +236,11 @@ class _MyGroupCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                '${group.houseName} · ${group.cityName}',
+              HouseLink(
+                houseId: group.houseId,
+                scope: 'meus-${group.id}',
+                label: '${group.houseName} · ${group.cityName}',
+                maxLines: 2,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -256,9 +261,7 @@ class _MyGroupCard extends StatelessWidget {
               ),
               if (member != null && member!.occupiesSeat) ...[
                 const SizedBox(height: 4),
-                Text(
-                  GroupMessages.yourShare(member!.payment),
-                ),
+                Text(GroupMessages.yourShare(member!.payment)),
               ],
               if (attendance != null) ...[
                 const SizedBox(height: 4),

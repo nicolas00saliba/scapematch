@@ -35,9 +35,8 @@ void main() {
     final dir = Directory('/opt/cursor/artifacts/parceiro-fotos')
       ..createSync(recursive: true);
     await tester.runAsync(_loadFonts);
-    final portrait = File(
-      '../../assets/images/rooms/gallery/egito.jpg',
-    ).readAsBytesSync();
+    final portrait = File('../../assets/images/rooms/gallery/egito.jpg')
+        .readAsBytesSync();
     await _parceiro(tester, dir, const Size(390, 844), '390', portrait);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -65,8 +64,14 @@ Future<void> _parceiro(
       photoPickerProvider.overrideWithValue(_BytesPicker([portrait])),
     ],
   );
-  await tester.enterText(find.byKey(PartnerKeys.partnerEmail), partnerDemoAccount.email);
-  await tester.enterText(find.byKey(PartnerKeys.partnerPassword), partnerDemoPassword);
+  await tester.enterText(
+    find.byKey(PartnerKeys.partnerEmail),
+    partnerDemoAccount.email,
+  );
+  await tester.enterText(
+    find.byKey(PartnerKeys.partnerPassword),
+    partnerDemoPassword,
+  );
   await tester.tap(find.byKey(PartnerKeys.partnerSubmit));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text(PartnerMessages.rooms).first);
@@ -85,7 +90,9 @@ Future<void> _parceiro(
   await tester.ensureVisible(find.byKey(PartnerKeys.roomAddPhotos));
   await tester.tap(find.byKey(PartnerKeys.roomAddPhotos));
   await tester.pump(Duration.zero);
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 100)),
+  );
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Card · 300×168'));
   await tester.pumpAndSettle();
@@ -101,7 +108,9 @@ Future<void> _parceiro(
   await tester.tap(find.byKey(PartnerKeys.roomExpand));
   await tester.pump();
   for (var i = 0; i < 30; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
     await tester.pump();
     if (find.byKey(PartnerKeys.roomSimulated).evaluate().isNotEmpty) {
       break;
@@ -143,23 +152,23 @@ Future<void> _player(
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(Brightness.light),
       home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: roomCardWidth,
-              child: RoomCard(
-                listing: RoomListing(
-                  room: _room(source, frames),
-                  houseId: SampleIds.houseCwbRuaXv,
-                  houseName: 'Mistério da Rua XV',
-                  cityId: SampleIds.curitiba,
-                  cityName: 'Curitiba',
-                ),
+        body: Center(
+          child: SizedBox(
+            width: roomCardWidth,
+            child: RoomCard(
+              listing: RoomListing(
+                room: _room(source, frames),
+                houseId: SampleIds.houseCwbRuaXv,
+                houseName: 'Ninja Escape Room',
+                cityId: SampleIds.curitiba,
+                cityName: 'Curitiba',
               ),
             ),
           ),
         ),
       ),
-    );
+    ),
+  );
   await _show(tester, [frames[RoomFrame.card]!]);
   await _shot(
     tester,
@@ -214,9 +223,7 @@ EscapeRoom _room(Uint8List source, Map<RoomFrame, Uint8List> frames) {
     difficulty: Difficulty.medium,
     priceCents: 9900,
     minimumPlayers: 2,
-    pictures: [
-      RoomPicture(id: 'pic-demo', source: source, frames: frames),
-    ],
+    pictures: [RoomPicture(id: 'pic-demo', source: source, frames: frames)],
   );
 }
 
@@ -226,17 +233,20 @@ Future<void> _show(WidgetTester tester, List<Uint8List> images) async {
       final done = Completer<void>();
       final stream = MemoryImage(bytes).resolve(const ImageConfiguration());
       late ImageStreamListener listener;
-      listener = ImageStreamListener((info, _) {
-        stream.removeListener(listener);
-        if (!done.isCompleted) {
-          done.complete();
-        }
-      }, onError: (error, stack) {
-        stream.removeListener(listener);
-        if (!done.isCompleted) {
-          done.completeError(error, stack);
-        }
-      });
+      listener = ImageStreamListener(
+        (info, _) {
+          stream.removeListener(listener);
+          if (!done.isCompleted) {
+            done.complete();
+          }
+        },
+        onError: (error, stack) {
+          stream.removeListener(listener);
+          if (!done.isCompleted) {
+            done.completeError(error, stack);
+          }
+        },
+      );
       stream.addListener(listener);
       await done.future;
     }
@@ -280,7 +290,8 @@ Future<void> _loadFonts() async {
     ..addFont(bytes('Roboto-Regular.ttf'))
     ..addFont(bytes('Roboto-Medium.ttf'))
     ..addFont(bytes('Roboto-Bold.ttf'));
-  final icons = FontLoader('MaterialIcons')..addFont(bytes('MaterialIcons-Regular.otf'));
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(bytes('MaterialIcons-Regular.otf'));
   await roboto.load();
   await icons.load();
 }
@@ -299,10 +310,13 @@ Future<void> _shot(
   final layer = view.layer;
   expect(layer, isA<OffsetLayer>(), reason: name);
   final image = await tester.runAsync(
-    () => (layer! as OffsetLayer).toImage(Offset.zero & view.size, pixelRatio: 1),
+    () =>
+        (layer! as OffsetLayer).toImage(Offset.zero & view.size, pixelRatio: 1),
   );
   expect(image!.width, expected.width.round(), reason: name);
-  final bytes = await tester.runAsync(() => image.toByteData(format: ui.ImageByteFormat.png));
+  final bytes = await tester.runAsync(
+    () => image.toByteData(format: ui.ImageByteFormat.png),
+  );
   File('${dir.path}/$name').writeAsBytesSync(bytes!.buffer.asUint8List());
   image.dispose();
 }

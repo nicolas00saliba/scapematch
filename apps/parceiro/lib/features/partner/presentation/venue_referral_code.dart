@@ -32,7 +32,7 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
   void initState() {
     super.initState();
     if (!scapeUsesLiveBackend) {
-      _code = 'CASADEMO';
+      _code = demoVenueReferralCode;
       return;
     }
     _loading = true;
@@ -105,6 +105,11 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
     );
   }
 }
+
+/// Exemplo da Ninja no formato já gravado em `referral_codes.code`:
+/// 8 caracteres de A–Z e 0–9. O app real lê o código de
+/// `private.ensure_venue_code`, sem outra regra.
+const demoVenueReferralCode = 'N1NJA001';
 
 const venueReferralCodeError =
     'Não foi possível carregar o código desta unidade. Abra o painel de novo.';

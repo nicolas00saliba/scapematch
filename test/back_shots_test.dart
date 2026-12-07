@@ -64,7 +64,7 @@ void main() {
       dir,
       'grupos-sala-412.png',
       phone,
-      find.text('O Cofre do Café'),
+      find.text('Missão Ninja'),
     );
 
     await _open(tester, '/news/${SampleNewsIds.cwbBiblioteca}', phone);

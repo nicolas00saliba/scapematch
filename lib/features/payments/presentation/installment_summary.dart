@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
 import 'package:scapematch/features/payments/presentation/installment_grid.dart';
 
@@ -13,6 +14,7 @@ class ReservationPaySummary extends StatelessWidget {
     required this.coverAsset,
     this.coverBytes,
     required this.houseName,
+    this.houseId = '',
     required this.roomName,
     required this.totalLabel,
     required this.installmentLabel,
@@ -24,6 +26,7 @@ class ReservationPaySummary extends StatelessWidget {
   /// Foto já lida, só para o print de divulgação. A folha real usa [coverAsset].
   final Uint8List? coverBytes;
   final String houseName;
+  final String houseId;
   final String roomName;
   final String totalLabel;
   final String installmentLabel;
@@ -33,7 +36,6 @@ class ReservationPaySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final caption = [houseName, roomName].where((item) => item.isNotEmpty);
     return Column(
       key: AppKeys.payReservation,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -60,9 +62,18 @@ class ReservationPaySummary extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final line in caption)
+                  if (houseName.isNotEmpty)
+                    HouseLink(
+                      houseId: houseId,
+                      scope: 'pagamento',
+                      label: houseName,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  if (roomName.isNotEmpty)
                     Text(
-                      line,
+                      roomName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(

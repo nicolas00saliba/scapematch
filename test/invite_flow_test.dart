@@ -75,7 +75,7 @@ void main() {
     await _openInvite(tester, SampleIds.groupSpCoberturaOpen);
 
     expect(find.byType(InviteScreen), findsOneWidget);
-    expect(find.text('Cobertura da Paulista'), findsWidgets);
+    expect(find.text('Boate 319'), findsWidgets);
     expect(find.text('Quem vai'), findsOneWidget);
     expect(find.byKey(AppKeys.editGroup), findsNothing);
     expect(find.byKey(AppKeys.deleteGroup), findsNothing);
@@ -182,7 +182,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(GroupMessages.inviteBecameFull), findsOneWidget);
-    expect(find.text('O Cofre do Café'), findsWidgets);
+    expect(find.text('Missão Ninja'), findsWidgets);
     expect(
       ProviderScope.containerOf(
         tester.element(find.text(GroupMessages.inviteBecameFull)),
@@ -222,7 +222,7 @@ void main() {
     final message = tester.widget<SelectableText>(
       find.byKey(AppKeys.inviteMessage),
     );
-    expect(message.data, contains('Cobertura da Paulista'));
+    expect(message.data, contains('Boate 319'));
     expect(
       message.data,
       contains('/convite/${SampleIds.groupSpCoberturaOpen}'),

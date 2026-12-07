@@ -14,6 +14,7 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/game_type_chips.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -457,19 +458,22 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                 child: _ClearOfUser(
                   point: LatLng(item.point.latitude, item.point.longitude),
                   user: center,
-                  child: Align(
-                    alignment: Alignment.center,
-                    // O marcador é maior que a foto, para o selo e o
-                    // deslocamento não serem cortados. Sem o Align, a foto
-                    // estica até a caixa e o selo vai parar no canto dela.
-                    child: RoomPhotoPin(
-                      markerId: item.group.id,
-                      roomName: item.group.roomName,
-                      coverAsset: item.group.coverAsset,
-                      filled: item.group.filledSpots,
-                      total: item.group.totalSpots,
-                      selected: _selectedGroupId == item.group.id,
-                      onTap: () => _openSheet(item),
+                  child: Transform.translate(
+                    offset: _fanOffset(item, nearby),
+                    child: Align(
+                      alignment: Alignment.center,
+                      // O marcador é maior que a foto, para o selo e o
+                      // deslocamento não serem cortados. Sem o Align, a foto
+                      // estica até a caixa e o selo vai parar no canto dela.
+                      child: RoomPhotoPin(
+                        markerId: item.group.id,
+                        roomName: item.group.roomName,
+                        coverAsset: item.group.coverAsset,
+                        filled: item.group.filledSpots,
+                        total: item.group.totalSpots,
+                        selected: _selectedGroupId == item.group.id,
+                        onTap: () => _openSheet(item),
+                      ),
                     ),
                   ),
                 ),
@@ -715,9 +719,12 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                         style: Theme.of(context).textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
-                      Text(
-                        '${item.group.houseName} · ${formatSession(item.group.startsAt)}',
+                      HouseLink(
+                        houseId: item.group.houseId,
+                        scope: 'perto-${item.group.id}',
+                        label: item.group.houseName,
                       ),
+                      Text(formatSession(item.group.startsAt)),
                       Text(
                         '${GroupMessages.seatCount(item.group.filledSpots, item.group.totalSpots)} · ${GroupMessages.roomBounds(minimum: item.group.roomMinimum, maximum: item.group.roomCapacity)}',
                         maxLines: 1,
@@ -775,6 +782,22 @@ class _GameTypeBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Vários grupos no mesmo endereço. Abre em leque para cada selo ser tocável.
+Offset _fanOffset(NearbyGroup item, List<NearbyGroup> nearby) {
+  final mates = [
+    for (final other in nearby)
+      if (other.point.latitude == item.point.latitude &&
+          other.point.longitude == item.point.longitude)
+        other,
+  ];
+  if (mates.length <= 1) {
+    return Offset.zero;
+  }
+  final index = mates.indexWhere((other) => other.group.id == item.group.id);
+  final angle = (index * 2 * math.pi / mates.length) - math.pi / 2;
+  return Offset(math.cos(angle) * 72, math.sin(angle) * 72);
 }
 
 class _ClearOfUser extends StatelessWidget {

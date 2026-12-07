@@ -204,6 +204,12 @@ abstract final class AppKeys {
   static Key cityOption(String id) => Key('city-option-$id');
   static Key gameTypeOption(String id) => Key('game-type-option-$id');
   static Key groupCard(String id) => Key('group-card-$id');
+  static const houseProfile = Key('house-profile');
+  static const houseWebsite = Key('house-website');
+  static const houseMissing = Key('house-missing');
+  static Key houseLink(String scope, String houseId) =>
+      Key('house-link-$scope-$houseId');
+  static Key houseRoom(String id) => Key('house-room-$id');
   static Key newsCard(String id) => Key('news-card-$id');
   static Key newsCategory(String id) => Key('news-category-$id');
   static Key option(String id) => Key('option-$id');

@@ -33,7 +33,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Mistério da Rua XV'), findsWidgets);
+    expect(find.text('Ninja Escape Room'), findsWidgets);
     expect(find.text('Curitiba'), findsWidgets);
     expect(find.byType(CustomPaint), findsWidgets);
   });
@@ -46,7 +46,7 @@ void main() {
     );
 
     expect(find.byType(RoomGroupsScreen), findsOneWidget);
-    expect(find.text('O Cofre do Café'), findsWidgets);
+    expect(find.text('Missão Ninja'), findsWidgets);
     expect(
       find.descendant(
         of: find.byType(RoomGroupsScreen),
@@ -87,14 +87,14 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(CreateGroupScreen),
-        matching: find.textContaining('Mistério da Rua XV'),
+        matching: find.textContaining('Ninja Escape Room'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byType(CreateGroupScreen),
-        matching: find.textContaining('O Cofre do Café'),
+        matching: find.textContaining('Missão Ninja'),
       ),
       findsWidgets,
     );
@@ -154,7 +154,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Marina'), findsOneWidget);
     expect(
-      find.textContaining('Ainda não há uma lista real de parceiros'),
+      find.textContaining('casas e as salas da demonstração são de parceiros reais'),
       findsOneWidget,
     );
 

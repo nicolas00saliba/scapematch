@@ -93,6 +93,7 @@ class SupabaseNewsRepository implements NewsRepository {
       summary: textOf(row['summary']),
       category: newsCategoryOf(textOf(row['category'])),
       houseName: houses[textOf(row['venue_id'])] ?? 'Casa',
+      houseId: textOf(row['venue_id']),
       cityId: cityId,
       cityName: cityName,
       publishedAt: dateTimeOf(row['published_at']) ?? DateTime.now(),

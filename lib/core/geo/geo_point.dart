@@ -16,6 +16,11 @@ const cityCenters = <String, GeoPoint>{
   'rio-de-janeiro': GeoPoint(-22.9068, -43.1729),
   'belo-horizonte': GeoPoint(-19.9167, -43.9345),
   'porto-alegre': GeoPoint(-30.0346, -51.2177),
+  'arapoti': GeoPoint(-24.1407, -49.8321),
+  'londrina': GeoPoint(-23.3012, -51.2032),
+  'florianopolis': GeoPoint(-27.5930, -48.5214),
+  'santa-cruz-do-sul': GeoPoint(-29.7299, -52.4096),
+  'santa-maria': GeoPoint(-29.6958, -53.8013),
 };
 
 /// Distância em quilômetros, pelo haversine.

@@ -4,9 +4,9 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
-import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/group_seat_facts.dart';
 
 /// Voo da capa: do cartão do grupo até a tela do grupo.
@@ -50,29 +50,21 @@ class GroupCard extends StatelessWidget {
     assert(now.millisecondsSinceEpoch >= 0);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final spots = GroupMessages.playerBand(
-      filled: group.filledSpots,
-      minimum: group.minimumSpots,
-      maximum: group.totalSpots,
-    );
     final seated = [
       for (final person in group.participants)
         if (person.occupiesSeat) person,
     ];
     final coverWidth = dense ? groupCardDenseCoverWidth : groupCardCoverWidth;
     final pad = dense
-        ? const EdgeInsets.fromLTRB(8, 6, 8, 4)
+        ? const EdgeInsets.fromLTRB(8, 0, 8, 0)
         : const EdgeInsets.fromLTRB(14, 14, 14, 16);
-    final titleGap = dense ? 2.0 : 4.0;
-    final blockGap = dense ? 2.0 : 8.0;
+    final titleGap = dense ? 0.0 : 4.0;
+    final blockGap = dense ? 0.0 : 8.0;
 
     return PressableScale(
       child: Semantics(
-        button: true,
         identifier: 'group-card-${group.id}',
-        label:
-            '${group.roomName}, ${group.houseName}, ${formatSession(group.startsAt)}, $spots',
-        excludeSemantics: true,
+        explicitChildNodes: true,
         child: Card(
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -119,7 +111,7 @@ class GroupCard extends StatelessWidget {
                                         : theme.textTheme.titleMedium)
                                     ?.copyWith(
                                       fontWeight: FontWeight.w800,
-                                      height: dense ? 1.15 : null,
+                                      height: dense ? 1.0 : null,
                                     ),
                           ),
                           SizedBox(height: titleGap),
@@ -127,10 +119,11 @@ class GroupCard extends StatelessWidget {
                             _StatusPill(group: group, dense: dense),
                             const SizedBox(height: 2),
                           ],
-                          Text(
-                            '${group.houseName} · ${group.neighborhood}',
-                            maxLines: dense ? 1 : null,
-                            overflow: dense ? TextOverflow.ellipsis : null,
+                          HouseLink(
+                            houseId: group.houseId,
+                            scope: 'grupo-${group.id}',
+                            label: '${group.houseName} · ${group.neighborhood}',
+                            maxLines: dense ? 1 : 2,
                             style:
                                 (dense
                                         ? theme.textTheme.bodySmall
@@ -145,7 +138,7 @@ class GroupCard extends StatelessWidget {
                             children: [
                               Icon(
                                 Icons.schedule,
-                                size: dense ? 15 : 16,
+                                size: dense ? 12 : 16,
                                 color: scheme.primary,
                               ),
                               const SizedBox(width: 6),
@@ -157,7 +150,9 @@ class GroupCard extends StatelessWidget {
                                       ? TextOverflow.ellipsis
                                       : null,
                                   style: dense
-                                      ? theme.textTheme.bodySmall
+                                      ? theme.textTheme.bodySmall?.copyWith(
+                                          height: 1,
+                                        )
                                       : null,
                                 ),
                               ),
@@ -189,12 +184,11 @@ class GroupCard extends StatelessWidget {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                   minimumSize: dense
-                                      ? const Size(40, 32)
+                                      ? const Size(48, 24)
                                       : null,
                                   padding: dense
                                       ? const EdgeInsets.symmetric(
                                           horizontal: 8,
-                                          vertical: 4,
                                         )
                                       : null,
                                 ),

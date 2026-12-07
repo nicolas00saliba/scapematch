@@ -23,6 +23,9 @@ class EscapeRoom {
     this.cancelWindow = const Duration(hours: 2),
     this.accent = 0,
     this.pictures = const [],
+    this.photoAssets = const [],
+    this.logoAsset = '',
+    this.logoOnDark = false,
     this.featuredRank,
   });
 
@@ -56,6 +59,15 @@ class EscapeRoom {
 
   /// Fotos da casa, nesta sessão. A primeira é a capa. Vazio usa o tema.
   final List<RoomPicture> pictures;
+
+  /// Fotos oficiais já no app. A primeira é a capa. Vazio cai no tema.
+  final List<String> photoAssets;
+
+  /// Logo oficial da casa, para o detalhe da sala.
+  final String logoAsset;
+
+  /// Logo branco, feito para fundo escuro.
+  final bool logoOnDark;
 
   /// Ordem de destaque escolhida no Admin. Nulo fica na ordem comum.
   final int? featuredRank;
@@ -91,6 +103,9 @@ class EscapeRoom {
       cancelWindow: cancelWindow,
       accent: accent ?? this.accent,
       pictures: pictures ?? this.pictures,
+      photoAssets: photoAssets,
+      logoAsset: logoAsset,
+      logoOnDark: logoOnDark,
     );
   }
 }

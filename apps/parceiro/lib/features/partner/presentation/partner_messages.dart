@@ -6,7 +6,7 @@ abstract final class PartnerMessages {
   static const title = 'Parceiro';
   static const loginTitle = 'Entrar como casa';
   static const loginBody =
-      'Conta de exemplo, separada do app do jogador. O saldo é o livro de exemplo desta casa.';
+      'Conta de demonstração da Ninja Escape Room. O saldo é de exemplo e não sai deste aparelho.';
   static const loginBodyLive =
       'Entre com a conta da casa. A senha é a do EscapeMatch, não um atalho fixo.';
   static const signUp = 'Criar conta da casa';

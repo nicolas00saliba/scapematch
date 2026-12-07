@@ -12,8 +12,7 @@ class PartnerTermsScreen extends ConsumerStatefulWidget {
   const PartnerTermsScreen({super.key});
 
   @override
-  ConsumerState<PartnerTermsScreen> createState() =>
-      _PartnerTermsScreenState();
+  ConsumerState<PartnerTermsScreen> createState() => _PartnerTermsScreenState();
 }
 
 class _PartnerTermsScreenState extends ConsumerState<PartnerTermsScreen> {
@@ -37,7 +36,8 @@ class _PartnerTermsScreenState extends ConsumerState<PartnerTermsScreen> {
     final email = _email.text.trim();
     if (name.length < 2 || !email.contains('@') || _password.text.length < 4) {
       setState(() {
-        _error = 'Preencha o nome da casa, um e-mail e uma senha de 4 caracteres.';
+        _error =
+            'Preencha o nome da casa, um e-mail e uma senha de 4 caracteres.';
       });
       return;
     }
@@ -46,10 +46,9 @@ class _PartnerTermsScreenState extends ConsumerState<PartnerTermsScreen> {
       return;
     }
     final when = DateTime.now();
-    ref.read(partnerAcceptanceProvider.notifier).record(
-      userId: email.toLowerCase(),
-      at: when,
-    );
+    ref
+        .read(partnerAcceptanceProvider.notifier)
+        .record(userId: email.toLowerCase(), at: when);
     setState(() {
       _error = null;
       _recorded = [
@@ -180,7 +179,7 @@ class _PartnerTermsScreenState extends ConsumerState<PartnerTermsScreen> {
               ),
             const SizedBox(height: 8),
             const Text(
-              'Nesta demonstração a casa de exemplo continua sendo a do login. No servidor, accept_terms grava a mesma versão e a data.',
+              'Nesta demonstração o login continua na Ninja Escape Room. No servidor, accept_terms grava a mesma versão e a data.',
             ),
           ],
         ],

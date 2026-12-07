@@ -16,12 +16,12 @@ void main() {
     await tester.tap(find.byKey(AppKeys.myGroups));
     await tester.pumpAndSettle();
     expect(find.text('Nenhum grupo marcado'), findsOneWidget);
-    expect(find.text('A Estufa'), findsNothing);
+    expect(find.text('Projeto Arquivado'), findsNothing);
 
     await tester.tap(find.byKey(AppKeys.homeTab));
     await tester.pumpAndSettle();
 
-    await _selectCity(tester, SampleIds.portoAlegre);
+    await _selectCity(tester, 'santa-maria');
     await tester.tap(find.byKey(AppKeys.createGroup));
     await tester.pumpAndSettle();
     await _pick(tester, 'house', SampleIds.housePoaRedencao);
@@ -30,7 +30,7 @@ void main() {
     await tester.tap(find.byKey(AppKeys.createSubmit));
     await tester.pumpAndSettle();
 
-    expect(find.text('A Estufa'), findsWidgets);
+    expect(find.text('Projeto Arquivado'), findsWidgets);
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -38,7 +38,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nenhum grupo marcado'), findsNothing);
-    expect(find.text('A Estufa'), findsOneWidget);
+    expect(find.text('Projeto Arquivado'), findsOneWidget);
     expect(find.text('Próximos'), findsOneWidget);
   });
 
@@ -57,8 +57,8 @@ void main() {
 
     await tester.tap(find.byKey(AppKeys.homeTab));
     await tester.pumpAndSettle();
-    await _selectCity(tester, SampleIds.saoPaulo);
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cobertura');
+    await _selectCity(tester, 'florianopolis');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Boate');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(AppKeys.groupCard(SampleIds.groupSpCoberturaOpen)),
@@ -81,7 +81,7 @@ void main() {
       find.byKey(AppKeys.groupCard(SampleIds.groupSpCoberturaOpen)),
       findsOneWidget,
     );
-    expect(find.text('Cobertura da Paulista'), findsOneWidget);
+    expect(find.text('Boate 319'), findsOneWidget);
     expect(find.text('Nenhum grupo marcado'), findsNothing);
 
     await tester.tap(
@@ -123,7 +123,7 @@ void main() {
 Future<void> _selectCity(WidgetTester tester, String cityId) async {
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+  await tapCityOption(tester, cityId);
   await tester.pumpAndSettle();
 }
 

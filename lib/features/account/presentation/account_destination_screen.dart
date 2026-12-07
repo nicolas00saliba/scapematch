@@ -86,7 +86,7 @@ class AccountDestinationScreen extends ConsumerWidget {
         sample
             ? [
                 const Text(
-                  'Ainda não há uma lista real de parceiros. Os nomes abaixo são de exemplo, das salas fictícias.',
+                  'Estes nomes são de jogadores de exemplo. As casas e as salas da demonstração são de parceiros reais.',
                 ),
                 const SizedBox(height: 12),
                 for (final person in const ['Marina', 'Caio', 'Helena'])
@@ -94,7 +94,7 @@ class AccountDestinationScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: _InfoCard(
                       title: person,
-                      subtitle: 'Jogou com você numa sala de exemplo.',
+                      subtitle: 'Jogou com você num grupo de exemplo.',
                     ),
                   ),
               ]
@@ -118,8 +118,8 @@ class AccountDestinationScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         const _InfoCard(
-          title: 'Os dados são de exemplo',
-          subtitle: 'Casas, salas, notícias e a carteira foram inventados.',
+          title: 'O que é de exemplo',
+          subtitle: 'Horários, grupos, parte dos preços e a carteira. Casas e salas são de parceiros reais.',
         ),
       ],
       AccountDestination.policies => [

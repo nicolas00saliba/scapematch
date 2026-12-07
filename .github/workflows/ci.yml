@@ -154,7 +154,7 @@ jobs:
             echo 'O bundle real do jogador ainda tem o selo de demonstração.'
             exit 1
           fi
-          if bash tool/js_contains.sh build/web 'O Cofre do Café'; then
+          if bash tool/js_contains.sh build/web 'Incriminados pela Yakuza'; then
             echo 'O bundle real do jogador ainda tem sala de exemplo.'
             exit 1
           fi
@@ -194,7 +194,7 @@ jobs:
             echo 'O bundle real do Parceiro ainda tem o selo de demonstração.'
             exit 1
           fi
-          if bash tool/js_contains.sh apps/parceiro/build/web 'O Cofre do Café'; then
+          if bash tool/js_contains.sh apps/parceiro/build/web 'Incriminados pela Yakuza'; then
             echo 'O bundle real do Parceiro ainda tem sala de exemplo.'
             exit 1
           fi
@@ -214,7 +214,7 @@ jobs:
           bash tool/check_splash_pin.sh build/player-demo player
           grep -F -q 'base href="/"' build/player-demo/index.html
           bash tool/js_contains.sh build/player-demo 'Demonstração'
-          bash tool/js_contains.sh build/player-demo 'O Cofre do Café'
+          bash tool/js_contains.sh build/player-demo 'Incriminados pela Yakuza'
           if bash tool/js_contains.sh build/player-demo 'supabase.co'; then
             echo 'A demonstração do jogador ainda aponta para o Supabase.'
             exit 1

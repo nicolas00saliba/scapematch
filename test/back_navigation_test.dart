@@ -12,7 +12,7 @@ import 'support/pump_app.dart';
 void main() {
   testWidgets('a pushed room pops back to the same Home', (tester) async {
     await pumpScapeMatch(tester);
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cofre');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Missão');
     await tester.pumpAndSettle();
 
     GoRouter.of(tester.element(find.byType(HomeScreen)))
@@ -21,7 +21,7 @@ void main() {
 
     expect(find.byType(RoomDetailScreen), findsOneWidget);
     expect(find.byKey(AppKeys.scapeBack), findsOneWidget);
-    expect(find.text('O Cofre do Café'), findsWidgets);
+    expect(find.text('Missão Ninja'), findsWidgets);
 
     await tester.tap(find.byKey(AppKeys.scapeBack));
     await tester.pumpAndSettle();
@@ -34,7 +34,7 @@ void main() {
           .widget<TextField>(find.byKey(AppKeys.groupSearch))
           .controller
           ?.text,
-      'Cofre',
+      'Missão',
     );
   });
 
@@ -43,13 +43,12 @@ void main() {
   ) async {
     await pumpScapeMatch(tester);
 
-    const chave = 'room-curitiba-near-1';
     final routes = <(String, String)>[
-      ('/salas/$chave', 'A Chave'),
-      ('/sala/${SampleIds.roomCwbCofre}', 'O Cofre do Café'),
+      ('/salas/room-cwb-colecionador', 'O Colecionador'),
+      ('/sala/${SampleIds.roomCwbCofre}', 'Missão Ninja'),
       ('/groups/${SampleIds.groupCwbCofreAlmost}', 'Grupo'),
       ('/groups/new', 'Criar grupo'),
-      ('/rooms/${SampleIds.roomCwbCofre}/groups', 'O Cofre do Café'),
+      ('/rooms/${SampleIds.roomCwbCofre}/groups', 'Missão Ninja'),
       ('/rooms/popular', 'Salas mais procuradas'),
       ('/rooms/category/mystery', 'Mistério'),
       ('/account/settings', 'Configurações'),
@@ -94,11 +93,11 @@ void main() {
   ) async {
     await pumpScapeMatch(tester);
     GoRouter.of(tester.element(find.byType(HomeScreen)))
-        .go('/salas/room-curitiba-near-1');
+        .go('/salas/room-cwb-colecionador');
     await tester.pumpAndSettle();
 
-    expect(find.text('A Chave'), findsOneWidget);
-    expect(find.text('Sala: mín. 3 · máx. 8'), findsOneWidget);
+    expect(find.text('O Colecionador'), findsWidgets);
+    expect(find.text('Sala: mín. 3 · máx. 10'), findsOneWidget);
     final back = find.byKey(AppKeys.scapeBack);
     expect(back, findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);

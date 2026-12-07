@@ -2,23 +2,12 @@ import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/news/domain/news_item.dart';
 
-/// Ilustrações fictícias do feed. Não são fotos de casas reais.
-abstract final class NewsImages {
-  static const biblioteca = 'assets/images/news/biblioteca.jpg';
-  static const grupo = 'assets/images/news/grupo.jpg';
-  static const terror = 'assets/images/news/terror.jpg';
-  static const steampunk = 'assets/images/news/steampunk.jpg';
-  static const egito = 'assets/images/news/egito.jpg';
-  static const scifi = 'assets/images/news/scifi.jpg';
-}
-
 /// Ids estáveis para os testes do feed.
 abstract final class SampleNewsIds {
   static const cwbBiblioteca = 'news-cwb-biblioteca';
   static const cwbCofreHorario = 'news-cwb-cofre-horario';
   static const cwbOperaPromo = 'news-cwb-opera-promo';
   static const cwbRanking = 'news-cwb-ranking';
-  static const cwbLab = 'news-cwb-lab';
   static const cwbGrade = 'news-cwb-grade';
   static const cwbAniversario = 'news-cwb-aniversario';
   static const cwbNoite = 'news-cwb-noite';
@@ -32,252 +21,243 @@ abstract final class SampleNewsIds {
   static const poaEvento = 'news-poa-evento';
 }
 
-/// Dez notícias em Curitiba e mais algumas nas outras cidades de exemplo.
+/// Notícias da demonstração sobre casas parceiras.
 ///
-/// Texto, casas e links são inventados. As datas são relativas a [now], o
-/// mesmo relógio dos grupos de exemplo. Nada aqui foi copiado de um site.
+/// O texto repete o que o site oficial publica. Datas são relativas a [now].
+/// Não há preço, horário ou promoção que o site não tenha escrito.
 List<NewsItem> buildSampleNews(DateTime now) {
   const curitiba = 'Curitiba';
-  const saoPaulo = 'São Paulo';
-  const rio = 'Rio de Janeiro';
-  const beloHorizonte = 'Belo Horizonte';
-  const portoAlegre = 'Porto Alegre';
+  const arapoti = 'Arapoti';
+  const londrina = 'Londrina';
+  const floripa = 'Florianópolis';
+  const santaCruz = 'Santa Cruz do Sul';
+  const santaMaria = 'Santa Maria';
 
   return [
     _item(
       id: SampleNewsIds.cwbBiblioteca,
-      title: 'Sala nova: A Biblioteca Proibida',
+      title: 'Viagem ao Quarto de Andy',
       summary:
-          'O Portal do Batel inventou uma sala entre estantes que se movem. '
-          'A estreia de exemplo é só neste feed, não na grade de horários.',
+          'Enquanto separava brinquedos para doação, Andy colocou um favorito '
+          'na caixa errada. A sala é da Minos Escape Room, no Centro de Curitiba.',
       category: NewsCategory.newRoom,
-      houseName: 'Portal do Batel',
+      houseName: 'Minos Escape Room',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
-      image: NewsImages.biblioteca,
+      image: 'assets/demo/parceiros/minos/andy.jpg',
       publishedAt: now.subtract(const Duration(hours: 2)),
       sourceKind: NewsSourceKind.website,
-      sourceUrl: 'https://exemplo.escapematch.invalid/batel/biblioteca',
+      sourceUrl: 'https://www.minosescaperoom.com.br/curitiba',
     ),
     _item(
       id: SampleNewsIds.cwbCofreHorario,
-      title: 'O Cofre do Café abre mais um domingo',
+      title: 'Missão Ninja dura 60 minutos',
       summary:
-          'A casa da Rua XV publicou, no exemplo, um horário extra de domingo '
-          'à tarde para O Cofre do Café. A sessão ainda não está no catálogo.',
+          'A Ninja Escape Room, em Rebouças, publica a Missão Ninja para 2 a 8 '
+          'jogadores, com 60 minutos. O segundo bloco do site também cita 3 a 8.',
       category: NewsCategory.schedule,
-      houseName: 'Mistério da Rua XV',
+      houseName: 'Ninja Escape Room',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
-      image: NewsImages.grupo,
+      image: 'assets/demo/parceiros/ninja/missao-ninja.jpg',
       publishedAt: now.subtract(const Duration(hours: 5)),
       sourceKind: NewsSourceKind.website,
-      sourceUrl: 'https://exemplo.escapematch.invalid/rua-xv/cofre-domingo',
+      sourceUrl: 'https://ninjaescaperoom.com.br/',
     ),
     _item(
       id: SampleNewsIds.cwbOperaPromo,
-      title: 'Terça do Ópera com preço de exemplo',
+      title: 'O Retorno de Billy, 60 minutos',
       summary:
-          'Na terça, a segunda cadeira de Enigma no Ópera sai pela metade do '
-          'valor fictício. Não há cobrança: o número existe só para o cartão.',
-      category: NewsCategory.promotion,
-      houseName: 'Portal do Batel',
+          'A Minos descreve O Retorno de Billy como uma nova série dos jogos '
+          'do sucessor de John Kramer. A duração publicada é de 60 minutos.',
+      category: NewsCategory.event,
+      houseName: 'Minos Escape Room',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
-      image: NewsImages.steampunk,
+      image: 'assets/demo/parceiros/minos/billy.jpg',
       publishedAt: now.subtract(const Duration(days: 1)),
-      sourceKind: NewsSourceKind.instagram,
-      sourceUrl: 'https://instagram.example.invalid/p/ficticio-opera',
+      sourceKind: NewsSourceKind.website,
+      sourceUrl: 'https://www.minosescaperoom.com.br/curitiba',
     ),
     _item(
       id: SampleNewsIds.cwbRanking,
-      title: 'Ranking fictício das salas mais pedidas',
+      title: 'Três salas na Ninja Escape Room',
       summary:
-          'Uma lista inventada da semana: o Cofre, o Laboratório e o Ópera. '
-          'Não veio de avaliação de cliente nenhum.',
+          'O site lista Sayonara, Karen..., Missão Ninja e Incriminados pela '
+          'Yakuza. Cada uma tem história, tempo e número de jogadores próprios.',
       category: NewsCategory.event,
-      houseName: 'Mistério da Rua XV',
+      houseName: 'Ninja Escape Room',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
-      image: NewsImages.terror,
+      image: 'assets/demo/parceiros/ninja/yakuza.jpg',
       publishedAt: now.subtract(const Duration(hours: 3)),
-      sourceKind: NewsSourceKind.manual,
-    ),
-    _item(
-      id: SampleNewsIds.cwbLab,
-      title: 'O Laboratório do Botânico ganha ala noturna',
-      summary:
-          'A sala de plantas impossíveis ganhou, no exemplo, um corredor que '
-          'só abre depois das 21h. Ainda é texto de feed, não um horário novo.',
-      category: NewsCategory.newRoom,
-      houseName: 'Mistério da Rua XV',
-      cityId: SampleIds.curitiba,
-      cityName: curitiba,
-      image: NewsImages.scifi,
-      publishedAt: now.subtract(const Duration(minutes: 20)),
       sourceKind: NewsSourceKind.website,
-      sourceUrl: 'https://exemplo.escapematch.invalid/rua-xv/laboratorio',
+      sourceUrl: 'https://ninjaescaperoom.com.br/',
     ),
     _item(
       id: SampleNewsIds.cwbGrade,
-      title: 'A grade de sexta no Batel vai até mais tarde',
+      title: 'A grade desta versão é de exemplo',
       summary:
-          'O Portal do Batel esticou, no exemplo, a sexta até as 23h. Esta '
-          'notícia não tem foto: a ilustração é desenhada pelo app.',
+          'A Ninja Escape Room atende com agendamento. Os horários que o app '
+          'de demonstração oferece não são a agenda publicada pela casa.',
       category: NewsCategory.schedule,
-      houseName: 'Portal do Batel',
+      houseName: 'Ninja Escape Room',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
       publishedAt: now.subtract(const Duration(hours: 8)),
-      sourceKind: NewsSourceKind.website,
-      sourceUrl: 'https://exemplo.escapematch.invalid/batel/sexta',
+      sourceKind: NewsSourceKind.manual,
     ),
     _item(
       id: SampleNewsIds.cwbAniversario,
-      title: 'Aniversário de exemplo: a quarta cadeira sai por conta da casa',
+      title: 'O Colecionador, na Puzzle Room',
       summary:
-          'A Mistério da Rua XV comemora um aniversário inventado. Num grupo '
-          'de quatro, a última cadeira não entra na conta fictícia.',
-      category: NewsCategory.promotion,
-      houseName: 'Mistério da Rua XV',
+          'A unidade do Centro de Curitiba publica O Colecionador para 3 a 10 '
+          'jogadores, com 60 minutos. O endereço é Rua Visconde de Nácar, 743.',
+      category: NewsCategory.event,
+      houseName: 'Puzzle Room Escape Game',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
-      image: NewsImages.grupo,
+      image: 'assets/demo/parceiros/puzzle/colecionador.jpg',
       publishedAt: now.subtract(const Duration(days: 2)),
-      sourceKind: NewsSourceKind.instagram,
-      sourceUrl: 'https://instagram.example.invalid/p/ficticio-aniversario',
+      sourceKind: NewsSourceKind.website,
+      sourceUrl: 'https://www.puzzleroom.com.br/cenarios-curitiba/',
     ),
     _item(
       id: SampleNewsIds.cwbNoite,
-      title: 'Noite steampunk de portas abertas',
+      title: 'Freak Circus, na Minos',
       summary:
-          'Um encontro de exemplo no Batel, sem sessão marcada e sem vaga de '
-          'jogo. É evento da casa, não um grupo para entrar.',
+          'Um número de mágica termina no Show dos Horrores. A Minos publica '
+          '60 minutos para essa sala, na unidade do Centro.',
       category: NewsCategory.event,
-      houseName: 'Portal do Batel',
+      houseName: 'Minos Escape Room',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
-      image: NewsImages.steampunk,
+      image: 'assets/demo/parceiros/minos/freak.jpg',
       publishedAt: now.subtract(const Duration(hours: 6)),
-      sourceKind: NewsSourceKind.instagram,
-      sourceUrl: 'https://instagram.example.invalid/p/ficticio-steampunk',
+      sourceKind: NewsSourceKind.website,
+      sourceUrl: 'https://www.minosescaperoom.com.br/curitiba',
     ),
     _item(
       id: SampleNewsIds.cwbEgito,
-      title: 'Sala nova: a Câmara do Faraó',
+      title: 'Hacker, na Puzzle Room',
       summary:
-          'O Batel estreou, só nesta história, uma sala de areia e relógios '
-          'de sol. O nome não existe fora do EscapeMatch.',
+          'Kevin planeja um golpe em bancos e cartões. A sala de Curitiba é '
+          'para 2 a 7 jogadores e dura 60 minutos.',
       category: NewsCategory.newRoom,
-      houseName: 'Portal do Batel',
+      houseName: 'Puzzle Room Escape Game',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
-      image: NewsImages.egito,
+      image: 'assets/demo/parceiros/puzzle/hacker.jpg',
       publishedAt: now.subtract(const Duration(days: 4)),
       sourceKind: NewsSourceKind.website,
-      sourceUrl: 'https://exemplo.escapematch.invalid/batel/farao',
+      sourceUrl: 'https://www.puzzleroom.com.br/cenarios-curitiba/',
     ),
     _item(
       id: SampleNewsIds.cwbCombo,
-      title: 'Combo de exemplo: café e o Cofre no mesmo fim de tarde',
+      title: 'Acerto de Contas, na Puzzle Room',
       summary:
-          'Quem jogar O Cofre do Café ganha, no texto, um café da casa. A '
-          'curadoria manual inventou o combo. Não há link de origem.',
-      category: NewsCategory.promotion,
-      houseName: 'Mistério da Rua XV',
+          'O Motoclube Larapius chega a Curitiba. A sala é para 4 a 10 '
+          'jogadores, com 60 minutos.',
+      category: NewsCategory.event,
+      houseName: 'Puzzle Room Escape Game',
       cityId: SampleIds.curitiba,
       cityName: curitiba,
-      illustration: NewsIllustration.coffee,
+      image: 'assets/demo/parceiros/puzzle/acerto.jpg',
       publishedAt: now.subtract(const Duration(minutes: 30)),
-      sourceKind: NewsSourceKind.manual,
+      sourceKind: NewsSourceKind.website,
+      sourceUrl: 'https://www.puzzleroom.com.br/cenarios-curitiba/',
     ),
     _item(
       id: SampleNewsIds.spLinha,
-      title: 'Sala nova: A Linha que não existe',
+      title: 'Operação Volaris',
       summary:
-          'A Escape Augusta anunciou, no exemplo, uma sala irmã do Metrô '
-          'Perdido. Ela ainda não entra na lista de quem vai criar grupo.',
+          'A Escape Master, na Trindade, em Florianópolis, descreve uma série '
+          'de desaparecimentos. A dificuldade publicada é 3,5/5.',
       category: NewsCategory.newRoom,
-      houseName: 'Escape Augusta',
-      cityId: SampleIds.saoPaulo,
-      cityName: saoPaulo,
-      image: NewsImages.scifi,
+      houseName: 'Escape Master',
+      cityId: 'florianopolis',
+      cityName: floripa,
+      image: 'assets/demo/parceiros/escapemaster/volaris.jpg',
       publishedAt: now.subtract(const Duration(days: 1)),
       sourceKind: NewsSourceKind.website,
-      sourceUrl: 'https://exemplo.escapematch.invalid/augusta/linha',
+      sourceUrl: 'https://escapemaster.com.br/',
     ),
     _item(
       id: SampleNewsIds.spPromo,
-      title: 'Quinta do terror com preço de exemplo',
+      title: 'Aniversariante joga de graça na Fábrica',
       summary:
-          'A Sala 25 Liberdade baixou, só nesta ficção, o valor da quinta à '
-          'noite. O desconto não altera o preço gravado na sala.',
+          'Na Fábrica Escape Room, em Londrina, o aniversariante joga de graça '
+          'levando 4 pagantes, na semana do aniversário. Sábado, domingo e '
+          'feriado saem a R\$ 85; de segunda a sexta, a R\$ 75.',
       category: NewsCategory.promotion,
-      houseName: 'Sala 25 Liberdade',
-      cityId: SampleIds.saoPaulo,
-      cityName: saoPaulo,
-      image: NewsImages.terror,
+      houseName: 'Fábrica Escape Room',
+      cityId: 'londrina',
+      cityName: londrina,
+      image: 'assets/demo/parceiros/fabrica/projeto-vector.jpg',
       publishedAt: now.subtract(const Duration(hours: 3)),
-      sourceKind: NewsSourceKind.instagram,
-      sourceUrl: 'https://instagram.example.invalid/p/ficticio-terror',
+      sourceKind: NewsSourceKind.website,
+      sourceUrl: 'https://fabricaescape.com.br/',
     ),
     _item(
       id: SampleNewsIds.rjEncontro,
-      title: 'Encontro fictício de equipes na calçada',
+      title: 'Gama Lab, em Arapoti',
       summary:
-          'A Chave de Copacabana chama, no exemplo, as equipes para uma foto '
-          'antes do jogo. Não é uma sessão e não reserva horário.',
-      category: NewsCategory.event,
-      houseName: 'Chave de Copacabana',
-      cityId: SampleIds.rioDeJaneiro,
-      cityName: rio,
-      image: NewsImages.grupo,
+          'A Synapse publica Gama Lab como sala de sci-fi: 2 a 8 jogadores, '
+          '90 minutos, R\$ 80 por pessoa, dificuldade média.',
+      category: NewsCategory.newRoom,
+      houseName: 'Synapse Escape Room',
+      cityId: 'arapoti',
+      cityName: arapoti,
+      image: 'assets/demo/parceiros/synapse/gama-lab.jpg',
       publishedAt: now.subtract(const Duration(hours: 5)),
-      sourceKind: NewsSourceKind.manual,
+      sourceKind: NewsSourceKind.website,
+      sourceUrl: 'https://synapseescaperoom.com.br/room.php',
     ),
     _item(
       id: SampleNewsIds.rjHorario,
-      title: 'O Bond Quebrado ganha um horário de manhã',
+      title: 'Boate 319, em Santa Cruz do Sul',
       summary:
-          'A Escuridão de Santa Teresa abriu, no exemplo, um início às 10h. '
-          'O catálogo do app continua com os horários que já tinha.',
+          'A Escape Master descreve a Boate 319 como o sumiço de Polly. A '
+          'dificuldade publicada é 4/5. A unidade fica na Rua Cedro, 319.',
       category: NewsCategory.schedule,
-      houseName: 'Escuridão de Santa Teresa',
-      cityId: SampleIds.rioDeJaneiro,
-      cityName: rio,
-      image: NewsImages.terror,
+      houseName: 'Escape Master',
+      cityId: 'santa-cruz-do-sul',
+      cityName: santaCruz,
+      image: 'assets/demo/parceiros/escapemaster/boate-319.jpg',
       publishedAt: now.subtract(const Duration(days: 2)),
       sourceKind: NewsSourceKind.website,
-      sourceUrl: 'https://exemplo.escapematch.invalid/santa-teresa/manha',
+      sourceUrl: 'https://escapemaster.com.br/',
     ),
     _item(
       id: SampleNewsIds.bhPromo,
-      title: 'Happy hour de exemplo no Bar do Mercado',
+      title: 'Projeto Vector, 60 minutos',
       summary:
-          'A Enigma Savassi inventou um desconto entre 18h e 19h. Belo '
-          'Horizonte não tem outra notícia de exemplo nesta versão.',
-      category: NewsCategory.promotion,
-      houseName: 'Enigma Savassi',
-      cityId: SampleIds.beloHorizonte,
-      cityName: beloHorizonte,
-      image: NewsImages.biblioteca,
+          'A Fábrica publica Projeto Vector como ficção científica, de 2 a 8 '
+          'jogadores, com 60 minutos. O endereço é Rua Serra da Canastra, 657.',
+      category: NewsCategory.event,
+      houseName: 'Fábrica Escape Room',
+      cityId: 'londrina',
+      cityName: londrina,
+      image: 'assets/demo/parceiros/fabrica/projeto-vector.jpg',
       publishedAt: now.subtract(const Duration(hours: 12)),
-      sourceKind: NewsSourceKind.instagram,
-      sourceUrl: 'https://instagram.example.invalid/p/ficticio-savassi',
+      sourceKind: NewsSourceKind.website,
+      sourceUrl: 'https://fabricaescape.com.br/',
     ),
     _item(
       id: SampleNewsIds.poaEvento,
-      title: 'Piquenique fictício antes da Estufa',
+      title: 'Elementar, R\$ 78 por jogador',
       summary:
-          'O Clube da Redenção marca um encontro no parque, uma hora antes '
-          'da sessão. Porto Alegre não tem promoção de exemplo.',
+          'A Elementar Escape Room, em Santa Maria, cobra R\$ 78 por jogador. '
+          'Projeto Arquivado recebe de 2 a 6; A Seleção, de 2 a 5. Cada sala '
+          'dura 60 minutos.',
       category: NewsCategory.event,
-      houseName: 'Clube da Redenção',
-      cityId: SampleIds.portoAlegre,
-      cityName: portoAlegre,
-      image: NewsImages.grupo,
+      houseName: 'Elementar Escape Room',
+      cityId: 'santa-maria',
+      cityName: santaMaria,
+      image: 'assets/demo/parceiros/elementar/projeto-arquivado.jpg',
       publishedAt: now.subtract(const Duration(hours: 26)),
-      sourceKind: NewsSourceKind.manual,
+      sourceKind: NewsSourceKind.website,
+      sourceUrl: 'https://www.elementarescaperoom.com.br/',
     ),
   ];
 }
@@ -303,6 +283,7 @@ NewsItem _item({
     summary: summary,
     category: category,
     houseName: houseName,
+    houseId: _demoHouseId(cityId, houseName),
     cityId: cityId,
     cityName: cityName,
     image: image,
@@ -312,4 +293,19 @@ NewsItem _item({
     sourceKind: sourceKind,
     gameType: gameType,
   );
+}
+
+/// Casa da notícia de demonstração. Sem par, o nome fica só texto.
+String _demoHouseId(String cityId, String houseName) {
+  return switch ((cityId, houseName)) {
+    ('curitiba', 'Ninja Escape Room') => SampleIds.houseCwbRuaXv,
+    ('curitiba', 'Minos Escape Room') => 'cwb-batel',
+    ('curitiba', 'Puzzle Room Escape Game') => 'cwb-puzzle',
+    ('arapoti', 'Synapse Escape Room') => 'arapoti-synapse',
+    ('londrina', 'Fábrica Escape Room') => 'londrina-fabrica',
+    ('florianopolis', 'Escape Master') => SampleIds.houseSpAugusta,
+    ('santa-cruz-do-sul', 'Escape Master') => 'scs-master',
+    ('santa-maria', 'Elementar Escape Room') => SampleIds.housePoaRedencao,
+    _ => '',
+  };
 }

@@ -35,10 +35,10 @@ void main() {
     expect(find.text('Quase cheios'), findsNothing);
     expect(find.textContaining('Demonstração'), findsOneWidget);
 
-    await _selectCity(tester, SampleIds.saoPaulo);
-    expect(find.text('São Paulo'), findsWidgets);
+    await _selectCity(tester, 'florianopolis');
+    expect(find.text('Florianópolis'), findsWidgets);
 
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Augusta');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Escape');
     await tester.pumpAndSettle();
 
     expect(
@@ -54,11 +54,11 @@ void main() {
       find.byKey(AppKeys.groupCard(SampleIds.groupSpCoberturaOpen)),
       findsOneWidget,
     );
-    expect(find.text('Metrô Perdido'), findsWidgets);
-    expect(find.text('O Cofre do Café'), findsNothing);
+    expect(find.text('Operação Volaris'), findsWidgets);
+    expect(find.text('Missão Ninja'), findsNothing);
     // A sala entra no carrossel mesmo sem grupo na lista.
-    await revealCarouselItem(tester, 'rooms', find.text('O Izakaya Secreto'));
-    expect(find.text('O Izakaya Secreto'), findsOneWidget);
+    await revealCarouselItem(tester, 'rooms', find.text('Boate 319'));
+    expect(find.text('Boate 319'), findsWidgets);
 
     await tester.scrollUntilVisible(
       find.byKey(AppKeys.groupCard(SampleIds.groupSpMetroAlmost)),
@@ -130,8 +130,8 @@ void main() {
       ],
     );
 
-    await _selectCity(tester, SampleIds.saoPaulo);
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Metrô');
+    await _selectCity(tester, 'florianopolis');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Volaris');
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(AppKeys.groupCard(SampleIds.groupSpMetroAlmost)),
@@ -148,24 +148,24 @@ void main() {
   ) async {
     await pumpScapeMatch(tester);
 
-    await _selectCity(tester, SampleIds.saoPaulo);
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Metrô');
+    await _selectCity(tester, 'florianopolis');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Volaris');
     await tester.pumpAndSettle();
-    expect(find.text('Metrô Perdido'), findsWidgets);
-    expect(find.text('O Cofre do Café'), findsNothing);
+    expect(find.text('Operação Volaris'), findsWidgets);
+    expect(find.text('Missão Ninja'), findsNothing);
 
     await _selectCity(tester, SampleIds.curitiba);
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Cofre');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Missão');
     await tester.pumpAndSettle();
-    expect(find.text('O Cofre do Café'), findsWidgets);
-    expect(find.text('Metrô Perdido'), findsNothing);
+    expect(find.text('Missão Ninja'), findsWidgets);
+    expect(find.text('Operação Volaris'), findsNothing);
 
-    await _selectCity(tester, SampleIds.rioDeJaneiro);
-    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Apartamento');
+    await _selectCity(tester, 'londrina');
+    await tester.enterText(find.byKey(AppKeys.groupSearch), 'Vector');
     await tester.pumpAndSettle();
-    expect(find.text('O Apartamento da Avenida'), findsWidgets);
-    expect(find.text('Metrô Perdido'), findsNothing);
-    expect(find.text('O Cofre do Café'), findsNothing);
+    expect(find.text('Projeto Vector'), findsWidgets);
+    expect(find.text('Operação Volaris'), findsNothing);
+    expect(find.text('Missão Ninja'), findsNothing);
   });
 
   testWidgets('create group blocks a size above the room capacity', (
@@ -173,7 +173,7 @@ void main() {
   ) async {
     await pumpScapeMatch(tester);
 
-    await _selectCity(tester, SampleIds.saoPaulo);
+    await _selectCity(tester, 'florianopolis');
     await tester.tap(find.byKey(AppKeys.createGroup));
     await tester.pumpAndSettle();
 
@@ -277,7 +277,7 @@ Future<void> _selectCity(WidgetTester tester, String cityId) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(AppKeys.citySelector));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(AppKeys.cityOption(cityId)));
+  await tapCityOption(tester, cityId);
   await tester.pumpAndSettle();
 }
 

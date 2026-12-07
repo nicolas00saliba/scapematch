@@ -126,6 +126,26 @@ class SupabaseCatalogRepository implements CatalogRepository {
     return snap.listing(roomId);
   }
 
+  @override
+  Future<HouseCatalog?> findHouse(String houseId) async {
+    final snap = await _load();
+    final house = snap.houses[houseId];
+    if (house == null) return null;
+    final rooms =
+        [
+          for (final room in snap.rooms.values)
+            if (room.houseId == houseId) room,
+        ]..sort(
+          (a, b) =>
+              compareFeatured(a.featuredRank, b.featuredRank, a.name, b.name),
+        );
+    return HouseCatalog(
+      house: house,
+      cityName: snap.cities[house.cityId]?.name ?? house.cityId,
+      rooms: rooms,
+    );
+  }
+
   Future<_CatalogSnap> _load() async {
     final cities = await _client
         .from('cities')

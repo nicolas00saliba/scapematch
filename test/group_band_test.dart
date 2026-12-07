@@ -31,7 +31,7 @@ void main() {
       );
       final created = await groups.create(
         CreateGroupRequest(
-          cityId: SampleIds.portoAlegre,
+          cityId: 'santa-maria',
           houseId: SampleIds.housePoaRedencao,
           roomId: SampleIds.roomPoaEstufa,
           slotId: slot.id,
@@ -159,7 +159,7 @@ void main() {
     );
     final created = await groups.create(
       CreateGroupRequest(
-        cityId: SampleIds.portoAlegre,
+        cityId: 'santa-maria',
         houseId: SampleIds.housePoaRedencao,
         roomId: SampleIds.roomPoaEstufa,
         slotId: slot.id,

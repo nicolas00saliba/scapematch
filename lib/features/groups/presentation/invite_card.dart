@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
+import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 
 /// Cartão visual do convite. Ainda não vira arquivo para mandar.
@@ -47,8 +48,11 @@ class InviteCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  '${group.houseName} · ${group.cityName}',
+                HouseLink(
+                  houseId: group.houseId,
+                  scope: 'cartao-convite-${group.id}',
+                  label: '${group.houseName} · ${group.cityName}',
+                  maxLines: 2,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),

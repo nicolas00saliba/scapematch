@@ -116,7 +116,7 @@ class PassportDeskData {
       PassportGiftRow(
         id: 'mimo-foto',
         roomId: 'sala-cofre',
-        roomName: 'O Cofre',
+        roomName: 'Missão Ninja',
         triggerKind: 'stamp',
         title: 'Foto da sala',
         details: 'Uma foto exclusiva depois do jogo.',
@@ -138,7 +138,7 @@ class PassportDeskData {
         code: 'FOTO7A2C',
         status: 'available',
         title: 'Foto da sala',
-        roomName: 'O Cofre',
+        roomName: 'Missão Ninja',
         playerName: 'Ana',
       ),
     ],
@@ -472,7 +472,10 @@ class _PassportDeskState extends State<PassportDesk> {
             border: OutlineInputBorder(),
           ),
           items: const [
-            DropdownMenuItem(value: 'stamp', child: Text('Ao ganhar o carimbo')),
+            DropdownMenuItem(
+              value: 'stamp',
+              child: Text('Ao ganhar o carimbo'),
+            ),
             DropdownMenuItem(
               value: 'house_complete',
               child: Text('Ao fechar a casa'),

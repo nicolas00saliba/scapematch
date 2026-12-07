@@ -63,7 +63,11 @@ class PartnerHome extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          _PartnerBar(houseName: snapshot.house.name),
+          _PartnerBar(
+            houseName: snapshot.house.name,
+            logoAsset: snapshot.house.logoAsset,
+            logoOnDark: snapshot.house.logoOnDark,
+          ),
           PartnerCityTabs(showWhenSingle: scapeUsesLiveBackend),
           if (!snapshot.house.receivesPayments) const PayoutPendingBanner(),
           Expanded(
@@ -90,9 +94,15 @@ class PartnerHome extends ConsumerWidget {
 }
 
 class _PartnerBar extends ConsumerWidget {
-  const _PartnerBar({required this.houseName});
+  const _PartnerBar({
+    required this.houseName,
+    this.logoAsset = '',
+    this.logoOnDark = false,
+  });
 
   final String houseName;
+  final String logoAsset;
+  final bool logoOnDark;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,6 +123,29 @@ class _PartnerBar extends ConsumerWidget {
               child: Row(
                 children: [
                   PartnerMark(height: wide ? 36 : 28),
+                  if (logoAsset.isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: logoOnDark
+                            ? const Color(0xFF0E1716)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Image.asset(
+                          logoAsset,
+                          package: 'scapematch',
+                          height: wide ? 32 : 26,
+                          width: wide ? 32 : 26,
+                          fit: BoxFit.contain,
+                          semanticLabel: 'Logo de $houseName',
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -1257,6 +1290,20 @@ class _RoomEditorState extends ConsumerState<_RoomEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (widget.room.photoAssets.isNotEmpty) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  widget.room.photoAssets.first,
+                  package: 'scapematch',
+                  height: 140,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  semanticLabel: 'Foto de ${widget.room.name}',
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Row(
               children: [
                 Expanded(

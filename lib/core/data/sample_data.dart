@@ -1,5 +1,4 @@
 import 'package:scapematch/core/data/fake_database.dart';
-import 'package:scapematch/core/geo/geo_point.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
@@ -16,19 +15,18 @@ import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/social/data/sample_players.dart';
 
-/// Fictional catalog used until real venue data exists.
+/// Casas e salas da demonstração: só parceiros reais.
 ///
-/// Nothing in this file comes from an escape-room website. Names, schedules,
-/// and groups are invented so the screens can be built and tested. Replacing
-/// [buildSampleDatabase] is the intended way to plug in another source.
-///
-/// Each city starts with two groups: one almost full and one with more open
-/// seats, both within the room capacity. The almost-full group starts 90
-/// minutes after [now], inside the refund window. The other starts three
-/// days later, outside it. Curitiba ganha mais grupos quase cheios para a
-/// janela da Home ter o que rolar. O create-group screen does not offer a
-/// free date picker. It lists the catalog slots of the chosen room, and every
-/// room keeps several free future times.
+/// Nome, cidade, endereço, texto, duração, faixa de jogadores e preço
+/// vêm do site oficial quando ele publica o número. O que o site não
+/// publica fica em [demoPriceCents] ou na faixa marcada no código como
+/// demonstração. Horários da grade e grupos são de exemplo, para a
+/// reserva simulada. Jogadores continuam fictícios.
+const demoPriceCents = 10000;
+
+String _asset(String house, String file) =>
+    'assets/demo/parceiros/$house/$file';
+
 FakeDatabase buildSampleDatabase({required DateTime now}) {
   final schedule = _SampleSchedule(now);
   final curitiba = _city(SampleIds.curitiba, 'Curitiba', 'PR', 'Paraná');
@@ -51,492 +49,554 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     'RS',
     'Rio Grande do Sul',
   );
+  final arapoti = _city('arapoti', 'Arapoti', 'PR', 'Paraná');
+  final londrina = _city('londrina', 'Londrina', 'PR', 'Paraná');
+  final floripa = _city(
+    'florianopolis',
+    'Florianópolis',
+    'SC',
+    'Santa Catarina',
+  );
+  final santaCruz = _city(
+    'santa-cruz-do-sul',
+    'Santa Cruz do Sul',
+    'RS',
+    'Rio Grande do Sul',
+  );
+  final santaMaria = _city(
+    'santa-maria',
+    'Santa Maria',
+    'RS',
+    'Rio Grande do Sul',
+  );
 
-  final ruaXv = _house(
+  final ninja = _house(
     SampleIds.houseCwbRuaXv,
     curitiba,
-    'Mistério da Rua XV',
+    'Ninja Escape Room',
+    'Rebouças',
+    'Rua 24 de Maio, 1025',
+    -25.4456229,
+    -49.2701361,
+    logoAsset: _asset('ninja', 'logo.png'),
+    website: 'https://ninjaescaperoom.com.br/',
+  );
+  final minos = _house(
+    'cwb-batel',
+    curitiba,
+    'Minos Escape Room',
     'Centro',
+    'Av. Sete de Setembro, 2131, sala 102',
+    -25.4406100,
+    -49.2746436,
+    logoAsset: _asset('minos', 'logo.png'),
+    website: 'https://www.minosescaperoom.com.br/curitiba',
   );
-  final batel = _house('cwb-batel', curitiba, 'Portal do Batel', 'Batel');
-  final augusta = _house(
-    'sp-augusta',
-    saoPaulo,
-    'Escape Augusta',
-    'Consolação',
+  final puzzle = _house(
+    'cwb-puzzle',
+    curitiba,
+    'Puzzle Room Escape Game',
+    'Centro',
+    'Rua Visconde de Nácar, 743',
+    -25.4361328,
+    -49.2749104,
+    logoAsset: _asset('puzzle', 'logo.png'),
+    logoOnDark: true,
+    website: 'https://www.puzzleroom.com.br/cenarios-curitiba/',
   );
-  final liberdade = _house(
-    'sp-liberdade',
-    saoPaulo,
-    'Sala 25 Liberdade',
-    'Liberdade',
+  final synapse = _house(
+    'arapoti-synapse',
+    arapoti,
+    'Synapse Escape Room',
+    'Jardim Ceres',
+    'Rua Dolores Barros Dias, 124',
+    -24.1406502,
+    -49.8320539,
+    logoAsset: _asset('synapse', 'logo.png'),
+    website: 'https://synapseescaperoom.com.br/room-lista.php',
   );
-  final copacabana = _house(
-    'rj-copa',
-    rio,
-    'Chave de Copacabana',
-    'Copacabana',
+  final fabrica = _house(
+    'londrina-fabrica',
+    londrina,
+    'Fábrica Escape Room',
+    'Bandeirantes',
+    'Rua Serra da Canastra, 657',
+    -23.3012478,
+    -51.2031618,
+    logoAsset: _asset('fabrica', 'logo.png'),
+    logoOnDark: true,
+    website: 'https://fabricaescape.com.br/',
   );
-  final santaTeresa = _house(
-    'rj-santa',
-    rio,
-    'Escuridão de Santa Teresa',
-    'Santa Teresa',
+  final masterFloripa = _house(
+    SampleIds.houseSpAugusta,
+    floripa,
+    'Escape Master',
+    'Trindade',
+    'Rua Lauro Linhares, 820',
+    -27.5929897,
+    -48.5213615,
+    logoAsset: _asset('escapemaster', 'logo.png'),
+    logoOnDark: true,
+    website: 'https://escapemaster.com.br/',
   );
-  final savassi = _house(
-    'bh-savassi',
-    beloHorizonte,
-    'Enigma Savassi',
-    'Savassi',
+  final masterSantaCruz = _house(
+    'scs-master',
+    santaCruz,
+    'Escape Master',
+    'Monte Verde',
+    'Rua Cedro, 319',
+    -29.7299107,
+    -52.4096451,
+    logoAsset: _asset('escapemaster', 'logo.png'),
+    logoOnDark: true,
+    website: 'https://escapemaster.com.br/',
   );
-  final mina = _house('bh-mina', beloHorizonte, 'Mina Central', 'Centro');
-  final cais = _house(
-    'poa-cais',
-    portoAlegre,
-    'Cais do Mistério',
-    'Centro Histórico',
-  );
-  final redencao = _house(
+  final elementar = _house(
     SampleIds.housePoaRedencao,
-    portoAlegre,
-    'Clube da Redenção',
-    'Bom Fim',
+    santaMaria,
+    'Elementar Escape Room',
+    'Nossa Senhora de Lourdes',
+    'Rua Antônio Loza, 46',
+    -29.6958407,
+    -53.8013234,
+    logoAsset: _asset('elementar', 'logo.png'),
+    logoOnDark: true,
+    website: 'https://www.elementarescaperoom.com.br/',
   );
 
-  final cofre = _room(
+  final missao = _room(
     SampleIds.roomCwbCofre,
-    ruaXv,
-    'O Cofre do Café',
-    'Um café que fecha a porta sozinho',
+    ninja,
+    'Missão Ninja',
+    'Resgatar o elixir da sabedoria roubado do Imperador, num izakaya de Curitiba.',
+    RoomCategory.adventure,
+    8,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('ninja', 'missao-ninja.jpg')],
+  );
+  final sayonara = _room(
+    'room-cwb-lab',
+    ninja,
+    'Sayonara, Karen...',
+    'Karen desapareceu. A porta do porão se fechou e o suspeito pode voltar.',
+    RoomCategory.mystery,
+    7,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('ninja', 'logo.png')],
+  );
+  final yakuza = _room(
+    SampleIds.roomCwbCaldeira,
+    ninja,
+    'Incriminados pela Yakuza',
+    'Acusados num estúdio de tatuagem, é preciso provar a inocência.',
     RoomCategory.mystery,
     6,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('ninja', 'yakuza.jpg')],
+  );
+  // A faixa de jogadores da Minos não está no site. 8 e 6 cabem nos grupos
+  // de exemplo e ficam registrados como demonstração.
+  final andy = _room(
+    'room-cwb-opera',
+    minos,
+    'Viagem ao Quarto de Andy',
+    'Um brinquedo de Andy foi parar na caixa de doações. O quarto precisa ser vasculhado.',
+    RoomCategory.adventure,
+    8,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('minos', 'andy.jpg')],
+  );
+  final billy = _room(
+    'room-cwb-engrenagem',
+    minos,
+    'O Retorno de Billy',
+    'Uma nova série dos jogos do sucessor de John Kramer coloca o grupo à prova.',
+    RoomCategory.terror,
+    6,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('minos', 'billy.jpg')],
+  );
+  final freak = _room(
+    'room-cwb-tumba',
+    minos,
+    'Freak Circus',
+    'Um número de mágica acaba no Show dos Horrores.',
+    RoomCategory.terror,
+    6,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('minos', 'freak.jpg')],
+  );
+  final colecionador = _room(
+    'room-cwb-colecionador',
+    puzzle,
+    'O Colecionador',
+    'Presos na casa de Lindomar dos Anjos e da coleção de bonecas.',
+    RoomCategory.terror,
+    10,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 3,
+    photoAssets: [_asset('puzzle', 'colecionador.jpg')],
+  );
+  final hacker = _room(
+    'room-cwb-hacker',
+    puzzle,
+    'Hacker',
+    'Parar o software de Kevin antes que ele ataque bancos e cartões.',
+    RoomCategory.mystery,
+    7,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('puzzle', 'hacker.jpg')],
+  );
+  final acerto = _room(
+    'room-cwb-acerto',
+    puzzle,
+    'Acerto de Contas',
+    'O Motoclube Larapius capturou quem tentou recuperar a moto de Trevas.',
+    RoomCategory.mystery,
+    10,
     60,
     Difficulty.medium,
     minimumPlayers: 4,
+    photoAssets: [_asset('puzzle', 'acerto.jpg')],
   );
-  final laboratorio = _room(
-    'room-cwb-lab',
-    ruaXv,
-    'O Laboratório do Botânico',
-    'Plantas que não deveriam existir',
-    RoomCategory.adventure,
-    5,
-    70,
-    Difficulty.hard,
-  );
-  final sotao = _room(
-    'room-cwb-sotao',
-    ruaXv,
-    'O Sótão da Rua XV',
-    'O andar que ninguém aluga',
-    RoomCategory.terror,
-    5,
-    60,
-    Difficulty.hard,
-  );
-  final nave = _room(
-    'room-cwb-nave',
-    ruaXv,
-    'A Nave do Centro',
-    'Um porão que virou cabine',
-    RoomCategory.scienceFiction,
-    6,
-    70,
-    Difficulty.medium,
-  );
-  final opera = _room(
-    'room-cwb-opera',
-    batel,
-    'Enigma no Ópera',
-    'Uma noite que não acaba',
+  final russia = _room(
+    'room-cwb-russia',
+    puzzle,
+    'Operação Rússia',
+    'Descobrir quem sumiu com o ex-agente da KGB Dimitri Ivanovich.',
     RoomCategory.mystery,
     8,
     60,
-    Difficulty.easy,
-    cancelWindow: const Duration(hours: 24),
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('puzzle', 'logo.png')],
   );
-  final engrenagem = _room(
-    'room-cwb-engrenagem',
-    batel,
-    'Engrenagem do Batel',
-    'Relógios que andam para trás',
-    RoomCategory.steampunk,
+  final gama = _room(
+    'room-apt-gama',
+    synapse,
+    'Gama Lab',
+    'Achar o soro antes que o laboratório de Bruce Banner se destrua.',
+    RoomCategory.scienceFiction,
+    8,
+    90,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    priceCents: 8000,
+    photoAssets: [_asset('synapse', 'gama-lab.jpg')],
+  );
+  final matrix = _room(
+    SampleIds.roomSpIzakaya,
+    synapse,
+    'M4tr1x',
+    'Despertar de uma rotina que não é a vida real.',
+    RoomCategory.scienceFiction,
     6,
-    75,
-    Difficulty.hard,
+    90,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    priceCents: 7000,
+    photoAssets: [_asset('synapse', 'm4tr1x.jpg')],
   );
-  final tumba = _room(
-    'room-cwb-tumba',
-    batel,
-    'A Tumba do Parque',
-    'Uma câmara que não está no mapa',
-    RoomCategory.egypt,
+  final teerrifier = _room(
+    'room-apt-teerrifier',
+    synapse,
+    'Teerrifier',
+    'Art está solto e caçando o grupo num lugar sombrio.',
+    RoomCategory.terror,
+    12,
+    90,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    priceCents: 12000,
+    photoAssets: [_asset('synapse', 'teerrifier.jpg')],
+  );
+  final sequestro = _room(
+    'room-apt-sequestro',
+    synapse,
+    'Sequestro',
+    'A unidade tática foi rendida antes de achar o sequestrador.',
+    RoomCategory.mystery,
+    4,
+    90,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    priceCents: 10000,
+    photoAssets: [_asset('synapse', 'logo.png')],
+  );
+  final experimento = _room(
+    'room-apt-experimento',
+    synapse,
+    'Experimento',
+    'Descobrir o que o Dr. Thing fez antes que o laboratório seja incinerado.',
+    RoomCategory.scienceFiction,
+    6,
+    90,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('synapse', 'logo.png')],
+  );
+  final reliquias = _room(
+    'room-apt-reliquias',
+    synapse,
+    'Box Relíquias do Infinito',
+    'Encontrar as seis relíquias e selá-las no Relicário.',
+    RoomCategory.adventure,
+    6,
+    90,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('synapse', 'logo.png')],
+  );
+  final vector = _room(
+    'room-ldn-vector',
+    fabrica,
+    'Projeto Vector',
+    'Infiltrar as instalações e descobrir por que o Dr. Dimitri adia o lançamento.',
+    RoomCategory.scienceFiction,
+    8,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    priceCents: 7500,
+    photoAssets: [_asset('fabrica', 'projeto-vector.jpg')],
+  );
+  final sertao = _room(
+    'room-ldn-sertao',
+    fabrica,
+    'Crime no Sertão',
+    'Corrigir os erros do Delegado Raimundo e achar Xico, filho do prefeito.',
+    RoomCategory.mystery,
     6,
     60,
     Difficulty.medium,
+    minimumPlayers: 2,
+    priceCents: 7500,
+    photoAssets: [_asset('fabrica', 'crime-no-sertao.jpg')],
   );
-  final metro = _room(
+  // A Escape Master não publica duração nem faixa. 60 min e estes tetos
+  // são de demonstração. O Açougueiro está em breve e não entra.
+  final volaris = _room(
     SampleIds.roomSpMetro,
-    augusta,
-    'Metrô Perdido',
-    'A linha que sumiu do mapa',
-    RoomCategory.scienceFiction,
+    masterFloripa,
+    'Operação Volaris',
+    'Desvendar uma série de desaparecimentos. Dificuldade no site: 3,5/5.',
+    RoomCategory.mystery,
     6,
-    75,
-    Difficulty.hard,
+    60,
+    Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('escapemaster', 'volaris.jpg')],
   );
-  final cobertura = _room(
-    'room-sp-cobertura',
-    augusta,
-    'Cobertura da Paulista',
-    'Um jantar no último andar',
+  final boateFloripa = _room(
+    SampleIds.roomSpCobertura,
+    masterFloripa,
+    'Boate 319',
+    'Detetives contratados para achar Polly. Dificuldade no site: 4/5.',
     RoomCategory.mystery,
     4,
     60,
     Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('escapemaster', 'boate-319.jpg')],
   );
-  final izakaya = _room(
-    'room-sp-izakaya',
-    liberdade,
-    'O Izakaya Secreto',
-    'O reservado dos fundos',
+  final volarisSul = _room(
+    'room-scs-volaris',
+    masterSantaCruz,
+    'Operação Volaris',
+    'Desvendar uma série de desaparecimentos. Dificuldade no site: 3,5/5.',
     RoomCategory.mystery,
-    5,
-    60,
-    Difficulty.medium,
-  );
-  final apartamento = _room(
-    'room-rj-apartamento',
-    copacabana,
-    'O Apartamento da Avenida',
-    'A janela que não abre',
-    RoomCategory.terror,
     6,
     60,
     Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('escapemaster', 'volaris.jpg')],
   );
-  final bond = _room(
-    'room-rj-bond',
-    santaTeresa,
-    'O Bond Quebrado',
-    'O último bonde da serra',
-    RoomCategory.adventure,
-    7,
-    80,
-    Difficulty.hard,
-  );
-  final bar = _room(
-    'room-bh-bar',
-    savassi,
-    'O Bar do Mercado',
-    'A conta que não fecha',
+  final boateSul = _room(
+    'room-scs-boate',
+    masterSantaCruz,
+    'Boate 319',
+    'Detetives contratados para achar Polly. Dificuldade no site: 4/5.',
     RoomCategory.mystery,
-    5,
-    50,
-    Difficulty.easy,
-  );
-  final elevador = _room(
-    'room-bh-elevador',
-    mina,
-    'O Elevador da Serra',
-    'A descida que demora demais',
-    RoomCategory.adventure,
-    8,
-    75,
-    Difficulty.hard,
-  );
-  final porao = _room(
-    'room-poa-porao',
-    cais,
-    'O Porão do Cais',
-    'Caixas que chegaram sem dono',
-    RoomCategory.terror,
     6,
     60,
     Difficulty.medium,
+    minimumPlayers: 2,
+    photoAssets: [_asset('escapemaster', 'boate-319.jpg')],
   );
-  final estufa = _room(
+  final arquivado = _room(
     SampleIds.roomPoaEstufa,
-    redencao,
-    'A Estufa',
-    'O jardim que trancou a porta',
-    RoomCategory.adventure,
-    4,
-    45,
-    Difficulty.easy,
-  );
-  final trilha = _room(
-    'room-cwb-trilha',
-    batel,
-    'A Trilha do Bosque',
-    'Um caminho que fecha atrás de você',
-    RoomCategory.adventure,
+    elementar,
+    'Projeto Arquivado',
+    'Uma das duas salas da Elementar Escape Room, em Santa Maria.',
+    RoomCategory.mystery,
     6,
-    70,
-    Difficulty.medium,
-  );
-  final poraoXv = _room(
-    'room-cwb-porao',
-    ruaXv,
-    'O Porão sem Luz',
-    'A escada que some no meio',
-    RoomCategory.terror,
-    5,
-    60,
-    Difficulty.hard,
-  );
-  final satelite = _room(
-    'room-cwb-satelite',
-    batel,
-    'O Satélite do Batel',
-    'Uma cabine que não responde',
-    RoomCategory.scienceFiction,
-    6,
-    75,
-    Difficulty.medium,
-  );
-  final caldeira = _room(
-    SampleIds.roomCwbCaldeira,
-    ruaXv,
-    'A Caldeira da XV',
-    'Vapor que marca as horas',
-    RoomCategory.steampunk,
-    6,
-    70,
-    Difficulty.medium,
-  );
-  final sarcofago = _room(
-    'room-cwb-sarcofago',
-    ruaXv,
-    'O Sarcófago da XV',
-    'Uma tampa que não devia existir',
-    RoomCategory.egypt,
-    5,
-    60,
-    Difficulty.hard,
-  );
-  final antena = _room(
-    'room-sp-antena',
-    augusta,
-    'A Antena da Augusta',
-    'O sinal que não volta',
-    RoomCategory.scienceFiction,
-    5,
-    70,
-    Difficulty.medium,
-  );
-  final espelho = _room(
-    'room-rj-espelho',
-    copacabana,
-    'O Espelho de Copacabana',
-    'O reflexo que chega atrasado',
-    RoomCategory.terror,
-    5,
     60,
     Difficulty.medium,
+    minimumPlayers: 2,
+    priceCents: 7800,
+    photoAssets: [_asset('elementar', 'projeto-arquivado.jpg')],
   );
-  final ladeira = _room(
-    'room-rj-ladeira',
-    santaTeresa,
-    'A Ladeira da Serra',
-    'Os degraus que mudam de lugar',
-    RoomCategory.adventure,
-    6,
-    75,
-    Difficulty.hard,
-  );
-  final cofreSavassi = _room(
-    'room-bh-cofre',
-    savassi,
-    'O Cofre da Savassi',
-    'A senha que o bar esqueceu',
+  final selecao = _room(
+    'room-sm-selecao',
+    elementar,
+    'A Seleção',
+    'Uma das duas salas da Elementar Escape Room, em Santa Maria.',
     RoomCategory.mystery,
     5,
     60,
     Difficulty.medium,
-  );
-  final minaAberta = _room(
-    'room-bh-mina-aberta',
-    mina,
-    'A Mina Aberta',
-    'Um túnel com o mapa errado',
-    RoomCategory.adventure,
-    7,
-    80,
-    Difficulty.hard,
-  );
-  final armario = _room(
-    'room-poa-armario',
-    cais,
-    'O Armário do Cais',
-    'A porta que range sozinha',
-    RoomCategory.terror,
-    4,
-    50,
-    Difficulty.easy,
-  );
-  final bonde = _room(
-    'room-poa-bonde',
-    redencao,
-    'O Bonde do Bom Fim',
-    'O trilho que acaba no parque',
-    RoomCategory.adventure,
-    6,
-    70,
-    Difficulty.medium,
-  );
-  final slotCofreSat = schedule.soonSlot('slot-cwb-cofre-sat', cofre.id);
-  final slotCofreSun = schedule.free('slot-cwb-cofre-sun', cofre.id, 0);
-  final slotLabSat = schedule.free('slot-cwb-lab-sat', laboratorio.id, 0);
-  final slotOperaFri = schedule.free('slot-cwb-opera-fri', opera.id, 0);
-  final slotOperaSat = schedule.laterSlot('slot-cwb-opera-sat', opera.id);
-  final slotMetroSat = schedule.soonSlot('slot-sp-metro-sat', metro.id);
-  final slotMetroSun = schedule.free('slot-sp-metro-sun', metro.id, 0);
-  final slotCoberturaFri = schedule.laterSlot(
-    'slot-sp-cobertura-fri',
-    cobertura.id,
-  );
-  final slotIzakayaSat = schedule.free('slot-sp-izakaya-sat', izakaya.id, 0);
-  final slotIzakayaSun = schedule.free('slot-sp-izakaya-sun', izakaya.id, 1);
-  final slotIzakayaOverlap = schedule.at(
-    SampleIds.slotSpIzakayaOverlap,
-    izakaya.id,
-    schedule.soonAt.add(const Duration(minutes: 10)),
-  );
-  final slotAptoSat = schedule.soonSlot('slot-rj-apto-sat', apartamento.id);
-  final slotAptoFri = schedule.free('slot-rj-apto-fri', apartamento.id, 0);
-  final slotBondSun = schedule.laterSlot('slot-rj-bond-sun', bond.id);
-  final slotBondSat = schedule.free('slot-rj-bond-sat', bond.id, 0);
-  final slotBarFri = schedule.soonSlot('slot-bh-bar-fri', bar.id);
-  final slotBarSat = schedule.free('slot-bh-bar-sat', bar.id, 0);
-  final slotElevadorSun = schedule.free('slot-bh-elevador-sun', elevador.id, 0);
-  final slotElevadorSat = schedule.laterSlot(
-    'slot-bh-elevador-sat',
-    elevador.id,
-  );
-  final slotPoraoSat = schedule.free('slot-poa-porao-sat', porao.id, 0);
-  final slotPoraoSun = schedule.laterSlot('slot-poa-porao-sun', porao.id);
-  final slotEstufaFri = schedule.soonSlot('slot-poa-estufa-fri', estufa.id);
-  final slotEstufaSat = schedule.free('slot-poa-estufa-sat', estufa.id, 0);
-  final slotEstufaFree = schedule.free(
-    SampleIds.slotPoaEstufaFree,
-    estufa.id,
-    1,
-  );
-  final slotSotao = schedule.free('slot-cwb-sotao-free', sotao.id, 2);
-  final slotNave = schedule.free('slot-cwb-nave-free', nave.id, 2);
-  final slotEngrenagem = schedule.free(
-    'slot-cwb-engrenagem-free',
-    engrenagem.id,
-    2,
-  );
-  final slotTumba = schedule.free('slot-cwb-tumba-free', tumba.id, 2);
-  final slotTrilha = schedule.free('slot-cwb-trilha-free', trilha.id, 3);
-  final slotPoraoXv = schedule.free('slot-cwb-porao-free', poraoXv.id, 3);
-  final slotSatelite = schedule.free('slot-cwb-satelite-free', satelite.id, 3);
-  final slotCaldeira = schedule.free('slot-cwb-caldeira-free', caldeira.id, 3);
-  final slotCaldeiraFechado = schedule.at(
-    'slot-cwb-xv-fechado',
-    caldeira.id,
-    schedule.yesterdayEvening,
-  );
-  final slotCofreMissed = schedule.at(
-    'slot-cwb-cofre-missed',
-    cofre.id,
-    schedule.yesterdayAt(14, 0),
-  );
-  final slotSarcofago = schedule.free(
-    'slot-cwb-sarcofago-free',
-    sarcofago.id,
-    3,
-  );
-  final slotAntena = schedule.free('slot-sp-antena-free', antena.id, 3);
-  final slotEspelho = schedule.free('slot-rj-espelho-free', espelho.id, 3);
-  final slotLadeira = schedule.free('slot-rj-ladeira-free', ladeira.id, 3);
-  final slotCofreSavassi = schedule.free(
-    'slot-bh-cofre-free',
-    cofreSavassi.id,
-    3,
-  );
-  final slotMinaAberta = schedule.free(
-    'slot-bh-mina-aberta-free',
-    minaAberta.id,
-    3,
-  );
-  final slotArmario = schedule.free('slot-poa-armario-free', armario.id, 3);
-  final slotBonde = schedule.free('slot-poa-bonde-free', bonde.id, 3);
-  // Grupos extras de Curitiba, em horários redondos da casa.
-  // Rua XV fica com sexta e sábado mais cheios; o Batel ocupa o meio da semana.
-  final slotLabQuase = schedule.spreadSlot(
-    'slot-cwb-lab-quase',
-    laboratorio.id,
-    2,
-  );
-  final slotSotaoQuase = schedule.spreadSlot(
-    'slot-cwb-sotao-quase',
-    sotao.id,
-    3,
-  );
-  final slotNaveQuase = schedule.spreadSlot('slot-cwb-nave-quase', nave.id, 4);
-  final slotEngrenagemQuase = schedule.spreadSlot(
-    'slot-cwb-engrenagem-quase',
-    engrenagem.id,
-    1,
-  );
-  final slotTumbaQuase = schedule.spreadSlot(
-    'slot-cwb-tumba-quase',
-    tumba.id,
-    0,
-  );
-  final slotTrilhaQuase = schedule.spreadSlot(
-    'slot-cwb-trilha-quase',
-    trilha.id,
-    5,
-  );
-  final slotPoraoQuase = schedule.spreadSlot(
-    'slot-cwb-porao-quase',
-    poraoXv.id,
-    7,
-  );
-  final slotSateliteQuase = schedule.spreadSlot(
-    'slot-cwb-satelite-quase',
-    satelite.id,
-    6,
+    minimumPlayers: 2,
+    priceCents: 7800,
+    photoAssets: [_asset('elementar', 'a-selecao.jpg')],
   );
 
-  // Two groups per city. One is almost full (1 or 2 open seats). The other
-  // has more open seats. Curitiba also has eight more almost-full groups so
-  // the home window can scroll. They use their own start times.
+  final slotMissaoSoon = schedule.soonSlot('slot-cwb-cofre-sat', missao.id);
+  final slotMissaoFree = schedule.free('slot-cwb-cofre-sun', missao.id, 0);
+  final slotMissaoMissed = schedule.at(
+    'slot-cwb-cofre-missed',
+    missao.id,
+    schedule.yesterdayAt(14, 0),
+  );
+  final slotSayonaraFree = schedule.free('slot-cwb-lab-sat', sayonara.id, 0);
+  final slotSayonaraQuase = schedule.spreadSlot(
+    'slot-cwb-lab-quase',
+    sayonara.id,
+    2,
+  );
+  final slotSotao = schedule.spreadSlot('slot-cwb-sotao-quase', sayonara.id, 3);
+  final slotPorao = schedule.spreadSlot('slot-cwb-porao-quase', yakuza.id, 7);
+  final slotYakuzaFree = schedule.free('slot-cwb-caldeira-free', yakuza.id, 3);
+  final slotYakuzaFechado = schedule.at(
+    'slot-cwb-xv-fechado',
+    missao.id,
+    schedule.yesterdayEvening,
+  );
+  final slotNave = schedule.spreadSlot('slot-cwb-nave-quase', sayonara.id, 4);
+  final slotAndyFree = schedule.free('slot-cwb-opera-fri', andy.id, 0);
+  final slotAndyLater = schedule.laterSlot('slot-cwb-opera-sat', andy.id);
+  final slotTrilha = schedule.spreadSlot('slot-cwb-trilha-quase', andy.id, 5);
+  final slotBillyFree = schedule.free('slot-cwb-engrenagem-free', billy.id, 2);
+  final slotBillyQuase = schedule.spreadSlot(
+    'slot-cwb-engrenagem-quase',
+    billy.id,
+    1,
+  );
+  final slotFreakFree = schedule.free('slot-cwb-tumba-free', freak.id, 2);
+  final slotFreakQuase = schedule.spreadSlot(
+    'slot-cwb-tumba-quase',
+    freak.id,
+    0,
+  );
+  final slotSatelite = schedule.spreadSlot(
+    'slot-cwb-satelite-quase',
+    freak.id,
+    6,
+  );
+  final slotColecionadorA = schedule.openingSlot(
+    'slot-cwb-near-0',
+    colecionador.id,
+    0,
+  );
+  final slotColecionadorB = schedule.openingSlot(
+    'slot-cwb-near-1',
+    colecionador.id,
+    9,
+  );
+  final slotHackerA = schedule.openingSlot('slot-cwb-near-2', hacker.id, 2);
+  final slotHackerB = schedule.openingSlot('slot-cwb-near-4', hacker.id, 10);
+  final slotAcerto = schedule.openingSlot('slot-cwb-near-3', acerto.id, 3);
+  final slotRussia = schedule.free('slot-cwb-russia', russia.id, 4);
+  final slotGama = schedule.openingSlot('slot-apt-gama', gama.id, 12);
+  final slotMatrix = schedule.free('slot-sp-izakaya-sat', matrix.id, 0);
+  final slotMatrixSun = schedule.free('slot-sp-izakaya-sun', matrix.id, 1);
+  final slotMatrixOverlap = schedule.at(
+    SampleIds.slotSpIzakayaOverlap,
+    boateFloripa.id,
+    schedule.soonAt.add(const Duration(minutes: 10)),
+  );
+  final slotTeer = schedule.free('slot-apt-teerrifier', teerrifier.id, 2);
+  final slotSequestro = schedule.free('slot-apt-sequestro', sequestro.id, 3);
+  final slotExperimento = schedule.free(
+    'slot-apt-experimento',
+    experimento.id,
+    4,
+  );
+  final slotReliquias = schedule.free('slot-apt-reliquias', reliquias.id, 5);
+  final slotVector = schedule.free('slot-ldn-vector', vector.id, 1);
+  final slotSertao = schedule.free('slot-ldn-sertao', sertao.id, 2);
+  final slotVolarisSoon = schedule.soonSlot('slot-sp-metro-sat', volaris.id);
+  final slotVolarisFree = schedule.free(
+    SampleIds.slotSpMetroSun,
+    volaris.id,
+    0,
+  );
+  final slotBoate = schedule.laterSlot(
+    SampleIds.slotSpCoberturaFri,
+    boateFloripa.id,
+  );
+  final slotVolarisSul = schedule.free('slot-scs-volaris', volarisSul.id, 1);
+  final slotBoateSul = schedule.free('slot-scs-boate', boateSul.id, 2);
+  final slotArquivadoSoon = schedule.soonSlot(
+    'slot-poa-estufa-fri',
+    arquivado.id,
+  );
+  final slotArquivadoSat = schedule.free(
+    'slot-poa-estufa-sat',
+    arquivado.id,
+    0,
+  );
+  final slotArquivadoFree = schedule.free(
+    SampleIds.slotPoaEstufaFree,
+    arquivado.id,
+    1,
+  );
+  final slotSelecao = schedule.free('slot-sm-selecao', selecao.id, 3);
+
   final groups = [
+    // A sessão usa a faixa da sala (2–8 no site). Sete sentados e uma
+    // vaga: o cartão continua quase cheio, sem mínimo igual ao máximo.
     _group(
       now: now,
-      id: 'grp-cwb-cofre-almost',
+      id: SampleIds.groupCwbCofreAlmost,
       city: curitiba,
-      house: ruaXv,
-      room: cofre,
-      slot: slotCofreSat,
-      totalSpots: 6,
-      names: ['Marina', 'Caio', 'Helena', 'Davi', 'Léo'],
-      minimumSpots: 6,
+      house: ninja,
+      room: missao,
+      slot: slotMissaoSoon,
+      totalSpots: 8,
+      names: ['Marina', 'Caio', 'Helena', 'Davi', 'Léo', 'Bia', 'Duda'],
     ),
     _group(
       now: now,
       id: 'grp-cwb-opera-open',
       city: curitiba,
-      house: batel,
-      room: opera,
-      slot: slotOperaSat,
+      house: minos,
+      room: andy,
+      slot: slotAndyLater,
       totalSpots: 8,
       names: ['Caê', 'Vera', 'Nuno'],
-      note: 'Chegar 15 minutos antes.',
     ),
     _group(
       now: now,
       id: 'grp-cwb-lab-quase',
       city: curitiba,
-      house: ruaXv,
-      room: laboratorio,
-      slot: slotLabQuase,
+      house: ninja,
+      room: sayonara,
+      slot: slotSayonaraQuase,
       totalSpots: 5,
       names: ['Ana', 'Bia', 'Caio', 'Duda'],
     ),
@@ -544,9 +604,9 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       now: now,
       id: 'grp-cwb-sotao-quase',
       city: curitiba,
-      house: ruaXv,
-      room: sotao,
-      slot: slotSotaoQuase,
+      house: ninja,
+      room: sayonara,
+      slot: slotSotao,
       totalSpots: 5,
       names: ['Eva', 'Fábio', 'Gabi'],
       minimumSpots: 5,
@@ -555,9 +615,9 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       now: now,
       id: 'grp-cwb-nave-quase',
       city: curitiba,
-      house: ruaXv,
-      room: nave,
-      slot: slotNaveQuase,
+      house: ninja,
+      room: sayonara,
+      slot: slotNave,
       totalSpots: 6,
       names: ['Hugo', 'Iara', 'Júlio', 'Kai', 'Lara'],
     ),
@@ -565,9 +625,9 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       now: now,
       id: 'grp-cwb-engrenagem-quase',
       city: curitiba,
-      house: batel,
-      room: engrenagem,
-      slot: slotEngrenagemQuase,
+      house: minos,
+      room: billy,
+      slot: slotBillyQuase,
       totalSpots: 6,
       names: ['Milo', 'Nina', 'Otto', 'Pietra'],
     ),
@@ -575,9 +635,9 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       now: now,
       id: 'grp-cwb-tumba-quase',
       city: curitiba,
-      house: batel,
-      room: tumba,
-      slot: slotTumbaQuase,
+      house: minos,
+      room: freak,
+      slot: slotFreakQuase,
       totalSpots: 6,
       names: ['Quim', 'Rita', 'Sara', 'Téo', 'Uma'],
     ),
@@ -585,9 +645,9 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       now: now,
       id: 'grp-cwb-trilha-quase',
       city: curitiba,
-      house: batel,
-      room: trilha,
-      slot: slotTrilhaQuase,
+      house: minos,
+      room: andy,
+      slot: slotTrilha,
       totalSpots: 6,
       names: ['Vini', 'Wanda', 'Xande', 'Yara'],
     ),
@@ -595,9 +655,9 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       now: now,
       id: 'grp-cwb-porao-quase',
       city: curitiba,
-      house: ruaXv,
-      room: poraoXv,
-      slot: slotPoraoQuase,
+      house: ninja,
+      room: yakuza,
+      slot: slotPorao,
       totalSpots: 5,
       names: ['Zeca', 'Aline', 'Bruno', 'Cris'],
       minimumSpots: 5,
@@ -606,100 +666,50 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       now: now,
       id: 'grp-cwb-satelite-quase',
       city: curitiba,
-      house: batel,
-      room: satelite,
-      slot: slotSateliteQuase,
+      house: minos,
+      room: freak,
+      slot: slotSatelite,
       totalSpots: 6,
       names: ['Dani', 'Elio', 'Fran', 'Guto', 'Hélio'],
     ),
     _group(
       now: now,
       id: SampleIds.groupSpMetroAlmost,
-      city: saoPaulo,
-      house: augusta,
-      room: metro,
-      slot: slotMetroSat,
+      city: floripa,
+      house: masterFloripa,
+      room: volaris,
+      slot: slotVolarisSoon,
       totalSpots: 6,
       names: ['Lia', 'Miguel', 'Tainá', 'Rafa', 'João'],
     ),
     _group(
       now: now,
       id: SampleIds.groupSpCoberturaOpen,
-      city: saoPaulo,
-      house: augusta,
-      room: cobertura,
-      slot: slotCoberturaFri,
+      city: floripa,
+      house: masterFloripa,
+      room: boateFloripa,
+      slot: slotBoate,
       totalSpots: 4,
       names: ['Paula'],
       minimumSpots: 4,
     ),
     _group(
       now: now,
-      id: 'grp-rj-apto-almost',
-      city: rio,
-      house: copacabana,
-      room: apartamento,
-      slot: slotAptoSat,
-      totalSpots: 6,
-      names: ['Íris', 'Tomás', 'Luna', 'Breno'],
-    ),
-    _group(
-      now: now,
-      id: 'grp-rj-bond-open',
-      city: rio,
-      house: santaTeresa,
-      room: bond,
-      slot: slotBondSun,
-      totalSpots: 7,
-      names: ['Duda', 'Enzo'],
-    ),
-    _group(
-      now: now,
-      id: 'grp-bh-bar-almost',
-      city: beloHorizonte,
-      house: savassi,
-      room: bar,
-      slot: slotBarFri,
-      totalSpots: 5,
-      names: ['Cecília', 'Hugo', 'Nanda', 'Pablo'],
-    ),
-    _group(
-      now: now,
-      id: 'grp-bh-elevador-open',
-      city: beloHorizonte,
-      house: mina,
-      room: elevador,
-      slot: slotElevadorSat,
-      totalSpots: 8,
-      names: ['Olívia', 'Ravi', 'Sol'],
-    ),
-    _group(
-      now: now,
       id: 'grp-poa-estufa-almost',
-      city: portoAlegre,
-      house: redencao,
-      room: estufa,
-      slot: slotEstufaFri,
+      city: santaMaria,
+      house: elementar,
+      room: arquivado,
+      slot: slotArquivadoSoon,
       totalSpots: 4,
       names: ['Téo', 'Valentina', 'Will'],
     ),
     _group(
       now: now,
-      id: 'grp-poa-porao-open',
-      city: portoAlegre,
-      house: cais,
-      room: porao,
-      slot: slotPoraoSun,
-      totalSpots: 6,
-      names: ['Rosa', 'Saulo'],
-    ),
-    _group(
-      now: now,
       id: 'grp-cwb-cofre-missed',
       city: curitiba,
-      house: ruaXv,
-      room: cofre,
-      slot: slotCofreMissed,
+      house: ninja,
+      room: missao,
+      slot: slotMissaoMissed,
       totalSpots: 6,
       names: ['Paula', 'Rui'],
       minimumSpots: 6,
@@ -707,128 +717,192 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       cancelledAt: now.subtract(const Duration(hours: 20)),
       cancelReason: 'O grupo não confirmou a tempo',
     ),
-    // Sessão que já aconteceu e fechou. O extrato da casa nasce daqui.
-    // Não entra na Home: a sessão já terminou.
     _group(
       now: now,
       id: SampleIds.groupCwbClosed,
       city: curitiba,
-      house: ruaXv,
-      room: caldeira,
-      slot: slotCaldeiraFechado,
+      house: ninja,
+      room: missao,
+      slot: slotYakuzaFechado,
       totalSpots: 4,
       names: ['Olga', 'Paulo', 'Rita', 'Nícolas'],
       localUserId: 'user-local',
       minimumSpots: 2,
     ),
+    _group(
+      now: now,
+      id: 'grp-curitiba-near-0',
+      city: curitiba,
+      house: puzzle,
+      room: colecionador,
+      slot: slotColecionadorA,
+      totalSpots: 9,
+      names: ['Ana', 'Beto', 'Cris', 'Duda', 'Eva'],
+      minimumSpots: 9,
+    ),
+    _group(
+      now: now,
+      id: 'grp-curitiba-near-1',
+      city: curitiba,
+      house: puzzle,
+      room: colecionador,
+      slot: slotColecionadorB,
+      totalSpots: 8,
+      names: ['Lia'],
+      minimumSpots: 8,
+    ),
+    _group(
+      now: now,
+      id: 'grp-curitiba-near-2',
+      city: curitiba,
+      house: puzzle,
+      room: hacker,
+      slot: slotHackerA,
+      totalSpots: 4,
+      names: ['Otto', 'Nara', 'Caio'],
+      minimumSpots: 4,
+    ),
+    _group(
+      now: now,
+      id: 'grp-curitiba-near-3',
+      city: curitiba,
+      house: puzzle,
+      room: acerto,
+      slot: slotAcerto,
+      totalSpots: 10,
+      names: ['Ivo', 'Bia', 'Davi', 'Fran', 'Guto', 'Hugo', 'Iara', 'João'],
+      minimumSpots: 10,
+    ),
+    _group(
+      now: now,
+      id: 'grp-curitiba-near-4',
+      city: curitiba,
+      house: puzzle,
+      room: hacker,
+      slot: slotHackerB,
+      totalSpots: 5,
+      names: ['Kai', 'Léo'],
+      minimumSpots: 5,
+    ),
+    _group(
+      now: now,
+      id: 'grp-arapoti-gama',
+      city: arapoti,
+      house: synapse,
+      room: gama,
+      slot: slotGama,
+      totalSpots: 6,
+      names: ['Mia', 'Nuno'],
+      minimumSpots: 6,
+    ),
+    _group(
+      now: now,
+      id: 'grp-ldn-vector',
+      city: londrina,
+      house: fabrica,
+      room: vector,
+      slot: slotVector,
+      totalSpots: 6,
+      names: ['Olga', 'Paulo', 'Rita', 'Nícolas'],
+      minimumSpots: 6,
+    ),
   ];
 
-  final nearby = _nearbyPlaces(
-    now: now,
-    schedule: schedule,
-    cities: [curitiba, saoPaulo, rio, beloHorizonte, portoAlegre],
-  );
-
   return FakeDatabase(
-    cities: [curitiba, saoPaulo, rio, beloHorizonte, portoAlegre],
+    cities: [
+      curitiba,
+      arapoti,
+      londrina,
+      floripa,
+      santaCruz,
+      santaMaria,
+      saoPaulo,
+      rio,
+      beloHorizonte,
+      portoAlegre,
+    ],
     houses: [
-      ruaXv,
-      batel,
-      augusta,
-      liberdade,
-      copacabana,
-      santaTeresa,
-      savassi,
-      mina,
-      cais,
-      redencao,
-      ...nearby.houses,
+      ninja,
+      minos,
+      puzzle,
+      synapse,
+      fabrica,
+      masterFloripa,
+      masterSantaCruz,
+      elementar,
     ],
     rooms: [
-      cofre,
-      laboratorio,
-      sotao,
-      nave,
-      opera,
-      engrenagem,
-      tumba,
-      metro,
-      cobertura,
-      izakaya,
-      apartamento,
-      bond,
-      bar,
-      elevador,
-      porao,
-      estufa,
-      trilha,
-      poraoXv,
-      satelite,
-      caldeira,
-      sarcofago,
-      antena,
-      espelho,
-      ladeira,
-      cofreSavassi,
-      minaAberta,
-      armario,
-      bonde,
-      ...nearby.rooms,
+      missao,
+      sayonara,
+      yakuza,
+      andy,
+      billy,
+      freak,
+      colecionador,
+      hacker,
+      acerto,
+      russia,
+      gama,
+      matrix,
+      teerrifier,
+      sequestro,
+      experimento,
+      reliquias,
+      vector,
+      sertao,
+      volaris,
+      boateFloripa,
+      volarisSul,
+      boateSul,
+      arquivado,
+      selecao,
     ],
     slots: _padRoomSlots(schedule, [
-      slotCofreSat,
-      slotCofreSun,
-      slotLabSat,
-      slotOperaFri,
-      slotOperaSat,
-      slotMetroSat,
-      slotMetroSun,
-      slotCoberturaFri,
-      slotIzakayaSat,
-      slotIzakayaSun,
-      slotIzakayaOverlap,
-      slotAptoSat,
-      slotAptoFri,
-      slotBondSun,
-      slotBondSat,
-      slotBarFri,
-      slotBarSat,
-      slotElevadorSun,
-      slotElevadorSat,
-      slotPoraoSat,
-      slotPoraoSun,
-      slotEstufaFri,
-      slotEstufaSat,
-      slotEstufaFree,
+      slotMissaoSoon,
+      slotMissaoFree,
+      slotMissaoMissed,
+      slotSayonaraFree,
+      slotSayonaraQuase,
       slotSotao,
+      slotPorao,
+      slotYakuzaFree,
+      slotYakuzaFechado,
       slotNave,
-      slotEngrenagem,
-      slotTumba,
+      slotAndyFree,
+      slotAndyLater,
       slotTrilha,
-      slotPoraoXv,
+      slotBillyFree,
+      slotBillyQuase,
+      slotFreakFree,
+      slotFreakQuase,
       slotSatelite,
-      slotCaldeira,
-      slotCaldeiraFechado,
-      slotCofreMissed,
-      slotSarcofago,
-      slotAntena,
-      slotEspelho,
-      slotLadeira,
-      slotCofreSavassi,
-      slotMinaAberta,
-      slotArmario,
-      slotBonde,
-      slotLabQuase,
-      slotSotaoQuase,
-      slotNaveQuase,
-      slotEngrenagemQuase,
-      slotTumbaQuase,
-      slotTrilhaQuase,
-      slotPoraoQuase,
-      slotSateliteQuase,
-      ...nearby.slots,
+      slotColecionadorA,
+      slotColecionadorB,
+      slotHackerA,
+      slotHackerB,
+      slotAcerto,
+      slotRussia,
+      slotGama,
+      slotMatrix,
+      slotMatrixSun,
+      slotMatrixOverlap,
+      slotTeer,
+      slotSequestro,
+      slotExperimento,
+      slotReliquias,
+      slotVector,
+      slotSertao,
+      slotVolarisSoon,
+      slotVolarisFree,
+      slotBoate,
+      slotVolarisSul,
+      slotBoateSul,
+      slotArquivadoSoon,
+      slotArquivadoSat,
+      slotArquivadoFree,
+      slotSelecao,
     ]),
-    groups: [...groups, ...nearby.groups],
+    groups: groups,
   );
 }
 
@@ -836,138 +910,32 @@ City _city(String id, String name, String stateCode, String stateName) {
   return City(id: id, name: name, stateCode: stateCode, stateName: stateName);
 }
 
-EscapeHouse _house(String id, City city, String name, String neighborhood) {
-  final point = _housePoints[id];
-  if (point == null) {
-    throw StateError('Casa $id sem ponto no mapa de exemplo.');
-  }
+/// [website] é a página oficial da casa. Só a demonstração preenche: a
+/// vitrine do banco não tem essa coluna.
+EscapeHouse _house(
+  String id,
+  City city,
+  String name,
+  String neighborhood,
+  String streetAddress,
+  double latitude,
+  double longitude, {
+  String logoAsset = '',
+  bool logoOnDark = false,
+  String website = '',
+}) {
   return EscapeHouse(
     id: id,
     cityId: city.id,
     name: name,
     neighborhood: neighborhood,
-    latitude: point.$1,
-    longitude: point.$2,
+    streetAddress: streetAddress,
+    latitude: latitude,
+    longitude: longitude,
+    logoAsset: logoAsset,
+    logoOnDark: logoOnDark,
+    website: website,
   );
-}
-
-/// Pontos inventados dentro do bairro, só para o mapa de exemplo.
-///
-/// Não vêm de site de casa nenhuma. São coordenadas públicas de bairro,
-/// deslocadas, para o pino cair na região certa da cidade.
-const _housePoints = <String, (double, double)>{
-  'cwb-rua-xv': (-25.4296, -49.2712),
-  'cwb-batel': (-25.4422, -49.2904),
-  'sp-augusta': (-23.5556, -46.6584),
-  'sp-liberdade': (-23.5608, -46.6332),
-  'rj-copa': (-22.9718, -43.1854),
-  'rj-santa': (-22.9208, -43.1866),
-  'bh-savassi': (-19.9386, -43.9334),
-  'bh-mina': (-19.9172, -43.9348),
-  'poa-cais': (-30.0272, -51.2292),
-  'poa-redencao': (-30.0342, -51.2162),
-};
-
-/// Dez casas por cidade, em anéis de 1,6 km a 14 km, cada uma com um grupo
-/// que ainda está se formando. Os horários ficam fora da janela de 2 h,
-/// para o par “quase cheio agora / aberto depois” de cada cidade continuar
-/// único.
-({
-  List<EscapeHouse> houses,
-  List<EscapeRoom> rooms,
-  List<TimeSlot> slots,
-  List<Group> groups,
-})
-_nearbyPlaces({
-  required DateTime now,
-  required _SampleSchedule schedule,
-  required List<City> cities,
-}) {
-  const labels = <String>[
-    'O Relógio',
-    'A Chave',
-    'O Porão Novo',
-    'A Lanterna',
-    'O Farol',
-    'A Máscara',
-    'A Escada',
-    'O Espelho Partido',
-    'A Biblioteca',
-    'O Sinal',
-  ];
-  const distancesKm = <double>[1.6, 2.4, 3.2, 4.4, 4.9, 6.2, 7.4, 8.8, 11, 14];
-  // Tamanhos de 4 a 10. Uns quase cheios, outros acabando de começar.
-  // O mínimo é o total, então o grupo segue se formando até encher.
-  const totals = <int>[9, 8, 4, 10, 5, 7, 9, 4, 10, 6];
-  const rosters = <List<String>>[
-    ['Ana', 'Beto', 'Cris', 'Duda', 'Eva'],
-    ['Lia'],
-    ['Otto', 'Nara', 'Caio'],
-    ['Ivo', 'Bia', 'Davi', 'Fran', 'Guto', 'Hugo', 'Iara', 'João'],
-    ['Kai', 'Léo'],
-    ['Mia', 'Nuno', 'Olga', 'Pietra', 'Quim', 'Rita'],
-    ['Sol', 'Téo', 'Uma'],
-    ['Vera'],
-    ['Will', 'Yara', 'Zeca', 'Ala'],
-    ['Breno', 'Cecília', 'Dora', 'Enzo', 'Fábio'],
-  ];
-  final houses = <EscapeHouse>[];
-  final rooms = <EscapeRoom>[];
-  final slots = <TimeSlot>[];
-  final groups = <Group>[];
-  for (final city in cities) {
-    final center = cityCenters[city.id];
-    if (center == null) {
-      continue;
-    }
-    for (var index = 0; index < labels.length; index++) {
-      final id = '${city.id}-near-$index';
-      final point = offsetKm(
-        center,
-        kilometers: distancesKm[index],
-        bearingDegrees: index * 36,
-      );
-      final house = EscapeHouse(
-        id: id,
-        cityId: city.id,
-        name: '${labels[index]} de ${city.name}',
-        neighborhood: 'Arredores',
-        latitude: point.latitude,
-        longitude: point.longitude,
-      );
-      final total = totals[index];
-      final bounds = _boundsForTotal(total);
-      final room = _room(
-        'room-$id',
-        house,
-        labels[index],
-        'Uma sala de exemplo nos arredores',
-        RoomCategory.values[index % RoomCategory.values.length],
-        bounds.$2,
-        60,
-        Difficulty.medium,
-        minimumPlayers: bounds.$1,
-      );
-      final startsAt = schedule.opening(20 + index);
-      final slot = schedule.at('slot-$id', room.id, startsAt);
-      final group = _group(
-        now: now,
-        id: 'grp-$id',
-        city: city,
-        house: house,
-        room: room,
-        slot: slot,
-        totalSpots: total,
-        names: rosters[index],
-        minimumSpots: total,
-      );
-      houses.add(house);
-      rooms.add(room);
-      slots.add(slot);
-      groups.add(group);
-    }
-  }
-  return (houses: houses, rooms: rooms, slots: slots, groups: groups);
 }
 
 EscapeRoom _room(
@@ -981,6 +949,8 @@ EscapeRoom _room(
   Difficulty difficulty, {
   String gameType = GameTypes.escapeRoom,
   int? minimumPlayers,
+  int? priceCents,
+  List<String> photoAssets = const [],
   Duration cancelWindow = const Duration(hours: 2),
 }) {
   final minimum = minimumPlayers ?? suggestedRoomMinimum(capacity);
@@ -994,38 +964,15 @@ EscapeRoom _room(
     capacity: capacity,
     durationMinutes: durationMinutes,
     difficulty: difficulty,
-    priceCents: _priceCents(capacity, difficulty),
+    priceCents: priceCents ?? demoPriceCents,
     gameType: gameType,
     minimumPlayers: minimum,
     cancelWindow: cancelWindow,
+    photoAssets: photoAssets,
+    logoAsset: house.logoAsset,
+    logoOnDark: house.logoOnDark,
   );
 }
-
-(int, int) _boundsForTotal(int total) {
-  if (total <= 6) {
-    return (2, 6);
-  }
-  if (total <= 8) {
-    return (3, 8);
-  }
-  return (4, 10);
-}
-
-int _priceCents(int capacity, Difficulty difficulty) {
-  final base = switch (difficulty) {
-    Difficulty.easy => 8900,
-    Difficulty.medium => 10900,
-    Difficulty.hard => 12900,
-  };
-  return base + (capacity * 100);
-}
-
-/// How many future start times the create-group sheet must offer.
-///
-/// One of them may already host the city's sample group. The rest stay
-/// empty. A past slot is added on top so "this time already started" can
-/// be tried without filling the future grid.
-const _minimumFutureSlotsPerRoom = 4;
 
 class _SampleSchedule {
   _SampleSchedule(this.now);
@@ -1097,6 +1044,9 @@ class _SampleSchedule {
   }
 
   TimeSlot soonSlot(String id, String roomId) => _take(id, roomId, soonAt);
+
+  TimeSlot openingSlot(String id, String roomId, int index) =>
+      _take(id, roomId, opening(index));
 
   TimeSlot laterSlot(String id, String roomId) => _take(id, roomId, laterAt);
 
@@ -1177,13 +1127,9 @@ List<TimeSlot> _padRoomSlots(_SampleSchedule schedule, List<TimeSlot> slots) {
         TimeSlot(id: '$roomId-past', roomId: roomId, startsAt: schedule.past),
       );
     }
-    var future = entry.value
-        .where((slot) => slot.startsAt.isAfter(schedule.now))
-        .map((slot) => slot.startsAt)
-        .toSet()
-        .length;
+    var added = 0;
     var index = 0;
-    while (future < _minimumFutureSlotsPerRoom && index < 24) {
+    while (added < 3 && index < 24) {
       final startsAt = schedule.freeAt(index);
       index += 1;
       if (!startsAt.isAfter(schedule.now) || !used.add(startsAt)) {
@@ -1196,7 +1142,7 @@ List<TimeSlot> _padRoomSlots(_SampleSchedule schedule, List<TimeSlot> slots) {
           startsAt: startsAt,
         ),
       );
-      future += 1;
+      added += 1;
     }
   }
   return padded;
@@ -1258,7 +1204,7 @@ Group _group({
     cancelReason: cancelReason,
     cancelWindow: room.cancelWindow,
     streetAddress: house.streetAddress,
-    coverAsset: roomCategoryImage(room.category),
+    coverAsset: roomCoverAsset(room),
     participants: [
       for (var index = 0; index < names.length; index++)
         Participant(
