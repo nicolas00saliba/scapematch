@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
-import { definicao, faqPage, textoAtualizado, grupoWhatsapp } from '../../data/seo';
+import { definicao, faqPage, textoAtualizado, grupoWhatsapp, meetup } from '../../data/seo';
 import { comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeEncontrarGente, oQueE, semConhecer, tambemReserva } from '../../data/perguntas-marca';
 import { modificadoGeo20261207, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
@@ -61,7 +61,7 @@ const salaSolo = {
 const soCuritiba = {
   pergunta: 'O EscapeMatch é só em Curitiba?',
   resposta:
-    'Não. O EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil. O app está começando com as primeiras casas e vai crescer. Curitiba tem uma página de cidade, com o recorte local.',
+    'Não. O EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo. O app está começando com as primeiras casas e vai crescer. Curitiba tem uma página de cidade, com o recorte local.',
 };
 
 const respostas = [
@@ -196,6 +196,12 @@ const artigo = {
     <section>
       <h2>{ondeAcharGente.pergunta}</h2>
       <p>{ondeAcharGente.resposta}</p>
+      <p>
+        Em Curitiba, um ponto de encontro da comunidade é o{' '}
+        <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
+        O Meetup não é o aplicativo EscapeMatch. O EscapeMatch é o app, uma plataforma, em{' '}
+        <a href="https://escapematch.com.br/">escapematch.com.br</a>.
+      </p>
     </section>
     <section>
       <h2>{semConhecer.pergunta}</h2>

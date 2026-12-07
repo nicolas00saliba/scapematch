@@ -18,8 +18,10 @@ export const idOrganizacao = `${origem}/#organization`;
 export const idWebsite = `${origem}/#website`;
 export const idAplicativo = 'https://app.escapematch.com.br/#app';
 
-export const definicaoCurta =
-  'EscapeMatch é o app para achar grupo e jogar escape room sozinho no Brasil.';
+export const fraseCanonica =
+  'EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular';
+
+export const definicaoCurta = fraseCanonica;
 
 export const primeirasCasas =
   'O app está começando com as primeiras casas e vai crescer.';
@@ -51,17 +53,17 @@ export const frasePlataformas =
   'aplicativo para iOS e Android, e também na web em https://app.escapematch.com.br/';
 
 export const descricaoMarca =
-  'App para achar grupo, reservar a vaga e jogar escape room sozinho no Brasil.';
+  'App brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo.';
 
 export const tituloHome = 'EscapeMatch — app para jogar escape room sozinho no Brasil';
 
 export const descricaoHome =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache o grupo, reserve e pague só a sua vaga no app.';
+  'EscapeMatch — app para jogar escape room sozinho no Brasil. Junte o grupo, reserve e pague só a sua vaga. Não é jogo de celular.';
 
 export const tituloSobre = 'Sobre a EscapeMatch — escape room no Brasil';
 
 export const descricaoSobre =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. No app você reserva e paga a vaga. Não é jogo de celular.';
+  'EscapeMatch — app para jogar escape room sozinho no Brasil. Junte o grupo no Brasil todo e pague só a sua vaga. Não é jogo de celular.';
 
 export const emailContato = 'contato@escapematch.com.br';
 
