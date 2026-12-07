@@ -105,4 +105,61 @@ void main() {
     expect(find.text(text), findsOneWidget);
     expect(find.text(pagbankConnectConflictMessage), findsNothing);
   });
+
+  testWidgets('Parceiro deslogado no retorno diz que está deslogado', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PagbankConnectReturnPage(
+          hit: const PagbankConnectReturn(code: 'code-1', state: 'state-1'),
+          complete: (_) async => throw const PagbankConnectRefused(
+            PagbankConnectRefusal.signedOut,
+          ),
+          onDone: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text(pagbankConnectSignedOutMessage), findsOneWidget);
+    expect(find.textContaining('Peça um link novo'), findsNothing);
+    expect(find.text('Continuar'), findsOneWidget);
+  });
+
+  testWidgets('retorno sem autenticador pede o código do autenticador', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PagbankConnectReturnPage(
+          hit: const PagbankConnectReturn(code: 'code-1', state: 'state-1'),
+          complete: (_) async =>
+              throw const PagbankConnectRefused(PagbankConnectRefusal.mfa),
+          onDone: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text(pagbankConnectMfaMessage), findsOneWidget);
+  });
+
+  testWidgets('outra falha manda começar pelo botão dentro do Parceiro', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PagbankConnectReturnPage(
+          hit: const PagbankConnectReturn(code: 'code-1', state: 'state-1'),
+          complete: (_) async => throw Exception('state'),
+          onDone: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining('Peça um link novo'), findsNothing);
+    expect(
+      find.textContaining('botão de conectar a PagBank dentro do Parceiro'),
+      findsOneWidget,
+    );
+  });
 }
