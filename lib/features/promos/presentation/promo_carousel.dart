@@ -1,62 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/mode/app_mode.dart';
+import 'package:scapematch/core/sharing/external_url_launch.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
-import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
-import 'package:scapematch/core/ui/motion.dart';
-import 'package:scapematch/core/ui/scape_photo.dart';
+import 'package:scapematch/features/promos/data/partner_promotions.dart';
+import 'package:scapematch/providers/repositories.dart';
 
-/// Flyer fictício. A arte já traz o texto. Não há desconto de verdade.
-class PromoFlyer {
-  const PromoFlyer({
-    required this.id,
-    required this.title,
-    required this.asset,
-  });
+export 'package:scapematch/features/promos/data/partner_promotions.dart'
+    show partnerPromotions;
 
-  final String id;
-  final String title;
-  final String asset;
-}
+/// Cartões da demonstração. O nome antigo permanece para os testes do carrossel.
+const promoFlyers = partnerPromotions;
 
-const promoFlyers = <PromoFlyer>[
-  PromoFlyer(
-    id: 'promo-quarta',
-    title: '2 por 1 às quartas',
-    asset: 'assets/images/promos/promo-quarta.png',
-  ),
-  PromoFlyer(
-    id: 'promo-dez',
-    title: '10% off no primeiro jogo',
-    asset: 'assets/images/promos/promo-dez.png',
-  ),
-  PromoFlyer(
-    id: 'promo-combo',
-    title: 'Combo grupo de 6',
-    asset: 'assets/images/promos/promo-combo.png',
-  ),
-  PromoFlyer(
-    id: 'promo-sexta',
-    title: 'Sexta do terror',
-    asset: 'assets/images/promos/promo-sexta.png',
-  ),
-];
+/// Aviso fixo: a oferta é da casa. O checkout do EscapeMatch não a aplica.
+const promoCheckoutDisclaimer =
+    'Oferta da casa. O pagamento no EscapeMatch não aplica este desconto.';
 
-/// Flyers fictícios só na demonstração. O modo real não os carrega.
-final visiblePromoFlyersProvider = Provider<List<PromoFlyer>>((ref) {
+/// Ofertas reais só na demonstração. O modo real não as carrega daqui:
+/// publicar no app real exige a fonte no banco, e o checkout continua sem
+/// abater o valor.
+final visiblePromoFlyersProvider = Provider<List<PartnerPromotion>>((ref) {
   if (kAllowSampleData && ref.watch(backendPlanProvider).loadsSampleDatabase) {
     return promoFlyers;
   }
   return const [];
 });
 
-/// Promoções sem página própria: título curto, flyer, setas e pontos.
+/// Promoções sem página própria: casa, sala, condição, validade e fonte.
 class PromoCarousel extends ConsumerWidget {
   const PromoCarousel({super.key});
 
   static const gap = 12.0;
-  static const preferredItemWidth = carouselPreferredItemWidth;
+
+  /// Um cartão por faixa na coluna do celular. O texto da oferta não cabe
+  /// em dois quadros de 250 px.
+  static const preferredItemWidth = 420.0;
+  static const cardHeight = 340.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -94,42 +74,126 @@ class PromoCarousel extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 8),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final layout = CarouselLayout.fit(
-              viewport: constraints.maxWidth,
-              itemCount: flyers.length,
-              gap: gap,
-              preferredItemWidth: preferredItemWidth,
-            );
-            final height = layout.itemWidth * 9 / 16;
-            return ArrowCarousel(
-              id: 'promos',
-              height: height,
-              itemCount: flyers.length,
-              gap: gap,
-              preferredItemWidth: preferredItemWidth,
-              showDots: true,
-              loop: true,
-              autoAdvance: true,
-              itemBuilder: (context, index) {
-                final flyer = flyers[index];
-                return PressableScale(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: ScapePhoto(
-                      asset: flyer.asset,
-                      semanticLabel: flyer.title,
-                      // Mestre 1920×1080. Medium reduz o quadro sem borrar.
-                      filterQuality: FilterQuality.medium,
-                    ),
-                  ),
-                );
-              },
-            );
+        ArrowCarousel(
+          id: 'promos',
+          height: cardHeight,
+          itemCount: flyers.length,
+          gap: gap,
+          preferredItemWidth: preferredItemWidth,
+          showDots: true,
+          loop: true,
+          autoAdvance: true,
+          itemBuilder: (context, index) {
+            return _PromoCard(promo: flyers[index]);
           },
         ),
       ],
+    );
+  }
+}
+
+class _PromoCard extends StatelessWidget {
+  const _PromoCard({required this.promo});
+
+  final PartnerPromotion promo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final source = Uri.parse(promo.sourceUrl);
+    return Semantics(
+      container: true,
+      label: promo.title,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: constraints.maxWidth,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(52, 12, 52, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${promo.venueName} · ${promo.city}',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Sala: ${promo.roomLabel}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        promo.title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(promo.benefit, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: 4),
+                      Text(promo.condition, style: theme.textTheme.bodySmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Validade: ${promo.validity}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 0),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => launchExternalUrl(source),
+                          child: Text('Fonte: ${source.host}'),
+                        ),
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: scheme.errorContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            promoCheckoutDisclaimer,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onErrorContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Conferido em ${promo.checkedAtLabel}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
