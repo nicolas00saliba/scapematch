@@ -8,6 +8,8 @@ const caminhos = [
   '/vantagens',
   '/ajuda',
   '/app',
+  '/palmilha',
+  '/holerite',
 ];
 
 for (const caminho of caminhos) {

@@ -99,7 +99,9 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const rota = new URL(page).pathname.replace(/\/$/, '') || '/';
-        return rota !== '/convite' && rota !== '/404' && rota !== '/cidades/curitiba' && rota !== '/guia/como-jogar-escape-room-sozinho';
+        // Páginas de campanha e de convite: noindex e fora do sitemap.
+        const fora = ['/convite', '/palmilha', '/holerite', '/404', '/cidades/curitiba', '/guia/como-jogar-escape-room-sozinho'];
+        return !fora.includes(rota);
       },
       serialize(item) {
         const rota = new URL(item.url).pathname.replace(/\/$/, '') || '/';

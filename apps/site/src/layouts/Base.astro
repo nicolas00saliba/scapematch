@@ -24,6 +24,7 @@ interface Props {
   publico?: boolean;
   convite?: boolean;
   hash?: boolean;
+  scripts?: string[];
 }
 
 const {
@@ -38,6 +39,7 @@ const {
   publico = false,
   convite = false,
   hash = false,
+  scripts = [],
 } = Astro.props;
 
 const canonical = path === '/'
@@ -129,5 +131,6 @@ const bingVerificacao = tokenBuscador(BING_SITE_VERIFICATION);
     {publico && <script is:inline src="/scripts/publico.js"></script>}
     {convite && <script is:inline src="/scripts/convite.js"></script>}
     {hash && <script is:inline src="/scripts/hash-rotas.js"></script>}
+    {scripts.map((src) => <script is:inline src={src}></script>)}
   </body>
 </html>

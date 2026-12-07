@@ -2126,3 +2126,421 @@ main {
     margin-left: -12%;
   }
 }
+
+/* Peças de campanha: /palmilha e /holerite (noindex, sem gravar nada). */
+.btn[hidden],
+.holerite-conta[hidden] {
+  display: none;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cta-apoio {
+  margin-top: 0.5rem;
+  max-width: 30rem;
+}
+
+.palmilha-pagina {
+  padding: 1rem 0 3rem;
+}
+
+.palmilha-folha {
+  --mm: 0.17rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.palmilha-lado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.palmilha-legenda {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.palmilha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: calc(90 * var(--mm));
+  height: calc(250 * var(--mm));
+  overflow: hidden;
+  border: 1px dashed var(--noite);
+  border-radius: calc(6 * var(--mm));
+  background: var(--creme);
+  color: var(--noite);
+  font-family: Inter, sans-serif;
+  font-size: calc(4 * var(--mm));
+  line-height: 1.3;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  break-inside: avoid;
+}
+
+.palmilha p,
+.palmilha ol {
+  margin: 0;
+  padding: 0;
+}
+
+.pal-cima {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5 * var(--mm));
+  flex: 0 0 64%;
+  padding: calc(9 * var(--mm)) calc(7 * var(--mm)) calc(6 * var(--mm));
+  background: var(--petroleo);
+  color: var(--creme);
+}
+
+.pal-selo {
+  font-size: calc(4.4 * var(--mm));
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pal-titulo {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: calc(13 * var(--mm));
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #f08a4b;
+}
+
+.pal-lista {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3.2 * var(--mm));
+  list-style: none;
+}
+
+.pal-lista li {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(2.6 * var(--mm));
+  font-size: calc(4.4 * var(--mm));
+  font-weight: 600;
+}
+
+.pal-caixa {
+  position: relative;
+  flex: none;
+  width: calc(5.4 * var(--mm));
+  height: calc(5.4 * var(--mm));
+  margin-top: calc(0.3 * var(--mm));
+  border: calc(0.7 * var(--mm)) solid #f08a4b;
+  border-radius: calc(1 * var(--mm));
+}
+
+.feito .pal-caixa::after {
+  content: "";
+  position: absolute;
+  left: 28%;
+  top: 4%;
+  width: 28%;
+  height: 58%;
+  border: solid #f08a4b;
+  border-width: 0 calc(0.9 * var(--mm)) calc(0.9 * var(--mm)) 0;
+  transform: rotate(40deg);
+}
+
+.pal-nota {
+  font-size: calc(3.5 * var(--mm));
+}
+
+.pal-cima .pal-nota {
+  margin-top: auto;
+}
+
+.pal-corte {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(7 * var(--mm));
+  border-block: calc(0.5 * var(--mm)) dashed var(--noite);
+  background: var(--papel);
+  font-size: calc(3 * var(--mm));
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.pal-baixo {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3.2 * var(--mm));
+  flex: 1;
+  padding: calc(5 * var(--mm)) calc(7 * var(--mm)) calc(5 * var(--mm));
+}
+
+.pal-destaque {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: calc(6 * var(--mm));
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.pal-rotulo {
+  font-size: calc(3.4 * var(--mm));
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.pal-codigo {
+  display: flex;
+  gap: calc(1 * var(--mm));
+  list-style: none;
+}
+
+.pal-codigo li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(8.5 * var(--mm));
+  height: calc(10 * var(--mm));
+  border: calc(0.6 * var(--mm)) solid var(--petroleo);
+  border-radius: calc(1.2 * var(--mm));
+  background: #fff;
+  font-size: calc(6 * var(--mm));
+  font-weight: 600;
+}
+
+.pal-site {
+  margin-top: auto;
+  font-size: calc(3.4 * var(--mm));
+  font-weight: 600;
+  color: var(--petroleo);
+}
+
+.palmilha-verso {
+  align-items: center;
+  gap: calc(8 * var(--mm));
+  padding: calc(14 * var(--mm)) calc(8 * var(--mm)) calc(8 * var(--mm));
+  text-align: center;
+}
+
+.pal-instrucao {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: calc(8.5 * var(--mm));
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--petroleo);
+}
+
+.pal-data {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: calc(1.5 * var(--mm));
+  font-size: calc(5 * var(--mm));
+  font-weight: 600;
+}
+
+.pal-linha {
+  display: inline-block;
+  width: calc(11 * var(--mm));
+  border-bottom: calc(0.6 * var(--mm)) solid var(--noite);
+}
+
+.pal-pin {
+  width: calc(26 * var(--mm));
+  height: auto;
+  margin-block: auto;
+}
+
+.pal-miudo {
+  font-size: calc(3.2 * var(--mm));
+}
+
+.holerite-parodia {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--noite);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.holerite-titulo,
+.holerite-asterisco {
+  margin-top: 0.8rem;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: clamp(2.2rem, 7vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.holerite-titulo {
+  margin-top: 1rem;
+  text-transform: uppercase;
+}
+
+.holerite-asterisco {
+  margin-top: 0.4rem;
+  font-size: clamp(1.15rem, 3.4vw, 1.6rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--petroleo);
+}
+
+.holerite-conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--papel);
+}
+
+.holerite-conta label {
+  font-weight: 600;
+}
+
+.holerite-conta input {
+  width: 5.5rem;
+  min-height: 3rem;
+  padding: 0 0.7rem;
+  border: 2px solid var(--petroleo);
+  border-radius: var(--raio);
+  background: #fff;
+  color: var(--noite);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.holerite {
+  margin-top: 1.5rem;
+  padding: 1.2rem 1.2rem 1.4rem;
+  border: 2px dashed var(--noite);
+  border-radius: var(--raio);
+  background: var(--papel);
+}
+
+.holerite-cabeca {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.holerite-tabela,
+.holerite-niveis {
+  width: 100%;
+  margin-top: 0.8rem;
+  border-collapse: collapse;
+  font-size: 0.98rem;
+}
+
+.holerite-tabela th,
+.holerite-tabela td,
+.holerite-niveis th,
+.holerite-niveis td {
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1px solid var(--linha);
+  text-align: left;
+  vertical-align: top;
+}
+
+.holerite-tabela thead th,
+.holerite-niveis thead th {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--suave);
+}
+
+.holerite-tabela tbody th {
+  font-weight: 400;
+}
+
+.holerite-tabela td {
+  font-weight: 600;
+}
+
+.holerite-niveis tr.atual td {
+  background: rgb(210 100 42 / 14%);
+  font-weight: 600;
+}
+
+.holerite-liquido {
+  margin-top: 1rem;
+  font-weight: 700;
+}
+
+.holerite-progresso {
+  margin-top: 0.4rem;
+  color: var(--petroleo);
+  font-weight: 600;
+}
+
+@media (min-width: 960px) {
+  .palmilha-folha {
+    --mm: 0.2rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .palmilha-folha {
+    --mm: 0.16rem;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  .topo,
+  .rodape,
+  .cta,
+  .so-tela {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .palmilha-pagina {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  .palmilha-folha {
+    --mm: 1mm;
+    flex-wrap: nowrap;
+    gap: 10mm;
+  }
+}
