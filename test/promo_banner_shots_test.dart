@@ -5,9 +5,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scapematch/core/mode/app_mode.dart';
+import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
+import 'package:scapematch/features/account/data/player_cpf_store.dart';
+import 'package:scapematch/features/auth/data/fake_auth_repository.dart';
+import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
+import 'package:scapematch/features/cities/data/fake_city_repository.dart';
+import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/groups/data/fake_group_repository.dart';
+import 'package:scapematch/features/news/data/fake_news_repository.dart';
+import 'package:scapematch/features/news/data/sample_news.dart';
+import 'package:scapematch/features/payments/data/fake_payment_methods_repository.dart';
+import 'package:scapematch/features/payments/data/player_payments_repository.dart';
 import 'package:scapematch/features/promos/presentation/promo_carousel.dart';
+import 'package:scapematch/features/social/data/memory_social_repository.dart';
+import 'package:scapematch/providers/repositories.dart';
 
 import 'support/pump_app.dart';
 
@@ -44,7 +58,84 @@ void main() {
         const Size(390, 844),
       );
     }
+
+    await _shotRealHome(tester, dir, const Size(1440, 900), 'home-1440-real.png');
+    await _shotRealHome(
+      tester,
+      dir,
+      const Size(390, 844),
+      'home-390-real.png',
+      revealPromos: true,
+    );
   });
+}
+
+/// Home com o plano real e o catálogo em memória. O carrossel não depende
+/// do banco de exemplo; o selo de demonstração fica oculto.
+Future<void> _shotRealHome(
+  WidgetTester tester,
+  Directory dir,
+  Size size,
+  String name, {
+  bool revealPromos = false,
+}) async {
+  final previous = scapeUsesLiveBackend;
+  scapeUsesLiveBackend = true;
+  addTearDown(() => scapeUsesLiveBackend = previous);
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump();
+  await pumpScapeMatch(
+    tester,
+    viewport: size,
+    overrides: [
+      backendPlanProvider.overrideWithValue(planFor(AppMode.real)),
+      authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+      playerCpfStoreProvider.overrideWithValue(
+        MemoryPlayerCpfStore(saved: true),
+      ),
+      paymentMethodsRepositoryProvider.overrideWithValue(
+        FakePaymentMethodsRepository(),
+      ),
+      playerPaymentsRepositoryProvider.overrideWithValue(
+        const EmptyPlayerPaymentsRepository(),
+      ),
+      cityRepositoryProvider.overrideWith(
+        (ref) => FakeCityRepository(ref.watch(fakeDatabaseProvider)),
+      ),
+      catalogRepositoryProvider.overrideWith(
+        (ref) => FakeCatalogRepository(ref.watch(fakeDatabaseProvider)),
+      ),
+      newsRepositoryProvider.overrideWith(
+        (ref) => FakeNewsRepository(
+          items: buildSampleNews(ref.watch(clockProvider).now()),
+        ),
+      ),
+      socialRepositoryProvider.overrideWith(
+        (ref) => MemorySocialRepository(
+          board: ref.watch(communityBoardProvider),
+          clock: ref.watch(clockProvider),
+        ),
+      ),
+      groupRepositoryProvider.overrideWith(
+        (ref) => FakeGroupRepository(
+          ref.watch(fakeDatabaseProvider),
+          clock: ref.watch(clockProvider),
+          board: ref.watch(communityBoardProvider),
+          friends: ref.watch(socialRepositoryProvider),
+        ),
+      ),
+    ],
+  );
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  await tester.pumpAndSettle();
+  if (revealPromos) {
+    await _revealPromos(tester);
+  }
+  await _waitForPhotos(tester);
+  expect(find.text('Promoções'), findsOneWidget);
+  expect(find.text('Demonstração'), findsNothing);
+  await _shot(tester, dir, name, size);
 }
 
 Future<void> _shotHome(

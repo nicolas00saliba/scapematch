@@ -1,42 +1,34 @@
+import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:scapematch/core/mode/app_mode.dart';
-import 'package:scapematch/core/sharing/external_url_launch.dart';
+import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
-import 'package:scapematch/features/promos/data/partner_promotions.dart';
-import 'package:scapematch/providers/repositories.dart';
+import 'package:scapematch/features/promos/data/escape_match_promos.dart';
+import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
 
-export 'package:scapematch/features/promos/data/partner_promotions.dart'
-    show partnerPromotions;
+export 'package:scapematch/features/promos/data/escape_match_promos.dart'
+    show EscapeMatchPromo, escapeMatchPromos;
 
-/// Cartões da demonstração. O nome antigo permanece para os testes do carrossel.
-const promoFlyers = partnerPromotions;
+/// Ofertas da EscapeMatch com a regra padrão. A Home usa o provider,
+/// que troca os números quando a regra vigente muda.
+final promoFlyers = escapeMatchPromos(PublicRewardRules.fallback);
 
-/// Aviso fixo: a oferta é da casa. O checkout do EscapeMatch não a aplica.
-const promoCheckoutDisclaimer =
-    'Oferta da casa. O pagamento no EscapeMatch não aplica este desconto.';
-
-/// Ofertas reais só na demonstração. O modo real não as carrega daqui:
-/// publicar no app real exige a fonte no banco, e o checkout continua sem
-/// abater o valor.
-final visiblePromoFlyersProvider = Provider<List<PartnerPromotion>>((ref) {
-  if (kAllowSampleData && ref.watch(backendPlanProvider).loadsSampleDatabase) {
-    return promoFlyers;
-  }
-  return const [];
+/// Promoções da EscapeMatch na demo e no modo real. Os percentuais
+/// vêm de [rewardRulesProvider], a mesma fonte do cadastro e dos pontos.
+final visiblePromoFlyersProvider = Provider<List<EscapeMatchPromo>>((ref) {
+  return escapeMatchPromos(ref.watch(rewardRulesProvider));
 });
 
-/// Promoções sem página própria: casa, sala, condição, validade e fonte.
+/// Carrossel da Home. O toque abre o cadastro ou a carteira de pontos.
 class PromoCarousel extends ConsumerWidget {
   const PromoCarousel({super.key});
 
   static const gap = 12.0;
 
-  /// Um cartão por faixa na coluna do celular. O texto da oferta não cabe
-  /// em dois quadros de 250 px.
-  static const preferredItemWidth = 420.0;
-  static const cardHeight = 340.0;
+  /// Um cartão por faixa no celular. No site, dois cabem na coluna.
+  static const preferredItemWidth = 300.0;
+  static const cardHeight = 220.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,7 +76,7 @@ class PromoCarousel extends ConsumerWidget {
           loop: true,
           autoAdvance: true,
           itemBuilder: (context, index) {
-            return _PromoCard(promo: flyers[index]);
+            return _PromoCard(promo: flyers[index], tone: index);
           },
         ),
       ],
@@ -93,107 +85,127 @@ class PromoCarousel extends ConsumerWidget {
 }
 
 class _PromoCard extends StatelessWidget {
-  const _PromoCard({required this.promo});
+  const _PromoCard({required this.promo, required this.tone});
 
-  final PartnerPromotion promo;
+  final EscapeMatchPromo promo;
+  final int tone;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final source = Uri.parse(promo.sourceUrl);
+    final ink = _ink(scheme);
     return Semantics(
       container: true,
+      button: true,
       label: promo.title,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: constraints.maxWidth,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(52, 12, 52, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: ink.background,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(promo.route),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: ink.accent, width: 8)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(56, 16, 56, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    promo.kicker,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: ink.foreground,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    promo.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: ink.foreground,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: Text(
+                      promo.detail,
+                      overflow: TextOverflow.fade,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ink.foreground,
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                  Row(
                     children: [
-                      Text(
-                        '${promo.venueName} · ${promo.city}',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Sala: ${promo.roomLabel}',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        promo.title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(promo.benefit, style: theme.textTheme.bodyMedium),
-                      const SizedBox(height: 4),
-                      Text(promo.condition, style: theme.textTheme.bodySmall),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Validade: ${promo.validity}',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 0),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: () => launchExternalUrl(source),
-                          child: Text('Fonte: ${source.host}'),
-                        ),
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: scheme.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Text(
-                            promoCheckoutDisclaimer,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.onErrorContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
+                      Flexible(
+                        child: Text(
+                          promo.action,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: ink.foreground,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Conferido em ${promo.checkedAtLabel}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 18,
+                        color: ink.foreground,
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
   }
+
+  _PromoInk _ink(ColorScheme scheme) {
+    switch (tone % 3) {
+      case 1:
+        return _PromoInk(
+          background: scheme.tertiaryContainer,
+          foreground: scheme.onTertiaryContainer,
+          accent: scheme.tertiary,
+        );
+      case 2:
+        return _PromoInk(
+          background: scheme.secondaryContainer,
+          foreground: scheme.onSecondaryContainer,
+          accent: scheme.secondary,
+        );
+      default:
+        return _PromoInk(
+          background: scheme.primaryContainer,
+          foreground: scheme.onPrimaryContainer,
+          accent: scheme.primary,
+        );
+    }
+  }
+}
+
+class _PromoInk {
+  const _PromoInk({
+    required this.background,
+    required this.foreground,
+    required this.accent,
+  });
+
+  final Color background;
+  final Color foreground;
+  final Color accent;
 }
