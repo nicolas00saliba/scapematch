@@ -15,27 +15,30 @@ import 'support/fixed_groups.dart';
 import 'support/pump_app.dart';
 
 void main() {
-  testWidgets('home order is groups, promos, news, then one room carousel', (
-    tester,
-  ) async {
-    await pumpScapeMatch(tester);
+  testWidgets(
+    'home order is groups, promos, news, houses, then one room carousel',
+    (tester) async {
+      await pumpScapeMatch(tester);
 
-    double top(Key key) => tester.getTopLeft(find.byKey(key)).dy;
-    expect(top(AppKeys.groupWindow), lessThan(top(AppKeys.promoCarousel)));
-    expect(top(AppKeys.promoCarousel), lessThan(top(AppKeys.newsFeed)));
-    expect(top(AppKeys.newsFeed), lessThan(top(AppKeys.roomsCarousel)));
-    expect(find.text('Promoções'), findsOneWidget);
-    expect(find.text('Novidades'), findsOneWidget);
-    expect(find.text('Salas'), findsOneWidget);
-    expect(find.text('Salas mais procuradas'), findsNothing);
-    expect(find.byKey(AppKeys.roomCarousel('terror')), findsNothing);
-    expect(find.text('2 por 1 às quartas'), findsNothing);
-    expect(find.byKey(AppKeys.promoDots), findsOneWidget);
-    expect(
-      find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),
-      findsOneWidget,
-    );
-  });
+      double top(Key key) => tester.getTopLeft(find.byKey(key)).dy;
+      expect(top(AppKeys.groupWindow), lessThan(top(AppKeys.promoCarousel)));
+      expect(top(AppKeys.promoCarousel), lessThan(top(AppKeys.newsFeed)));
+      expect(top(AppKeys.newsFeed), lessThan(top(AppKeys.housesSection)));
+      expect(top(AppKeys.housesSection), lessThan(top(AppKeys.roomsCarousel)));
+      expect(find.text('Promoções'), findsOneWidget);
+      expect(find.text('Novidades'), findsOneWidget);
+      expect(find.text('Casas'), findsOneWidget);
+      expect(find.text('Salas'), findsOneWidget);
+      expect(find.text('Salas mais procuradas'), findsNothing);
+      expect(find.byKey(AppKeys.roomCarousel('terror')), findsNothing);
+      expect(find.text('2 por 1 às quartas'), findsNothing);
+      expect(find.byKey(AppKeys.promoDots), findsOneWidget);
+      expect(
+        find.byKey(AppKeys.groupCard(SampleIds.groupCwbCofreAlmost)),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('arrows page rooms and news, and promos loop forward', (
     tester,
