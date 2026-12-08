@@ -7,7 +7,7 @@ import {
   reconcilePagBankTimeoutMs,
   reconcilePayments,
 } from "../_shared/reconcile_payments.ts";
-import { pixLeaseMs } from "../_shared/pix_charge.ts";
+import { pixLeaseMs, pixReleaseMarginMs } from "../_shared/pix_charge.ts";
 import { handleReconcile } from "./index.ts";
 
 type Call = { name: string; args: Record<string, unknown> };
@@ -122,7 +122,9 @@ function providerFor(
       const key = new Headers(init?.headers).get("x-idempotency-key") ?? "";
       const payment = payments.find((item) => item.idempotencyKey === key);
       if (!payment) {
-        return Promise.resolve(new Response("não", { status: 404 }));
+        return Promise.resolve(new Response(JSON.stringify({
+          error_messages: [{ code: "40002", description: "tax_id is required" }],
+        }), { status: 400 }));
       }
       const cents = typeof payment.value === "number"
         ? Math.round(payment.value * 100)
@@ -160,16 +162,23 @@ const creatingCard = {
 
 const attemptId = "55555555-5555-5555-5555-555555555555";
 
-Deno.test("creating vencido sem cobrança no PagBank libera a reserva", async () => {
+const qrStillOpen = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+const qrAlreadyDead = new Date(
+  Date.now() - pixReleaseMarginMs - 1000,
+).toISOString();
+
+Deno.test("creating vencido sem id solta a vaga sem consultar a PagBank", async () => {
   const rpc: Call[] = [];
   const http: string[] = [];
   const result = await reconcilePayments(
-    adminFor({ creating: [creatingCard], orphans: [] }, rpc),
+    adminFor({
+      creating: [{ ...creatingCard, pix_expires_at: qrAlreadyDead }],
+      orphans: [],
+    }, rpc),
     providerFor(http, []),
   );
   assertEquals(result, { resolved: 1, pending: 0 });
-  assertEquals(http.some((call) => call.includes("reference_id=")), false);
-  assert(http.some((call) => call.startsWith("POST ") && call.endsWith("/orders")));
+  assertEquals(http.length, 0);
   assertEquals(
     rpc.some((call) =>
       call.name === "release_pix_reservation" &&
@@ -179,38 +188,28 @@ Deno.test("creating vencido sem cobrança no PagBank libera a reserva", async ()
   );
 });
 
-Deno.test("creating sem provider_ref não solta se o replay falha", async () => {
+Deno.test("creating sem provider_ref não consulta e não solta antes da validade", async () => {
   const rpc: Call[] = [];
   const http: string[] = [];
-  const fetchFn = (url: string, init?: RequestInit) => {
-    http.push(`${init?.method ?? "GET"} ${url}`);
-    return Promise.resolve(new Response("fora", { status: 500 }));
-  };
   const result = await reconcilePayments(
     adminFor({
       creating: [{
         ...creatingCard,
         billing_type: "PIX",
         external_reference: "pix:g:u",
-        posted_attempt_id: attemptId,
+        posted_idempotency_key: "emchave",
+        pix_expires_at: qrStillOpen,
       }],
       orphans: [],
     }, rpc),
-    new PagBankProvider(
-      "pagbank-secret-key",
-      "https://sandbox.api.pagseguro.com",
-      fetchFn,
-      () => Promise.resolve(),
-      "ACCO_PRIMARY",
-    ),
+    providerFor(http, []),
   );
   assertEquals(result, { resolved: 0, pending: 1 });
+  assertEquals(http.length, 0);
   assertEquals(rpc.some((call) => call.name === "release_pix_reservation"), false);
-  assertEquals(http.some((call) => call.includes("reference_id=")), false);
-  assert(http.some((call) => call.startsWith("POST ") && call.endsWith("/orders")));
 });
 
-Deno.test("creating Pix sem o attempt postado não solta a vaga", async () => {
+Deno.test("creating sem datas não solta a vaga", async () => {
   const rpc: Call[] = [];
   const http: string[] = [];
   const result = await reconcilePayments(
@@ -229,41 +228,55 @@ Deno.test("creating Pix sem o attempt postado não solta a vaga", async () => {
   assertEquals(rpc.some((call) => call.name === "release_pix_reservation"), false);
 });
 
-Deno.test("creating sem provider_ref cancela o Pix da chave postada", async () => {
+Deno.test("erro de rede no GET do provider_ref não solta a vaga", async () => {
   const rpc: Call[] = [];
   const http: string[] = [];
-  const posted = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-  const fence = attemptId;
-  const key = orderIdempotencyKey("pix:g:u", posted);
+  const fetchFn = (url: string, init?: RequestInit) => {
+    http.push(`${init?.method ?? "GET"} ${url}`);
+    return Promise.resolve(new Response("fora", { status: 500 }));
+  };
+  const result = await reconcilePayments(
+    adminFor({
+      creating: [{
+        ...creatingCard,
+        provider_ref: "ORDE_PIX",
+        billing_type: "PIX",
+      }],
+      orphans: [],
+    }, rpc),
+    new PagBankProvider(
+      "pagbank-secret-key",
+      "https://sandbox.api.pagseguro.com",
+      fetchFn,
+      () => Promise.resolve(),
+      "ACCO_PRIMARY",
+    ),
+  );
+  assertEquals(result, { resolved: 0, pending: 1 });
+  assertEquals(http.some((call) => call.startsWith("POST ")), false);
+  assert(http.some((call) => call.includes("/orders/ORDE_PIX")));
+  assertEquals(rpc.some((call) => call.name === "release_pix_reservation"), false);
+});
+
+Deno.test("creating sem provider_ref e com QR vencido solta sem POST", async () => {
+  const rpc: Call[] = [];
+  const http: string[] = [];
   const result = await reconcilePayments(
     adminFor({
       creating: [{
         charge_id: creatingCard.charge_id,
-        attempt_id: fence,
-        posted_attempt_id: posted,
+        attempt_id: attemptId,
         billing_type: "PIX",
         external_reference: "pix:g:u",
+        posted_idempotency_key: "emchavegravada",
+        pix_expires_at: qrAlreadyDead,
       }],
       orphans: [],
     }, rpc),
-    providerFor(http, [{
-      id: "CHAR_PIX",
-      status: "PENDING",
-      billingType: "PIX",
-      externalReference: "pix:g:u",
-      idempotencyKey: key,
-    }]),
+    providerFor(http, []),
   );
   assertEquals(result.resolved, 1);
-  assert(http.some((call) =>
-    call.startsWith("POST ") && call.endsWith("/orders")
-  ));
-  assert(http.some((call) => call.endsWith("/charges/CHAR_PIX/cancel")));
-  assertEquals(http.some((call) => call.includes("reference_id=")), false);
-  assert(rpc.some((call) =>
-    call.name === "confirm_reconcile_claim" &&
-    call.args.p_attempt_id === fence
-  ));
+  assertEquals(http.length, 0);
   assertEquals(
     rpc.some((call) => call.name === "release_pix_reservation"),
     true,
@@ -275,11 +288,11 @@ Deno.test("pré-autorização vencida sai com refund, Pix pendente com DELETE", 
   const http: string[] = [];
   const work = {
     creating: [
-      creatingCard,
+      { ...creatingCard, provider_ref: "CHAR_CARD" },
       {
         charge_id: "66666666-6666-6666-6666-666666666666",
         attempt_id: "77777777-7777-7777-7777-777777777777",
-        posted_attempt_id: "77777777-7777-7777-7777-777777777777",
+        provider_ref: "CHAR_PIX",
         billing_type: "PIX",
         external_reference: "pix:g:u",
       },
@@ -438,10 +451,14 @@ Deno.test("lease vencido depois da retomada não cancela no PagBank", async () =
       },
     ]),
   );
-  assertEquals(result, { resolved: 1, pending: 1 });
+  assertEquals(result, { resolved: 0, pending: 2 });
   assertEquals(http.some((call) => call.includes("/cancel")), false);
   assertEquals(http.some((call) => call.includes("DELETE")), false);
-  assert(rpc.some((call) => call.name === "confirm_reconcile_claim"));
+  assertEquals(http.some((call) => call.endsWith("/orders")), false);
+  assertEquals(
+    rpc.some((call) => call.name === "confirm_reconcile_claim"),
+    false,
+  );
   assert(rpc.some((call) => call.name === "confirm_orphan_claim"));
   assertEquals(
     rpc.some((call) => call.name === "record_orphan_payment"),
@@ -705,7 +722,7 @@ Deno.test("migrações cercam a chave, o lote e o cron sem service role", async 
   );
   const postedAttempt = await Deno.readTextFile(
     new URL(
-      "../../migrations/20261208143000_claim_posted_attempt.sql",
+      "../../migrations/20261208160000_pix_posted_key.sql",
       import.meta.url,
     ),
   );
@@ -728,7 +745,9 @@ Deno.test("migrações cercam a chave, o lote e o cron sem service role", async 
   assert(reconcilePagBankTimeoutMs * 4 < pixLeaseMs);
   assert(claim.includes("order by"));
   assertEquals(claim.includes("left join"), false);
-  assert(postedAttempt.includes("posted_attempt_id"));
+  assert(postedAttempt.includes("posted_idempotency_key"));
+  assertEquals(postedAttempt.includes("posted_attempt_id"), false);
+  assert(postedAttempt.includes("20261208144247"));
   assert(postedAttempt.includes("for update skip locked"));
   assert(postedAttempt.includes("limit 10"));
   assertEquals(postedAttempt.includes("limit 50"), false);

@@ -7,6 +7,10 @@ import {
   pixExternalReference,
   pixLeaseExpired,
   pixMatchesCharge,
+  pixPostedIdempotencyKey,
+  pixQrLifetimeMs,
+  pixReleaseDue,
+  pixReleaseMarginMs,
   pixNeedsQr,
   pixReservationAction,
   releaseReservationOnError,
@@ -77,13 +81,15 @@ Deno.test("create-charge reserva o Pix e não troca provider_ref", async () => {
   assert(source.includes("attach_pix_provider"));
   assert(source.includes("pixReservationAction"));
   assert(source.includes("pixMatchesCharge"));
-  assert(source.includes("claim_expired_pix_reservation"));
   assert(source.includes("release_pix_reservation"));
   assert(source.includes("cancelPaymentConfirmed"));
   assert(source.includes("clear_pix_provider_ref"));
   assert(source.includes("record_orphan_payment"));
   assert(source.includes("findByExternalReference"));
-  assert(source.includes("replayOrder"));
+  assert(source.includes("stamp_pix_post"));
+  assert(source.includes("pixReleaseDue"));
+  assertEquals(source.includes("replayOrder"), false);
+  assertEquals(source.includes("claimExpiredPixReservation"), false);
   assert(source.includes("providerRef: existing.provider_ref"));
   assertEquals(source.includes("findPix"), false);
   assert(source.includes("p_attempt_id"));
@@ -291,5 +297,31 @@ Deno.test("Pix pendente pede cancelamento; a ordem fica na cobrança", () => {
       leaseExpired: true,
     }),
     "drop_lease",
+  );
+});
+
+Deno.test("a vaga sem pedido só vence depois do QR e da margem", () => {
+  const now = Date.parse("2026-12-08T15:00:00.000Z");
+  const key = pixPostedIdempotencyKey(
+    "44444444-4444-4444-8444-444444444444",
+  );
+  assertEquals(key, "em44444444444444448444444444444444");
+  assertEquals(/[^A-Za-z0-9]/.test(key), false);
+  const expires = new Date(now + pixQrLifetimeMs).toISOString();
+  assertEquals(
+    pixReleaseDue({ pixExpiresAt: expires, createdAt: null, nowMs: now }),
+    false,
+  );
+  assertEquals(
+    pixReleaseDue({
+      pixExpiresAt: expires,
+      createdAt: null,
+      nowMs: now + pixQrLifetimeMs + pixReleaseMarginMs,
+    }),
+    true,
+  );
+  assertEquals(
+    pixReleaseDue({ pixExpiresAt: null, createdAt: null, nowMs: now }),
+    false,
   );
 });

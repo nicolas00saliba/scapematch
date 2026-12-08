@@ -25,6 +25,40 @@ export type PixReservationAction =
 
 export const pixLeaseMs = 2 * 60 * 1000;
 
+/// Validade que o POST manda em `payment_method.pix.expiration_date`.
+/// Curta e fixa: sem `provider_ref` a vaga espera este prazo, mais a margem.
+export const pixQrLifetimeMs = 15 * 60 * 1000;
+
+/// Depois do expiration_date o Pix não pode mais ser pago. A margem
+/// cobre o atraso do relógio antes de soltar a vaga.
+export const pixReleaseMarginMs = 2 * 60 * 1000;
+
+export function pixExpiresAtFrom(nowMs: number): string {
+  return new Date(nowMs + pixQrLifetimeMs).toISOString();
+}
+
+/// Chave alfanumérica da linha. Não usa attempt_id: o claim renova o fence.
+export function pixPostedIdempotencyKey(chargeId: string): string {
+  const hex = chargeId.replace(/[^A-Za-z0-9]/g, "");
+  return `em${hex}`.slice(0, 200);
+}
+
+/// Sem a data gravada, o máximo é a vida do QR a partir de created_at.
+/// Sem as duas datas, não há prova de que o Pix venceu: não solta.
+export function pixReleaseDue(input: {
+  pixExpiresAt: string | null;
+  createdAt: string | null;
+  nowMs: number;
+}): boolean {
+  const expires = Date.parse(input.pixExpiresAt ?? "");
+  if (Number.isFinite(expires)) {
+    return input.nowMs >= expires + pixReleaseMarginMs;
+  }
+  const created = Date.parse(input.createdAt ?? "");
+  if (!Number.isFinite(created)) return false;
+  return input.nowMs >= created + pixQrLifetimeMs + pixReleaseMarginMs;
+}
+
 /// Sem data, ou com mais de 2 minutos, a reserva pode ser assumida.
 export function pixLeaseExpired(
   reservedAt: string | null,

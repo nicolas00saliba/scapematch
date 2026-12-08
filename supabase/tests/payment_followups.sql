@@ -212,6 +212,10 @@ begin
     raise exception 'claim sem lote ordenado';
   end if;
 
+  update public.payment_charges
+  set posted_idempotency_key = 'emchaveseguinte'
+  where id = 'cc611111-1111-4111-8111-111111111111';
+
   v_work := public.claim_payment_reconciliation();
   if v_work::text not like '%cc611111-1111-4111-8111-111111111111%' then
     raise exception 'creating vencido fora do claim';
@@ -225,11 +229,17 @@ begin
   if v_attempt is not distinct from 'cc711111-1111-4111-8111-111111111111'::uuid then
     raise exception 'claim não renovou o attempt';
   end if;
-  select elem->>'posted_attempt_id' into v_posted
+  select posted_idempotency_key into v_posted
+  from public.payment_charges
+  where id = 'cc611111-1111-4111-8111-111111111111';
+  if v_posted is distinct from 'emchaveseguinte' then
+    raise exception 'claim sobrescreveu a chave postada';
+  end if;
+  select elem->>'posted_idempotency_key' into v_posted
   from jsonb_array_elements(v_work->'creating') elem
   where elem->>'charge_id' = 'cc611111-1111-4111-8111-111111111111';
-  if v_posted is distinct from 'cc711111-1111-4111-8111-111111111111' then
-    raise exception 'claim não devolveu o attempt que postou';
+  if v_posted is distinct from 'emchaveseguinte' then
+    raise exception 'claim não devolveu a chave postada';
   end if;
   if not public.confirm_reconcile_claim(
     'cc611111-1111-4111-8111-111111111111',

@@ -6,6 +6,7 @@ import {
 import {
   PagBankProvider,
   PixIdempotencyInUse,
+  PixReuseRejected,
   orderIdempotencyKey,
   pagbankOrderNotificationUrl,
   pagbankOrderOrChargeId,
@@ -849,42 +850,33 @@ Deno.test("reaproveita o Pix pelo provider_ref sem abrir outro pedido", async ()
   assertEquals(urls.some((url) => url.includes("reference_id=")), false);
 });
 
-Deno.test("releitura do provider_ref que falha não impede o Pix novo", async () => {
+Deno.test("releitura do provider_ref que falha não abre outro Pix", async () => {
   const methods: string[] = [];
   const fetchFn = (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     methods.push(`${method} ${url}`);
-    if (method === "GET") {
+    if (method === "GET" && url.includes("/orders/")) {
       return Promise.resolve(new Response(JSON.stringify({
         error_messages: [{ code: "40002", description: "charge_id" }],
       }), { status: 400 }));
     }
-    return Promise.resolve(new Response(JSON.stringify({
-      id: "ORDE_SEGUINTE",
-      charges: [{
-        id: "CHAR_SEGUINTE",
-        status: "WAITING",
-        reference_id: "charge-1",
-        splits: { id: "SPLI_SEG" },
-        payment_method: {
-          type: "PIX",
-          pix: { qr_code: { text: "000201PIX" } },
-        },
-      }],
-    }), { status: 201 }));
+    return Promise.resolve(new Response("não", { status: 404 }));
   };
   const client = provider(fetchFn);
-  const pix = await client.createPix({
-    customer: "PB_CUS_1",
-    value: 100,
-    dueDate: "2026-11-07",
-    description: "EscapeMatch",
-    externalReference: "charge-1",
-    providerRef: "ORDE_VELHO",
-    split: { walletId: venue, fixedValue: 75 },
-  });
-  assertEquals(pix.id, "ORDE_SEGUINTE");
-  assert(methods.some((call) => call.startsWith("POST ")));
+  await assertRejects(
+    () =>
+      client.createPix({
+        customer: "PB_CUS_1",
+        value: 100,
+        dueDate: "2026-11-07",
+        description: "EscapeMatch",
+        externalReference: "charge-1",
+        providerRef: "ORDE_VELHO",
+        split: { walletId: venue, fixedValue: 75 },
+      }),
+    Error,
+  );
+  assertEquals(methods.some((call) => call.startsWith("POST ")), false);
   const absent = await client.findByExternalReference("pix:grupo:jogador");
   assertEquals(absent, null);
   assertEquals(
@@ -947,27 +939,12 @@ Deno.test("a mesma cobrança repete a chave e outra cobrança muda", async () =>
   assertEquals(keys[0], orderIdempotencyKey("pix:g:u", "attempt-a"));
 });
 
-Deno.test("40005 com provider_ref relê o pedido e não abre outro", async () => {
+Deno.test("provider_ref consulta o pedido e não abre outro POST", async () => {
   const calls: string[] = [];
-  let gets = 0;
   const fetchFn = (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     calls.push(`${method} ${url}`);
-    if (method === "POST") {
-      return Promise.resolve(new Response(JSON.stringify({
-        error_messages: [{
-          code: "40005",
-          description: "idempotency_key_in_use",
-        }],
-      }), { status: 409 }));
-    }
     if (method === "GET" && url.endsWith("/orders/ORDE_PIX")) {
-      gets += 1;
-      if (gets === 1) {
-        return Promise.resolve(new Response(JSON.stringify({
-          error_messages: [{ code: "40002", description: "charge_id" }],
-        }), { status: 400 }));
-      }
       return Promise.resolve(
         new Response(JSON.stringify(pixOrder("WAITING")), { status: 200 }),
       );
@@ -981,12 +958,80 @@ Deno.test("40005 com provider_ref relê o pedido e não abre outro", async () =>
     description: "EscapeMatch",
     externalReference: "charge-1",
     providerRef: "ORDE_PIX",
-    attemptId: "attempt-1",
+    idempotencyKey: "emchavegravada",
     split: { walletId: venue, fixedValue: 75 },
   });
   assertEquals(pix.id, "ORDE_PIX");
-  assertEquals(calls.filter((call) => call.startsWith("POST ")).length, 1);
+  assertEquals(calls.filter((call) => call.startsWith("POST ")).length, 0);
   assert(calls.some((call) => call.endsWith("/orders/ORDE_PIX")));
+});
+
+Deno.test("erro ao reler provider_ref não vira POST de outro Pix", async () => {
+  const calls: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    calls.push(`${init?.method ?? "GET"} ${url}`);
+    return Promise.resolve(new Response("fora", { status: 500 }));
+  };
+  await assertRejects(
+    () =>
+      provider(fetchFn).createPix({
+        customer: "PB_CUS_1",
+        value: 100,
+        dueDate: "2026-11-07",
+        description: "EscapeMatch",
+        externalReference: "charge-1",
+        providerRef: "ORDE_PIX",
+        split: { walletId: venue, fixedValue: 75 },
+      }),
+    Error,
+  );
+  assertEquals(calls.filter((call) => call.startsWith("POST ")).length, 0);
+});
+
+Deno.test("404 do pedido gravado não abre outro Pix", async () => {
+  const calls: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    calls.push(`${init?.method ?? "GET"} ${url}`);
+    return Promise.resolve(new Response("não", { status: 404 }));
+  };
+  await assertRejects(
+    () =>
+      provider(fetchFn).createPix({
+        customer: "PB_CUS_1",
+        value: 100,
+        dueDate: "2026-11-07",
+        description: "EscapeMatch",
+        externalReference: "charge-1",
+        providerRef: "ORDE_PIX",
+        split: { walletId: venue, fixedValue: 75 },
+      }),
+    PixReuseRejected,
+  );
+  assertEquals(calls.filter((call) => call.startsWith("POST ")).length, 0);
+});
+
+Deno.test("400 de tax_id no POST não vira pedido ausente", async () => {
+  const fetchFn = (_url: string, init?: RequestInit) => {
+    assertEquals(init?.method, "POST");
+    return Promise.resolve(new Response(JSON.stringify({
+      error_messages: [{ code: "40002", description: "tax_id is required" }],
+    }), { status: 400 }));
+  };
+  const error = await assertRejects(
+    () =>
+      provider(fetchFn).createPix({
+        customer: "PB_CUS_1",
+        value: 5,
+        dueDate: "2026-12-08T18:00:00.000Z",
+        description: "EscapeMatch",
+        externalReference: "pix:g:u",
+        idempotencyKey: "emchave",
+        split: { walletId: venue, fixedValue: 4 },
+      }),
+    Error,
+  );
+  assert(error instanceof Error);
+  assert(error.message.startsWith("PagBank 400"));
 });
 
 Deno.test("40005 sem provider_ref não solta a reserva", async () => {

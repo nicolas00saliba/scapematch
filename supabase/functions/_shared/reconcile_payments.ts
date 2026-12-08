@@ -4,7 +4,11 @@ import {
   PagBankProvider,
 } from "./pagbank_provider.ts";
 import { detachGonePix } from "./detach_gone_pix.ts";
-import { lostAttemptCompensation, pixLeaseMs } from "./pix_charge.ts";
+import {
+  lostAttemptCompensation,
+  pixLeaseMs,
+  pixReleaseDue,
+} from "./pix_charge.ts";
 
 /// Cada chamada ao PagBank cabe várias vezes dentro do lease de 2 minutos.
 export const reconcilePagBankTimeoutMs = 8_000;
@@ -16,11 +20,12 @@ if (reconcilePagBankTimeoutMs * 4 >= pixLeaseMs) {
 type CreatingRow = {
   charge_id: string;
   attempt_id: string | null;
-  /// Attempt que entrou na x-idempotency-key, antes do claim renovar o fence.
-  posted_attempt_id?: string | null;
   billing_type: string;
   external_reference: string;
   provider_ref?: string | null;
+  posted_idempotency_key?: string | null;
+  pix_expires_at?: string | null;
+  created_at?: string | null;
 };
 
 type OrphanRow = {
@@ -78,21 +83,14 @@ async function reconcileCreating(
     } catch (error) {
       if (!isMissing(error)) return false;
     }
-  } else {
-    const attemptForKey = attemptForReplay(row);
-    if (attemptForKey === null || !row.external_reference) return false;
-    try {
-      // Mesma chave do POST. A doc devolve o pedido já criado; se a chave
-      // nunca foi usada, o POST cria um pedido e o cancelamento abaixo
-      // o apaga antes de soltar a vaga.
-      remote = await pagbank.replayOrder({
-        externalReference: row.external_reference,
-        attemptId: attemptForKey,
-        billingType: row.billing_type,
-      });
-    } catch (_error) {
-      return false;
-    }
+  } else if (
+    !pixReleaseDue({
+      pixExpiresAt: row.pix_expires_at ?? null,
+      createdAt: row.created_at ?? null,
+      nowMs: Date.now(),
+    })
+  ) {
+    return false;
   }
   if (!remote || remote.deleted === true || providerPaymentGone(remote)) {
     return await releaseClaim(admin, row);
@@ -279,22 +277,10 @@ function asWork(
   };
 }
 
-/// O claim de creating não traz provider_ref (a linha ainda está nula).
-/// reference_id não consulta pedido. Sem ORDE_ ou CHAR_, a recuperação
-/// é o POST com a mesma x-idempotency-key.
+/// Sem ORDE_ ou CHAR_ não há consulta. A vaga espera a validade do QR.
 function creatingPaymentId(row: CreatingRow): string {
   return pagbankOrderOrChargeId(row.provider_ref ?? "") ||
     pagbankOrderOrChargeId(row.external_reference);
-}
-
-/// Pix: a chave inclui o attempt que postou, não o fence novo do claim.
-/// Sem posted_attempt_id não há prova: não solta. Cartão: o POST usa só
-/// a idempotency_key do cliente.
-function attemptForReplay(row: CreatingRow): string | null {
-  if (row.billing_type !== "PIX") return "";
-  if (typeof row.posted_attempt_id !== "string") return null;
-  const posted = row.posted_attempt_id.trim();
-  return posted || null;
 }
 
 function isMissing(error: unknown): boolean {

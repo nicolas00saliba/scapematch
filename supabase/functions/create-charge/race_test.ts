@@ -24,6 +24,9 @@ type Charge = {
   attempt_id: string | null;
   qr_code: string | null;
   qr_code_base64: string | null;
+  posted_idempotency_key?: string | null;
+  pix_expires_at?: string | null;
+  created_at?: string | null;
 };
 
 type Payment = {
@@ -397,6 +400,26 @@ function adminFor(store: Store) {
           }
           return { data: null, error: null };
         }
+        if (name === "stamp_pix_post") {
+          const row = byId(String(args.p_charge_id));
+          if (
+            !row || row.status !== "creating" || row.provider_ref !== null ||
+            row.attempt_id !== args.p_attempt_id
+          ) {
+            return { data: null, error: null };
+          }
+          if (!row.posted_idempotency_key) {
+            row.posted_idempotency_key = String(args.p_key);
+            row.pix_expires_at = String(args.p_expires_at);
+          }
+          return {
+            data: {
+              posted_idempotency_key: row.posted_idempotency_key,
+              pix_expires_at: row.pix_expires_at,
+            },
+            error: null,
+          };
+        }
         if (name === "attach_pix_provider") {
           const row = byId(String(args.p_charge_id));
           const attempt = args.p_attempt_id;
@@ -448,6 +471,8 @@ function adminFor(store: Store) {
             row.status = "creating";
             row.qr_code = null;
             row.qr_code_base64 = null;
+            row.posted_idempotency_key = null;
+            row.pix_expires_at = null;
             row.attempt_id = crypto.randomUUID();
             row.reserved_at = freshAt();
             return { data: row.attempt_id, error: null };
@@ -467,6 +492,8 @@ function adminFor(store: Store) {
             row.provider_ref = null;
             row.qr_code = null;
             row.qr_code_base64 = null;
+            row.posted_idempotency_key = null;
+            row.pix_expires_at = null;
             row.status = "creating";
             row.attempt_id = crypto.randomUUID();
             row.reserved_at = expiredAt();
@@ -907,6 +934,7 @@ Deno.test("cartão e cartão: captura já feita vira estorno, não cancelAuthori
   const store = makeStore({
     billing_type: "CREDIT_CARD",
     idempotency_key: "idem-card-seed",
+    created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
   });
   let releaseFirst: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -1246,6 +1274,7 @@ Deno.test("reserva vencida que não apaga ainda cancela a autorização", async 
     idempotency_key: "idem-card-velho",
   });
   store.charges[0].reserved_at = expiredAt();
+  store.charges[0].created_at = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   store.releaseExpiredError = true;
   const response = await createCharge(
     request("CREDIT_CARD", "idem-card-novo"),
@@ -1529,4 +1558,84 @@ Deno.test("a conta mudou entre a leitura e a reserva: 409 e nada é cobrado", as
   assert(String(body.error).includes("conta PagBank"));
   assertEquals(store.charges.length, 0);
   assertEquals(store.payments.length, 0);
+});
+
+Deno.test("retry depois do timeout do POST não abre outro Pix", async () => {
+  const store = makeStore();
+  let posts = 0;
+  const pagbank = providerFor(store, {
+    onPixPost: async (payment) => {
+      posts += 1;
+      if (posts === 1) {
+        return new Response("timeout", { status: 504 });
+      }
+      return payment;
+    },
+  });
+  const runtime = chargeRuntime(store, pagbank);
+  const first = await createCharge(request("PIX", "idem-timeout-1"), runtime);
+  assertEquals(first.status, 502);
+  assertEquals(posts, 1);
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].provider_ref, null);
+  const key = store.charges[0].posted_idempotency_key;
+  assert(typeof key === "string" && key.startsWith("em"));
+  store.charges[0].reserved_at = expiredAt();
+  const second = await createCharge(request("PIX", "idem-timeout-2"), runtime);
+  assertEquals(second.status, 409);
+  const body = await second.json();
+  assertEquals(body.error, "pagamento em andamento");
+  assertEquals(posts, 1);
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].posted_idempotency_key, key);
+  assertEquals(store.calls.includes("release_pix_reservation"), false);
+});
+
+Deno.test("40005 responde pagamento em andamento e não solta a vaga", async () => {
+  const store = makeStore();
+  const pagbank = providerFor(store, {
+    onPixPost: async () =>
+      new Response(JSON.stringify({
+        error_messages: [{
+          code: "40005",
+          description: "idempotency_key_in_use",
+        }],
+      }), { status: 409 }),
+  });
+  const response = await createCharge(
+    request("PIX", "idem-40005"),
+    chargeRuntime(store, pagbank),
+  );
+  assertEquals(response.status, 409);
+  const body = await response.json();
+  assertEquals(body.error, "pagamento em andamento");
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].provider_ref, null);
+  assertEquals(store.calls.includes("release_pix_reservation"), false);
+});
+
+Deno.test("troca para cartão sem provider_ref espera o QR vencer", async () => {
+  const store = makeStore({
+    billing_type: "PIX",
+    status: "creating",
+    provider_ref: null,
+    pix_expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+  });
+  store.charges[0].reserved_at = expiredAt();
+  const response = await createCharge(
+    request("CREDIT_CARD", "idem-espera-qr"),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 409);
+  const body = await response.json();
+  assertEquals(body.error, "pagamento em andamento");
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].billing_type, "PIX");
+  const card = store.payments.find((item) => item.billingType === "CREDIT_CARD");
+  assert(card?.status === "DELETED" || card?.status === "REFUNDED");
+  assertEquals(
+    store.calls.some((call) => call.includes("reference_id=")),
+    false,
+  );
+  assertEquals(store.calls.includes("release_pix_reservation"), false);
 });

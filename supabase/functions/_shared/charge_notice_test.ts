@@ -1,6 +1,8 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { PagBankProvider, pagbankProductionBaseUrl } from "./pagbank_provider.ts";
 import {
+  applyPagBankNotice,
+  loadNoticeCharge,
   pagbankNoticeRefs,
   pollPendingPagBankCharges,
 } from "./charge_notice.ts";
@@ -122,6 +124,66 @@ const pending = {
   custody_released_at: null,
   created_at: "2026-11-01T00:00:00Z",
 };
+
+function lookupAdmin(rows: Record<string, unknown>[]) {
+  return {
+    from() {
+      let ref = "";
+      const self = {
+        select() {
+          return self;
+        },
+        eq(_col: string, value: unknown) {
+          ref = String(value);
+          return self;
+        },
+        maybeSingle() {
+          const hit = rows.find((row) => row.provider_ref === ref) ?? null;
+          return Promise.resolve({ data: hit, error: null });
+        },
+      };
+      return self;
+    },
+  };
+}
+
+Deno.test("pagamento tardio na linha que ainda existe marca pago", async () => {
+  const found = await loadNoticeCharge(
+    lookupAdmin([pending]),
+    ["ORDE_AUSENTE", "CHAR_PENDENTE"],
+  );
+  assertEquals(found?.id, chargeId);
+  const admin = adminFor([pending]);
+  const status = await applyPagBankNotice({
+    admin,
+    env: { get: () => undefined },
+    pagbank: provider("PAID"),
+    charge: found!,
+    paymentStatus: "PAID",
+  });
+  assertEquals(status, "paid");
+});
+
+Deno.test("linha já solta não casa o webhook e não cria cobrança", async () => {
+  const admin = {
+    from() {
+      const self = {
+        select() {
+          return self;
+        },
+        eq() {
+          return self;
+        },
+        maybeSingle() {
+          return Promise.resolve({ data: null, error: null });
+        },
+      };
+      return self;
+    },
+  };
+  const found = await loadNoticeCharge(admin, ["ORDE_SUMIU", "CHAR_SUMIU"]);
+  assertEquals(found, null);
+});
 
 Deno.test("Pix pendente pago no PagBank segue a lógica do webhook", async () => {
   const admin = adminFor([pending]);
