@@ -1,5 +1,6 @@
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/open_slot.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
@@ -22,6 +23,12 @@ abstract class CatalogRepository {
 
   /// Salas da cidade, com o nome da casa e da cidade já copiados.
   Future<List<RoomListing>> listRoomsByCity(String cityId);
+
+  /// Casas visíveis da cidade, com a contagem de salas.
+  ///
+  /// Inclui casa aprovada que ainda não publicou sala. A visibilidade é a
+  /// mesma de [listHousesByCity]: no banco, a vitrine e `receives_payments`.
+  Future<List<HouseListing>> listHouseListings(String cityId);
 
   /// Uma sala pelo id, em qualquer cidade. Nulo se o id não existe.
   Future<RoomListing?> findRoom(String roomId);
