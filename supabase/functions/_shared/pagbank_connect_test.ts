@@ -187,10 +187,10 @@ Deno.test("renova o access antes de vencer e no 401", async () => {
     });
     return next.accessToken;
   });
-  const balance = await venueClient.financeBalanceCents();
-  assertEquals(balance, 100_000);
+  await venueClient.listWebhooks().catch(() => undefined);
   assert(callsHttp.some((call) => call.includes("/oauth2/token")));
-  assert(callsHttp.filter((call) => call.includes("/accounts/balance")).length >= 1);
+  assertEquals(callsHttp.filter((call) => call.includes("/accounts/balance")).length, 0);
+  assert(callsHttp.some((call) => call.includes("/notifications")));
 });
 
 Deno.test("segunda conta na mesma casa é recusada e nada é gravado fora do link", async () => {

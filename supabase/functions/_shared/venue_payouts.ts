@@ -175,7 +175,8 @@ export function payoutClientFor(
 
 export function transferClient(provider: PagBankProvider): TransferClient {
   return {
-    balanceCents: () => provider.financeBalanceCents(),
+    // A PagBank não tem API de saldo. Não inventamos um valor sacável.
+    balanceCents: () => Promise.reject(new Error("saldo")),
     async receivables(today: string) {
       const [payments, movements] = await Promise.all([
         provider.confirmedReceivables(),

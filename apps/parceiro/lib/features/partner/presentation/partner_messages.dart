@@ -122,28 +122,19 @@ abstract final class PartnerMessages {
   static const noShows = 'Faltas';
   static const balanceTitle = 'Saldo da casa';
   static const balanceIntro =
-      'O saldo da conta PagBank da casa fica aqui. As reservas do EscapeMatch ficam no livro, separadas.';
+      'Calculado pelas reservas da EscapeMatch. Não é o saldo da conta PagBank.';
   static const balanceBody =
-      'O líquido é o que fica com a casa depois da comissão. O valor reservado só entra quando o grupo confirma.';
-  static const pagbankBalanceTitle = 'Saldo do PagBank';
-  static const pagbankBalanceAvailable = 'Disponível';
-  static const pagbankBalanceBlocked = 'Bloqueado';
-  static const pagbankBalanceHeld = 'A receber (retido)';
-  static const pagbankBalanceUnavailable =
-      'Saldo do PagBank ainda indisponível';
-  static const pagbankBalanceUnavailableBody =
-      'A consulta de saldo ainda não foi liberada pela PagBank. Não mostramos número até ela responder.';
-  static const pagbankBalanceFailed = 'Não foi possível ler o saldo do PagBank';
-  static const pagbankBalanceFailedBody =
-      'A PagBank não respondeu agora. Toque em Atualizar para tentar de novo. Não mostramos número até ela responder.';
-  static const pagbankBalanceUnlinked = 'Conta PagBank não conectada';
-  static const pagbankBalanceUnlinkedBody =
-      'Conecte a conta PagBank da casa para ver aqui o saldo real, igual ao do app do PagBank.';
-  static const pagbankBalanceRefresh = 'Atualizar';
-  static const pagbankBalanceLastRead = 'Última leitura';
+      'Vendido é o que o livro já registrou. A liberar sai depois que a sessão começa. Já liberado é a parte da casa que saiu da custódia. O reservado só entra quando o grupo confirma.';
   static const reservationsLedgerTitle = 'Reservas no EscapeMatch';
-  static const reservationsLedgerEstimated =
-      'Estimativa. Não é o saldo da conta PagBank.';
+  static const soldLabel = 'Vendido';
+  static const soldCaption =
+      'Soma do livro: a parte da casa mais a comissão, já com estorno.';
+  static const toReleaseLabel = 'A liberar depois da sessão';
+  static const toReleaseCaption =
+      'Parte da casa ainda na custódia, com o grupo confirmado e a sessão por começar.';
+  static const releasedLabel = 'Já liberado para a casa';
+  static const releasedCaption =
+      'Parte da casa que já saiu da custódia. Não é o saldo do app PagBank.';
   static const netLabel = 'Líquido';
   static const grossLabel = 'Bruto';
   static const commissionLabel = 'Comissão';

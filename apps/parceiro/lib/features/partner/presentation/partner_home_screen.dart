@@ -20,8 +20,6 @@ import 'package:scapematch_parceiro/features/partner/data/partner_repository.dar
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_statement.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_agenda_screen.dart';
-import 'package:scapematch_parceiro/features/partner/data/venue_pagbank_balance.dart';
-import 'package:scapematch_parceiro/features/partner/presentation/venue_pagbank_balance_card.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_payout_panel.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_withdrawals_panel.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/empty_slot_card.dart';
@@ -362,10 +360,6 @@ class _BalanceSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final balance = snapshot.house.receivesPayments
-        ? ref.watch(venuePagbankBalanceProvider(snapshot.house.id))
-        : const AsyncData<VenuePagbankBalance>(VenuePagbankBalance.absent());
-    final estimate = pagbankBalanceIsEstimate(balance);
     final wide = isScapeDesktop(context);
     final theme = Theme.of(context);
     return ListView(
@@ -395,14 +389,6 @@ class _BalanceSection extends ConsumerWidget {
         const SizedBox(height: 16),
         EmptySlotCard(venueId: snapshot.house.id),
         const SizedBox(height: 16),
-        VenuePagbankBalanceCard(
-          balance: balance,
-          onRefresh: snapshot.house.receivesPayments
-              ? () => ref.invalidate(
-                  venuePagbankBalanceProvider(snapshot.house.id),
-                )
-              : null,
-        ),
         Text(
           PartnerMessages.reservationsLedgerTitle,
           key: PartnerKeys.reservationsLedger,
@@ -410,13 +396,6 @@ class _BalanceSection extends ConsumerWidget {
             fontWeight: FontWeight.w800,
           ),
         ),
-        if (estimate) ...[
-          const SizedBox(height: 6),
-          Text(
-            PartnerMessages.reservationsLedgerEstimated,
-            style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
-          ),
-        ],
         const SizedBox(height: 6),
         Text(
           PartnerMessages.balanceBody,
@@ -496,15 +475,30 @@ class _MoneyGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final cards = [
       _MoneyCard(
+        label: PartnerMessages.soldLabel,
+        amount: formatPrice(snapshot.grossCents),
+        amountKey: PartnerKeys.partnerGross,
+        emphasized: true,
+        caption: PartnerMessages.soldCaption,
+      ),
+      if (snapshot.toReleaseCents != null)
+        _MoneyCard(
+          label: PartnerMessages.toReleaseLabel,
+          amount: formatPrice(snapshot.toReleaseCents!),
+          amountKey: PartnerKeys.partnerToRelease,
+          caption: PartnerMessages.toReleaseCaption,
+        ),
+      if (snapshot.releasedCents != null)
+        _MoneyCard(
+          label: PartnerMessages.releasedLabel,
+          amount: formatPrice(snapshot.releasedCents!),
+          amountKey: PartnerKeys.partnerReleased,
+          caption: PartnerMessages.releasedCaption,
+        ),
+      _MoneyCard(
         label: PartnerMessages.netLabel,
         amount: formatPrice(snapshot.netCents),
         amountKey: PartnerKeys.partnerNet,
-        emphasized: true,
-      ),
-      _MoneyCard(
-        label: PartnerMessages.grossLabel,
-        amount: formatPrice(snapshot.grossCents),
-        amountKey: PartnerKeys.partnerGross,
       ),
       _MoneyCard(
         label: PartnerMessages.commissionLabel,

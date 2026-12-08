@@ -667,11 +667,6 @@ Deno.test("a transferencia usa a chave da subconta e nao a devolve no erro", asy
     "https://sandbox.api.pagseguro.com",
     (url, init) => {
       calls.push({ url, init });
-      if (url.includes("/accounts/balance")) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ balance: 12.5 }), { status: 200 }),
-        );
-      }
       return Promise.resolve(
         new Response(
           JSON.stringify({ errors: [{ code: "invalid_value", description: subKey }] }),
@@ -680,9 +675,6 @@ Deno.test("a transferencia usa a chave da subconta e nao a devolve no erro", asy
       );
     },
   );
-  assertEquals(await provider.financeBalanceCents(), 1250);
-  const header = new Headers(calls[0].init?.headers);
-  assertEquals(header.get("Authorization"), `Bearer ${subKey}`);
   const error = await provider.createTransfer({
     valueCents: 100,
     externalReference: withdrawal,
@@ -691,6 +683,8 @@ Deno.test("a transferencia usa a chave da subconta e nao a devolve no erro", asy
     pixKey: "11222333000181",
     pixKeyType: "CNPJ",
   }).catch((caught: Error) => caught);
+  const header = new Headers(calls[0].init?.headers);
+  assertEquals(header.get("Authorization"), `Bearer ${subKey}`);
   assert(error instanceof Error);
   assert(!error.message.includes(subKey));
 });
