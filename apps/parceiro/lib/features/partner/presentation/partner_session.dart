@@ -1,6 +1,7 @@
 import 'package:dominio/dominio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/mode/app_mode.dart';
+import 'package:scapematch/core/observability/sentry_user.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
 import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
@@ -12,6 +13,66 @@ import 'package:scapematch_parceiro/features/partner/domain/partner_account.dart
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// A casa não abriu. A tela mostra "Tentar de novo" em vez do spinner.
+const partnerSessionFailed = 'error';
+
+typedef LoadPartnerAccount = Future<PartnerAccount?> Function({
+  String? preferVenueId,
+});
+
+final partnerAccountLoadProvider = Provider<LoadPartnerAccount>(
+  (ref) => loadPartnerAccount,
+);
+
+/// Sessão do Auth usada pelo painel. Os testes trocam por uma falsa.
+class PartnerAuthGateway {
+  const PartnerAuthGateway();
+
+  String? get userId {
+    if (!scapeSupabaseReady) return null;
+    return scapeSupabase.auth.currentUser?.id;
+  }
+
+  String? get email {
+    if (!scapeSupabaseReady) return null;
+    return scapeSupabase.auth.currentUser?.email;
+  }
+
+  Stream<AuthState> get onAuthStateChange {
+    if (!scapeSupabaseReady) return const Stream.empty();
+    return scapeSupabase.auth.onAuthStateChange;
+  }
+
+  Future<void> signInWithPassword({
+    required String email,
+    required String password,
+  }) {
+    return scapeSupabase.auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+  }
+
+  Future<void> signOut({SignOutScope scope = SignOutScope.local}) {
+    return scapeSupabase.auth.signOut(scope: scope);
+  }
+}
+
+final partnerAuthGatewayProvider = Provider<PartnerAuthGateway>(
+  (ref) => const PartnerAuthGateway(),
+);
+
+/// JWT morto ou pedido anônimo em coluna que o anon não pode ler.
+bool partnerSessionExpired(Object error) {
+  if (error is AuthException) return true;
+  if (error is PostgrestException) {
+    final code = error.code;
+    if (code == '42501' || code == 'PGRST301') return true;
+  }
+  return error.toString().toLowerCase().contains('refresh_token_not_found');
+}
 
 enum PartnerSection {
   balance,
@@ -63,21 +124,49 @@ final partnerAcceptanceProvider =
     );
 
 class PartnerSessionController extends Notifier<PartnerAccount?> {
+  var _loadTicket = 0;
+
   @override
   PartnerAccount? build() {
     if (!scapeUsesLiveBackend) return null;
-    final user = scapeSupabase.auth.currentUser;
-    if (user == null) return null;
-    Future<void>(() async {
-      final account = await loadPartnerAccount();
-      if (!ref.mounted) return;
-      state = account;
+    final auth = ref.read(partnerAuthGatewayProvider);
+    // O cliente repete o histórico ao assinar. Ignora essa repetição: um
+    // signedOut antigo não pode derrubar quem já entrou de novo.
+    var listening = false;
+    final sub = auth.onAuthStateChange.listen(
+      (authState) {
+        if (!listening || authState.event != AuthChangeEvent.signedOut) {
+          return;
+        }
+        _loadTicket += 1;
+        final ticket = _loadTicket;
+        Future<void>(() {
+          if (!_current(ticket)) return;
+          _publish(null);
+        });
+      },
+      onError: (Object error, StackTrace _) {
+        if (!listening || !partnerSessionExpired(error)) return;
+        Future<void>(() async {
+          if (!ref.mounted) return;
+          await _endSession();
+        });
+      },
+    );
+    listening = true;
+    ref.onDispose(sub.cancel);
+
+    final userId = auth.userId;
+    if (userId == null) return null;
+    Future<void>(() {
+      _load();
     });
+    definirUsuarioDoSentry(userId);
     return PartnerAccount(
-      email: user.email ?? '',
+      email: auth.email ?? '',
       houseId: '',
       houseName: '',
-      userId: user.id,
+      userId: userId,
       venueStatus: 'loading',
     );
   }
@@ -89,24 +178,26 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
   }) async {
     if (scapeUsesLiveBackend) {
       try {
-        await scapeSupabase.auth.signInWithPassword(
-          email: email.trim(),
-          password: password,
-        );
-        state = await loadPartnerAccount();
-        return null;
+        await ref
+            .read(partnerAuthGatewayProvider)
+            .signInWithPassword(email: email.trim(), password: password);
       } on Object catch (error) {
         return authErrorMessage(error, fallback: PartnerMessages.badLoginLive);
       }
+      final expired = await _load();
+      return expired ? PartnerMessages.sessionExpired : null;
     }
     if (!kAllowSampleLogin) return PartnerMessages.badLoginLive;
     final account = matchPartnerLogin(email, password);
     if (account == null) return PartnerMessages.badLogin;
-    state = account;
+    _publish(account);
     return null;
   }
 
-  void adopt(PartnerAccount account) => state = account;
+  void adopt(PartnerAccount account) {
+    _loadTicket += 1;
+    _publish(account);
+  }
 
   /// Relê o login. Fica na unidade aberta, salvo [venueId] (por exemplo, a
   /// unidade que acabou de ser cadastrada).
@@ -115,31 +206,100 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
     final current = state?.houseId;
     final prefer =
         venueId ?? (current != null && current.isNotEmpty ? current : null);
-    final account = await loadPartnerAccount(preferVenueId: prefer);
-    state = account;
-    if (account != null && venueId != null && account.houseId == venueId) {
-      await savePartnerVenuePreference(account.userId, venueId);
-    }
+    await _load(preferVenueId: prefer, pinVenueId: venueId);
   }
 
   /// Troca a unidade aberta no painel, sem sair do login.
   Future<void> openVenue(String venueId) async {
     final current = state;
     if (current == null || current.houseId == venueId) return;
-    for (final venue in current.venues) {
-      if (venue.id != venueId) continue;
-      ref.read(partnerSectionProvider.notifier).select(PartnerSection.balance);
-      state = current.openVenue(venue);
-      await savePartnerVenuePreference(current.userId, venueId);
-      return;
+    try {
+      for (final venue in current.venues) {
+        if (venue.id != venueId) continue;
+        ref
+            .read(partnerSectionProvider.notifier)
+            .select(PartnerSection.balance);
+        _publish(current.openVenue(venue));
+        await savePartnerVenuePreference(current.userId, venueId);
+        return;
+      }
+    } on Object catch (error, stack) {
+      if (!ref.mounted) return;
+      await _onLoadFailed(error, stack, _loadTicket);
     }
   }
 
-  Future<void> signOut() async {
-    if (scapeUsesLiveBackend) {
-      await scapeSupabase.auth.signOut();
+  Future<void> signOut() => _endSession();
+
+  /// Verdadeira quando a sessão estava morta e a tela volta ao login.
+  Future<bool> _load({String? preferVenueId, String? pinVenueId}) async {
+    final ticket = ++_loadTicket;
+    try {
+      final account = await ref.read(partnerAccountLoadProvider)(
+        preferVenueId: preferVenueId,
+      );
+      if (!_current(ticket)) return false;
+      if (ref.read(partnerAuthGatewayProvider).userId == null) {
+        _publish(null);
+        return false;
+      }
+      _publish(account);
+      if (account != null &&
+          pinVenueId != null &&
+          account.houseId == pinVenueId) {
+        await savePartnerVenuePreference(account.userId, pinVenueId);
+      }
+      return false;
+    } on Object catch (error, stack) {
+      if (!_current(ticket)) return false;
+      await _onLoadFailed(error, stack, ticket);
+      return partnerSessionExpired(error);
     }
-    state = null;
+  }
+
+  Future<void> _onLoadFailed(Object error, StackTrace stack, int ticket) async {
+    if (partnerSessionExpired(error)) {
+      await _endSession();
+      return;
+    }
+    await reportarErroTratado(error, stack);
+    if (!_current(ticket)) return;
+    _publish(_failedAccount());
+  }
+
+  Future<void> _endSession() async {
+    _loadTicket += 1;
+    if (ref.mounted) _publish(null);
+    try {
+      if (scapeUsesLiveBackend) {
+        await ref
+            .read(partnerAuthGatewayProvider)
+            .signOut(scope: SignOutScope.local);
+      }
+    } on Object {
+      // O refresh morto recusa a revogação. A sessão local já saiu.
+    }
+  }
+
+  bool _current(int ticket) => ref.mounted && ticket == _loadTicket;
+
+  PartnerAccount _failedAccount() {
+    final auth = ref.read(partnerAuthGatewayProvider);
+    final current = state;
+    return PartnerAccount(
+      email: auth.email ?? current?.email ?? '',
+      houseId: '',
+      houseName: '',
+      userId: auth.userId ?? current?.userId ?? '',
+      venueStatus: partnerSessionFailed,
+    );
+  }
+
+  void _publish(PartnerAccount? account) {
+    state = account;
+    if (!scapeUsesLiveBackend) return;
+    final id = account?.userId ?? '';
+    definirUsuarioDoSentry(id.isEmpty ? null : id);
   }
 }
 

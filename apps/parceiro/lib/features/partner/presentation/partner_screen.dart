@@ -42,6 +42,25 @@ class _PartnerSignedIn extends ConsumerWidget {
     if (session.venueStatus == 'loading') {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (session.venueStatus == partnerSessionFailed) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(PartnerMessages.couldNotOpen),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: AppKeys.retry,
+                onPressed: () =>
+                    ref.read(partnerSessionProvider.notifier).reload(),
+                child: const Text(PartnerMessages.retry),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final preferDesk = ref.watch(partnerPreferDeskProvider);
     if (session.isAdmin && !preferDesk) {
       if (scapeUsesLiveBackend) return const PartnerAdminScreen();

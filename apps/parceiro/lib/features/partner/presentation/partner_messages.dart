@@ -12,6 +12,9 @@ abstract final class PartnerMessages {
   static const signUp = 'Criar conta da casa';
   static const badLogin = 'E-mail ou senha não conferem neste exemplo.';
   static const badLoginLive = 'E-mail ou senha não conferem.';
+  static const sessionExpired = 'Sua sessão expirou. Entre de novo.';
+  static const couldNotOpenAccount =
+      'Não foi possível abrir a conta. Tente entrar.';
   static const awaitingTitle = 'Aguardando aprovação';
   static const awaitingBody =
       'Recebemos o cadastro da casa. O painel abre quando um admin aprovar.';
