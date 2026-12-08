@@ -7,6 +7,7 @@ class ScapePhoto extends StatelessWidget {
   const ScapePhoto({
     super.key,
     this.asset = '',
+    this.url = '',
     this.bytes,
     this.semanticLabel,
     this.fit = BoxFit.cover,
@@ -14,7 +15,12 @@ class ScapePhoto extends StatelessWidget {
     this.filterQuality = FilterQuality.low,
   });
 
+  /// Foto do app. Com [url], é a imagem de reserva se a URL não carregar.
   final String asset;
+
+  /// Foto na rede (URL assinada do bucket privado). Perde para [bytes] e
+  /// ganha de [asset]. Se vencer ou falhar, mostra [asset], ou o bloco de cor.
+  final String url;
 
   /// Foto da sessão, já encaixada. Tem prioridade sobre [asset].
   final Uint8List? bytes;
@@ -46,6 +52,19 @@ class ScapePhoto extends StatelessWidget {
           return _PhotoPlaceholder(color: scheme.primaryContainer);
         },
       );
+    } else if (url.startsWith('https://')) {
+      image = Image.network(
+        url,
+        fit: fit,
+        alignment: alignment,
+        filterQuality: filterQuality,
+        gaplessPlayback: true,
+        semanticLabel: semanticLabel,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          return _framed(scheme, child, frame, wasSynchronouslyLoaded);
+        },
+        errorBuilder: (context, error, stackTrace) => _fallback(scheme),
+      );
     } else {
       image = Image.asset(
         asset,
@@ -63,6 +82,21 @@ class ScapePhoto extends StatelessWidget {
       );
     }
     return RepaintBoundary(child: image);
+  }
+
+  /// Foto de reserva quando a URL falha: o arquivo do app, se houver.
+  Widget _fallback(ColorScheme scheme) {
+    if (asset.isEmpty) return _PhotoPlaceholder(color: scheme.primaryContainer);
+    return Image.asset(
+      asset,
+      fit: fit,
+      alignment: alignment,
+      filterQuality: filterQuality,
+      semanticLabel: semanticLabel,
+      errorBuilder: (context, error, stackTrace) {
+        return _PhotoPlaceholder(color: scheme.primaryContainer);
+      },
+    );
   }
 
   Widget _framed(

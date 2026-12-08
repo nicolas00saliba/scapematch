@@ -1,5 +1,6 @@
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
+import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
@@ -30,9 +31,13 @@ const sessionColumns = 'id, room_id, starts_at, availability, cancelled_at';
 /// Casas aprovadas, salas e sessões. A casa de exemplo só aparece se o
 /// seed da EscapeMatch Demo estiver no banco.
 class SupabaseCatalogRepository implements CatalogRepository {
-  SupabaseCatalogRepository(this._client);
+  SupabaseCatalogRepository(this._client, {RoomPhotoUrls? photos})
+    : _photos = photos ?? RoomPhotoUrls.fromClient(_client);
 
   final SupabaseClient _client;
+
+  /// Fotos que as casas subiram. Falha aqui não derruba o catálogo.
+  final RoomPhotoUrls _photos;
 
   @override
   Future<List<EscapeHouse>> listHousesByCity(String cityId) async {
@@ -185,12 +190,19 @@ class SupabaseCatalogRepository implements CatalogRepository {
               .select(sessionColumns)
               .inFilter('room_id', roomIds.toList())
               .isFilter('cancelled_at', null);
+    final photoUrls = await _photos.forRooms(roomIds);
     return _CatalogSnap(
       cities: {for (final row in cities) row['id'] as String: cityFromRow(row)},
       houses: {
         for (final row in openVenues) row['id'] as String: houseFromRow(row),
       },
-      rooms: {for (final row in rooms) row['id'] as String: roomFromRow(row)},
+      rooms: {
+        for (final row in rooms)
+          row['id'] as String: roomFromRow(
+            row,
+            photoUrls: photoUrls[row['id'] as String] ?? const [],
+          ),
+      },
       slots: [
         for (final row in sessions)
           if (row['starts_at'] != null)
@@ -274,7 +286,10 @@ EscapeHouse houseFromRow(Map<String, dynamic> row) {
   );
 }
 
-EscapeRoom roomFromRow(Map<String, dynamic> row) {
+EscapeRoom roomFromRow(
+  Map<String, dynamic> row, {
+  List<String> photoUrls = const [],
+}) {
   return EscapeRoom(
     id: row['id'] as String,
     houseId: textOf(row['venue_id']),
@@ -295,6 +310,7 @@ EscapeRoom roomFromRow(Map<String, dynamic> row) {
     ),
     accent: roomAccentFromColumn(intOf(row['accent'])),
     featuredRank: optionalRank(row['featured_rank']),
+    photoUrls: photoUrls,
   );
 }
 

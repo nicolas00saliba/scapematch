@@ -42,6 +42,7 @@ class Group {
     this.phaseOverride,
     this.streetAddress = '',
     this.coverAsset = '',
+    this.photoUrls = const [],
     this.houseAcceptsPayment = true,
   });
 
@@ -110,6 +111,13 @@ class Group {
 
   /// Capa da sala. Vazio quando o grupo de teste não trouxe foto.
   final String coverAsset;
+
+  /// Fotos que a casa subiu para a sala, em URL assinada de curta duração.
+  /// A primeira é a capa. Vazio usa [coverAsset].
+  final List<String> photoUrls;
+
+  /// Capa que a casa subiu. Vazio quando a sala não tem foto dela.
+  String get coverUrl => photoUrls.isEmpty ? '' : photoUrls.first;
 
   /// Falso enquanto a casa não tem conta PagBank.
   final bool houseAcceptsPayment;
@@ -249,6 +257,7 @@ class Group {
     Object? phaseOverride = _absent,
     String? streetAddress,
     String? coverAsset,
+    List<String>? photoUrls,
     bool? houseAcceptsPayment,
   }) {
     return Group(
@@ -288,6 +297,7 @@ class Group {
           : phaseOverride as GroupPhase?,
       streetAddress: streetAddress ?? this.streetAddress,
       coverAsset: coverAsset ?? this.coverAsset,
+      photoUrls: photoUrls ?? this.photoUrls,
       houseAcceptsPayment: houseAcceptsPayment ?? this.houseAcceptsPayment,
     );
   }

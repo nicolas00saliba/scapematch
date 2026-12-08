@@ -15,6 +15,7 @@ import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -108,6 +109,7 @@ class _HouseBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = isScapeDesktop(context);
     final cover = houseCoverAsset(page.catalog.rooms);
+    final coverUrl = houseCoverUrl(page.catalog.rooms);
     final info = _HouseInfo(page: page);
     final lists = _HouseLists(page: page);
     return AppScaffold(
@@ -115,7 +117,7 @@ class _HouseBody extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Cover(house: page.house, asset: cover, tall: wide),
+          _Cover(house: page.house, asset: cover, url: coverUrl, tall: wide),
           Expanded(
             child: Align(
               alignment: Alignment.topCenter,
@@ -140,10 +142,18 @@ class _HouseBody extends StatelessWidget {
 }
 
 class _Cover extends StatelessWidget {
-  const _Cover({required this.house, required this.asset, required this.tall});
+  const _Cover({
+    required this.house,
+    required this.asset,
+    required this.tall,
+    this.url = '',
+  });
 
   final EscapeHouse house;
   final String asset;
+
+  /// Foto que a casa subiu. Perde para nada: se falhar, vale [asset].
+  final String url;
   final bool tall;
 
   @override
@@ -155,10 +165,10 @@ class _Cover extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (asset.isEmpty)
+          if (asset.isEmpty && url.isEmpty)
             ColoredBox(color: scheme.primaryContainer)
           else
-            ScapePhoto(asset: asset, semanticLabel: house.name),
+            ScapePhoto(asset: asset, url: url, semanticLabel: house.name),
           const Positioned(
             left: 4,
             top: 4,
@@ -330,6 +340,7 @@ class _RoomTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final thumb = roomThumbAsset(room);
+    final thumbUrl = roomCoverUrl(room);
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(16),
@@ -348,9 +359,13 @@ class _RoomTile extends StatelessWidget {
                   child: SizedBox(
                     width: 96,
                     height: 72,
-                    child: thumb.isEmpty
+                    child: thumb.isEmpty && thumbUrl.isEmpty
                         ? ColoredBox(color: scheme.primaryContainer)
-                        : ScapePhoto(asset: thumb, semanticLabel: room.name),
+                        : ScapePhoto(
+                            asset: thumb,
+                            url: thumbUrl,
+                            semanticLabel: room.name,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -400,6 +415,17 @@ String houseCoverAsset(List<EscapeRoom> rooms) {
     }
   }
   return fallback;
+}
+
+/// Capa da casa feita com a foto que ela subiu: a primeira sala que tem uma.
+/// Só vale quando a casa não tem foto oficial no app (ver [houseCoverAsset]).
+String houseCoverUrl(List<EscapeRoom> rooms) {
+  if (houseCoverAsset(rooms).isNotEmpty) return '';
+  for (final room in rooms) {
+    final url = roomCoverUrl(room);
+    if (url.isNotEmpty) return url;
+  }
+  return '';
 }
 
 /// Foto da sala. Se a única imagem for a logo, ela entra como miniatura.

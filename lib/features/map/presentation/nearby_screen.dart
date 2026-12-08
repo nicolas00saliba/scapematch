@@ -469,6 +469,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                         markerId: item.group.id,
                         roomName: item.group.roomName,
                         coverAsset: item.group.coverAsset,
+                        coverUrl: item.group.coverUrl,
                         filled: item.group.filledSpots,
                         total: item.group.totalSpots,
                         selected: _selectedGroupId == item.group.id,

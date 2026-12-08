@@ -270,6 +270,17 @@ class _RoomDetailState extends State<_RoomDetail> {
     RoomFrame heroFrame,
   ) {
     final pictures = room.pictures;
+    if (pictures.isEmpty && room.photoUrls.isNotEmpty) {
+      // Fotos que a casa subiu. Se uma não carregar, entra a foto do tema.
+      return [
+        for (var index = 0; index < room.photoUrls.length; index++)
+          _GalleryShot(
+            url: room.photoUrls[index],
+            asset: roomCategoryImage(room.category),
+            label: '${room.name}, foto ${index + 1}',
+          ),
+      ];
+    }
     if (pictures.isEmpty) {
       final assets = roomPhotoGallery(room);
       return [
@@ -300,6 +311,7 @@ class _RoomDetailState extends State<_RoomDetail> {
     final useBytes = bytes != null && bytes.isNotEmpty;
     return ScapePhoto(
       bytes: useBytes ? bytes : null,
+      url: useBytes ? '' : shot.url,
       asset: useBytes ? '' : shot.asset,
       semanticLabel: label ?? shot.label,
     );
@@ -420,12 +432,14 @@ class _GalleryShot {
   const _GalleryShot({
     required this.label,
     this.asset = '',
+    this.url = '',
     this.heroBytes,
     this.thumbBytes,
   });
 
   final String label;
   final String asset;
+  final String url;
   final Uint8List? heroBytes;
   final Uint8List? thumbBytes;
 }

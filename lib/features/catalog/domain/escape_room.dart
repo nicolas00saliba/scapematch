@@ -24,6 +24,7 @@ class EscapeRoom {
     this.accent = 0,
     this.pictures = const [],
     this.photoAssets = const [],
+    this.photoUrls = const [],
     this.logoAsset = '',
     this.logoOnDark = false,
     this.featuredRank,
@@ -64,6 +65,10 @@ class EscapeRoom {
   /// Fotos oficiais já no app. A primeira é a capa. Vazio cai no tema.
   final List<String> photoAssets;
 
+  /// Fotos que a casa subiu, em URL assinada de curta duração (bucket
+  /// privado). A primeira é a capa. Vazio, ou URL que não carrega, cai no tema.
+  final List<String> photoUrls;
+
   /// Logo oficial da casa, para o detalhe da sala.
   final String logoAsset;
 
@@ -88,6 +93,7 @@ class EscapeRoom {
     int? minimumPlayers,
     int? accent,
     List<RoomPicture>? pictures,
+    List<String>? photoUrls,
   }) {
     return EscapeRoom(
       id: id,
@@ -105,8 +111,10 @@ class EscapeRoom {
       accent: accent ?? this.accent,
       pictures: pictures ?? this.pictures,
       photoAssets: photoAssets,
+      photoUrls: photoUrls ?? this.photoUrls,
       logoAsset: logoAsset,
       logoOnDark: logoOnDark,
+      featuredRank: featuredRank,
     );
   }
 }

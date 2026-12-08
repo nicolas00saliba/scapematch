@@ -74,7 +74,7 @@ class GroupCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (group.coverAsset.isNotEmpty)
+                  if (group.coverAsset.isNotEmpty || group.coverUrl.isNotEmpty)
                     HeroMode(
                       enabled: scapeAnimationsEnabled(context),
                       child: Hero(
@@ -85,6 +85,7 @@ class GroupCard extends StatelessWidget {
                             width: coverWidth,
                             child: ScapePhoto(
                               asset: group.coverAsset,
+                              url: group.coverUrl,
                               semanticLabel: group.roomName,
                             ),
                           ),

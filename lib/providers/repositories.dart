@@ -14,6 +14,7 @@ import 'package:scapematch/features/community/domain/community_board.dart';
 import 'package:scapematch/features/catalog/data/asset_experience_source.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
+import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
 import 'package:scapematch/features/catalog/data/supabase_catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/experience_source.dart';
 import 'package:scapematch/features/cities/data/city_repository.dart';
@@ -104,13 +105,22 @@ final cityRepositoryProvider = Provider<CityRepository>((ref) {
   return SupabaseCityRepository(ref.watch(supabaseClientProvider));
 });
 
+/// Fotos de sala que as casas subiram, em URL assinada. Catálogo e grupos
+/// dividem o mesmo cache, para a mesma foto não ser assinada duas vezes.
+final roomPhotoUrlsProvider = Provider<RoomPhotoUrls>((ref) {
+  return RoomPhotoUrls.fromClient(ref.watch(supabaseClientProvider));
+});
+
 final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
   if (kAllowSampleData) {
     if (!ref.watch(backendPlanProvider).connectsSupabase) {
       return FakeCatalogRepository(ref.watch(fakeDatabaseProvider));
     }
   }
-  return SupabaseCatalogRepository(ref.watch(supabaseClientProvider));
+  return SupabaseCatalogRepository(
+    ref.watch(supabaseClientProvider),
+    photos: ref.watch(roomPhotoUrlsProvider),
+  );
 });
 
 /// Amigos e turmas. Com sessão real, as funções de
@@ -144,6 +154,7 @@ final groupRepositoryProvider = Provider<GroupRepository>((ref) {
   return SupabaseGroupRepository(
     client: ref.watch(supabaseClientProvider),
     clock: ref.watch(clockProvider),
+    photos: ref.watch(roomPhotoUrlsProvider),
   );
 });
 
