@@ -77,6 +77,10 @@ abstract final class PartnerMessages {
   static const manageRooms = 'Gerir salas';
   static const newRoom = 'Nova sala';
   static const saveRoom = 'Salvar sala';
+  static const saveRoomFailed =
+      'Não foi possível salvar a sala. Tente de novo em instantes.';
+  static const roomSavedWithoutPhoto =
+      'A sala foi salva, mas a foto não entrou.';
   static const editRoom = 'Editar sala';
   static const roomName = 'Nome';
   static const roomDuration = 'Duração (minutos)';
