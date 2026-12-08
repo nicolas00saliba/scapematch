@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/sharing/external_places.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
+import 'package:scapematch/core/sharing/safe_external_url.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
@@ -186,7 +187,7 @@ class _HouseInfo extends StatelessWidget {
     ].join(' · ');
     final query = _mapQuery(house, page.catalog.cityName);
     final site = Uri.tryParse(house.website.trim());
-    final siteOk = site != null && site.hasScheme && site.host.isNotEmpty;
+    final siteOk = site != null && isSafeExternalWebUrl(site);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
