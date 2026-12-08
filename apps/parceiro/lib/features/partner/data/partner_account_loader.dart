@@ -44,11 +44,16 @@ Future<String?> readPartnerVenuePreference(String userId) async {
   }
 }
 
-Future<void> savePartnerVenuePreference(String userId, String venueId) async {
+/// Grava a unidade. Lança se o aparelho recusar a escrita.
+Future<void> writePartnerVenuePreference(String userId, String venueId) async {
   if (userId.isEmpty || venueId.isEmpty) return;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(partnerVenuePreferenceKey(userId), venueId);
+}
+
+Future<void> savePartnerVenuePreference(String userId, String venueId) async {
   try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(partnerVenuePreferenceKey(userId), venueId);
+    await writePartnerVenuePreference(userId, venueId);
   } on Object {
     // Sem preferência salva, o painel abre a mais nova aprovada.
   }

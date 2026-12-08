@@ -39,8 +39,41 @@ class _PartnerSignedIn extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(partnerSessionNoticeProvider, (previous, next) {
+      if (previous == next || next.text.isEmpty) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger == null) return;
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(next.text)));
+    });
     if (session.venueStatus == 'loading') {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (session.venueStatus == partnerSessionFailed) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(PartnerMessages.couldNotOpen),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: AppKeys.retry,
+                onPressed: () =>
+                    ref.read(partnerSessionProvider.notifier).reload(),
+                child: const Text(PartnerMessages.retry),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () =>
+                    ref.read(partnerSessionProvider.notifier).signOut(),
+                child: const Text(PartnerMessages.signOut),
+              ),
+            ],
+          ),
+        ),
+      );
     }
     final preferDesk = ref.watch(partnerPreferDeskProvider);
     if (session.isAdmin && !preferDesk) {
