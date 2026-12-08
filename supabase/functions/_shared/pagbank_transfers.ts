@@ -66,7 +66,8 @@ export type AccountBalance = {
   field: "balance" | "amount";
 };
 
-/// GET /accounts/balance. A doc pública não fixa a unidade; o valor é sempre reais.
+/// Parser da resposta antiga de GET /accounts/balance.
+/// A rota está descontinuada. Nenhum cliente chama isso.
 export function readAccountBalance(body: Record<string, unknown>): AccountBalance {
   if (typeof body.balance === "number" && Number.isFinite(body.balance)) {
     const parsed = parseReaisDecimal(body.balance);
@@ -90,8 +91,8 @@ export type SellerBalance = {
   exact: boolean;
 };
 
-/// Saldo do vendedor em GET /accounts/balance.
-/// A página pública não lista os campos; lemos os que a resposta trouxer.
+/// Parser da resposta antiga de saldo do vendedor.
+/// A rota está descontinuada. Nenhum cliente chama isso.
 /// Unidade igual à de [readAccountBalance]: real decimal, nunca um número inventado.
 export function readSellerBalance(body: Record<string, unknown>): SellerBalance {
   const fromList = readBalanceList(body.balances);

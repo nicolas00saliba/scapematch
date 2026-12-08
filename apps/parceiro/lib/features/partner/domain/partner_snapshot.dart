@@ -33,6 +33,8 @@ class PartnerSnapshot {
     required this.commissionCents,
     required this.netCents,
     required this.reservedCents,
+    this.toReleaseCents,
+    this.releasedCents,
     required this.lines,
     required this.moneyByGroup,
     required this.groups,
@@ -52,6 +54,14 @@ class PartnerSnapshot {
   final int commissionCents;
   final int netCents;
   final int reservedCents;
+
+  /// Parte da casa ainda na custódia, com a sessão por começar.
+  /// Nulo quando a função do banco não respondeu: a tela não inventa o número.
+  final int? toReleaseCents;
+
+  /// Parte da casa que já saiu da custódia. Não é saldo bancário.
+  final int? releasedCents;
+
   final List<StatementLine> lines;
   final Map<String, GroupMoney> moneyByGroup;
   final List<Group> groups;

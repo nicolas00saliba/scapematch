@@ -1,5 +1,5 @@
-// Alerta diário do saldo disponível da conta PJ.
-// A leitura é a mesma de GET /accounts/balance (financeBalanceCents).
+// Alerta diário da comissão já liberada da custódia.
+// O número vem de platform_released_commission_cents, não da PagBank.
 // Não liga PAGBANK_CAC_TRANSFERS e não pede transferência.
 
 import { captureOpsAlert, type OpsEnv, type OpsFetch } from "./sentry_ops.ts";

@@ -165,6 +165,9 @@ echo "admin reports ok"
 # supabase/migrations/20261125201906_custody_after_session.sql
 run -f "$root/tests/custody_after_session.sql"
 echo "custody after session ok"
+# supabase/migrations/20261208140000_reservation_balance.sql
+run -f "$root/tests/reservation_balance.sql"
+echo "reservation balance ok"
 run -f "$root/tests/eliminar_provedor_antigo.sql"
 echo "eliminar provedor antigo ok"
 # supabase/migrations/20261126194154_pagbank_conta_unica.sql
