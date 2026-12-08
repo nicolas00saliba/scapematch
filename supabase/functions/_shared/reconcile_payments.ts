@@ -278,10 +278,10 @@ function asWork(
   };
 }
 
-/// Sem ORDE_ ou CHAR_ não há consulta. A vaga espera a validade do QR.
+/// Só o provider_ref gravado é id de pedido. external_reference no cartão
+/// é a idempotency_key do cliente e não pode virar charge_id.
 function creatingPaymentId(row: CreatingRow): string {
-  return pagbankOrderOrChargeId(row.provider_ref ?? "") ||
-    pagbankOrderOrChargeId(row.external_reference);
+  return pagbankOrderOrChargeId(row.provider_ref ?? "");
 }
 
 function isMissing(error: unknown): boolean {

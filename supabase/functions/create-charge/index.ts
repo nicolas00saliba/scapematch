@@ -224,7 +224,7 @@ export async function createCharge(
       ? "CREDIT_CARD"
       : "PIX";
     const idempotencyKey = (body.idempotency_key ?? "").trim();
-    if (!groupId || idempotencyKey.length < 8) {
+    if (!groupId || !clientIdempotencyKeyAllowed(idempotencyKey)) {
       return json(
         { error: "group_id e idempotency_key são obrigatórios" },
         400,
@@ -891,6 +891,7 @@ export async function createCharge(
           billingType: "CREDIT_CARD",
           chargedCents: plan.amountCents,
         });
+      let cardRepost = 0;
       const alignCardSplit = async (
         fixedCents: number,
         nextAmount: number,
@@ -914,12 +915,14 @@ export async function createCharge(
           false,
         );
         plan = nextPlan;
+        cardRepost += 1;
         authorized = await pagbank.authorizeCard({
           customer: customerId,
           value: amountCents / 100,
           dueDate,
           description,
           externalReference: idempotencyKey,
+          attemptId: `r${cardRepost}`,
           split,
           extraSplits: await reserveSplitsFor(fixedCents, chargeId),
           remoteIp,
@@ -1840,4 +1843,11 @@ async function noteCardPayer(
     p_user_id: userId,
     p_card_id: cardId,
   });
+}
+
+/// Chave do cliente. Não pode parecer um id da PagBank: a conciliação
+/// antiga lia esse texto como charge_id.
+function clientIdempotencyKeyAllowed(key: string): boolean {
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{7,199}$/.test(key)) return false;
+  return !key.startsWith("ORDE_") && !key.startsWith("CHAR_");
 }

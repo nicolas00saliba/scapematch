@@ -637,6 +637,9 @@ function providerFor(
       if (parsedEarly.charges?.[0]?.payment_method?.type === "PIX") {
         store.calls.push(`pix-key ${idemKey}`);
       }
+      if (parsedEarly.charges?.[0]?.payment_method?.type === "CREDIT_CARD") {
+        store.calls.push(`card-key ${idemKey}`);
+      }
       if (idemKey && inflight.has(idemKey)) {
         const hit = inflight.get(idemKey);
         if (hit === "pending") {
@@ -1612,6 +1615,35 @@ Deno.test("retry depois do timeout do POST não abre outro Pix", async () => {
   assertEquals(store.charges.length, 1);
   assertEquals(store.charges[0].posted_idempotency_key, key);
   assertEquals(store.calls.includes("release_pix_reservation"), false);
+});
+
+Deno.test("chave CHAR_ ou ORDE_ não chega na PagBank", async () => {
+  for (const key of ["CHAR_VITIMA", "ORDE_VITIMA", "chave ruim", "curta"]) {
+    const store = makeStore();
+    const response = await createCharge(
+      request("CREDIT_CARD", key),
+      chargeRuntime(store, providerFor(store, {})),
+    );
+    assertEquals(response.status, 400);
+    assertEquals(store.calls.some((call) => call.includes("/orders")), false);
+    assertEquals(store.charges.length, 0);
+  }
+});
+
+Deno.test("o realinhamento do cartão usa outra chave", async () => {
+  const store = makeStore();
+  store.reserveHouseFixedCents = 1;
+  const response = await createCharge(
+    request("CREDIT_CARD", "idem-realinha"),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 200);
+  const keys = store.calls.filter((call) => call.startsWith("card-key "));
+  assertEquals(keys.length, 2);
+  assert(keys[0].startsWith("card-key em"));
+  assert(keys[1].startsWith("card-key em"));
+  assert(keys[0] !== keys[1]);
+  assert(keys[1].includes("r1"));
 });
 
 Deno.test("timeout 408 não solta a vaga", async () => {

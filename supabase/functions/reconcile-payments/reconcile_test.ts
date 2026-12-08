@@ -167,6 +167,33 @@ const qrAlreadyDead = new Date(
   Date.now() - pixReleaseMarginMs - 1000,
 ).toISOString();
 
+Deno.test("external_reference ORDE_ ou CHAR_ não consulta a PagBank", async () => {
+  for (const reference of ["CHAR_VITIMA", "ORDE_VITIMA"]) {
+    for (const billing of ["CREDIT_CARD", "PIX"]) {
+      const http: string[] = [];
+      await reconcilePayments(
+        adminFor({
+          creating: [{
+            ...creatingCard,
+            billing_type: billing,
+            external_reference: reference,
+            provider_ref: null,
+            pix_expires_at: billing === "PIX" ? qrStillOpen : null,
+          }],
+          orphans: [],
+        }, []),
+        providerFor(http, [{
+          id: reference,
+          status: "WAITING",
+          billingType: billing,
+          externalReference: reference,
+        }]),
+      );
+      assertEquals(http.length, 0);
+    }
+  }
+});
+
 Deno.test("creating vencido sem id solta a vaga sem consultar a PagBank", async () => {
   const rpc: Call[] = [];
   const http: string[] = [];
