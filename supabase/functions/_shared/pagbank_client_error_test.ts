@@ -149,3 +149,81 @@ Deno.test("erro inesperado devolve internal_error e o log só tem tipo e ref", (
   assertEquals(joined.includes("Bearer"), false);
   assertEquals(joined.includes("Authorization"), false);
 });
+
+Deno.test("o log do PagBank leva o código numérico e o campo recusado", () => {
+  const logs: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    logs.push(args.map(String).join(" "));
+  };
+  const body = JSON.stringify({
+    error_messages: [
+      {
+        code: "40002",
+        description: "invalid_parameter",
+        parameter_name: "charges[0].splits.receivers[1].account.id",
+      },
+      {
+        code: "40002",
+        description: "invalid_parameter",
+        parameter_name: "customer.tax_id",
+      },
+    ],
+  });
+  try {
+    logProviderFailure("create-charge", new Error(`PagBank 400: ${body}`));
+  } finally {
+    console.error = original;
+  }
+  const parsed = JSON.parse(logs[0]);
+  assertEquals(parsed.status, "400");
+  assertEquals(parsed.errors, [
+    {
+      code: "40002",
+      parameter: "charges[0].splits.receivers[1].account.id",
+    },
+    { code: "40002", parameter: "customer.tax_id" },
+  ]);
+  assertEquals(logs[0].includes("invalid_parameter"), false);
+});
+
+Deno.test("campo e código fora do formato seguro não entram no log", () => {
+  const logs: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    logs.push(args.map(String).join(" "));
+  };
+  const body = JSON.stringify({
+    error_messages: [
+      {
+        code: "4000299999",
+        description: "x",
+        parameter_name: "dono@casa.com",
+      },
+      {
+        code: "40002",
+        description: "x",
+        parameter_name: "customer.tax_id.04252011000110",
+      },
+      {
+        code: "40001",
+        description: "x",
+        parameter_name: "Authorization: Bearer tok_segredo",
+      },
+    ],
+  });
+  try {
+    logProviderFailure("create-charge", new Error(`PagBank 400: ${body}`));
+  } finally {
+    console.error = original;
+  }
+  const parsed = JSON.parse(logs[0]);
+  assertEquals(parsed.errors, [
+    { code: "unlisted" },
+    { code: "40002" },
+    { code: "40001" },
+  ]);
+  assertEquals(logs[0].includes("dono@casa.com"), false);
+  assertEquals(logs[0].includes("04252011000110"), false);
+  assertEquals(logs[0].includes("tok_segredo"), false);
+});
