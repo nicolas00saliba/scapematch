@@ -263,4 +263,6 @@ abstract final class PartnerKeys {
   static const pagbankMfaEnrollStart = Key('pagbank-mfa-enroll-start');
   static const pagbankMfaGoogle = Key('pagbank-mfa-google');
   static const pagbankMfaSecret = Key('pagbank-mfa-secret');
+  static const pagbankMfaCopySecret = Key('pagbank-mfa-copy-secret');
+  static const pagbankMfaCopied = Key('pagbank-mfa-copied');
 }

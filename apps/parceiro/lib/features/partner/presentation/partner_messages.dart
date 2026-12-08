@@ -462,6 +462,11 @@ abstract final class PartnerMessages {
   static const pagbankMfaEnroll =
       'Cadastre o autenticador antes de trocar a conta PagBank.';
   static const pagbankMfaSecret = 'Chave do autenticador';
+  static const pagbankMfaCopySecret = 'Copiar';
+  static const pagbankMfaCopySecretTooltip = 'Copiar a chave do autenticador';
+  static const pagbankMfaSecretCopied = 'Código copiado';
+  static const pagbankMfaSecretCopyFailed =
+      'Não foi possível copiar. Selecione a chave e copie.';
   static const pagbankMfaUnavailable =
       'Não foi possível confirmar o autenticador. Tente de novo.';
   static const pagbankAccountInUse =
