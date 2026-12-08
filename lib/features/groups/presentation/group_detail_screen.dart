@@ -467,6 +467,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
       amountCents: group.priceCents,
       reference: group.id,
       coverAsset: group.coverAsset,
+      coverUrl: group.coverUrl,
       houseName: group.houseName,
       houseId: group.houseId,
       roomName: group.roomName,
@@ -1132,10 +1133,15 @@ class _GroupCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cover = group.coverAsset;
-    final photo = cover.isEmpty
+    final hasCover = cover.isNotEmpty || group.coverUrl.isNotEmpty;
+    final photo = !hasCover
         ? const ColoredBox(color: Color(0xFF0E1716))
-        : ScapePhoto(asset: cover, semanticLabel: group.roomName);
-    final framed = cover.isEmpty
+        : ScapePhoto(
+            asset: cover,
+            url: group.coverUrl,
+            semanticLabel: group.roomName,
+          );
+    final framed = !hasCover
         ? photo
         : HeroMode(
             enabled: scapeAnimationsEnabled(context),
@@ -1313,13 +1319,17 @@ class _RoomProfile extends StatelessWidget {
         key: AppKeys.roomProfile,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (photos.isNotEmpty) ...[
+          if (group.photoUrls.isNotEmpty || photos.isNotEmpty) ...[
             SizedBox(
               key: AppKeys.groupRoomGallery,
               height: 112,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: photos.length,
+                // Fotos que a casa subiu vêm primeiro. Sem elas, a galeria
+                // do tema, como antes.
+                itemCount: group.photoUrls.isNotEmpty
+                    ? group.photoUrls.length
+                    : photos.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 10),
                 itemBuilder: (context, index) {
                   return ClipRRect(
@@ -1327,7 +1337,12 @@ class _RoomProfile extends StatelessWidget {
                     child: SizedBox(
                       width: 148,
                       child: ScapePhoto(
-                        asset: photos[index],
+                        asset: group.photoUrls.isNotEmpty
+                            ? group.coverAsset
+                            : photos[index],
+                        url: group.photoUrls.isNotEmpty
+                            ? group.photoUrls[index]
+                            : '',
                         semanticLabel: '${group.roomName}, foto ${index + 1}',
                       ),
                     ),

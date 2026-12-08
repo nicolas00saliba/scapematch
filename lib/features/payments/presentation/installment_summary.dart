@@ -12,6 +12,7 @@ class ReservationPaySummary extends StatelessWidget {
   const ReservationPaySummary({
     super.key,
     required this.coverAsset,
+    this.coverUrl = '',
     this.coverBytes,
     required this.houseName,
     this.houseId = '',
@@ -22,6 +23,9 @@ class ReservationPaySummary extends StatelessWidget {
   });
 
   final String coverAsset;
+
+  /// Foto que a casa subiu. Se falhar, vale [coverAsset].
+  final String coverUrl;
 
   /// Foto já lida, só para o print de divulgação. A folha real usa [coverAsset].
   final Uint8List? coverBytes;
@@ -48,10 +52,12 @@ class ReservationPaySummary extends StatelessWidget {
               child: SizedBox(
                 width: 88,
                 height: 88,
-                child: coverBytes == null && coverAsset.isEmpty
+                child:
+                    coverBytes == null && coverAsset.isEmpty && coverUrl.isEmpty
                     ? ColoredBox(color: scheme.primaryContainer)
                     : ScapePhoto(
                         asset: coverAsset,
+                        url: coverUrl,
                         bytes: coverBytes,
                         semanticLabel: roomName.isEmpty ? houseName : roomName,
                       ),

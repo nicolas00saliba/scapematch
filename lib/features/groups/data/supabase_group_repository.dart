@@ -1,6 +1,7 @@
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/core/time/clock.dart';
+import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
 import 'package:scapematch/features/catalog/data/supabase_catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
@@ -32,10 +33,17 @@ const memberColumns =
 
 /// Grupos lidos de `groups_with_counts`. Escrita só pelas funções.
 class SupabaseGroupRepository implements GroupRepository {
-  SupabaseGroupRepository({required this.client, required this.clock});
+  SupabaseGroupRepository({
+    required this.client,
+    required this.clock,
+    RoomPhotoUrls? photos,
+  }) : photos = photos ?? RoomPhotoUrls.fromClient(client);
 
   final SupabaseClient client;
   final Clock clock;
+
+  /// Fotos que as casas subiram. Falha aqui não derruba a lista de grupos.
+  final RoomPhotoUrls photos;
 
   String? get _userId => client.auth.currentUser?.id;
 
@@ -589,6 +597,7 @@ class SupabaseGroupRepository implements GroupRepository {
         .from('cities')
         .select('id, name, state_code, state_name')
         .inFilter('id', cityIds.toList());
+    final photoUrls = await photos.forRooms(roomIds);
     final members = await client
         .from('group_members')
         .select(memberColumns)
@@ -620,6 +629,7 @@ class SupabaseGroupRepository implements GroupRepository {
             row,
             house: houses[textOf(row['venue_id'])],
             room: roomById[textOf(row['room_id'])],
+            photoUrls: photoUrls[textOf(row['room_id'])] ?? const [],
             city: cityById[textOf(row['city_id'])],
             members: byGroup[row['id'] as String] ?? const [],
           ),
@@ -630,6 +640,7 @@ class SupabaseGroupRepository implements GroupRepository {
     Map<String, dynamic> row, {
     required EscapeHouse? house,
     required EscapeRoom? room,
+    List<String> photoUrls = const [],
     required City? city,
     required List<Map<String, dynamic>> members,
   }) {
@@ -673,6 +684,7 @@ class SupabaseGroupRepository implements GroupRepository {
       streetAddress: house?.streetAddress ?? '',
       houseAcceptsPayment: house?.financeReady ?? true,
       coverAsset: room == null ? '' : roomCategoryImage(room.category),
+      photoUrls: photoUrls,
     );
   }
 }

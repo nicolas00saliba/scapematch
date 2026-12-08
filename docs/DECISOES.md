@@ -776,3 +776,12 @@ Decisões do dono do produto que o código segue agora. Cada uma pode mudar. A d
 - **Motivo:** peças de marketing (Simpatia com nota fiscal e 14º em pontos) precisam de um endereço que aceite impressão e compartilhamento sem expor regra nova. Hoje não há sala real reservável, então as páginas dizem "crie a conta e guarde o código" e não anunciam salas.
 - **Onde está no código:** `apps/site/src/pages/palmilha.astro`, `holerite.astro`, `src/data/pecas.ts` (código, níveis e textos, com teste), `public/scripts/pecas.js` e `holerite.js` (a CSP só aceita script do próprio domínio), estilos no fim de `global.css`. `tool/check_site.py` confere o noindex e a ausência no sitemap.
 - **Como trocar depois:** outro código entra em `CODIGO_PECAS` (8 letras ou números). Se os níveis mudarem, `niveisHolerite` é a única fonte da tabela e do cálculo.
+
+## Foto da sala que a casa sobe aparece no app do jogador
+- **Data:** 2026-12-08
+- **Decisão:** o app do jogador lê `room_photos` e mostra a foto real da sala (cartão, detalhe, perfil da casa, grupo, pino do mapa e folha de pagamento). A capa é a de menor `sort_order`. O bucket `room-photos` continua privado: o app pede URL assinada de 1 hora (`createSignedUrlsResult`), renovada quando faltam menos de 10 minutos. Sem foto, sem permissão, sem rede ou com a URL vencida, o app mostra a imagem do tema, como antes. O app mostra no máximo 6 fotos por sala.
+- **Motivo:** a sala da Ninja aparecia com a selva do tema mesmo com duas fotos salvas, porque o app nunca lia `room_photos`.
+- **Segurança:** sem migration. Quem decide é o RLS que já existe (`room_photos_select` e `room_photos_storage_read` com `private.room_photo_object_allowed`): só foto de casa aprovada sai para visitante e jogador; a casa vê as dela e o admin vê todas. `supabase/tests/private_functions.sql` já testa esse recorte.
+- **Duplicadas:** o Parceiro grava `sort_order` pela posição em cada "Salvar" e não apaga a foto antiga, então salvar de novo deixa duas linhas na posição 0. O app mostra uma foto por posição, a mais recente (`created_at`; no empate, o caminho). Nada é apagado do banco.
+- **Onde está no código:** `lib/features/catalog/data/room_photo_urls.dart` (`RoomPhotoUrls`, `pickRoomPhotoPaths`), `ScapePhoto(url:)`, `EscapeRoom.photoUrls` e `Group.photoUrls`.
+- **Como trocar depois:** outro prazo da URL e o limite de fotos são as constantes `roomPhotoUrlTtl` e `maxRoomPhotosPerRoom`. Se o catálogo crescer, a assinatura pode ir para um RPC no servidor.

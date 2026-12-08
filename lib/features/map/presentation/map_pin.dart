@@ -16,6 +16,7 @@ class RoomPhotoPin extends StatelessWidget {
     required this.markerId,
     required this.roomName,
     required this.coverAsset,
+    this.coverUrl = '',
     required this.filled,
     required this.total,
     required this.selected,
@@ -25,6 +26,9 @@ class RoomPhotoPin extends StatelessWidget {
   final String markerId;
   final String roomName;
   final String coverAsset;
+
+  /// Foto que a casa subiu. Se falhar, vale [coverAsset].
+  final String coverUrl;
   final int filled;
   final int total;
   final bool selected;
@@ -76,9 +80,13 @@ class RoomPhotoPin extends StatelessWidget {
                   ],
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: coverAsset.isEmpty
+                child: coverAsset.isEmpty && coverUrl.isEmpty
                     ? ColoredBox(color: scheme.primaryContainer)
-                    : ScapePhoto(asset: coverAsset, semanticLabel: roomName),
+                    : ScapePhoto(
+                        asset: coverAsset,
+                        url: coverUrl,
+                        semanticLabel: roomName,
+                      ),
               ),
               Positioned(
                 right: 0,

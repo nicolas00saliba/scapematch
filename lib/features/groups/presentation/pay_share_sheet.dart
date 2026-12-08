@@ -100,6 +100,7 @@ Future<PaySheetOutcome> showPayShareSheet({
   Future<PointSpendChoice?> Function(int points)? requotePoints,
   int discountCents = 0,
   String coverAsset = '',
+  String coverUrl = '',
   String houseName = '',
   String houseId = '',
   String roomName = '',
@@ -123,6 +124,7 @@ Future<PaySheetOutcome> showPayShareSheet({
             ? discountCents
             : points?.discountCents ?? 0,
         coverAsset: coverAsset,
+        coverUrl: coverUrl,
         houseName: houseName,
         houseId: houseId,
         roomName: roomName,
@@ -144,6 +146,7 @@ class PayShareSheet extends ConsumerStatefulWidget {
     this.requotePoints,
     this.discountCents = 0,
     this.coverAsset = '',
+    this.coverUrl = '',
     this.houseName = '',
     this.houseId = '',
     this.roomName = '',
@@ -152,6 +155,7 @@ class PayShareSheet extends ConsumerStatefulWidget {
   final int amountCents;
   final String reference;
   final String coverAsset;
+  final String coverUrl;
   final String houseName;
   final String houseId;
   final String roomName;
@@ -683,6 +687,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                               children: [
                                 ReservationPaySummary(
                                   coverAsset: widget.coverAsset,
+                                  coverUrl: widget.coverUrl,
                                   houseName: widget.houseName,
                                   houseId: widget.houseId,
                                   roomName: widget.roomName,
