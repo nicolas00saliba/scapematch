@@ -243,6 +243,9 @@ abstract final class AppKeys {
   static const promoCarousel = Key('promo-carousel');
   static const promoDots = Key('promo-dots');
   static const roomsCarousel = Key('rooms-carousel');
+  static const housesSection = Key('houses-section');
+  static const housesRetry = Key('houses-retry');
+  static Key houseCard(String id) => Key('house-card-$id');
   static Key carouselItem(String id, int index) =>
       Key('carousel-item-$id-$index');
   static Key carouselFrame(String id) => Key('carousel-frame-$id');

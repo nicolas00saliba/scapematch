@@ -4,6 +4,7 @@ import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/domain/open_schedule.dart';
@@ -102,6 +103,17 @@ class SupabaseCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<List<HouseListing>> listHouseListings(String cityId) async {
+    final snap = await _load();
+    return assembleHouseListings(
+      cityId: cityId,
+      cities: snap.cities,
+      houses: snap.houses.values,
+      rooms: snap.rooms.values,
+    );
+  }
+
+  @override
   Future<List<RoomListing>> listRoomsByCity(String cityId) async {
     final snap = await _load();
     final listings =
@@ -154,10 +166,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
         .from('venues_vitrine')
         .select(venueVitrineColumns)
         .eq('status', 'approved');
-    final openVenues = [
-      for (final row in venues)
-        if (venueReceivesGroups(row)) row,
-    ];
+    final openVenues = venuesOpenForCatalog(venues);
     final venueIds = <String>{
       for (final row in openVenues) row['id'] as String,
     };
@@ -231,6 +240,19 @@ City cityFromRow(Map<String, dynamic> row) {
     stateCode: textOf(row['state_code']),
     stateName: textOf(row['state_name']),
   );
+}
+
+/// Casas da vitrine que o app mostra no mapa e na Home.
+///
+/// `receives_payments` falso fica de fora, no mesmo critério de
+/// [venueReceivesGroups]. Sem a coluna, a casa continua visível.
+List<Map<String, dynamic>> venuesOpenForCatalog(
+  Iterable<Map<String, dynamic>> rows,
+) {
+  return [
+    for (final row in rows)
+      if (venueReceivesGroups(row)) Map<String, dynamic>.from(row),
+  ];
 }
 
 EscapeHouse houseFromRow(Map<String, dynamic> row) {
