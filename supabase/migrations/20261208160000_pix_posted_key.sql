@@ -5,7 +5,15 @@
 
 alter table public.payment_charges
   add column if not exists posted_idempotency_key text,
-  add column if not exists pix_expires_at timestamptz;
+  add column if not exists pix_expires_at timestamptz,
+  add column if not exists pix_key_generation integer not null default 0;
+
+alter table public.payment_charges
+  drop constraint if exists payment_charges_pix_key_generation_nonneg;
+
+alter table public.payment_charges
+  add constraint payment_charges_pix_key_generation_nonneg
+  check (pix_key_generation >= 0);
 
 alter table public.payment_charges
   drop constraint if exists payment_charges_posted_key_alnum;
@@ -65,16 +73,21 @@ declare
   v_key text;
   v_expires timestamptz;
 begin
-  if p_key is null or p_key !~ '^[A-Za-z0-9]{1,200}$' then
+  if p_key is not null and p_key !~ '^[A-Za-z0-9]{1,200}$' then
     raise exception 'chave invalida' using errcode = '22023';
   end if;
   if p_expires_at is null then
     raise exception 'validade ausente' using errcode = '22023';
   end if;
 
+  -- A chave gravada é em<id>g<geração>. p_key não manda: o detach
+  -- incrementa a geração na mesma linha.
   update public.payment_charges
   set
-    posted_idempotency_key = coalesce(posted_idempotency_key, p_key),
+    posted_idempotency_key = coalesce(
+      posted_idempotency_key,
+      'em' || replace(id::text, '-', '') || 'g' || pix_key_generation::text
+    ),
     pix_expires_at = coalesce(pix_expires_at, p_expires_at)
   where id = p_charge_id
     and status = 'creating'
@@ -115,6 +128,16 @@ revoke all on function private.stamp_pix_post(uuid, uuid, text, timestamptz)
 revoke all on function public.stamp_pix_post(uuid, uuid, text, timestamptz)
   from public, anon, authenticated;
 grant execute on function public.stamp_pix_post(uuid, uuid, text, timestamptz)
+  to service_role;
+-- public.stamp_pix_post é security invoker. Sem este grant o
+-- service_role toma permission denied e o create-charge responde 409.
+grant execute on function private.stamp_pix_post(uuid, uuid, text, timestamptz)
+  to service_role;
+grant execute on function private.claim_payment_reconciliation()
+  to service_role;
+grant execute on function private.clear_pix_provider_ref(uuid, text)
+  to service_role;
+grant execute on function private.detach_gone_pix(uuid, text)
   to service_role;
 
 -- O claim continua renovando attempt_id (fence). Não lê nem grava
@@ -242,6 +265,7 @@ begin
     qr_code_base64 = null,
     posted_idempotency_key = null,
     pix_expires_at = null,
+    pix_key_generation = pix_key_generation + 1,
     reserved_at = pg_catalog.now(),
     attempt_id = gen_random_uuid()
   where id = p_charge_id
@@ -272,6 +296,7 @@ begin
     qr_code_base64 = null,
     posted_idempotency_key = null,
     pix_expires_at = null,
+    pix_key_generation = pix_key_generation + 1,
     status = 'creating',
     reserved_at = pg_catalog.now() - interval '3 minutes',
     attempt_id = gen_random_uuid()

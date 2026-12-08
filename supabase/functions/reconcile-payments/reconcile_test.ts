@@ -172,7 +172,7 @@ Deno.test("creating vencido sem id solta a vaga sem consultar a PagBank", async 
   const http: string[] = [];
   const result = await reconcilePayments(
     adminFor({
-      creating: [{ ...creatingCard, pix_expires_at: qrAlreadyDead }],
+      creating: [{ ...creatingCard }],
       orphans: [],
     }, rpc),
     providerFor(http, []),
@@ -207,6 +207,37 @@ Deno.test("creating sem provider_ref não consulta e não solta antes da validad
   assertEquals(result, { resolved: 0, pending: 1 });
   assertEquals(http.length, 0);
   assertEquals(rpc.some((call) => call.name === "release_pix_reservation"), false);
+});
+
+Deno.test("Pix sem pix_expires_at usa o fim do dia de created_at", async () => {
+  const rpc: Call[] = [];
+  const http: string[] = [];
+  const open = await reconcilePayments(
+    adminFor({
+      creating: [{
+        ...creatingCard,
+        billing_type: "PIX",
+        created_at: new Date().toISOString(),
+      }],
+      orphans: [],
+    }, rpc),
+    providerFor(http, []),
+  );
+  assertEquals(open, { resolved: 0, pending: 1 });
+  assertEquals(http.length, 0);
+  const due = await reconcilePayments(
+    adminFor({
+      creating: [{
+        ...creatingCard,
+        billing_type: "PIX",
+        created_at: "2020-01-02T15:00:00.000Z",
+      }],
+      orphans: [],
+    }, rpc),
+    providerFor(http, []),
+  );
+  assertEquals(due, { resolved: 1, pending: 0 });
+  assertEquals(http.length, 0);
 });
 
 Deno.test("creating sem datas não solta a vaga", async () => {
@@ -451,7 +482,7 @@ Deno.test("lease vencido depois da retomada não cancela no PagBank", async () =
       },
     ]),
   );
-  assertEquals(result, { resolved: 0, pending: 2 });
+  assertEquals(result, { resolved: 1, pending: 1 });
   assertEquals(http.some((call) => call.includes("/cancel")), false);
   assertEquals(http.some((call) => call.includes("DELETE")), false);
   assertEquals(http.some((call) => call.endsWith("/orders")), false);
@@ -465,6 +496,7 @@ Deno.test("lease vencido depois da retomada não cancela no PagBank", async () =
     false,
   );
   assertEquals(rpc.some((call) => call.name === "mark_orphan_resolved"), false);
+  assert(rpc.some((call) => call.name === "release_pix_reservation"));
 });
 
 Deno.test("erro ou attempt divergente não marca o órfão como resolvido", async () => {
@@ -746,6 +778,11 @@ Deno.test("migrações cercam a chave, o lote e o cron sem service role", async 
   assert(claim.includes("order by"));
   assertEquals(claim.includes("left join"), false);
   assert(postedAttempt.includes("posted_idempotency_key"));
+  assert(postedAttempt.includes("pix_key_generation"));
+  assert(postedAttempt.includes(
+    "grant execute on function private.stamp_pix_post(uuid, uuid, text, timestamptz)",
+  ));
+  assert(postedAttempt.includes("to service_role"));
   assertEquals(postedAttempt.includes("posted_attempt_id"), false);
   assert(postedAttempt.includes("20261208144247"));
   assert(postedAttempt.includes("for update skip locked"));

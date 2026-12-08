@@ -88,6 +88,7 @@ async function reconcileCreating(
       pixExpiresAt: row.pix_expires_at ?? null,
       createdAt: row.created_at ?? null,
       nowMs: Date.now(),
+      billingType: row.billing_type,
     })
   ) {
     return false;

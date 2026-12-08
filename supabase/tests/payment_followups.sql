@@ -554,3 +554,157 @@ begin
     raise exception 'RLS dos tokens do Connect saiu do combinado';
   end if;
 end $$;
+
+-- service_role executa public.stamp_pix_post (security invoker), que
+-- chama private.stamp_pix_post. Sem GRANT EXECUTE na função private,
+-- o Pix em produção responde 409.
+insert into auth.users (id, email, raw_user_meta_data)
+values
+  (
+    'ccb11111-1111-4111-8111-111111111111',
+    'stamp@example.com',
+    '{"display_name":"Stamp"}'
+  ),
+  (
+    'ccb21111-1111-4111-8111-111111111111',
+    'clear-pix@example.com',
+    '{"display_name":"Clear"}'
+  );
+
+insert into public.group_members (
+  group_id, user_id, display_name, is_creator, payment_status, refund_status, refund_reason
+) values
+  (
+    'cc511111-1111-4111-8111-111111111111',
+    'ccb11111-1111-4111-8111-111111111111',
+    'Stamp',
+    false,
+    'pending',
+    'none',
+    'none'
+  ),
+  (
+    'cc511111-1111-4111-8111-111111111111',
+    'ccb21111-1111-4111-8111-111111111111',
+    'Clear',
+    false,
+    'pending',
+    'none',
+    'none'
+  );
+
+insert into public.payment_charges (
+  id, group_id, user_id, venue_id, amount_cents, billing_type, status,
+  provider_ref, idempotency_key, commission_bps, attempt_id,
+  posted_idempotency_key, pix_key_generation
+) values
+  (
+    'ccd11111-1111-4111-8111-111111111111',
+    'cc511111-1111-4111-8111-111111111111',
+    'ccb11111-1111-4111-8111-111111111111',
+    'cc211111-1111-4111-8111-111111111111',
+    5000,
+    'PIX',
+    'pending',
+    'ORDE_GONE',
+    'idem-stamp-detach',
+    1000,
+    'ccd21111-1111-4111-8111-111111111111',
+    'emccd11111111141118111111111111111g0',
+    0
+  ),
+  (
+    'ccd31111-1111-4111-8111-111111111111',
+    'cc511111-1111-4111-8111-111111111111',
+    'ccb21111-1111-4111-8111-111111111111',
+    'cc211111-1111-4111-8111-111111111111',
+    5000,
+    'PIX',
+    'pending',
+    'ORDE_CLEAR',
+    'idem-stamp-clear',
+    1000,
+    'ccd41111-1111-4111-8111-111111111111',
+    'emccd31111111141118111111111111111g0',
+    0
+  );
+
+set role service_role;
+
+do $$
+declare
+  v_attempt uuid;
+  v_stamp jsonb;
+  v_key text;
+  v_gen integer;
+  v_billing text;
+begin
+  if not has_function_privilege(
+    'service_role',
+    'private.stamp_pix_post(uuid,uuid,text,timestamptz)',
+    'execute'
+  ) then
+    raise exception 'private.stamp_pix_post sem execute para service_role';
+  end if;
+  if not has_function_privilege(
+    'service_role',
+    'private.claim_payment_reconciliation()',
+    'execute'
+  ) then
+    raise exception 'private.claim_payment_reconciliation sem execute para service_role';
+  end if;
+  if not has_function_privilege(
+    'service_role',
+    'private.clear_pix_provider_ref(uuid,text)',
+    'execute'
+  ) then
+    raise exception 'private.clear_pix_provider_ref sem execute para service_role';
+  end if;
+  if not has_function_privilege(
+    'service_role',
+    'private.detach_gone_pix(uuid,text)',
+    'execute'
+  ) then
+    raise exception 'private.detach_gone_pix sem execute para service_role';
+  end if;
+
+  v_attempt := public.detach_gone_pix(
+    'ccd11111-1111-4111-8111-111111111111',
+    'ORDE_GONE'
+  );
+  if v_attempt is null then
+    raise exception 'detach não reabriu a cobrança';
+  end if;
+
+  v_stamp := public.stamp_pix_post(
+    'ccd11111-1111-4111-8111-111111111111',
+    v_attempt,
+    'emnaousada',
+    timestamptz '2026-12-08 23:59:00-03'
+  );
+  if v_stamp is null then
+    raise exception 'stamp como service_role não escreveu';
+  end if;
+  v_key := v_stamp->>'posted_idempotency_key';
+  if v_key is distinct from
+    'em' || replace('ccd11111-1111-4111-8111-111111111111', '-', '') || 'g1'
+  then
+    raise exception 'chave depois do detach: %', v_key;
+  end if;
+
+  if public.clear_pix_provider_ref(
+    'ccd31111-1111-4111-8111-111111111111',
+    'ORDE_CLEAR'
+  ) is null then
+    raise exception 'clear não rodou como service_role';
+  end if;
+  select pix_key_generation, billing_type
+    into v_gen, v_billing
+  from public.payment_charges
+  where id = 'ccd31111-1111-4111-8111-111111111111';
+  if v_gen is distinct from 1 or v_billing is distinct from 'CREDIT_CARD' then
+    raise exception 'clear geração % billing %', v_gen, v_billing;
+  end if;
+end $$;
+
+reset role;

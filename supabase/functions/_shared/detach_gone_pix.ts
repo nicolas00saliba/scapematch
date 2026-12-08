@@ -30,7 +30,7 @@ async function detachWithoutFunction(
 ): Promise<string | null> {
   const found = await admin
     .from("payment_charges")
-    .select("status, billing_type, provider_ref")
+    .select("status, billing_type, provider_ref, pix_key_generation")
     .eq("id", chargeId)
     .maybeSingle();
   if (found.error) throw new Error("erro");
@@ -38,6 +38,7 @@ async function detachWithoutFunction(
     status?: string;
     billing_type?: string;
     provider_ref?: string | null;
+    pix_key_generation?: number;
   } | null;
   if (
     !row ||
@@ -48,12 +49,16 @@ async function detachWithoutFunction(
     return null;
   }
   const attemptId = crypto.randomUUID();
+  const generation = Number(row.pix_key_generation ?? 0);
   const updated = await admin
     .from("payment_charges")
     .update({
       provider_ref: null,
       qr_code: null,
       qr_code_base64: null,
+      posted_idempotency_key: null,
+      pix_expires_at: null,
+      pix_key_generation: (Number.isInteger(generation) ? generation : 0) + 1,
       status: "creating",
       reserved_at: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
       attempt_id: attemptId,

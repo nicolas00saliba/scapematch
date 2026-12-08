@@ -555,6 +555,7 @@ export async function createCharge(
             pixExpiresAt: hold.pix_expires_at,
             createdAt: hold.created_at,
             nowMs: Date.now(),
+            billingType: "PIX",
           })
         ) {
           return json({ error: "pagamento em andamento" }, 409);
@@ -611,12 +612,16 @@ export async function createCharge(
         }
       }
       if (createPix) {
+        const holdForPost = await readPixHold(admin, reserved.id);
         const expiresAt = pixExpiresAtFrom(Date.now());
         const stamped = await stampPixPost(
           admin,
           reserved.id,
           attemptId,
-          pixPostedIdempotencyKey(reserved.id),
+          pixPostedIdempotencyKey(
+            reserved.id,
+            holdForPost.pix_key_generation,
+          ),
           expiresAt,
         );
         if (!stamped) {
@@ -626,7 +631,7 @@ export async function createCharge(
           const pix = await pagbank.createPix({
             customer: customerId,
             value: amountCents / 100,
-            dueDate: stamped.pix_expires_at,
+            dueDate: expiresAt.slice(0, 10),
             description,
             externalReference: pixExternalReference(groupId, user.id),
             idempotencyKey: stamped.posted_idempotency_key,
@@ -1414,12 +1419,15 @@ type PixHold = {
   posted_idempotency_key: string | null;
   pix_expires_at: string | null;
   created_at: string | null;
+  pix_key_generation: number;
 };
 
 async function readPixHold(admin: ChargeDb, chargeId: string): Promise<PixHold> {
   const { data, error } = await admin
     .from("payment_charges")
-    .select("posted_idempotency_key, pix_expires_at, created_at")
+    .select(
+      "posted_idempotency_key, pix_expires_at, created_at, pix_key_generation",
+    )
     .eq("id", chargeId)
     .maybeSingle();
   if (error || !data) {
@@ -1427,9 +1435,11 @@ async function readPixHold(admin: ChargeDb, chargeId: string): Promise<PixHold> 
       posted_idempotency_key: null,
       pix_expires_at: null,
       created_at: null,
+      pix_key_generation: 0,
     };
   }
   const row = data as Record<string, unknown>;
+  const generation = Number(row.pix_key_generation);
   return {
     posted_idempotency_key: typeof row.posted_idempotency_key === "string"
       ? row.posted_idempotency_key
@@ -1437,6 +1447,9 @@ async function readPixHold(admin: ChargeDb, chargeId: string): Promise<PixHold> 
     pix_expires_at: typeof row.pix_expires_at === "string"
       ? row.pix_expires_at
       : null,
+    pix_key_generation: Number.isInteger(generation) && generation >= 0
+      ? generation
+      : 0,
     created_at: typeof row.created_at === "string" ? row.created_at : null,
   };
 }
@@ -1582,6 +1595,7 @@ async function dropExpiredReservation(
         pixExpiresAt: hold.pix_expires_at,
         createdAt: hold.created_at,
         nowMs: Date.now(),
+        billingType: input.billingType,
       })
     ) {
       return false;
