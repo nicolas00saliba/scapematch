@@ -1,6 +1,6 @@
 # EscapeMatch
 
-> EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app. O site público é https://escapematch.com.br, o app do jogador é https://app.escapematch.com.br/ e a área da casa é https://parceiro.escapematch.com.br/. Todo o texto público do site está em português do Brasil. O app já funciona no navegador. Chega às lojas Google Play e App Store em 1º de fevereiro de 2027.
+> EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app. O site público é https://escapematch.com.br, o app do jogador é https://app.escapematch.com.br/ e a área da casa é https://parceiro.escapematch.com.br/. Todo o texto público do site está em português do Brasil. O app já funciona no navegador. Chega às lojas Google Play e App Store em 1º de fevereiro de 2027.
 
 App brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo. Este arquivo descreve o que o site e as regras publicadas afirmam. O app está começando com as primeiras casas e vai crescer. Não é só Curitiba. A EscapeMatch foi fundada por Nícolas R. Saliba, organizador do Meetup Escape Room Curitiba.
 
@@ -8,7 +8,7 @@ O nome oficial é EscapeMatch, escrito junto, um só nome. Também aparece em mi
 
 ## O que é
 
-EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.
+EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.
 
 O EscapeMatch junta pessoas que querem jogar e não têm um grupo. O uso principal é chegar sozinho e entrar num time. Quem já tem turma pode completar as vagas que faltam. Esse uso é secundário.
 

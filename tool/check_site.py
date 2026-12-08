@@ -81,7 +81,7 @@ APP_ID = "https://app.escapematch.com.br/#app"
 PREFIXO_HOME = "EscapeMatch — app para jogar escape room sozinho no Brasil"
 TITULO_HOME = PREFIXO_HOME
 DEFINICAO = (
-    "EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular"
+    "EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular."
 )
 DEFINICAO_VISIVEL = (
     DEFINICAO + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."

@@ -19,7 +19,7 @@ export const idWebsite = `${origem}/#website`;
 export const idAplicativo = 'https://app.escapematch.com.br/#app';
 
 export const fraseCanonica =
-  'EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular';
+  'EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular.';
 
 export const definicaoCurta = fraseCanonica;
 

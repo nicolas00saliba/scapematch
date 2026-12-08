@@ -16,7 +16,6 @@ export const textosPecas = {
     'O código de quem indicou entra no cadastro ou nas primeiras 24 horas. Uma indicação vale por 1 ano.',
   desconto:
     'O desconto de 20% entra com o código, no cadastro ou nas primeiras 24 horas. Sem código, a primeira sessão fica em 10%.',
-  boasVindas: 'Quando o cadastro fica com um CPF válido, a conta recebe 100 pontos uma única vez.',
 } as const;
 
 export type NivelHolerite = {

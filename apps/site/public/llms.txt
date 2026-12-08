@@ -1,6 +1,6 @@
 # EscapeMatch
 
-> EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app. O site é https://escapematch.com.br e o app do jogador é https://app.escapematch.com.br/
+> EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app. O site é https://escapematch.com.br e o app do jogador é https://app.escapematch.com.br/
 
 App brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo. O app já funciona no navegador, em https://app.escapematch.com.br/. Chega às lojas Google Play e App Store em 1º de fevereiro de 2027. O app está começando com as primeiras casas e vai crescer. Não é só Curitiba.
 
