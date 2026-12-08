@@ -4,6 +4,7 @@ import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/core/ui/window_class.dart';
+import 'package:scapematch/features/catalog/presentation/houses_section.dart';
 import 'package:scapematch/features/catalog/presentation/rooms_carousel.dart';
 import 'package:scapematch/features/cities/presentation/city_selector.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_section.dart';
@@ -11,7 +12,7 @@ import 'package:scapematch/features/groups/presentation/game_type_selector.dart'
 import 'package:scapematch/features/news/presentation/news_section.dart';
 import 'package:scapematch/features/promos/presentation/promo_carousel.dart';
 
-/// Home: cidade e jogo, grupos, promoções, novidades e um carrossel de salas.
+/// Home: cidade e jogo, grupos, promoções, novidades, casas e salas.
 /// No site, promoções e novidades ficam lado a lado logo abaixo da busca,
 /// e os grupos viram uma grade compacta.
 class HomeScreen extends ConsumerWidget {
@@ -40,6 +41,8 @@ class HomeScreen extends ConsumerWidget {
               PromoCarousel(),
             ],
             if (!desktop) ...const [SizedBox(height: 12), NewsSection()],
+            const SizedBox(height: 12),
+            const HousesSection(),
             const SizedBox(height: 12),
             const RoomsCarousel(),
           ],
