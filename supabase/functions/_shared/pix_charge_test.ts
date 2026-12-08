@@ -83,6 +83,9 @@ Deno.test("create-charge reserva o Pix e não troca provider_ref", async () => {
   assert(source.includes("clear_pix_provider_ref"));
   assert(source.includes("record_orphan_payment"));
   assert(source.includes("findByExternalReference"));
+  assert(source.includes("replayOrder"));
+  assert(source.includes("providerRef: existing.provider_ref"));
+  assertEquals(source.includes("findPix"), false);
   assert(source.includes("p_attempt_id"));
   assertEquals(source.includes(".update(row)"), false);
   assertEquals(source.includes("persistPixCharge"), false);

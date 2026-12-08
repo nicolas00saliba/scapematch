@@ -166,6 +166,7 @@ declare
   v_orphan uuid;
   v_deleted boolean;
   v_attempt uuid;
+  v_posted text;
   v_settle jsonb;
   v_status text;
   v_def text;
@@ -223,6 +224,12 @@ begin
   where elem->>'charge_id' = 'cc611111-1111-4111-8111-111111111111';
   if v_attempt is not distinct from 'cc711111-1111-4111-8111-111111111111'::uuid then
     raise exception 'claim não renovou o attempt';
+  end if;
+  select elem->>'posted_attempt_id' into v_posted
+  from jsonb_array_elements(v_work->'creating') elem
+  where elem->>'charge_id' = 'cc611111-1111-4111-8111-111111111111';
+  if v_posted is distinct from 'cc711111-1111-4111-8111-111111111111' then
+    raise exception 'claim não devolveu o attempt que postou';
   end if;
   if not public.confirm_reconcile_claim(
     'cc611111-1111-4111-8111-111111111111',

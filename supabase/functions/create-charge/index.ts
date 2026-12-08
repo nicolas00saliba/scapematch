@@ -18,10 +18,12 @@ import {
   type InstallmentCharge,
 } from "../_shared/pagbank_rules.ts";
 import {
+  pagbankOrderOrChargeId,
   providerPaymentGone,
   PagBankProvider,
   commissionCents,
   fixedReaisFromCents,
+  PixIdempotencyInUse,
   PixReservationLost,
   PixReuseRejected,
 } from "../_shared/pagbank_provider.ts";
@@ -543,83 +545,9 @@ export async function createCharge(
         fixedValue: split.fixedValue,
       };
       let attemptId = reserved.attempt_id;
-      let createPix = action === "create";
-      if (action === "reclaim") {
-        let found: Awaited<ReturnType<PagBankProvider["findPix"]>> = null;
-        try {
-          found = await pagbank.findPix(
-            pixExternalReference(groupId, user.id),
-          );
-        } catch (_error) {
-          found = null;
-        }
-        if (found) {
-          const full = await paymentOrGone(pagbank, found.id);
-          if (providerPaymentGone(full)) {
-            const claimed = await claimExpiredPixReservation(
-              admin,
-              reserved.id,
-            );
-            if (!claimed) {
-              return json({ error: "pagamento em andamento" }, 409);
-            }
-            attemptId = claimed;
-            createPix = true;
-          } else if (!pixMatchesCharge(full, expected)) {
-            return json({ error: "pix_reuse_mismatch" }, 409);
-          } else {
-          const stored = await attachPixProvider(
-            admin,
-            reserved.id,
-            found.id,
-            attemptId,
-          );
-          if (!stored) return json({ error: "pagamento em andamento" }, 409);
-          const remote = stored === found.id
-            ? full
-            : await paymentOrGone(pagbank, stored);
-          if (stored !== found.id && !pixMatchesCharge(remote, expected)) {
-            return json({ error: "pix_reuse_mismatch" }, 409);
-          }
-          const confirmed = confirmedChargeStatus(String(remote.status ?? ""));
-          if (!confirmed) return json({ error: "pix_reuse_mismatch" }, 409);
-          if (confirmed === "paid") {
-            await syncPayerDocument(admin, pagbank, {
-              id: reserved.id,
-              user_id: user.id,
-              billing_type: "PIX",
-              provider_ref: stored,
-            }, remote);
-          }
-          const transition = await applyPaymentTransition(
-            admin,
-            reserved.id,
-            confirmed,
-            mayCredit && confirmed === "paid",
-          );
-          status = transition.status;
-          providerRef = stored;
-          if (status === "pending" && !existing?.qr_code) {
-            const qr = await pagbank.getPixQrCode(providerRef);
-            qrCode = qr.payload;
-            qrImage = qr.encodedImage;
-            const qrSaved = await admin.from("payment_charges").update({
-              qr_code: qrCode,
-              qr_code_base64: qrImage,
-            }).eq("id", savedId);
-            if (qrSaved.error) return json({ error: publicError("erro") }, 400);
-          } else {
-            qrCode = existing?.qr_code ?? null;
-            qrImage = existing?.qr_code_base64 ?? null;
-          }
-          }
-        } else {
-          const claimed = await claimExpiredPixReservation(admin, reserved.id);
-          if (!claimed) return json({ error: "pagamento em andamento" }, 409);
-          attemptId = claimed;
-          createPix = true;
-        }
-      }
+      // Reclaim usa o attempt que pode ter postado. A chave leva esse id,
+      // então o POST devolve o pedido órfão ou cria o Pix certo.
+      let createPix = action === "create" || action === "reclaim";
       if (action === "reuse" && reserved.provider_ref) {
         const full = await paymentOrGone(pagbank, reserved.provider_ref);
         if (providerPaymentGone(full)) {
@@ -669,12 +597,13 @@ export async function createCharge(
       }
       if (createPix) {
         try {
-          const pix = await pagbank.createPix({
+          let pix = await pagbank.createPix({
             customer: customerId,
             value: amountCents / 100,
             dueDate,
             description,
             externalReference: pixExternalReference(groupId, user.id),
+            attemptId: attemptId ?? "",
             split,
             extraSplits: await reserveSplitsFor(
               Math.round(split.fixedValue * 100),
@@ -738,6 +667,62 @@ export async function createCharge(
           status = transition.status;
           qrCode = pix.payload || null;
           qrImage = pix.encodedImage || null;
+          if (action === "reclaim") {
+            const remote = await paymentOrGone(pagbank, pix.id);
+            if (providerPaymentGone(remote)) {
+              const reopened = await detachGonePix(admin, reserved.id, pix.id);
+              if (!reopened) {
+                return json({ error: "pagamento em andamento" }, 409);
+              }
+              attemptId = reopened;
+              const again = await pagbank.createPix({
+                customer: customerId,
+                value: amountCents / 100,
+                dueDate,
+                description,
+                externalReference: pixExternalReference(groupId, user.id),
+                attemptId,
+                split,
+                extraSplits: await reserveSplitsFor(
+                  Math.round(split.fixedValue * 100),
+                  reserved.id,
+                ),
+                onCreated: async (payment) => {
+                  const stored = await attachPixProvider(
+                    admin,
+                    reserved.id,
+                    payment.id,
+                    attemptId,
+                  );
+                  if (!stored || stored !== payment.id) {
+                    throw new PixReservationLost(payment.id);
+                  }
+                },
+                onCancelFailed: (paymentId) =>
+                  recordOrphanPayment(admin, {
+                    providerRef: paymentId,
+                    chargeId: reserved.id,
+                    attemptId,
+                    billingType: "PIX",
+                    reason: "cancel_failed",
+                  }),
+              });
+              const nextAgain = localChargeStatus(again.status);
+              const transitionAgain = await applyPaymentTransition(
+                admin,
+                reserved.id,
+                nextAgain,
+                mayCredit && nextAgain === "paid",
+              );
+              pix = again;
+              providerRef = again.id;
+              status = transitionAgain.status;
+              qrCode = again.payload || null;
+              qrImage = again.encodedImage || null;
+            } else if (!pixMatchesCharge(remote, expected)) {
+              return json({ error: "pix_reuse_mismatch" }, 409);
+            }
+          }
           const qrSaved = await admin.from("payment_charges").update({
             qr_code: qrCode,
             qr_code_base64: qrImage,
@@ -756,6 +741,9 @@ export async function createCharge(
             });
           }
         } catch (error) {
+          if (error instanceof PixIdempotencyInUse) {
+            return json({ error: "pagamento em andamento" }, 409);
+          }
           if (releaseReservationOnError(error)) {
             await releasePixReservation(admin, reserved.id, attemptId);
           }
@@ -995,6 +983,7 @@ export async function createCharge(
           chargeId: existing.id,
           attemptId: existing.attempt_id ?? null,
           billingType: existing.billing_type,
+          providerRef: existing.provider_ref,
           reference: existing.billing_type === "PIX"
             ? pixExternalReference(groupId, user.id)
             : (existing.idempotency_key ?? ""),
@@ -1072,6 +1061,7 @@ export async function createCharge(
             chargeId: reservedCard.id,
             attemptId: reservedCard.attempt_id,
             billingType: reservedCard.billing_type,
+            providerRef: reservedCard.provider_ref,
             reference: reservedCard.billing_type === "PIX"
               ? pixExternalReference(groupId, user.id)
               : (reservedCard.idempotency_key ?? idempotencyKey),
@@ -1557,30 +1547,48 @@ async function dropExpiredReservation(
     chargeId: string;
     attemptId: string | null;
     billingType: string;
+    providerRef?: string | null;
     reference: string;
   },
 ): Promise<boolean> {
-  if (input.reference) {
-    let remote: Awaited<ReturnType<PagBankProvider["findByExternalReference"]>> =
-      null;
+  const stored = pagbankOrderOrChargeId(input.providerRef ?? "");
+  let remote: Awaited<ReturnType<PagBankProvider["findByExternalReference"]>> =
+    null;
+  if (stored) {
     try {
-      remote = await pagbank.findByExternalReference(input.reference);
+      remote = await pagbank.findByExternalReference(stored);
     } catch (_error) {
-      remote = null;
+      return false;
     }
-    if (remote) {
-      if (lostAttemptCompensation(remote.status) === "refund") return false;
-      const gone = await pagbank.cancelPaymentConfirmed(remote.id);
-      if (!gone) {
-        await recordOrphanPayment(admin, {
-          providerRef: remote.id,
-          chargeId: input.chargeId,
-          attemptId: input.attemptId,
-          billingType: remote.billingType || input.billingType,
-          reason: "cancel_failed",
-        });
-        return false;
-      }
+  } else if (input.reference) {
+    const attemptForKey = input.billingType === "PIX"
+      ? (input.attemptId ?? "")
+      : "";
+    if (input.billingType === "PIX" && !attemptForKey) return false;
+    try {
+      remote = await pagbank.replayOrder({
+        externalReference: input.reference,
+        attemptId: attemptForKey,
+        billingType: input.billingType,
+      });
+    } catch (_error) {
+      return false;
+    }
+  } else {
+    return false;
+  }
+  if (remote && !providerPaymentGone(remote)) {
+    if (lostAttemptCompensation(remote.status) === "refund") return false;
+    const gone = await pagbank.cancelPaymentConfirmed(remote.id);
+    if (!gone) {
+      await recordOrphanPayment(admin, {
+        providerRef: remote.id,
+        chargeId: input.chargeId,
+        attemptId: input.attemptId,
+        billingType: remote.billingType || input.billingType,
+        reason: "cancel_failed",
+      });
+      return false;
     }
   }
   return await releaseExpiredPixReservation(

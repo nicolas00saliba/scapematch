@@ -1,5 +1,8 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { PagBankProvider } from "../_shared/pagbank_provider.ts";
+import {
+  orderIdempotencyKey,
+  PagBankProvider,
+} from "../_shared/pagbank_provider.ts";
 import {
   reconcilePagBankTimeoutMs,
   reconcilePayments,
@@ -115,6 +118,20 @@ function providerFor(
         }),
       );
     }
+    if (method === "POST" && url.endsWith("/orders")) {
+      const key = new Headers(init?.headers).get("x-idempotency-key") ?? "";
+      const payment = payments.find((item) => item.idempotencyKey === key);
+      if (!payment) {
+        return Promise.resolve(new Response("não", { status: 404 }));
+      }
+      const cents = typeof payment.value === "number"
+        ? Math.round(payment.value * 100)
+        : 10000;
+      return Promise.resolve(new Response(JSON.stringify({
+        ...payment,
+        amount: payment.amount ?? { value: cents, currency: "BRL" },
+      }), { status: 200 }));
+    }
     if (url.endsWith("/cancel") && method === "POST") {
       const id = match?.[1] ?? "pay";
       return Promise.resolve(
@@ -152,7 +169,7 @@ Deno.test("creating vencido sem cobrança no PagBank libera a reserva", async ()
   );
   assertEquals(result, { resolved: 1, pending: 0 });
   assertEquals(http.some((call) => call.includes("reference_id=")), false);
-  assertEquals(http.some((call) => call.includes("/orders")), false);
+  assert(http.some((call) => call.startsWith("POST ") && call.endsWith("/orders")));
   assertEquals(
     rpc.some((call) =>
       call.name === "release_pix_reservation" &&
@@ -162,18 +179,109 @@ Deno.test("creating vencido sem cobrança no PagBank libera a reserva", async ()
   );
 });
 
+Deno.test("creating sem provider_ref não solta se o replay falha", async () => {
+  const rpc: Call[] = [];
+  const http: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    http.push(`${init?.method ?? "GET"} ${url}`);
+    return Promise.resolve(new Response("fora", { status: 500 }));
+  };
+  const result = await reconcilePayments(
+    adminFor({
+      creating: [{
+        ...creatingCard,
+        billing_type: "PIX",
+        external_reference: "pix:g:u",
+        posted_attempt_id: attemptId,
+      }],
+      orphans: [],
+    }, rpc),
+    new PagBankProvider(
+      "pagbank-secret-key",
+      "https://sandbox.api.pagseguro.com",
+      fetchFn,
+      () => Promise.resolve(),
+      "ACCO_PRIMARY",
+    ),
+  );
+  assertEquals(result, { resolved: 0, pending: 1 });
+  assertEquals(rpc.some((call) => call.name === "release_pix_reservation"), false);
+  assertEquals(http.some((call) => call.includes("reference_id=")), false);
+  assert(http.some((call) => call.startsWith("POST ") && call.endsWith("/orders")));
+});
+
+Deno.test("creating Pix sem o attempt postado não solta a vaga", async () => {
+  const rpc: Call[] = [];
+  const http: string[] = [];
+  const result = await reconcilePayments(
+    adminFor({
+      creating: [{
+        ...creatingCard,
+        billing_type: "PIX",
+        external_reference: "pix:g:u",
+      }],
+      orphans: [],
+    }, rpc),
+    providerFor(http, []),
+  );
+  assertEquals(result, { resolved: 0, pending: 1 });
+  assertEquals(http.length, 0);
+  assertEquals(rpc.some((call) => call.name === "release_pix_reservation"), false);
+});
+
+Deno.test("creating sem provider_ref cancela o Pix da chave postada", async () => {
+  const rpc: Call[] = [];
+  const http: string[] = [];
+  const posted = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const fence = attemptId;
+  const key = orderIdempotencyKey("pix:g:u", posted);
+  const result = await reconcilePayments(
+    adminFor({
+      creating: [{
+        charge_id: creatingCard.charge_id,
+        attempt_id: fence,
+        posted_attempt_id: posted,
+        billing_type: "PIX",
+        external_reference: "pix:g:u",
+      }],
+      orphans: [],
+    }, rpc),
+    providerFor(http, [{
+      id: "CHAR_PIX",
+      status: "PENDING",
+      billingType: "PIX",
+      externalReference: "pix:g:u",
+      idempotencyKey: key,
+    }]),
+  );
+  assertEquals(result.resolved, 1);
+  assert(http.some((call) =>
+    call.startsWith("POST ") && call.endsWith("/orders")
+  ));
+  assert(http.some((call) => call.endsWith("/charges/CHAR_PIX/cancel")));
+  assertEquals(http.some((call) => call.includes("reference_id=")), false);
+  assert(rpc.some((call) =>
+    call.name === "confirm_reconcile_claim" &&
+    call.args.p_attempt_id === fence
+  ));
+  assertEquals(
+    rpc.some((call) => call.name === "release_pix_reservation"),
+    true,
+  );
+});
+
 Deno.test("pré-autorização vencida sai com refund, Pix pendente com DELETE", async () => {
   const rpc: Call[] = [];
   const http: string[] = [];
   const work = {
     creating: [
-      { ...creatingCard, provider_ref: "CHAR_CARD" },
+      creatingCard,
       {
         charge_id: "66666666-6666-6666-6666-666666666666",
         attempt_id: "77777777-7777-7777-7777-777777777777",
+        posted_attempt_id: "77777777-7777-7777-7777-777777777777",
         billing_type: "PIX",
         external_reference: "pix:g:u",
-        provider_ref: "CHAR_PIX",
       },
     ],
     orphans: [],
@@ -186,12 +294,17 @@ Deno.test("pré-autorização vencida sai com refund, Pix pendente com DELETE", 
         status: "AUTHORIZED",
         billingType: "CREDIT_CARD",
         externalReference: "idem-card-1",
+        idempotencyKey: orderIdempotencyKey("idem-card-1"),
       },
       {
         id: "CHAR_PIX",
         status: "PENDING",
         billingType: "PIX",
         externalReference: "pix:g:u",
+        idempotencyKey: orderIdempotencyKey(
+          "pix:g:u",
+          "77777777-7777-7777-7777-777777777777",
+        ),
       },
     ]),
   );
@@ -297,7 +410,7 @@ Deno.test("lease vencido depois da retomada não cancela no PagBank", async () =
   const result = await reconcilePayments(
     adminFor(
       {
-        creating: [{ ...creatingCard, provider_ref: "CHAR_CARD" }],
+        creating: [creatingCard],
         orphans: [{
           id: "88888888-8888-8888-8888-888888888888",
           provider_ref: "CHAR_ORFAO",
@@ -316,6 +429,7 @@ Deno.test("lease vencido depois da retomada não cancela no PagBank", async () =
         status: "AUTHORIZED",
         billingType: "CREDIT_CARD",
         externalReference: "idem-card-1",
+        idempotencyKey: orderIdempotencyKey("idem-card-1"),
       },
       {
         id: "CHAR_ORFAO",
@@ -589,6 +703,12 @@ Deno.test("migrações cercam a chave, o lote e o cron sem service role", async 
       import.meta.url,
     ),
   );
+  const postedAttempt = await Deno.readTextFile(
+    new URL(
+      "../../migrations/20261208143000_claim_posted_attempt.sql",
+      import.meta.url,
+    ),
+  );
   const schedule = await Deno.readTextFile(
     new URL(
       "../../migrations/20261105222000_payment_reconcile_schedule.sql",
@@ -608,6 +728,10 @@ Deno.test("migrações cercam a chave, o lote e o cron sem service role", async 
   assert(reconcilePagBankTimeoutMs * 4 < pixLeaseMs);
   assert(claim.includes("order by"));
   assertEquals(claim.includes("left join"), false);
+  assert(postedAttempt.includes("posted_attempt_id"));
+  assert(postedAttempt.includes("for update skip locked"));
+  assert(postedAttempt.includes("limit 10"));
+  assertEquals(postedAttempt.includes("limit 50"), false);
   assert(schedule.includes("x-reconcile-secret"));
   assert(schedule.includes("reconcile_secret"));
   assertEquals(schedule.includes("reconcile_payments_authorization"), false);

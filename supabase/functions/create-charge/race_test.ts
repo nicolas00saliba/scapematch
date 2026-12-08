@@ -547,8 +547,10 @@ function providerFor(
   },
 ) {
   let seq = 0;
+  const inflight = new Map<string, "pending" | Payment>();
   const fetchFn = async (url: string, init?: RequestInit) => {
     let method = init?.method ?? "GET";
+    let idemKey = "";
     store.calls.push(`${method} ${url}`);
     if (method === "GET" && url.includes("/charges/fees/calculate")) {
       return new Response(JSON.stringify({
@@ -593,6 +595,22 @@ function providerFor(
         encodeURIComponent(ref)
       }`;
     } else if (method === "POST" && url.endsWith("/orders")) {
+      idemKey = new Headers(init?.headers).get("x-idempotency-key") ?? "";
+      if (idemKey && inflight.has(idemKey)) {
+        const hit = inflight.get(idemKey);
+        if (hit === "pending") {
+          return new Response(JSON.stringify({
+            error_messages: [{
+              code: "40005",
+              description: "idempotency_key_in_use",
+            }],
+          }), { status: 409 });
+        }
+        return new Response(JSON.stringify(paymentBody(hit as Payment)), {
+          status: 200,
+        });
+      }
+      if (idemKey) inflight.set(idemKey, "pending");
       const parsed = JSON.parse(String(init?.body ?? "{}")) as {
         reference_id?: string;
         charges?: { payment_method?: { type?: string } }[];
@@ -734,22 +752,30 @@ function providerFor(
         value: 100,
         split: [{ walletId: "wal_house", fixedValue: 90 }],
       };
+      const keep = (payment: Payment) => {
+        if (idemKey) inflight.set(idemKey, payment);
+        return new Response(JSON.stringify(paymentBody(payment)), {
+          status: 200,
+        });
+      };
+      const dropKey = (response: Response) => {
+        if (idemKey) inflight.delete(idemKey);
+        return response;
+      };
       if (body.billingType === "PIX" && hooks.onPixPost) {
         const held = await hooks.onPixPost(payment);
-        if (held instanceof Response) return held;
+        if (held instanceof Response) return dropKey(held);
         if (!store.payments.includes(held)) store.payments.push(held);
-        return new Response(JSON.stringify(paymentBody(held)), { status: 200 });
+        return keep(held);
       }
       if (body.billingType === "CREDIT_CARD" && hooks.onCardPost) {
         const held = await hooks.onCardPost(payment);
-        if (held instanceof Response) return held;
+        if (held instanceof Response) return dropKey(held);
         if (!store.payments.includes(held)) store.payments.push(held);
-        return new Response(JSON.stringify(paymentBody(held)), { status: 200 });
+        return keep(held);
       }
       store.payments.push(payment);
-      return new Response(JSON.stringify(paymentBody(payment)), {
-        status: 200,
-      });
+      return keep(payment);
     }
     return new Response("não", { status: 500 });
   };
@@ -782,7 +808,7 @@ function chargeRuntime(store: Store, pagbank: PagBankProvider) {
   };
 }
 
-Deno.test("Pix e Pix: a tentativa que perde cancela o próprio pagamento", async () => {
+Deno.test("Pix e Pix: tentativa em voo não abre outro pedido", async () => {
   const store = makeStore();
   let releaseFirst: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -809,21 +835,22 @@ Deno.test("Pix e Pix: a tentativa que perde cancela o próprio pagamento", async
   const first = createCharge(request("PIX", "idem-pix-a1"), runtime);
   await startedGate;
   const second = await createCharge(request("PIX", "idem-pix-b1"), runtime);
+  assertEquals(second.status, 409);
   releaseFirst();
-  const loser = await first;
-  const winner = await second.json();
-  assertEquals(loser.status, 409);
-  assertEquals(winner.status, "pending");
+  const owner = await first;
+  const body = await owner.json();
+  assertEquals(owner.status, 200);
+  assertEquals(body.status, "pending");
   assertEquals(store.charges.length, 1);
-  assertEquals(store.charges[0].provider_ref, winner.provider_ref);
+  assertEquals(store.charges[0].provider_ref, body.provider_ref);
   const live = store.payments.filter((item) => item.status !== "DELETED");
   assertEquals(live.length, 1);
-  assertEquals(live[0].id, winner.provider_ref);
+  assertEquals(live[0].id, body.provider_ref);
   assertEquals(store.orphans.length, 0);
-  assert(store.payments.some((item) => item.status === "DELETED"));
+  assertEquals(store.payments.some((item) => item.status === "DELETED"), false);
 });
 
-Deno.test("Pix e cartão: o cartão é aceito antes de apagar o Pix", async () => {
+Deno.test("Pix em voo não solta a vaga para o cartão", async () => {
   const store = makeStore();
   let releaseFirst: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -850,30 +877,29 @@ Deno.test("Pix e cartão: o cartão é aceito antes de apagar o Pix", async () =
     request("CREDIT_CARD", "idem-card-px"),
     runtime,
   );
+  const cardBody = await card.json();
+  assertEquals(card.status, 409);
+  assertEquals(cardBody.error, "pagamento em andamento");
   releaseFirst();
   const pixResult = await pix;
-  const cardBody = await card.json();
-  assertEquals(pixResult.status, 409);
-  assertEquals(card.status, 200);
-  assertEquals(cardBody.billing_type, "CREDIT_CARD");
+  const pixBody = await pixResult.json();
+  assertEquals(pixResult.status, 200);
+  assertEquals(pixBody.billing_type, "PIX");
   assertEquals(store.charges.length, 1);
-  assertEquals(store.charges[0].billing_type, "CREDIT_CARD");
-  assertEquals(store.charges[0].provider_ref, cardBody.provider_ref);
+  assertEquals(store.charges[0].billing_type, "PIX");
+  assertEquals(store.charges[0].provider_ref, pixBody.provider_ref);
   const pixPayment = store.payments.find((item) => item.billingType === "PIX");
-  assertEquals(pixPayment?.status, "DELETED");
-  const posts = store.calls
-    .map((call, index) => ({ call, index }))
-    .filter((item) =>
-      item.call.startsWith("POST ") && item.call.endsWith("/orders")
-    );
-  const deleted = store.calls.findIndex((call) => call.includes("/cancel"));
+  assertEquals(pixPayment?.status, "PENDING");
+  const cardPayment = store.payments.find((item) =>
+    item.billingType === "CREDIT_CARD"
+  );
+  assert(
+    cardPayment?.status === "DELETED" || cardPayment?.status === "REFUNDED",
+  );
   assertEquals(
     store.calls.some((call) => call.includes("reference_id=")),
     false,
   );
-  assert(posts.length >= 2);
-  assert(posts[1].index > posts[0].index);
-  assert(deleted > posts[1].index);
   assertEquals(store.orphans.length, 0);
 });
 
@@ -929,7 +955,7 @@ Deno.test("cartão e cartão: captura já feita vira estorno, não cancelAuthori
   );
 });
 
-Deno.test("release atrasado não apaga a reserva que o reclaim já assumiu", async () => {
+Deno.test("Pix em voo bloqueia o retry e o 400 solta só essa tentativa", async () => {
   const store = makeStore();
   let releaseLoser: () => void = () => undefined;
   const loserGate = new Promise<void>((resolve) => {
@@ -938,14 +964,6 @@ Deno.test("release atrasado não apaga a reserva que o reclaim já assumiu", asy
   let loserInside: () => void = () => undefined;
   const loserInsideGate = new Promise<void>((resolve) => {
     loserInside = resolve;
-  });
-  let releaseWinner: () => void = () => undefined;
-  const winnerGate = new Promise<void>((resolve) => {
-    releaseWinner = resolve;
-  });
-  let winnerInside: () => void = () => undefined;
-  const winnerInsideGate = new Promise<void>((resolve) => {
-    winnerInside = resolve;
   });
   let pixPosts = 0;
   const pagbank = providerFor(store, {
@@ -961,27 +979,28 @@ Deno.test("release atrasado não apaga a reserva que o reclaim já assumiu", asy
           { status: 400 },
         );
       }
-      winnerInside();
-      await winnerGate;
       return payment;
     },
   });
   const runtime = chargeRuntime(store, pagbank);
   const loser = createCharge(request("PIX", "idem-release-a"), runtime);
   await loserInsideGate;
-  const winner = createCharge(request("PIX", "idem-release-b"), runtime);
-  await winnerInsideGate;
+  const blocked = await createCharge(request("PIX", "idem-release-b"), runtime);
+  assertEquals(blocked.status, 409);
   releaseLoser();
-  await loser;
-  assertEquals(store.charges.length, 1);
-  assertEquals(store.charges[0].provider_ref, null);
-  releaseWinner();
-  const won = await winner;
-  const body = await won.json();
-  assertEquals(won.status, 200);
+  const failed = await loser;
+  assertEquals(failed.status, 502);
+  assertEquals(store.charges.length, 0);
+  assertEquals(store.payments.length, 0);
+  const again = await createCharge(
+    request("PIX", "idem-release-c"),
+    runtime,
+  );
+  const body = await again.json();
+  assertEquals(again.status, 200);
+  assertEquals(body.status, "pending");
   assertEquals(store.charges.length, 1);
   assertEquals(store.charges[0].provider_ref, body.provider_ref);
-  assertEquals(body.status, "pending");
 });
 
 Deno.test("captura com erro estorna e não deixa a cobrança em creating", async () => {
