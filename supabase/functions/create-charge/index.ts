@@ -462,6 +462,12 @@ export async function createCharge(
         points_only: true,
       });
     }
+    // A PagBank exige customer.tax_id em todo POST /orders (Pix e cartão).
+    const customerDetails = {
+      name: profile?.display_name ?? "Jogador",
+      email: user.email ?? "",
+      taxId: cpf,
+    };
     const previousCustomer = profile?.pagbank_customer_id as string | null;
     const resolvedCustomer = await resolveCustomerWithCpf(pagbank, {
       customerId: previousCustomer,
@@ -630,6 +636,7 @@ export async function createCharge(
         try {
           const pix = await pagbank.createPix({
             customer: customerId,
+            customerDetails,
             value: amountCents / 100,
             dueDate: expiresAt.slice(0, 10),
             description,
@@ -865,6 +872,7 @@ export async function createCharge(
       try {
         authorized = await pagbank.authorizeCard({
           customer: customerId,
+          customerDetails,
           value: amountCents / 100,
           dueDate,
           description,
@@ -930,6 +938,7 @@ export async function createCharge(
         cardRepost += 1;
         authorized = await pagbank.authorizeCard({
           customer: customerId,
+          customerDetails,
           value: amountCents / 100,
           dueDate,
           description,
