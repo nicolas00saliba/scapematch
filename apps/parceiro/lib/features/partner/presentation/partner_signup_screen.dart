@@ -2,6 +2,7 @@ import 'package:dominio/dominio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/core/observability/sentry_user.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/features/auth/presentation/google_sign_in_button.dart';
@@ -101,12 +102,8 @@ class _PartnerSignupScreenState extends ConsumerState<PartnerSignupScreen> {
         ref.read(partnerSessionProvider.notifier).adopt(account);
       }
       Navigator.of(context).pop();
-    } on Object {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = 'Não foi possível abrir a conta. Tente entrar.';
-      });
+    } on Object catch (error, stack) {
+      await _failOpen(error, stack);
     }
   }
 
@@ -158,13 +155,26 @@ class _PartnerSignupScreenState extends ConsumerState<PartnerSignupScreen> {
         ref.read(partnerSessionProvider.notifier).adopt(account);
       }
       Navigator.of(context).pop();
-    } on Object {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = 'Não foi possível abrir a conta. Tente entrar.';
-      });
+    } on Object catch (error, stack) {
+      await _failOpen(error, stack);
     }
+  }
+
+  Future<void> _failOpen(Object error, StackTrace stack) async {
+    if (!mounted) return;
+    await reportarErroTratado(
+      error,
+      stack,
+      aviso: partnerSessionExpired(error),
+    );
+    if (!mounted) return;
+    // A conta não entrou no painel. A sessão do Auth não fica órfã.
+    await ref.read(partnerSessionProvider.notifier).signOut();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = PartnerMessages.couldNotOpenAccount;
+    });
   }
 
   void _open(String title, String body) {

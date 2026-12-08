@@ -15,6 +15,7 @@ abstract final class PartnerMessages {
   static const sessionExpired = 'Sua sessão expirou. Entre de novo.';
   static const couldNotOpenAccount =
       'Não foi possível abrir a conta. Tente entrar.';
+  static const couldNotRefresh = 'Não foi possível atualizar a casa.';
   static const awaitingTitle = 'Aguardando aprovação';
   static const awaitingBody =
       'Recebemos o cadastro da casa. O painel abre quando um admin aprovar.';

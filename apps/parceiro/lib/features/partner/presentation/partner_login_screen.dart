@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/mode/app_mode.dart';
+import 'package:scapematch/core/observability/sentry_user.dart';
 import 'package:scapematch/features/auth/data/google_oauth.dart';
 import 'package:scapematch/features/auth/data/password_recovery.dart';
 import 'package:scapematch/features/auth/presentation/google_sign_in_button.dart';
@@ -74,11 +75,16 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
         ref.read(partnerSessionProvider.notifier).adopt(account);
       }
       setState(() => _busy = false);
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       if (!mounted) return;
-      if (partnerSessionExpired(error)) {
-        await ref.read(partnerSessionProvider.notifier).signOut();
-      }
+      await reportarErroTratado(
+        error,
+        stack,
+        aviso: partnerSessionExpired(error),
+      );
+      if (!mounted) return;
+      // A conta não entrou no painel. A sessão do Auth não fica órfã.
+      await ref.read(partnerSessionProvider.notifier).signOut();
       if (!mounted) return;
       setState(() {
         _busy = false;

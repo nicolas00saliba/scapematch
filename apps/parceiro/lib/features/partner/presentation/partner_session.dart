@@ -93,7 +93,9 @@ bool partnerSessionExpired(Object error) {
   if (error is AuthException) return true;
   if (error is PostgrestException) {
     final code = error.code;
-    if (code == '42501' || code == 'PGRST301') return true;
+    if (code == '42501' || code == 'PGRST301' || code == 'PGRST303') {
+      return true;
+    }
   }
   return error.toString().toLowerCase().contains('refresh_token_not_found');
 }
@@ -289,6 +291,13 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
     }
     await reportarErroTratado(error, stack);
     if (!_current(ticket)) return;
+    // A casa já estava na tela. Um timeout não pode derrubá-la.
+    if (_hasLoadedAccount(state)) {
+      ref
+          .read(partnerSessionNoticeProvider.notifier)
+          .show(PartnerMessages.couldNotRefresh);
+      return;
+    }
     _publish(_failedAccount());
   }
 
@@ -307,6 +316,13 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
   }
 
   bool _current(int ticket) => ref.mounted && ticket == _loadTicket;
+
+  /// Conta que o painel já mostrou. O placeholder de carga e a tela de erro não.
+  bool _hasLoadedAccount(PartnerAccount? account) {
+    if (account == null) return false;
+    final status = account.venueStatus;
+    return status != 'loading' && status != partnerSessionFailed;
+  }
 
   PartnerAccount _failedAccount() {
     final auth = ref.read(partnerAuthGatewayProvider);
@@ -344,6 +360,25 @@ final partnerPreferDeskProvider = NotifierProvider<PartnerPreferDesk, bool>(
 final partnerSessionProvider =
     NotifierProvider<PartnerSessionController, PartnerAccount?>(
       PartnerSessionController.new,
+    );
+
+/// Aviso leve quando a casa aberta continua e a releitura falhou.
+class PartnerSessionNotice {
+  const PartnerSessionNotice({this.text = ''});
+
+  final String text;
+}
+
+class PartnerSessionNoticeController extends Notifier<PartnerSessionNotice> {
+  @override
+  PartnerSessionNotice build() => const PartnerSessionNotice();
+
+  void show(String text) => state = PartnerSessionNotice(text: text);
+}
+
+final partnerSessionNoticeProvider =
+    NotifierProvider<PartnerSessionNoticeController, PartnerSessionNotice>(
+      PartnerSessionNoticeController.new,
     );
 
 class PartnerSectionController extends Notifier<PartnerSection> {

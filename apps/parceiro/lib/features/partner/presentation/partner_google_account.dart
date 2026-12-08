@@ -108,7 +108,8 @@ class _PartnerGoogleAccountGateState
   @override
   void initState() {
     super.initState();
-    if (!scapeUsesLiveBackend) {
+    // Teste do painel liga o backend sem criar o cliente.
+    if (!scapeUsesLiveBackend || !scapeSupabaseReady) {
       _ready = true;
       return;
     }

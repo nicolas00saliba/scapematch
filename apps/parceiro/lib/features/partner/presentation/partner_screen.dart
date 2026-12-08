@@ -39,6 +39,14 @@ class _PartnerSignedIn extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(partnerSessionNoticeProvider, (previous, next) {
+      if (previous == next || next.text.isEmpty) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger == null) return;
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(next.text)));
+    });
     if (session.venueStatus == 'loading') {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -55,6 +63,12 @@ class _PartnerSignedIn extends ConsumerWidget {
                 onPressed: () =>
                     ref.read(partnerSessionProvider.notifier).reload(),
                 child: const Text(PartnerMessages.retry),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () =>
+                    ref.read(partnerSessionProvider.notifier).signOut(),
+                child: const Text(PartnerMessages.signOut),
               ),
             ],
           ),
