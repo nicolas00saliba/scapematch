@@ -657,8 +657,24 @@ function providerFor(
       if (idemKey) inflight.set(idemKey, "pending");
       const parsed = JSON.parse(String(init?.body ?? "{}")) as {
         reference_id?: string;
+        customer?: { tax_id?: string };
         charges?: { reference_id?: string; payment_method?: { type?: string } }[];
       };
+      // customer.tax_id é obrigatório no POST /orders (objeto-order). Sem ele a
+      // PagBank responde 400 com um erro no campo.
+      if (!/^\d{11}(\d{3})?$/.test(parsed.customer?.tax_id ?? "")) {
+        inflight.delete(idemKey);
+        return new Response(
+          JSON.stringify({
+            error_messages: [{
+              code: "40002",
+              description: "invalid_parameter",
+              parameter_name: "customer.tax_id",
+            }],
+          }),
+          { status: 400 },
+        );
+      }
       // A PagBank limita reference_id do pedido e da cobrança a 64 caracteres
       // (https://developer.pagbank.com.br/reference/objeto-order). Acima disso
       // responde 400 com um erro por campo.
