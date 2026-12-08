@@ -7,6 +7,10 @@ import {
   pixExternalReference,
   pixLeaseExpired,
   pixMatchesCharge,
+  pixExpiresAtFrom,
+  pixPostedIdempotencyKey,
+  pixReleaseDue,
+  pixReleaseMarginMs,
   pixNeedsQr,
   pixReservationAction,
   releaseReservationOnError,
@@ -77,12 +81,17 @@ Deno.test("create-charge reserva o Pix e não troca provider_ref", async () => {
   assert(source.includes("attach_pix_provider"));
   assert(source.includes("pixReservationAction"));
   assert(source.includes("pixMatchesCharge"));
-  assert(source.includes("claim_expired_pix_reservation"));
   assert(source.includes("release_pix_reservation"));
   assert(source.includes("cancelPaymentConfirmed"));
   assert(source.includes("clear_pix_provider_ref"));
   assert(source.includes("record_orphan_payment"));
   assert(source.includes("findByExternalReference"));
+  assert(source.includes("stamp_pix_post"));
+  assert(source.includes("pixReleaseDue"));
+  assertEquals(source.includes("replayOrder"), false);
+  assertEquals(source.includes("claimExpiredPixReservation"), false);
+  assert(source.includes("providerRef: existing.provider_ref"));
+  assertEquals(source.includes("findPix"), false);
   assert(source.includes("p_attempt_id"));
   assertEquals(source.includes(".update(row)"), false);
   assertEquals(source.includes("persistPixCharge"), false);
@@ -206,6 +215,7 @@ Deno.test("lease de 2 minutos e 4xx liberam a reserva presa", () => {
     releaseReservationOnError(new Error("PagBank 400: recusado")),
     true,
   );
+  assertEquals(releaseReservationOnError(new Error("PagBank 408: timeout")), false);
   assertEquals(releaseReservationOnError(new Error("PagBank 422: x")), true);
   assertEquals(releaseReservationOnError(new Error("PagBank 500: fora")), false);
   assertEquals(
@@ -288,5 +298,71 @@ Deno.test("Pix pendente pede cancelamento; a ordem fica na cobrança", () => {
       leaseExpired: true,
     }),
     "drop_lease",
+  );
+});
+
+Deno.test("a vaga sem pedido só vence depois do QR e da margem", () => {
+  const now = Date.parse("2026-12-08T18:00:00.000Z");
+  const id = "44444444-4444-4444-8444-444444444444";
+  const key = pixPostedIdempotencyKey(id, 0);
+  const next = pixPostedIdempotencyKey(id, 1);
+  assertEquals(key, "em44444444444444448444444444444444g0");
+  assertEquals(next, "em44444444444444448444444444444444g1");
+  assertEquals(/[^A-Za-z0-9]/.test(key), false);
+  const expires = pixExpiresAtFrom(now);
+  assertEquals(expires, "2026-12-08T23:59:00-03:00");
+  assertEquals(
+    pixReleaseDue({
+      pixExpiresAt: expires,
+      createdAt: null,
+      nowMs: now,
+      billingType: "PIX",
+    }),
+    false,
+  );
+  assertEquals(
+    pixReleaseDue({
+      pixExpiresAt: expires,
+      createdAt: null,
+      nowMs: Date.parse(expires) + pixReleaseMarginMs,
+      billingType: "PIX",
+    }),
+    true,
+  );
+  assertEquals(
+    pixReleaseDue({
+      pixExpiresAt: null,
+      createdAt: "2026-12-08T15:00:00.000Z",
+      nowMs: now,
+      billingType: "PIX",
+    }),
+    false,
+  );
+  assertEquals(
+    pixReleaseDue({
+      pixExpiresAt: null,
+      createdAt: "2026-12-07T15:00:00.000Z",
+      nowMs: now,
+      billingType: "PIX",
+    }),
+    true,
+  );
+  assertEquals(
+    pixReleaseDue({
+      pixExpiresAt: null,
+      createdAt: null,
+      nowMs: now,
+      billingType: "PIX",
+    }),
+    false,
+  );
+  assertEquals(
+    pixReleaseDue({
+      pixExpiresAt: expires,
+      createdAt: null,
+      nowMs: now,
+      billingType: "CREDIT_CARD",
+    }),
+    true,
   );
 });
