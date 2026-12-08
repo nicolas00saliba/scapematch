@@ -5,20 +5,22 @@ import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
 import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
-import { desambiguacaoMarca, oQueE, tambemReserva } from '../data/perguntas-marca';
+import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../data/perguntas-marca';
 ---
 
 <Base
   title={tituloSobre}
   description={descricaoSobre}
   path="/sobre"
-  jsonLd={faqPage([oQueE, tambemReserva, ...desambiguacaoMarca])}
+  jsonLd={faqPage([oQueEEscapeMatch, oQueE, tambemReserva, ...desambiguacaoMarca])}
 >
   <PageTop
     titulo="Sobre a EscapeMatch"
     frase={definicao}
   />
   <article class="miolo pagina leitura">
+    <h2>{oQueEEscapeMatch.pergunta}</h2>
+    <p>{oQueEEscapeMatch.resposta}</p>
     <h2>Para quem não tem com quem ir</h2>
     <p>
       Tem gente que quer jogar escape room e acaba sem ir, porque a turma não fecha.
