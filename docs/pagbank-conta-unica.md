@@ -90,7 +90,8 @@ Só com o ok do Nícolas, passo a passo.
    `create-charge`, `settle-charges`, `reconcile-payments`, `pagbank-webhook`,
    `venue-payouts`, `schedule-venue-withdrawals`, `pagbank-transfer-webhook`,
    `venue-documents`, `venue-pagbank-balance`, `pagbank-signup`,
-   `pagbank-signup-probe`.
+   `pagbank-signup-probe`. `venue-pagbank-balance` não lê mais
+   `GET /accounts/balance`: devolve o saldo calculado pelas reservas.
 5. Deploy web do Parceiro e do Admin (reais e demos).
 6. O dono conecta a conta pelo Parceiro (Saques > Entrar com PagBank). Conferir
    a tela e rodar o roteiro abaixo.

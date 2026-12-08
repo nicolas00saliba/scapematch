@@ -23,7 +23,6 @@ import {
   findTransferInList,
   parseTransfer,
   parseWebhookList,
-  readAccountBalance,
   transferPayload,
   type TransferRequest,
   type TransferResult,
@@ -299,13 +298,6 @@ export function pickReusablePix(rows: unknown[]): PixPaymentRef | null {
 
 function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function warnBalanceShape(): void {
-  console.error(JSON.stringify({
-    scope: "pagbank-balance",
-    code: "balance_shape",
-  }));
 }
 
 export class PagBankProvider {
@@ -816,15 +808,6 @@ export class PagBankProvider {
         splitId: optionalString(normalized, "splitId"),
         expiresAt: pixExpiresAt(body),
       };
-    });
-  }
-
-  /// Saldo em centavos. GET /accounts/balance vem em reais decimais.
-  financeBalanceCents(): Promise<number> {
-    return this.#send("/accounts/balance", undefined, "GET").then((body) => {
-      const read = readAccountBalance(body);
-      if (!read.exact || read.field !== "balance") warnBalanceShape();
-      return read.cents;
     });
   }
 

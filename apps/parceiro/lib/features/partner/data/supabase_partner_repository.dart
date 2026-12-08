@@ -156,6 +156,7 @@ class SupabasePartnerRepository implements PartnerDesk {
       net += line.netCents;
       commission += line.commissionCents;
     }
+    final custody = await _reservationCustody(houseId);
     final names = <String, String>{
       for (final group in groups)
         for (final person in group.participants)
@@ -177,6 +178,8 @@ class SupabasePartnerRepository implements PartnerDesk {
       commissionCents: commission,
       netCents: net,
       reservedCents: _reserved(groups),
+      toReleaseCents: custody?.toReleaseCents,
+      releasedCents: custody?.releasedCents,
       lines: lines,
       moneyByGroup: {
         for (final line in lines)
@@ -196,6 +199,20 @@ class SupabasePartnerRepository implements PartnerDesk {
       invoices: invoices,
       fiscal: storedFiscal,
     );
+  }
+
+  Future<({int toReleaseCents, int releasedCents})?> _reservationCustody(
+    String houseId,
+  ) async {
+    try {
+      final raw = await scapeSupabase.rpc(
+        'venue_reservation_balance',
+        params: {'p_venue_id': houseId},
+      );
+      return reservationCustodyOf(raw);
+    } on Object {
+      return null;
+    }
   }
 
   Future<VenueFiscalProfile> _fiscalProfile(
@@ -702,4 +719,28 @@ List<StatementLine> _lines(
     );
   }
   return lines;
+}
+
+/// Linha de venue_reservation_balance. Sem os dois centavos inteiros, nulo.
+({int toReleaseCents, int releasedCents})? reservationCustodyOf(Object? data) {
+  final row = data is List ? (data.isEmpty ? null : data.first) : data;
+  if (row is! Map) return null;
+  final toRelease = strictCents(row['to_release_cents']);
+  final released = strictCents(row['released_cents']);
+  if (toRelease == null || released == null) return null;
+  return (toReleaseCents: toRelease, releasedCents: released);
+}
+
+/// Centavo inteiro. Fração e texto solto não viram número.
+int? strictCents(Object? value) {
+  if (value is int) return value;
+  if (value is num) {
+    if (!value.isFinite || value != value.roundToDouble()) return null;
+    return value.toInt();
+  }
+  final text = value is String ? value.trim() : null;
+  if (text != null && RegExp(r'^-?\d+$').hasMatch(text)) {
+    return int.tryParse(text);
+  }
+  return null;
 }

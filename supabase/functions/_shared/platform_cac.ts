@@ -10,8 +10,6 @@ import {
   pagbankSandboxBaseUrl,
   type PagBankFetch,
 } from "./pagbank_provider.ts";
-import { readAccountBalance } from "./pagbank_transfers.ts";
-
 export const maxCacAttempts = 8;
 
 export type CacEnv = { get(name: string): string | undefined };
@@ -185,7 +183,8 @@ async function sendOne(
     return "failed";
   }
   const balance = await client.balanceCents();
-  if (balance !== null && balance < row.amount_cents) {
+  // Sem a leitura bancária não há como saber se o valor cabe. Não envia.
+  if (balance === null || balance < row.amount_cents) {
     await finish(admin, row, "failed", "", "saldo");
     return "failed";
   }
@@ -254,27 +253,8 @@ export function pagbankCacClient(
       ? `${project}/functions/v1/pagbank-webhook`
       : "",
     async balanceCents() {
-      if (!token) return null;
-      const response = await fetchFn(`${api}/accounts/balance`, {
-        method: "GET",
-        headers,
-      });
-      if (!response.ok) return null;
-      const body = await response.json().catch(() => null);
-      if (!body || typeof body !== "object") return null;
-      const record = body as Record<string, unknown>;
-      try {
-        const read = readAccountBalance(record);
-        if (!read.exact || read.field !== "balance") {
-          console.error(JSON.stringify({
-            scope: "pagbank-balance",
-            code: "balance_shape",
-          }));
-        }
-        return read.cents;
-      } catch (_error) {
-        return null;
-      }
+      // GET /accounts/balance está descontinuado. Não consultamos e não inventamos.
+      return null;
     },
     async postTransfer(body, idempotencyKey) {
       const response = await fetchFn(`${secure}/transfers`, {

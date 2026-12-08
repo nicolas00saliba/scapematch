@@ -1,5 +1,12 @@
 # Decisões provisórias
 
+## O saldo da casa sai das reservas, não da PagBank
+
+- **Data:** 2026-12-08
+- **Decisão:** a PagBank não tem API de saldo. `GET /accounts/balance` e a página antiga de Balance estão descontinuados. Com o token Connect, essa rota e `GET /accounts/{id}` respondem 403; `GET /orders/{id}` responde 200. O app para de consultar saldo. O número da casa é o do livro e da custódia que já existem: vendido (crédito menos débito de `house_net`, `house_refund`, `commission` e `commission_refund`), a liberar depois da sessão (a parte da casa das cobranças que `custody_release_due` aceitaria, sem olhar o relógio) e já liberado para a casa (a parte da casa das cobranças com `custody_released_at`). Não subtrai saque nem taxa PagBank. Não é o saldo do app PagBank. O alerta diário da conta PJ compara a comissão já liberada da custódia (`account = platform`, `commission` e `commission_refund`, `custody_released_at` preenchido) com `low_balance_alert_cents`. Comissão liberada zero fica abaixo de R$ 1.000 e o alerta sai até esse valor acumular. Se a função ainda não existir no banco, o cron não alerta e a tela esconde "a liberar" e "já liberado". `PAGBANK_CAC_TRANSFERS` continua desligada; com ela ligada, saldo desconhecido não envia transferência. O saque pelo app continua desligado e não lê saldo para inventar um valor.
+- **Onde está no código:** `supabase/migrations/20261208140000_reservation_balance.sql`, `public.venue_reservation_balance`, `public.platform_released_commission_cents`, `private.charge_awaits_session_release`, a tela Saldo da casa no Parceiro, `ledger-reconcile` e `venue-pagbank-balance`.
+- **Como trocar depois:** aplicar a migration no remoto e publicar `ledger-reconcile` e `venue-pagbank-balance`. Publicar o app Parceiro. Não publicar as outras funções só por esta troca. O app antigo, até a publicação, ainda chama a função e mostra o aviso antigo. Não há tela no Admin para o limite.
+
 ## A custódia sai depois que a sessão começa
 
 - **Data:** 2026-11-25
