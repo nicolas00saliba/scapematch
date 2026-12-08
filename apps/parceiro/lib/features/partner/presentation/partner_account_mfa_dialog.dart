@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_account_mfa.dart';
@@ -210,6 +211,7 @@ class _EnrollDialogState extends State<_EnrollDialog> {
   String? _error;
   var _busy = false;
   var _gate = _EnrollGate.loading;
+  String? _copyNotice;
 
   @override
   void initState() {
@@ -292,6 +294,26 @@ class _EnrollDialogState extends State<_EnrollDialog> {
     });
   }
 
+  /// Copia a chave do autenticador e confirma com um aviso curto dentro do
+  /// próprio diálogo, logo abaixo da chave (um aviso da página ficaria
+  /// escondido atrás da janela). A chave não vai para log.
+  Future<void> _copySecret() async {
+    final secret = _enrollment?.secret ?? '';
+    if (secret.isEmpty) return;
+    var copied = true;
+    try {
+      await Clipboard.setData(ClipboardData(text: secret));
+    } on Object {
+      copied = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _copyNotice = copied
+          ? PartnerMessages.pagbankMfaSecretCopied
+          : PartnerMessages.pagbankMfaSecretCopyFailed;
+    });
+  }
+
   Future<void> _confirm() async {
     final enrollment = _enrollment;
     if (enrollment == null) return;
@@ -331,6 +353,7 @@ class _EnrollDialogState extends State<_EnrollDialog> {
         : PartnerMessages.pagbankMfaEnrollContinue;
     return AlertDialog(
       key: PartnerKeys.pagbankMfaEnroll,
+      scrollable: true,
       title: const Text(PartnerMessages.pagbankMfaEnrollTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -355,10 +378,40 @@ class _EnrollDialogState extends State<_EnrollDialog> {
               style: Theme.of(context).textTheme.labelLarge,
             ),
             const SizedBox(height: 4),
-            SelectableText(
-              enrollment.secret,
-              key: PartnerKeys.pagbankMfaSecret,
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                SelectableText(
+                  enrollment.secret,
+                  key: PartnerKeys.pagbankMfaSecret,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    letterSpacing: 1,
+                  ),
+                ),
+                // Leitor de tela: diz o que vai ser copiado.
+                Tooltip(
+                  message: PartnerMessages.pagbankMfaCopySecretTooltip,
+                  child: TextButton.icon(
+                    key: PartnerKeys.pagbankMfaCopySecret,
+                    onPressed: _copySecret,
+                    icon: Icon(
+                      _copyNotice == PartnerMessages.pagbankMfaSecretCopied
+                          ? Icons.check
+                          : Icons.copy_outlined,
+                      size: 18,
+                    ),
+                    label: const Text(PartnerMessages.pagbankMfaCopySecret),
+                  ),
+                ),
+              ],
             ),
+            if (_copyNotice != null) ...[
+              const SizedBox(height: 8),
+              _CopyNotice(message: _copyNotice!),
+            ],
             const SizedBox(height: 12),
             TextField(
               key: PartnerKeys.withdrawalTotp,
@@ -399,6 +452,39 @@ class _EnrollDialogState extends State<_EnrollDialog> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Aviso curto de "Código copiado", com as cores e o formato do SnackBar do
+/// tema, mostrado dentro do próprio diálogo (o da página ficaria atrás da
+/// janela, e o widget [SnackBar] quebra a largura intrínseca do diálogo).
+class _CopyNotice extends StatelessWidget {
+  const _CopyNotice({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final snackBarTheme = theme.snackBarTheme;
+    final colors = theme.colorScheme;
+    final background = snackBarTheme.backgroundColor ?? colors.inverseSurface;
+    final baseStyle =
+        snackBarTheme.contentTextStyle ??
+        theme.textTheme.bodyMedium?.copyWith(color: colors.onInverseSurface);
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        key: PartnerKeys.pagbankMfaCopied,
+        color: background,
+        elevation: snackBarTheme.elevation ?? 6,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Text(message, style: baseStyle),
+        ),
+      ),
     );
   }
 }
