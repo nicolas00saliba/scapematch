@@ -92,7 +92,7 @@ void main() {
         accent: 0xFF1F6F8A,
         pictures: [RoomPicture(id: 'pic-1', source: source, frames: frames)],
       );
-      expect(error, isNull);
+      expect(error.error, isNull);
       final catalog = FakeCatalogRepository(database, latency: Duration.zero);
       final listed = await catalog.listRoomsByCity(SampleIds.curitiba);
       final room = listed

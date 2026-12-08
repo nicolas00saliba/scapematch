@@ -7,6 +7,7 @@ import 'package:scapematch/features/catalog/data/supabase_catalog_repository.dar
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/room_accent.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_picture.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
@@ -515,7 +516,7 @@ class SupabasePartnerRepository implements PartnerDesk {
   }
 
   @override
-  Future<String?> saveRoom({
+  Future<RoomSave> saveRoom({
     required String houseId,
     String? roomId,
     required String name,
@@ -530,31 +531,37 @@ class SupabasePartnerRepository implements PartnerDesk {
     List<RoomPicture>? pictures,
   }) async {
     final trimmed = name.trim();
-    if (trimmed.length < 2) return 'Dê um nome para a sala.';
+    if (trimmed.length < 2) {
+      return const RoomSave(error: 'Dê um nome para a sala.');
+    }
     final story = theme.trim();
     if (story.isNotEmpty && (story.length < 8 || story.length > 180)) {
-      return 'A história fica entre 8 e 180 caracteres.';
+      return const RoomSave(error: 'A história fica entre 8 e 180 caracteres.');
     }
     if (minimumPlayers < 2 || capacity < minimumPlayers || capacity > 12) {
-      return 'O mínimo e o máximo precisam caber na sala.';
+      return const RoomSave(
+        error: 'O mínimo e o máximo precisam caber na sala.',
+      );
     }
     if (durationMinutes < 30 || durationMinutes > 240) {
-      return 'A duração fica entre 30 e 240 minutos.';
+      return const RoomSave(error: 'A duração fica entre 30 e 240 minutos.');
     }
     if (priceCents < 100 || priceCents > 500000) {
-      return 'Informe um preço entre R\$ 1,00 e R\$ 5.000,00.';
+      return const RoomSave(
+        error: 'Informe um preço entre R\$ 1,00 e R\$ 5.000,00.',
+      );
     }
-    final payload = {
-      'name': trimmed,
-      'theme': story.isEmpty ? 'Sala aberta pela casa' : story,
-      'category': (category ?? RoomCategory.mystery).name,
-      'capacity': capacity,
-      'minimum_players': minimumPlayers,
-      'duration_minutes': durationMinutes,
-      'difficulty': difficulty.name,
-      'price_cents': priceCents,
-      'accent': accent,
-    };
+    final payload = roomTablePayload(
+      name: trimmed,
+      theme: story.isEmpty ? 'Sala aberta pela casa' : story,
+      category: category ?? RoomCategory.mystery,
+      capacity: capacity,
+      minimumPlayers: minimumPlayers,
+      durationMinutes: durationMinutes,
+      difficulty: difficulty,
+      priceCents: priceCents,
+      accent: accent,
+    );
     final String id;
     if (roomId == null) {
       final created = await scapeSupabase
@@ -568,7 +575,7 @@ class SupabasePartnerRepository implements PartnerDesk {
       id = roomId;
     }
     final photos = pictures ?? const <RoomPicture>[];
-    if (photos.isEmpty) return null;
+    if (photos.isEmpty) return RoomSave(roomId: id);
     try {
       var order = 0;
       for (final picture in photos) {
@@ -591,10 +598,35 @@ class SupabasePartnerRepository implements PartnerDesk {
         order += 1;
       }
     } on Object {
-      return 'A sala foi salva, mas a foto não entrou.';
+      return RoomSave(error: PartnerMessages.roomSavedWithoutPhoto, roomId: id);
     }
-    return null;
+    return RoomSave(roomId: id);
   }
+}
+
+/// Colunas de `rooms` no insert e no update. `accent` sai em RGB de 24 bits.
+Map<String, Object> roomTablePayload({
+  required String name,
+  required String theme,
+  required RoomCategory category,
+  required int capacity,
+  required int minimumPlayers,
+  required int durationMinutes,
+  required Difficulty difficulty,
+  required int priceCents,
+  required int accent,
+}) {
+  return {
+    'name': name,
+    'theme': theme,
+    'category': category.name,
+    'capacity': capacity,
+    'minimum_players': minimumPlayers,
+    'duration_minutes': durationMinutes,
+    'difficulty': difficulty.name,
+    'price_cents': priceCents,
+    'accent': roomAccentForColumn(accent),
+  };
 }
 
 class _Standing {

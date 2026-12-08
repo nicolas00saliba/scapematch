@@ -54,7 +54,8 @@ class EscapeRoom {
   /// Mesmo id de [GameTypes]. Uma sala antiga sem o campo conta como escape.
   final String gameType;
 
-  /// Cor escolhida pela casa. Zero usa a cor da paleta da agenda.
+  /// Cor da agenda, em ARGB opaco. Zero usa a paleta.
+  /// No banco fica só o RGB; a leitura recoloca o alfa.
   final int accent;
 
   /// Fotos da casa, nesta sessão. A primeira é a capa. Vazio usa o tema.

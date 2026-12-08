@@ -4,6 +4,7 @@ import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/room_accent.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
@@ -292,7 +293,7 @@ EscapeRoom roomFromRow(Map<String, dynamic> row) {
     cancelWindow: Duration(
       minutes: intOf(row['cancel_window_minutes'], fallback: 120),
     ),
-    accent: intOf(row['accent']),
+    accent: roomAccentFromColumn(intOf(row['accent'])),
     featuredRank: optionalRank(row['featured_rank']),
   );
 }

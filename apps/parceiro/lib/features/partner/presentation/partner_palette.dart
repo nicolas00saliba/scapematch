@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/room_accent.dart';
 
 const agendaPalette = <int>[
   0xFF0F4C4A,
@@ -20,7 +21,7 @@ const agendaGridEndHour = 24;
 Color roomColor(EscapeRoom room, int index) {
   final value = room.accent == 0
       ? agendaPalette[index % agendaPalette.length]
-      : room.accent;
+      : roomAccentFromColumn(room.accent);
   return Color(value);
 }
 

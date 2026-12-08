@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/imaging/room_framer.dart';
+import 'package:scapematch/core/observability/sentry_report.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/room_accent.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
@@ -16,6 +18,15 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_money.
 import 'package:scapematch_parceiro/features/partner/presentation/partner_room_photos.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
+
+typedef RoomSaveFailureReport = Future<void> Function(
+  Object error,
+  StackTrace stackTrace,
+);
+
+final roomSaveFailureReportProvider = Provider<RoomSaveFailureReport>(
+  (ref) => reportarErroTratado,
+);
 
 /// Abre o formulário de sala. Devolve verdadeiro quando a sala foi gravada.
 Future<bool?> showPartnerRoomForm(
@@ -76,6 +87,7 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
   late Difficulty _difficulty;
   late RoomCategory _category;
   late int _accent;
+  String? _roomId;
   final List<RoomPhotoDraft> _photos = [];
   int? _selectedPhoto;
   var _frame = RoomFrame.card;
@@ -100,9 +112,10 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
         ? widget.snapshot.rooms.length
         : widget.snapshot.rooms.indexWhere((item) => item.id == room.id);
     final paletteIndex = index < 0 ? widget.snapshot.rooms.length : index;
+    _roomId = room?.id;
     _accent = room == null || room.accent == 0
         ? agendaPalette[paletteIndex % agendaPalette.length]
-        : room.accent;
+        : roomAccentFromColumn(room.accent);
     _loadPictures();
   }
 
@@ -253,38 +266,54 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
       _busy = true;
       _error = null;
     });
-    final pictures = [
-      for (final photo in _photos) await photo.toPicture(),
-    ];
-    if (!mounted) {
-      return;
+    var leave = false;
+    try {
+      final pictures = [
+        for (final photo in _photos) await photo.toPicture(),
+      ];
+      if (!mounted) {
+        return;
+      }
+      final saved = await ref.read(partnerRepositoryProvider).saveRoom(
+        houseId: widget.snapshot.house.id,
+        roomId: _roomId,
+        name: _name.text,
+        theme: _story.text,
+        category: _category,
+        difficulty: _difficulty,
+        durationMinutes: int.tryParse(_duration.text.trim()) ?? 0,
+        minimumPlayers: int.tryParse(_minimum.text.trim()) ?? 0,
+        capacity: int.tryParse(_maximum.text.trim()) ?? 0,
+        priceCents: price,
+        accent: _accent,
+        pictures: pictures,
+      );
+      if (saved.roomId != null) {
+        _roomId = saved.roomId;
+      }
+      if (!mounted) {
+        return;
+      }
+      if (saved.error != null) {
+        _error = saved.error;
+        return;
+      }
+      ref.read(partnerRevisionProvider.notifier).bump();
+      leave = true;
+      Navigator.pop(context, true);
+    } on Object catch (error, stackTrace) {
+      leave = false;
+      try {
+        await ref.read(roomSaveFailureReportProvider)(error, stackTrace);
+      } on Object {
+        // O aviso na tela não depende do Sentry.
+      }
+      _error = PartnerMessages.saveRoomFailed;
+    } finally {
+      if (mounted && !leave) {
+        setState(() => _busy = false);
+      }
     }
-    final error = await ref.read(partnerRepositoryProvider).saveRoom(
-      houseId: widget.snapshot.house.id,
-      roomId: widget.room?.id,
-      name: _name.text,
-      theme: _story.text,
-      category: _category,
-      difficulty: _difficulty,
-      durationMinutes: int.tryParse(_duration.text.trim()) ?? 0,
-      minimumPlayers: int.tryParse(_minimum.text.trim()) ?? 0,
-      capacity: int.tryParse(_maximum.text.trim()) ?? 0,
-      priceCents: price,
-      accent: _accent,
-      pictures: pictures,
-    );
-    if (!mounted) {
-      return;
-    }
-    if (error != null) {
-      setState(() {
-        _busy = false;
-        _error = error;
-      });
-      return;
-    }
-    ref.read(partnerRevisionProvider.notifier).bump();
-    Navigator.pop(context, true);
   }
 
   @override
