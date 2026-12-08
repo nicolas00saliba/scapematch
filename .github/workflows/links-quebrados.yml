@@ -52,6 +52,15 @@ jobs:
             --fallback-extensions html
             'apps/site/dist/**/*.html'
 
+      # O dist traz URL absoluta do apex (canonical, og:url). Sem remap,
+      # o lychee consulta a produção e página nova na main quebra este passo
+      # até o tool/sync-site.sh publicar. A produção fica no passo seguinte.
+      # A primeira regra é só a raiz (com ou sem barra, com fragmento) e aponta
+      # para index.html. A segunda troca o prefixo do apex, e de www se aparecer,
+      # pelo dist; --fallback-extensions html acha a página quando o caminho não
+      # tem sufixo, inclusive se a pasta da seção existe ao lado do .html.
+      # Aspas simples: o entrypoint da action faz eval, e cada --remap é um
+      # argumento só (regex e destino separados por espaço).
       - name: Links do build
         if: github.event_name != 'pull_request'
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
@@ -65,6 +74,8 @@ jobs:
             --accept 200,206,429
             --root-dir apps/site/dist
             --fallback-extensions html
+            --remap '^https://(www\.)?escapematch\.com\.br/?(\#.*)?$ file://${{ github.workspace }}/apps/site/dist/index.html'
+            --remap '^https://(www\.)?escapematch\.com\.br file://${{ github.workspace }}/apps/site/dist'
             --exclude '^https://(app|parceiro|parceiro-demo|demo|admin)\.escapematch\.com\.br/.+'
             'apps/site/dist/**/*.html'
 
