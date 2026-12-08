@@ -654,10 +654,13 @@ def main() -> None:
         falha("sameAs da Organization divergiu")
     if org.get("description") != DEFINICAO:
         falha("description da Organization divergiu")
-    if not str(org.get("disambiguatingDescription", "")).startswith(DESCRICAO_MARCA):
+    desambiguacao = str(org.get("disambiguatingDescription", ""))
+    if not desambiguacao.startswith(DESCRICAO_MARCA):
         falha("disambiguatingDescription sem a definição da marca")
-    if "https://escapematch.com.br" not in str(org.get("disambiguatingDescription", "")):
-        falha("disambiguatingDescription sem o domínio")
+    marca_site = "O site oficial é "
+    resto_site = desambiguacao.split(marca_site, 1)
+    if len(resto_site) != 2 or resto_site[1][: len(SITE)] != SITE or resto_site[1][len(SITE):len(SITE) + 1] != ".":
+        falha("disambiguatingDescription sem o domínio oficial")
     if "Não é um sistema de gestão para estabelecimentos." not in str(org.get("disambiguatingDescription", "")):
         falha("disambiguatingDescription não afasta gestão para estabelecimentos")
     for tema in (

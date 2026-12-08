@@ -7,6 +7,11 @@ import {
   descricaoHome,
   descricaoMarca,
   descricaoSobre,
+  fraseNaoGestao,
+  fraseNomeJunto,
+  frasePlayStore,
+  fraseProgramacao,
+  origem,
   faqPage,
   grafoDaPagina,
   idAplicativo,
@@ -225,8 +230,10 @@ test('título e descrição da home cabem e começam pela marca', () => {
   assert.equal(definicaoCurta.includes('Brasil todo'), true);
   assert.equal(definicao.includes('reserva e paga só a sua vaga no app'), true);
   assert.equal(descricaoHome.includes('Ache pessoas e pague só a sua vaga'), true);
-  assert.equal(organizacao.disambiguatingDescription?.includes('https://escapematch.com.br'), true);
-  assert.equal(organizacao.disambiguatingDescription?.includes('Não é um sistema de gestão para estabelecimentos.'), true);
+  const desambiguacaoEsperada =
+    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`;
+  assert.equal(organizacao.disambiguatingDescription, desambiguacaoEsperada);
+  assert.equal(aplicativo.disambiguatingDescription, desambiguacaoEsperada);
   assert.equal(organizacao.knowsAbout.includes('onde acho gente para jogar escape room sozinho'), true);
   assert.equal(descricaoHome.includes('Não é jogo de celular'), true);
   assert.equal(descricaoMarca.includes('App brasileiro'), true);
