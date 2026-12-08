@@ -10,6 +10,7 @@ import {
   orderIdempotencyKey,
   pagbankOrderNotificationUrl,
   pagbankOrderOrChargeId,
+  pagbankReferenceId,
   pagbankProductionBaseUrl,
   pagbankSandboxBaseUrl,
   pagbankSignatureMatches,
@@ -1088,4 +1089,27 @@ Deno.test("conciliação lê pedido ou cobrança e ignora reference_id", async (
   assert(urls.some((url) => url.endsWith("/orders/ORDE_PIX")));
   assert(urls.some((url) => url.includes("charge_id=CHAR_PIX")));
   assertEquals(urls.some((url) => url.includes("reference_id=")), false);
+});
+
+Deno.test("reference_id do pedido nunca passa de 64 caracteres", async () => {
+  const group = "11111111-1111-1111-1111-111111111111";
+  const user = "22222222-2222-2222-2222-222222222222";
+  const pix = `pix:${group}:${user}`;
+  assertEquals(pix.length, 77);
+  const short = await pagbankReferenceId(pix);
+  assertEquals(short.length, 64);
+  assertEquals(await pagbankReferenceId(pix), short);
+  assert(/^r[0-9a-f]{63}$/.test(short));
+  const other = await pagbankReferenceId(
+    `pix:${group}:33333333-3333-3333-3333-333333333333`,
+  );
+  assert(other !== short);
+});
+
+Deno.test("reference_id até 64 caracteres segue igual", async () => {
+  assertEquals(await pagbankReferenceId("idem-card-1"), "idem-card-1");
+  assertEquals(await pagbankReferenceId("  idem-card-1 "), "idem-card-1");
+  const limit = "a".repeat(64);
+  assertEquals(await pagbankReferenceId(limit), limit);
+  assertEquals((await pagbankReferenceId("a".repeat(65))).length, 64);
 });
