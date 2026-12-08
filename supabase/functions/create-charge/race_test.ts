@@ -657,8 +657,26 @@ function providerFor(
       if (idemKey) inflight.set(idemKey, "pending");
       const parsed = JSON.parse(String(init?.body ?? "{}")) as {
         reference_id?: string;
-        charges?: { payment_method?: { type?: string } }[];
+        charges?: { reference_id?: string; payment_method?: { type?: string } }[];
       };
+      // A PagBank limita reference_id do pedido e da cobrança a 64 caracteres
+      // (https://developer.pagbank.com.br/reference/objeto-order). Acima disso
+      // responde 400 com um erro por campo.
+      const tooLong = [parsed.reference_id, parsed.charges?.[0]?.reference_id]
+        .filter((value) => (value ?? "").length > 64);
+      if (tooLong.length > 0) {
+        inflight.delete(idemKey);
+        return new Response(
+          JSON.stringify({
+            error_messages: tooLong.map(() => ({
+              code: "40002",
+              description: "invalid_parameter",
+              parameter_name: "reference_id",
+            })),
+          }),
+          { status: 400 },
+        );
+      }
       const type = parsed.charges?.[0]?.payment_method?.type;
       url = url.replace(/\/orders$/, "/payments");
       init = {

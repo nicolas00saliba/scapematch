@@ -289,6 +289,25 @@ export function pagbankOrderOrChargeId(value: string): string {
   return "";
 }
 
+/// A PagBank limita `reference_id` do pedido e da cobrança a 64 caracteres
+/// (https://developer.pagbank.com.br/reference/objeto-order). A referência do
+/// Pix (`pix:<grupo>:<jogador>`) tem 77 e fazia o POST /orders responder 400.
+/// Até 64 segue igual. Acima disso vira `r` + 63 hex do SHA-256, estável para
+/// o mesmo texto, e a conferência de reaproveitamento usa a mesma conta.
+export async function pagbankReferenceId(reference: string): Promise<string> {
+  const text = reference.trim();
+  if (text.length > 0 && text.length <= 64) return text;
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  const hex = Array.from(
+    new Uint8Array(digest),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `r${hex.slice(0, 63)}`;
+}
+
 /// Cabeçalho do POST /orders. A mesma chave devolve a mesma resposta.
 /// Alfanumérica, no máximo 200, sem caractere especial.
 /// https://developer.pagbank.com.br/docs/chaves-publicas-e-de-idempotencia
@@ -960,7 +979,10 @@ export class PagBankProvider {
     const raw = await this.readPayment(providerRef);
     const full = normalizeCharge(raw);
     if (providerPaymentGone(full)) return null;
-    if (String(full.externalReference ?? "") !== input.externalReference.trim()) {
+    if (
+      String(full.externalReference ?? "") !==
+        await pagbankReferenceId(input.externalReference)
+    ) {
       throw new PixReuseRejected();
     }
     full.customer = input.customer;
@@ -1072,8 +1094,9 @@ export class PagBankProvider {
     // o Pix interbancário nasce em charges[].payment_method.type = PIX.
     // qr_codes no pedido, com arrangements PAGBANK, é o QR da carteira
     // PagBank e só paga no app PagBank. Não entra neste pedido.
+    const orderReference = await pagbankReferenceId(input.externalReference);
     const order: Record<string, unknown> = {
-      reference_id: input.externalReference,
+      reference_id: orderReference,
       customer,
       items: [{
         reference_id: input.externalReference,
@@ -1082,7 +1105,7 @@ export class PagBankProvider {
         unit_amount: plan.amountCents,
       }],
       charges: [{
-        reference_id: input.externalReference,
+        reference_id: orderReference,
         description: input.description.slice(0, 120),
         amount: chargeAmountBody(plan),
         payment_method: paymentMethod,
