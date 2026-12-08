@@ -58,14 +58,38 @@ class PartnerAuthGateway {
   Future<void> signOut({SignOutScope scope = SignOutScope.local}) {
     return scapeSupabase.auth.signOut(scope: scope);
   }
+
+  /// Espelha `auth.currentSession != null`.
+  bool get hasCurrentSession {
+    if (!scapeSupabaseReady) return false;
+    return scapeSupabase.auth.currentSession != null;
+  }
 }
 
 final partnerAuthGatewayProvider = Provider<PartnerAuthGateway>(
   (ref) => const PartnerAuthGateway(),
 );
 
+typedef SavePartnerVenuePreference = Future<void> Function(
+  String userId,
+  String venueId,
+);
+
+final partnerVenuePreferenceProvider = Provider<SavePartnerVenuePreference>(
+  (ref) => writePartnerVenuePreference,
+);
+
+/// Rede ou 5xx ao renovar o token. A sessão local continua válida.
+bool partnerAuthRetryable(Object error) {
+  if (error is AuthRetryableFetchException) return true;
+  if (error is! AuthException) return false;
+  final status = int.tryParse(error.statusCode ?? '');
+  return status != null && status >= 500;
+}
+
 /// JWT morto ou pedido anônimo em coluna que o anon não pode ler.
 bool partnerSessionExpired(Object error) {
+  if (partnerAuthRetryable(error)) return false;
   if (error is AuthException) return true;
   if (error is PostgrestException) {
     final code = error.code;
@@ -130,30 +154,31 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
   PartnerAccount? build() {
     if (!scapeUsesLiveBackend) return null;
     final auth = ref.read(partnerAuthGatewayProvider);
-    // O cliente repete o histórico ao assinar. Ignora essa repetição: um
-    // signedOut antigo não pode derrubar quem já entrou de novo.
-    var listening = false;
+    // O Auth entrega o histórico depois do listen, num turno seguinte.
+    // signedOut antigo se ignora enquanto currentSession != null.
     final sub = auth.onAuthStateChange.listen(
       (authState) {
-        if (!listening || authState.event != AuthChangeEvent.signedOut) {
-          return;
-        }
+        if (authState.event != AuthChangeEvent.signedOut) return;
+        if (auth.hasCurrentSession) return;
         _loadTicket += 1;
         final ticket = _loadTicket;
         Future<void>(() {
           if (!_current(ticket)) return;
+          if (ref.read(partnerAuthGatewayProvider).hasCurrentSession) return;
           _publish(null);
         });
       },
-      onError: (Object error, StackTrace _) {
-        if (!listening || !partnerSessionExpired(error)) return;
+      onError: (Object error, StackTrace stack) {
+        if (auth.hasCurrentSession || !partnerSessionExpired(error)) return;
         Future<void>(() async {
           if (!ref.mounted) return;
+          await reportarErroTratado(error, stack, aviso: true);
+          if (!ref.mounted) return;
+          if (ref.read(partnerAuthGatewayProvider).hasCurrentSession) return;
           await _endSession();
         });
       },
     );
-    listening = true;
     ref.onDispose(sub.cancel);
 
     final userId = auth.userId;
@@ -213,19 +238,17 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
   Future<void> openVenue(String venueId) async {
     final current = state;
     if (current == null || current.houseId == venueId) return;
-    try {
-      for (final venue in current.venues) {
-        if (venue.id != venueId) continue;
-        ref
-            .read(partnerSectionProvider.notifier)
-            .select(PartnerSection.balance);
-        _publish(current.openVenue(venue));
-        await savePartnerVenuePreference(current.userId, venueId);
-        return;
+    for (final venue in current.venues) {
+      if (venue.id != venueId) continue;
+      ref.read(partnerSectionProvider.notifier).select(PartnerSection.balance);
+      _publish(current.openVenue(venue));
+      try {
+        await ref.read(partnerVenuePreferenceProvider)(current.userId, venueId);
+      } on Object catch (error, stack) {
+        // A casa já abriu. Falhar o aparelho não volta para a tela de erro.
+        await reportarErroTratado(error, stack);
       }
-    } on Object catch (error, stack) {
-      if (!ref.mounted) return;
-      await _onLoadFailed(error, stack, _loadTicket);
+      return;
     }
   }
 
@@ -259,6 +282,8 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
 
   Future<void> _onLoadFailed(Object error, StackTrace stack, int ticket) async {
     if (partnerSessionExpired(error)) {
+      await reportarErroTratado(error, stack, aviso: true);
+      if (!_current(ticket)) return;
       await _endSession();
       return;
     }

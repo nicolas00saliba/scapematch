@@ -7,6 +7,7 @@ import 'package:scapematch/app/retry.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_account.dart';
+import 'package:scapematch_parceiro/features/partner/domain/partner_venue_choice.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_google_account.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_login_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
@@ -99,6 +100,95 @@ void main() {
     expect(auth.localSignOuts, 0);
   });
 
+  test('erro retentável do Auth mostra Tentar de novo', () async {
+    final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+    final container = containerCom(
+      auth: auth,
+      load: ({String? preferVenueId}) async {
+        throw AuthRetryableFetchException(
+          message: 'Failed host lookup',
+          statusCode: '503',
+        );
+      },
+    );
+
+    container.read(partnerSessionProvider);
+    await pumpEventQueue();
+
+    expect(
+      container.read(partnerSessionProvider)?.venueStatus,
+      partnerSessionFailed,
+    );
+    expect(auth.localSignOuts, 0);
+  });
+
+  test('signedOut com currentSession aberta não zera o estado', () async {
+    final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+    final container = containerCom(
+      auth: auth,
+      load: ({String? preferVenueId}) async => account,
+    );
+
+    container.read(partnerSessionProvider);
+    await pumpEventQueue();
+    auth.events.add(const AuthState(AuthChangeEvent.signedOut, null));
+    await pumpEventQueue();
+
+    expect(container.read(partnerSessionProvider)?.houseId, 'casa-1');
+    expect(auth.localSignOuts, 0);
+  });
+
+  test('falha ao salvar a unidade mantém a casa aberta', () async {
+    const ninja = PartnerVenueOption(
+      id: 'casa-1',
+      name: 'Ninja',
+      status: 'approved',
+    );
+    const outra = PartnerVenueOption(
+      id: 'casa-2',
+      name: 'Outra',
+      status: 'approved',
+    );
+    final duas = PartnerAccount(
+      email: 'casa@exemplo.com',
+      houseId: 'casa-1',
+      houseName: 'Ninja',
+      userId: 'user-1',
+      venueStatus: 'approved',
+      venues: [ninja, outra],
+    );
+    final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+    final previous = scapeUsesLiveBackend;
+    scapeUsesLiveBackend = true;
+    addTearDown(() => scapeUsesLiveBackend = previous);
+    addTearDown(auth.events.close);
+    final container = ProviderContainer(
+      overrides: [
+        partnerAuthGatewayProvider.overrideWithValue(auth),
+        partnerAccountLoadProvider.overrideWithValue(
+          ({String? preferVenueId}) async => duas,
+        ),
+        partnerVenuePreferenceProvider.overrideWithValue((
+          userId,
+          venueId,
+        ) async {
+          throw StateError('prefs');
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(partnerSessionProvider);
+    await pumpEventQueue();
+    await container.read(partnerSessionProvider.notifier).openVenue('casa-2');
+
+    final session = container.read(partnerSessionProvider);
+    expect(session?.houseId, 'casa-2');
+    expect(session?.houseName, 'Outra');
+    expect(session?.venueStatus, 'approved');
+    expect(auth.localSignOuts, 0);
+  });
+
   test('sessão inválida reconhece JWT morto e o anon sem permissão', () {
     expect(
       partnerSessionExpired(
@@ -117,6 +207,18 @@ void main() {
     );
     expect(partnerSessionExpired(Exception('refresh_token_not_found')), isTrue);
     expect(partnerSessionExpired(Exception('timeout')), isFalse);
+    expect(
+      partnerSessionExpired(
+        AuthRetryableFetchException(message: 'SocketException'),
+      ),
+      isFalse,
+    );
+    expect(
+      partnerSessionExpired(
+        const AuthException('bad gateway', statusCode: '502'),
+      ),
+      isFalse,
+    );
   });
 
   testWidgets('erro ao abrir a conta depois do Google libera o botão', (
@@ -191,6 +293,9 @@ class _FakeAuth extends PartnerAuthGateway {
 
   @override
   final String? email;
+
+  @override
+  bool get hasCurrentSession => userId != null;
 
   final events = StreamController<AuthState>.broadcast();
   var localSignOuts = 0;
