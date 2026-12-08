@@ -216,7 +216,8 @@ test('título e descrição da home cabem e começam pela marca', () => {
   assert.equal(descricaoHome.length <= 155, true, String(descricaoHome.length));
   assert.equal(descricaoSobre.length <= 155, true, String(descricaoSobre.length));
   assert.equal(definicao.startsWith(definicaoCurta), true);
-  assert.equal(definicaoCurta, 'EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular');
+  assert.equal(definicaoCurta, 'EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular.');
+  assert.equal(definicao.includes('celular. Você chega'), true);
   assert.equal(definicaoCurta.includes('app brasileiro'), true);
   assert.equal(definicaoCurta.includes('não é jogo de celular'), true);
   assert.equal(definicaoCurta.includes('Brasil todo'), true);
