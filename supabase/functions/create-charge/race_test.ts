@@ -861,20 +861,19 @@ Deno.test("Pix e cartão: o cartão é aceito antes de apagar o Pix", async () =
   assertEquals(store.charges[0].provider_ref, cardBody.provider_ref);
   const pixPayment = store.payments.find((item) => item.billingType === "PIX");
   assertEquals(pixPayment?.status, "DELETED");
-  const searches = store.calls
-    .map((call, index) => ({ call, index }))
-    .filter((item) => item.call.includes("reference_id="));
   const posts = store.calls
     .map((call, index) => ({ call, index }))
     .filter((item) =>
       item.call.startsWith("POST ") && item.call.endsWith("/orders")
     );
   const deleted = store.calls.findIndex((call) => call.includes("/cancel"));
-  assert(searches.length >= 2);
+  assertEquals(
+    store.calls.some((call) => call.includes("reference_id=")),
+    false,
+  );
   assert(posts.length >= 2);
   assert(posts[1].index > posts[0].index);
-  assert(searches[1].index > posts[1].index);
-  assert(deleted > searches[1].index);
+  assert(deleted > posts[1].index);
   assertEquals(store.orphans.length, 0);
 });
 

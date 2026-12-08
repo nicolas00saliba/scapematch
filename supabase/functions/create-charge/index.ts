@@ -545,9 +545,14 @@ export async function createCharge(
       let attemptId = reserved.attempt_id;
       let createPix = action === "create";
       if (action === "reclaim") {
-        const found = await pagbank.findPix(
-          pixExternalReference(groupId, user.id),
-        );
+        let found: Awaited<ReturnType<PagBankProvider["findPix"]>> = null;
+        try {
+          found = await pagbank.findPix(
+            pixExternalReference(groupId, user.id),
+          );
+        } catch (_error) {
+          found = null;
+        }
         if (found) {
           const full = await paymentOrGone(pagbank, found.id);
           if (providerPaymentGone(full)) {
@@ -1556,7 +1561,13 @@ async function dropExpiredReservation(
   },
 ): Promise<boolean> {
   if (input.reference) {
-    const remote = await pagbank.findByExternalReference(input.reference);
+    let remote: Awaited<ReturnType<PagBankProvider["findByExternalReference"]>> =
+      null;
+    try {
+      remote = await pagbank.findByExternalReference(input.reference);
+    } catch (_error) {
+      remote = null;
+    }
     if (remote) {
       if (lostAttemptCompensation(remote.status) === "refund") return false;
       const gone = await pagbank.cancelPaymentConfirmed(remote.id);

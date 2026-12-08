@@ -80,6 +80,8 @@ export type PixInput = {
   dueDate: string;
   description: string;
   externalReference: string;
+  /// Pedido ou cobrança já gravados em payment_charges.provider_ref.
+  providerRef?: string;
   split: ChargeSplit;
   extraSplits?: ChargeSplit[];
   customerDetails?: CustomerDetails;
@@ -265,36 +267,23 @@ export function tokensMatch(
   return diff === 0;
 }
 
-const reusableStatus = new Set([
-  "PENDING",
-  "OVERDUE",
-  "CONFIRMED",
-  "RECEIVED",
-  "AUTHORIZED",
-]);
+/// GET /orders só documenta charge_id. reference_id responde 40002.
+/// https://developer.pagbank.com.br/reference/consultar-pedido-parametros
+export function pagbankOrderOrChargeId(value: string): string {
+  const id = value.trim();
+  if (id.startsWith("ORDE_") || id.startsWith("CHAR_")) return id;
+  return "";
+}
 
-export function pickReusablePix(rows: unknown[]): PixPaymentRef | null {
-  const pix = rows.filter((row): row is Record<string, unknown> => {
-    if (!row || typeof row !== "object") return false;
-    const record = row as Record<string, unknown>;
-    return record.billingType === "PIX" && typeof record.id === "string" &&
-      !providerPaymentGone(record);
-  });
-  const settled = pix.find((row) =>
-    localChargeStatus(String(row.status ?? "")) === "paid"
-  );
-  const pending = pix.find((row) =>
-    row.status === "PENDING" || row.status === "OVERDUE"
-  );
-  const chosen = settled ?? pending ??
-    pix.find((row) => reusableStatus.has(String(row.status)));
-  if (!chosen || typeof chosen.id !== "string") return null;
-  const orderId = typeof chosen.orderId === "string" ? chosen.orderId : "";
-  return {
-    id: orderId.startsWith("ORDE_") ? orderId : chosen.id,
-    status: typeof chosen.status === "string" ? chosen.status : "",
-    splitId: typeof chosen.splitId === "string" ? chosen.splitId : "",
-  };
+/// Cabeçalho do POST /orders. A mesma chave devolve a mesma resposta.
+/// Alfanumérica, no máximo 200, sem caractere especial.
+/// https://developer.pagbank.com.br/docs/chaves-publicas-e-de-idempotencia
+/// https://developer.pagbank.com.br/reference/codigos-de-erro-order (40005, HTTP 409)
+/// https://developer.pagbank.com.br/reference/retentativa-de-cobranca-manual
+export function orderIdempotencyKey(reference: string): string {
+  const body = reference.replace(/[^A-Za-z0-9]/g, "");
+  if (!body) return "";
+  return `em${body}`.slice(0, 200);
 }
 
 function defaultSleep(ms: number): Promise<void> {
@@ -568,26 +557,28 @@ export class PagBankProvider {
     }
   }
 
-  findPix(reference: string): Promise<PixPaymentRef | null> {
-    return this.#findReusablePix(reference);
+  async findPix(reference: string): Promise<PixPaymentRef | null> {
+    try {
+      return await this.#findReusablePix(reference);
+    } catch (_error) {
+      return null;
+    }
   }
 
+  /// Só ORDE_ ou CHAR_. reference_id não é parâmetro de busca.
   async findByExternalReference(
     reference: string,
   ): Promise<PaymentView | null> {
-    const rows = await this.#ordersByReference(reference);
-    const live = rows.filter((row) => !providerPaymentGone(row));
-    const chosen = live[0];
-    if (!chosen) return null;
-    const orderId = typeof chosen.orderId === "string" ? chosen.orderId : "";
-    return {
-      id: orderId.startsWith("ORDE_") ? orderId : String(chosen.id),
-      status: String(chosen.status ?? ""),
-      billingType: String(chosen.billingType ?? ""),
-      deleted: false,
-      splitId: String(chosen.splitId ?? ""),
-      expiresAt: "",
-    };
+    const id = pagbankOrderOrChargeId(reference);
+    if (!id) return null;
+    try {
+      const view = await this.getPayment(id);
+      if (view.deleted || providerPaymentGone(view)) return null;
+      return view;
+    } catch (error) {
+      if (providerStatus(error) === 404) return null;
+      throw error;
+    }
   }
 
   async cancelPaymentConfirmed(paymentId: string): Promise<boolean> {
@@ -912,30 +903,14 @@ export class PagBankProvider {
   ): Promise<PixPaymentRef & { created: boolean; qr?: { payload: string; encodedImage: string } }> {
     const reference = input.externalReference.trim();
     if (!reference) throw new Error("externalReference ausente");
-    const existing = await this.#findReusablePix(reference);
-    if (existing) {
-      const raw = await this.readPayment(existing.id);
-      const full = normalizeCharge(raw);
-      if (String(full.externalReference ?? "") !== reference) {
-        throw new PixReuseRejected();
+    const known = pagbankOrderOrChargeId(input.providerRef ?? "");
+    if (known) {
+      try {
+        const reused = await this.#reuseStoredPix(known, input);
+        if (reused) return reused;
+      } catch (error) {
+        if (error instanceof PixReuseRejected) throw error;
       }
-      full.customer = input.customer;
-      if (
-        !pixMatchesCharge(full, {
-          customer: input.customer,
-          valueCents: Math.round(input.value * 100),
-          walletId: input.split.walletId,
-          fixedValue: input.split.fixedValue,
-        })
-      ) {
-        throw new PixReuseRejected();
-      }
-      return {
-        id: persistedPaymentId(raw, full),
-        status: stringField(full, "status"),
-        splitId: optionalString(full, "splitId"),
-        created: false,
-      };
     }
     const order = await this.#createOrder(input, "PIX");
     const charge = firstCharge(order);
@@ -949,14 +924,50 @@ export class PagBankProvider {
     };
   }
 
-  async #findReusablePix(reference: string): Promise<PixPaymentRef | null> {
-    return pickReusablePix(await this.#ordersByReference(reference));
+  /// GET /orders/{id} ou GET /orders?charge_id=. Falha de rede sobe;
+  /// quem cria o Pix engole isso e segue para o POST.
+  async #findReusablePix(providerRef: string): Promise<PixPaymentRef | null> {
+    const id = pagbankOrderOrChargeId(providerRef);
+    if (!id) return null;
+    const raw = await this.readPayment(id);
+    const full = normalizeCharge(raw);
+    if (providerPaymentGone(full)) return null;
+    return {
+      id: persistedPaymentId(raw, full),
+      status: stringField(full, "status"),
+      splitId: optionalString(full, "splitId"),
+    };
   }
 
-  async #ordersByReference(reference: string): Promise<Record<string, unknown>[]> {
-    const query = new URLSearchParams({ reference_id: reference });
-    const body = await this.#send(`/orders?${query}`, undefined, "GET");
-    return chargesFromList(body).map(normalizeCharge);
+  async #reuseStoredPix(
+    providerRef: string,
+    input: PixInput,
+  ): Promise<
+    PixPaymentRef & { created: boolean; qr?: { payload: string; encodedImage: string } }
+  | null> {
+    const raw = await this.readPayment(providerRef);
+    const full = normalizeCharge(raw);
+    if (providerPaymentGone(full)) return null;
+    if (String(full.externalReference ?? "") !== input.externalReference.trim()) {
+      throw new PixReuseRejected();
+    }
+    full.customer = input.customer;
+    if (
+      !pixMatchesCharge(full, {
+        customer: input.customer,
+        valueCents: Math.round(input.value * 100),
+        walletId: input.split.walletId,
+        fixedValue: input.split.fixedValue,
+      })
+    ) {
+      throw new PixReuseRejected();
+    }
+    return {
+      id: persistedPaymentId(raw, full),
+      status: stringField(full, "status"),
+      splitId: optionalString(full, "splitId"),
+      created: false,
+    };
   }
 
   async #createOrder(
@@ -1052,7 +1063,10 @@ export class PagBankProvider {
       }],
     };
     if (this.notificationUrl) order.notification_urls = [this.notificationUrl];
-    return this.#send("/orders", order);
+    const idempotency = orderIdempotencyKey(input.externalReference);
+    const headers: Record<string, string> = {};
+    if (idempotency) headers["x-idempotency-key"] = idempotency;
+    return this.#send("/orders", order, "POST", headers);
   }
 
   #primary(): string {
@@ -1417,40 +1431,6 @@ function normalizedReceivers(
       fixedValue: Number(row.amount?.value ?? 0) / 100,
     };
   });
-}
-
-function chargesFromList(body: Record<string, unknown>): Record<string, unknown>[] {
-  const out: Record<string, unknown>[] = [];
-  const orders = Array.isArray(body.orders)
-    ? body.orders
-    : Array.isArray(body.data)
-    ? body.data
-    : [];
-  for (const order of orders) {
-    if (!order || typeof order !== "object") continue;
-    const record = order as Record<string, unknown>;
-    if (Array.isArray(record.charges)) {
-      for (const charge of record.charges) {
-        if (charge && typeof charge === "object") {
-          out.push({
-            ...(charge as Record<string, unknown>),
-            customer: record.customer,
-            order_id: record.id,
-          });
-        }
-      }
-    } else if (typeof record.id === "string") {
-      out.push(record);
-    }
-  }
-  if (Array.isArray(body.charges)) {
-    for (const charge of body.charges) {
-      if (charge && typeof charge === "object") {
-        out.push(charge as Record<string, unknown>);
-      }
-    }
-  }
-  return out;
 }
 
 function readQr(

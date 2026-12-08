@@ -1,4 +1,8 @@
-import { providerPaymentGone, PagBankProvider } from "./pagbank_provider.ts";
+import {
+  pagbankOrderOrChargeId,
+  providerPaymentGone,
+  PagBankProvider,
+} from "./pagbank_provider.ts";
 import { detachGonePix } from "./detach_gone_pix.ts";
 import { lostAttemptCompensation, pixLeaseMs } from "./pix_charge.ts";
 
@@ -14,6 +18,7 @@ type CreatingRow = {
   attempt_id: string | null;
   billing_type: string;
   external_reference: string;
+  provider_ref?: string | null;
 };
 
 type OrphanRow = {
@@ -63,15 +68,16 @@ async function reconcileCreating(
   pagbank: PagBankProvider,
   row: CreatingRow,
 ): Promise<boolean> {
+  const paymentId = creatingPaymentId(row);
   let remote: RemotePayment | null = null;
-  try {
-    remote = row.external_reference
-      ? await pagbank.findByExternalReference(row.external_reference)
-      : null;
-  } catch (_error) {
-    return false;
+  if (paymentId) {
+    try {
+      remote = await pagbank.getPayment(paymentId);
+    } catch (error) {
+      if (!isMissing(error)) return false;
+    }
   }
-  if (!remote) {
+  if (!remote || remote.deleted === true || providerPaymentGone(remote)) {
     return await releaseClaim(admin, row);
   }
   const outcome = await releaseRemote(
@@ -254,6 +260,13 @@ function asWork(
       : [],
     orphans: Array.isArray(record.orphans) ? record.orphans as OrphanRow[] : [],
   };
+}
+
+/// O claim de creating não traz provider_ref (a linha ainda está nula).
+/// reference_id não consulta pedido. Sem ORDE_ ou CHAR_, solta a reserva.
+function creatingPaymentId(row: CreatingRow): string {
+  return pagbankOrderOrChargeId(row.provider_ref ?? "") ||
+    pagbankOrderOrChargeId(row.external_reference);
 }
 
 function isMissing(error: unknown): boolean {

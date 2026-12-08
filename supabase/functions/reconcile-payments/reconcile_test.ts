@@ -151,7 +151,8 @@ Deno.test("creating vencido sem cobrança no PagBank libera a reserva", async ()
     providerFor(http, []),
   );
   assertEquals(result, { resolved: 1, pending: 0 });
-  assert(http.some((call) => call.includes("reference_id=idem-card-1")));
+  assertEquals(http.some((call) => call.includes("reference_id=")), false);
+  assertEquals(http.some((call) => call.includes("/orders")), false);
   assertEquals(
     rpc.some((call) =>
       call.name === "release_pix_reservation" &&
@@ -166,12 +167,13 @@ Deno.test("pré-autorização vencida sai com refund, Pix pendente com DELETE", 
   const http: string[] = [];
   const work = {
     creating: [
-      creatingCard,
+      { ...creatingCard, provider_ref: "CHAR_CARD" },
       {
         charge_id: "66666666-6666-6666-6666-666666666666",
         attempt_id: "77777777-7777-7777-7777-777777777777",
         billing_type: "PIX",
         external_reference: "pix:g:u",
+        provider_ref: "CHAR_PIX",
       },
     ],
     orphans: [],
@@ -194,6 +196,9 @@ Deno.test("pré-autorização vencida sai com refund, Pix pendente com DELETE", 
     ]),
   );
   assertEquals(result.resolved, 2);
+  assertEquals(http.some((call) => call.includes("reference_id=")), false);
+  assert(http.some((call) => call.includes("charge_id=CHAR_CARD")));
+  assert(http.some((call) => call.includes("charge_id=CHAR_PIX")));
   assert(rpc.some((call) =>
     call.name === "confirm_reconcile_claim" &&
     call.args.p_attempt_id === attemptId &&
@@ -292,7 +297,7 @@ Deno.test("lease vencido depois da retomada não cancela no PagBank", async () =
   const result = await reconcilePayments(
     adminFor(
       {
-        creating: [creatingCard],
+        creating: [{ ...creatingCard, provider_ref: "CHAR_CARD" }],
         orphans: [{
           id: "88888888-8888-8888-8888-888888888888",
           provider_ref: "CHAR_ORFAO",
