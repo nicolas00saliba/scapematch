@@ -1,6 +1,14 @@
-import { providerPaymentGone, PagBankProvider } from "./pagbank_provider.ts";
+import {
+  pagbankOrderOrChargeId,
+  providerPaymentGone,
+  PagBankProvider,
+} from "./pagbank_provider.ts";
 import { detachGonePix } from "./detach_gone_pix.ts";
-import { lostAttemptCompensation, pixLeaseMs } from "./pix_charge.ts";
+import {
+  lostAttemptCompensation,
+  pixLeaseMs,
+  pixReleaseDue,
+} from "./pix_charge.ts";
 
 /// Cada chamada ao PagBank cabe várias vezes dentro do lease de 2 minutos.
 export const reconcilePagBankTimeoutMs = 8_000;
@@ -14,6 +22,10 @@ type CreatingRow = {
   attempt_id: string | null;
   billing_type: string;
   external_reference: string;
+  provider_ref?: string | null;
+  posted_idempotency_key?: string | null;
+  pix_expires_at?: string | null;
+  created_at?: string | null;
 };
 
 type OrphanRow = {
@@ -63,15 +75,25 @@ async function reconcileCreating(
   pagbank: PagBankProvider,
   row: CreatingRow,
 ): Promise<boolean> {
+  const paymentId = creatingPaymentId(row);
   let remote: RemotePayment | null = null;
-  try {
-    remote = row.external_reference
-      ? await pagbank.findByExternalReference(row.external_reference)
-      : null;
-  } catch (_error) {
+  if (paymentId) {
+    try {
+      remote = await pagbank.getPayment(paymentId);
+    } catch (error) {
+      if (!isMissing(error)) return false;
+    }
+  } else if (
+    !pixReleaseDue({
+      pixExpiresAt: row.pix_expires_at ?? null,
+      createdAt: row.created_at ?? null,
+      nowMs: Date.now(),
+      billingType: row.billing_type,
+    })
+  ) {
     return false;
   }
-  if (!remote) {
+  if (!remote || remote.deleted === true || providerPaymentGone(remote)) {
     return await releaseClaim(admin, row);
   }
   const outcome = await releaseRemote(
@@ -254,6 +276,12 @@ function asWork(
       : [],
     orphans: Array.isArray(record.orphans) ? record.orphans as OrphanRow[] : [],
   };
+}
+
+/// Só o provider_ref gravado é id de pedido. external_reference no cartão
+/// é a idempotency_key do cliente e não pode virar charge_id.
+function creatingPaymentId(row: CreatingRow): string {
+  return pagbankOrderOrChargeId(row.provider_ref ?? "");
 }
 
 function isMissing(error: unknown): boolean {
