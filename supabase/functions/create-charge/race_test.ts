@@ -1664,6 +1664,64 @@ Deno.test("o realinhamento do cartão usa outra chave", async () => {
   assert(keys[1].includes("r1"));
 });
 
+Deno.test("cartão com desconto de primeira reserva aceita o total mostrado no app", async () => {
+  // Teste de 08/12: o app mostra R$ 90,00 (R$ 100,00 menos R$ 10,00). O
+  // desconto só entra na reserva, depois da prévia. A prévia comparava o
+  // total do app (9000) com o bruto (10000) e respondia 409 valor_parcelas.
+  const store = makeStore();
+  store.reserveAmountCents = 9000;
+  store.reserveHouseFixedCents = 7500;
+  const response = await createCharge(
+    new Request("https://example.test/create-charge", {
+      method: "POST",
+      body: JSON.stringify({
+        group_id: groupId,
+        billing_type: "CREDIT_CARD",
+        idempotency_key: "idem-card-desconto",
+        saved_card_id: cardId,
+        installments: 1,
+        expected_amount_cents: 9000,
+      }),
+    }),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).amount_cents, 9000);
+  // A prévia autoriza o bruto; o realinhamento cancela essa autorização
+  // (10000) e autoriza o valor com desconto, que fica vivo.
+  assertEquals(store.money, [10000]);
+  const live = store.payments.filter((item) => item.status !== "DELETED");
+  assertEquals(live.length, 1);
+  assertEquals(store.charges.length, 1);
+});
+
+Deno.test("cartão com total diferente do final não cobra e solta a vaga", async () => {
+  const store = makeStore();
+  store.reserveAmountCents = 9000;
+  store.reserveHouseFixedCents = 7500;
+  const response = await createCharge(
+    new Request("https://example.test/create-charge", {
+      method: "POST",
+      body: JSON.stringify({
+        group_id: groupId,
+        billing_type: "CREDIT_CARD",
+        idempotency_key: "idem-card-total-errado",
+        saved_card_id: cardId,
+        installments: 1,
+        expected_amount_cents: 8000,
+      }),
+    }),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 409);
+  assertEquals((await response.json()).error, "valor_parcelas");
+  // Cancela a prévia (10000) e a autorização realinhada (9000).
+  assertEquals(store.money, [10000, 9000]);
+  const live = store.payments.filter((item) => item.status !== "DELETED");
+  assertEquals(live, []);
+  assertEquals(store.charges.length, 0);
+});
+
 Deno.test("timeout 408 não solta a vaga", async () => {
   const store = makeStore();
   const pagbank = providerFor(store, {

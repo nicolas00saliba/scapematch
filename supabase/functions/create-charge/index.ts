@@ -843,12 +843,16 @@ export async function createCharge(
       let authorized: { id: string; status: string; splitId: string };
       let plan: InstallmentCharge;
       try {
+        // O desconto de primeira reserva só entra na reserva (mais abaixo),
+        // então o total mostrado no app ainda não bate com o bruto aqui.
+        // Linha já aberta tem o valor final e confere já; senão a conferência
+        // roda depois do realinhamento, contra o valor que será cobrado.
         plan = await resolveCardPlan(
           pagbank,
           amountCents,
           body.installments,
           body.expected_amount_cents,
-          true,
+          openExisting,
         );
       } catch (error) {
         const message = thrownText(error);
@@ -889,6 +893,14 @@ export async function createCharge(
           chargeId,
           attemptId: attempt,
           billingType: "CREDIT_CARD",
+          chargedCents: plan.amountCents,
+        });
+      // O total do app tem de bater com o que o cartão vai cobrar de fato,
+      // já com o desconto da reserva.
+      const shownTotalAccepted = () =>
+        quotedTotalAccepted({
+          installments: plan.installments,
+          expectedCents: body.expected_amount_cents,
           chargedCents: plan.amountCents,
         });
       let cardRepost = 0;
@@ -1019,6 +1031,17 @@ export async function createCharge(
         if (aligned === "valor_parcelas") {
           return json({ error: "valor_parcelas" }, 409);
         }
+        if (!shownTotalAccepted()) {
+          await loseCard(reservedCard.id, reservedCard.attempt_id);
+          if (reservedCard.inserted) {
+            await releasePixReservation(
+              admin,
+              reservedCard.id,
+              reservedCard.attempt_id,
+            );
+          }
+          return json({ error: "valor_parcelas" }, 409);
+        }
         await reserveSplitsFor(
           reservedCard.house_fixed_cents,
           reservedCard.id,
@@ -1090,6 +1113,13 @@ export async function createCharge(
             again.attempt_id,
           );
           if (alignedAgain === "valor_parcelas") {
+            return json({ error: "valor_parcelas" }, 409);
+          }
+          if (!shownTotalAccepted()) {
+            await loseCard(again.id, again.attempt_id);
+            if (again.inserted) {
+              await releasePixReservation(admin, again.id, again.attempt_id);
+            }
             return json({ error: "valor_parcelas" }, 409);
           }
           amountCents = reservedAmountCents(again.amount_cents, amountCents);
