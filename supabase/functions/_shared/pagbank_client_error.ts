@@ -24,10 +24,22 @@ const providerCodeAllowlist = new Set([
   "card_declined",
 ]);
 
+/// Código numérico do catálogo de erros da PagBank (ex.: 40002). Só dígitos.
+const providerNumericCode = /^\d{5}$/;
+
+/// Caminho do campo que a PagBank recusou (ex.: charges[0].splits.method).
+/// Só minúsculas, sublinhado, pontos e índices: não passa e-mail, CPF nem token.
+const providerParameterPath =
+  /^[a-z][a-z_]{0,30}(\[\d{1,2}\])?(\.[a-z][a-z_]{0,30}(\[\d{1,2}\])?){0,6}$/;
+
 const emailInText = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const secretInText = /\$?aact_[A-Za-z0-9_]+/g;
 
-export type ProviderErrorItem = { code: string; description: string };
+export type ProviderErrorItem = {
+  code: string;
+  description: string;
+  parameter: string;
+};
 
 export function providerStatus(error: unknown): number | null {
   const raw = error instanceof Error ? error.message : "";
@@ -63,11 +75,17 @@ export function providerErrorItems(error: unknown): ProviderErrorItem[] {
     const code = typeof codeRaw === "string" && providerErrorCode.test(codeRaw)
       ? codeRaw
       : "unknown";
+    const parameterRaw = (item as { parameter_name?: unknown }).parameter_name ??
+      (item as { parameter?: unknown }).parameter;
+    const parameter = typeof parameterRaw === "string" &&
+        providerParameterPath.test(parameterRaw)
+      ? parameterRaw
+      : "";
     const description = sanitizeProviderDescription(
       typeof descriptionRaw === "string" ? descriptionRaw : "",
     );
     if (!description && code === "unknown") continue;
-    items.push({ code, description });
+    items.push({ code, description, parameter });
   }
   return items.slice(0, 5);
 }
@@ -110,7 +128,10 @@ export const isDuplicateSubaccountEmail = isDuplicateConnectEmail;
 export function logProviderFailure(scope: string, error: unknown): void {
   const status = providerStatus(error);
   const errors = providerErrorItems(error).map((item) => ({
-    code: providerCodeAllowlist.has(item.code) ? item.code : "unlisted",
+    code: providerCodeAllowlist.has(item.code) || providerNumericCode.test(item.code)
+      ? item.code
+      : "unlisted",
+    ...(item.parameter ? { parameter: item.parameter } : {}),
   }));
   const line = JSON.stringify({
     scope,
