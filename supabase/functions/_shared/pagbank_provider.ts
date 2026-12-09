@@ -1360,13 +1360,29 @@ function firstCharge(order: Record<string, unknown>): Record<string, unknown> {
   throw new Error("Resposta da PagBank sem charges");
 }
 
-function splitIdOf(charge: Record<string, unknown>): string {
+/// A PagBank não devolve `splits` na resposta do pedido. O identificador
+/// vem só no link de rel SPLIT (.../splits/SPLI_...), como nos logs de
+/// homologação 02, 03, 07 e 08. `splits.id` e `split_id` ficam por compatibilidade.
+export function splitIdOf(charge: Record<string, unknown>): string {
   const splits = charge.splits;
   if (splits && typeof splits === "object" && !Array.isArray(splits)) {
     const id = (splits as { id?: unknown }).id;
-    if (typeof id === "string") return id;
+    if (typeof id === "string" && id.trim()) return id.trim();
   }
-  if (typeof charge.split_id === "string") return charge.split_id;
+  if (typeof charge.split_id === "string" && charge.split_id.trim()) {
+    return charge.split_id.trim();
+  }
+  const links = charge.links;
+  if (Array.isArray(links)) {
+    for (const link of links) {
+      if (!link || typeof link !== "object") continue;
+      const { rel, href } = link as { rel?: unknown; href?: unknown };
+      if (typeof rel !== "string" || rel.toUpperCase() !== "SPLIT") continue;
+      if (typeof href !== "string") continue;
+      const found = /\/splits\/(SPLI_[A-Za-z0-9-]+)\/?(?:[?#].*)?$/.exec(href.trim());
+      if (found) return found[1];
+    }
+  }
   return "";
 }
 

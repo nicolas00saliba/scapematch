@@ -21,6 +21,8 @@ type Admin = any;
 export type CustodyClient = {
   releaseCustody(splitId: string, accountIds: string[]): Promise<void>;
   accountId(): string;
+  /// Consulta o pedido. Só o cron usa, para achar o split de cobranças antigas.
+  getPayment?(paymentId: string): Promise<{ splitId: string }>;
 };
 
 export type CustodyCharge = {
@@ -235,12 +237,56 @@ function nextCustodyAttempt(current: number | null | undefined): number {
   return value + 1;
 }
 
+/// Cobrança paga sem provider_split_id: a PagBank só devolve o split no link
+/// SPLIT do pedido, e versões antigas do código não liam esse link. Sem o id
+/// a custódia nunca entra na fila e a PagBank a solta sozinha só em 90 dias.
+/// Só grava o id. Não solta nada.
+export async function backfillMissingSplitIds(
+  admin: Admin,
+  pagbank: CustodyClient,
+): Promise<number> {
+  if (typeof admin?.from !== "function") return 0;
+  if (typeof pagbank.getPayment !== "function") return 0;
+  const { data, error } = await admin
+    .from("payment_charges")
+    .select("id, provider_ref, provider_split_id")
+    .eq("status", "paid")
+    .eq("provider", "pagbank")
+    .is("provider_split_id", null)
+    .is("custody_released_at", null)
+    .is("refund_requested_at", null)
+    .not("provider_ref", "is", null)
+    .order("created_at", { ascending: true })
+    .limit(40);
+  if (error || !Array.isArray(data)) return 0;
+  let found = 0;
+  for (const row of data) {
+    const item = recordOf(row);
+    const id = textOrNull(item?.id);
+    const ref = textOrNull(item?.provider_ref);
+    if (!id || !ref || textOrNull(item?.provider_split_id)) continue;
+    try {
+      const remote = await pagbank.getPayment(ref);
+      const splitId = (remote.splitId ?? "").trim();
+      if (!splitId) continue;
+      await rememberSplitId(admin, id, splitId);
+      found += 1;
+    } catch (error) {
+      logCaught("custody-split-backfill", error);
+    }
+  }
+  return found;
+}
+
 /// Cobrança paga, com split, sessão já iniciada, ainda sem custódia solta.
 export async function retryPendingCustodyReleases(
   admin: Admin,
   pagbank: CustodyClient,
 ): Promise<number> {
   if (typeof admin?.from !== "function") return 0;
+  await backfillMissingSplitIds(admin, pagbank).catch((error) => {
+    logCaught("custody-split-backfill", error);
+  });
   const data = await dueCustodyCharges(admin);
   let released = 0;
   let stuck = false;
