@@ -23,6 +23,8 @@ export type CustodyClient = {
   accountId(): string;
   /// Consulta o pedido. Só o cron usa, para achar o split de cobranças antigas.
   getPayment?(paymentId: string): Promise<{ splitId: string }>;
+  /// GET /splits/{id}: true se todos os recebedores estão RELEASED.
+  getSplitCustodyReleased?(splitId: string): Promise<boolean | null>;
 };
 
 export type CustodyCharge = {
@@ -130,17 +132,26 @@ export async function releaseHeldSplit(
   // a custódia não solta e o alerta sai; o cron tenta de novo depois que
   // alguém decidir a conta. Não escolhe e não gasta tentativa.
   if (await bindingStopsRelease(admin, charge)) return false;
+  // Split já RELEASED na PagBank (liberação manual ou automática): não chama
+  // o POST e grava custody_released_at como o fluxo normal. Se a consulta
+  // falhar, segue para o POST como antes.
+  if (await splitAlreadyReleased(pagbank, id)) {
+    await markCustodyReleased(admin, charge.id);
+    return true;
+  }
   try {
     const accounts = await custodyAccountIds(admin, pagbank, charge);
     if (accounts.length === 0) throw new Error("custodia_recebedores");
     await pagbank.releaseCustody(id, accounts);
-    const { error } = await admin.from("payment_charges").update({
-      custody_released_at: new Date().toISOString(),
-      custody_release_failed_at: null,
-    }).eq("id", charge.id);
-    if (error) logCaught("custody-release", error);
+    await markCustodyReleased(admin, charge.id);
     return true;
   } catch (error) {
+    // O POST pode falhar porque o split já estava RELEASED. Confere antes de
+    // contar falha.
+    if (await splitAlreadyReleased(pagbank, id)) {
+      await markCustodyReleased(admin, charge.id);
+      return true;
+    }
     const attempts = nextCustodyAttempt(charge.custody_release_attempts);
     const failed = await admin.from("payment_charges").update({
       custody_release_failed_at: new Date().toISOString(),
@@ -153,6 +164,31 @@ export async function releaseHeldSplit(
     }
     return false;
   }
+}
+
+/// Consulta o split. Só true quando a PagBank diz que todos os recebedores
+/// estão RELEASED. Erro ou resposta incompleta devolve false.
+async function splitAlreadyReleased(
+  pagbank: CustodyClient,
+  splitId: string,
+): Promise<boolean> {
+  if (typeof pagbank.getSplitCustodyReleased !== "function") return false;
+  try {
+    return (await pagbank.getSplitCustodyReleased(splitId)) === true;
+  } catch (error) {
+    logCaught("custody-release-check", error);
+    return false;
+  }
+}
+
+/// Grava a liberação como o fluxo normal: custody_released_at agora e
+/// custody_release_failed_at limpo.
+async function markCustodyReleased(admin: Admin, chargeId: string): Promise<void> {
+  const { error } = await admin.from("payment_charges").update({
+    custody_released_at: new Date().toISOString(),
+    custody_release_failed_at: null,
+  }).eq("id", chargeId);
+  if (error) logCaught("custody-release", error);
 }
 
 async function bindingStopsRelease(
