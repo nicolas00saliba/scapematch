@@ -11,11 +11,19 @@ class HouseListing {
     required this.house,
     required this.cityName,
     required this.roomCount,
+    this.coverAsset = '',
+    this.coverUrl = '',
   });
 
   final EscapeHouse house;
   final String cityName;
   final int roomCount;
+
+  /// Foto de sala do app, quando não há foto que a casa subiu.
+  final String coverAsset;
+
+  /// Capa feita com a foto que a casa subiu, em URL assinada.
+  final String coverUrl;
 }
 
 /// Bairro quando existe. Senão, o nome da cidade. Os dois vazios somem.
@@ -54,8 +62,10 @@ List<HouseListing> assembleHouseListings({
 }) {
   if (cityId.isEmpty) return const [];
   final counts = <String, int>{};
+  final roomsByHouse = <String, List<EscapeRoom>>{};
   for (final room in rooms) {
     counts[room.houseId] = (counts[room.houseId] ?? 0) + 1;
+    roomsByHouse.putIfAbsent(room.houseId, () => []).add(room);
   }
   final inCity =
       [
@@ -71,6 +81,57 @@ List<HouseListing> assembleHouseListings({
         house: house,
         cityName: cities[house.cityId]?.name ?? '',
         roomCount: counts[house.id] ?? 0,
+        coverAsset: houseCoverAssetFromRooms(
+          roomsInFeaturedOrder(roomsByHouse[house.id] ?? const []),
+        ),
+        coverUrl: houseCoverUrlFromRooms(
+          roomsInFeaturedOrder(roomsByHouse[house.id] ?? const []),
+        ),
       ),
   ];
+}
+
+/// Salas na ordem de destaque, a mesma do perfil da casa. Estável no empate.
+List<EscapeRoom> roomsInFeaturedOrder(Iterable<EscapeRoom> rooms) {
+  final indexed = rooms.toList().asMap().entries.toList()
+    ..sort((a, b) {
+      final byFeatured = compareFeatured(
+        a.value.featuredRank,
+        b.value.featuredRank,
+        a.value.name,
+        b.value.name,
+      );
+      return byFeatured != 0 ? byFeatured : a.key.compareTo(b.key);
+    });
+  return [for (final entry in indexed) entry.value];
+}
+
+/// Capa da casa. A da Ninja é a foto da Missão (o izakaya). Nas outras,
+/// a primeira foto de sala que não é a logo. Sem foto, vazio.
+String houseCoverAssetFromRooms(Iterable<EscapeRoom> rooms) {
+  String fallback = '';
+  for (final room in rooms) {
+    for (final asset in room.photoAssets) {
+      if (!_isRoomPhoto(asset, room)) continue;
+      if (room.name == 'Missão Ninja') return asset;
+      if (fallback.isEmpty) fallback = asset;
+    }
+  }
+  return fallback;
+}
+
+/// Capa da casa feita com a foto que ela subiu: a primeira sala, na ordem de
+/// destaque, que tem uma. Só vale quando a casa não tem foto oficial no app.
+String houseCoverUrlFromRooms(Iterable<EscapeRoom> rooms) {
+  if (houseCoverAssetFromRooms(rooms).isNotEmpty) return '';
+  for (final room in rooms) {
+    if (room.photoUrls.isNotEmpty) return room.photoUrls.first;
+  }
+  return '';
+}
+
+bool _isRoomPhoto(String asset, EscapeRoom room) {
+  if (asset.isEmpty) return false;
+  if (asset == room.logoAsset) return false;
+  return !asset.contains('/logo.');
 }

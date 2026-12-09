@@ -15,6 +15,7 @@ import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
@@ -421,26 +422,13 @@ class _RoomTile extends StatelessWidget {
 /// Capa da casa. A da Ninja é a foto da Missão (o izakaya). Nas outras,
 /// a primeira foto de sala que não é a logo. Sem foto, a capa fica só a cor.
 String houseCoverAsset(List<EscapeRoom> rooms) {
-  String fallback = '';
-  for (final room in rooms) {
-    for (final asset in room.photoAssets) {
-      if (!_isRoomPhoto(asset, room)) continue;
-      if (room.name == 'Missão Ninja') return asset;
-      if (fallback.isEmpty) fallback = asset;
-    }
-  }
-  return fallback;
+  return houseCoverAssetFromRooms(roomsInFeaturedOrder(rooms));
 }
 
 /// Capa da casa feita com a foto que ela subiu: a primeira sala que tem uma.
 /// Só vale quando a casa não tem foto oficial no app (ver [houseCoverAsset]).
 String houseCoverUrl(List<EscapeRoom> rooms) {
-  if (houseCoverAsset(rooms).isNotEmpty) return '';
-  for (final room in rooms) {
-    final url = roomCoverUrl(room);
-    if (url.isNotEmpty) return url;
-  }
-  return '';
+  return houseCoverUrlFromRooms(roomsInFeaturedOrder(rooms));
 }
 
 /// Foto da sala. Se a única imagem for a logo, ela entra como miniatura.

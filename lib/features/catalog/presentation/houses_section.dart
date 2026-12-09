@@ -200,7 +200,7 @@ class HouseCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ExcludeSemantics(child: _HouseMark(house: house)),
+              ExcludeSemantics(child: _HouseMark(listing: listing)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                 child: Column(
@@ -239,40 +239,85 @@ class HouseCard extends StatelessWidget {
   }
 }
 
+/// Faixa da marca do cartão, nesta ordem:
+/// 1. a logo da casa, quando o app tem uma;
+/// 2. a capa da casa feita com a foto que ela subiu (a primeira sala, na
+///    ordem de destaque, com foto), em URL assinada, ou a foto de sala do app;
+/// 3. as iniciais, só quando não existe nenhuma foto.
 class _HouseMark extends StatelessWidget {
-  const _HouseMark({required this.house});
+  const _HouseMark({required this.listing});
 
-  final EscapeHouse house;
+  final HouseListing listing;
 
   @override
   Widget build(BuildContext context) {
+    final house = listing.house;
     final asset = house.logoAsset;
-    if (asset.isEmpty) {
-      return SizedBox(
-        height: houseCardImageHeight,
-        width: double.infinity,
-        child: _HouseFallback(name: house.name),
-      );
-    }
-    final theme = Theme.of(context);
     return SizedBox(
       height: houseCardImageHeight,
       width: double.infinity,
-      child: ColoredBox(
-        color: house.logoOnDark
-            ? const Color(0xFF0E1716)
-            : theme.colorScheme.surface,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Image.asset(
-            asset,
-            fit: BoxFit.contain,
-            semanticLabel: 'Logo da ${house.name}',
-            errorBuilder: (context, error, stackTrace) =>
-                _HouseFallback(name: house.name),
-          ),
-        ),
+      child: asset.isEmpty
+          ? _HousePhoto(listing: listing)
+          : _houseLogo(context, house, asset),
+    );
+  }
+}
+
+/// Logo da casa, contida na faixa. Sem o arquivo, entram as iniciais.
+Widget _houseLogo(BuildContext context, EscapeHouse house, String asset) {
+  final theme = Theme.of(context);
+  return ColoredBox(
+    color: house.logoOnDark
+        ? const Color(0xFF0E1716)
+        : theme.colorScheme.surface,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Image.asset(
+        asset,
+        fit: BoxFit.contain,
+        semanticLabel: 'Logo da ${house.name}',
+        errorBuilder: (context, error, stackTrace) =>
+            _HouseFallback(name: house.name),
       ),
+    ),
+  );
+}
+
+/// Foto de capa da casa. Sem foto, ou se a foto não carregar, as iniciais.
+class _HousePhoto extends StatelessWidget {
+  const _HousePhoto({required this.listing});
+
+  final HouseListing listing;
+
+  @override
+  Widget build(BuildContext context) {
+    final house = listing.house;
+    final url = listing.coverUrl.startsWith('https://') ? listing.coverUrl : '';
+    final asset = listing.coverAsset;
+    final initials = _HouseFallback(name: house.name);
+    if (url.isEmpty && asset.isEmpty) return initials;
+    Widget assetOrInitials() {
+      if (asset.isEmpty) return initials;
+      return Image.asset(
+        asset,
+        fit: BoxFit.cover,
+        semanticLabel: 'Foto da ${house.name}',
+        errorBuilder: (context, error, stackTrace) => initials,
+      );
+    }
+
+    if (url.isEmpty) return assetOrInitials();
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      semanticLabel: 'Foto da ${house.name}',
+      // Enquanto baixa, as iniciais. Se falhar, a foto do app ou as iniciais.
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) return child;
+        return initials;
+      },
+      errorBuilder: (context, error, stackTrace) => assetOrInitials(),
     );
   }
 }
