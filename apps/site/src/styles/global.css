@@ -341,6 +341,14 @@ html.js .menu-abre {
   list-style: none;
 }
 
+/* Itens de primeiro nível do menu, links diretos (<a>) e itens com submenu
+   (<summary>), usam a mesma fonte de título: Bricolage Grotesque, a dos
+   itens com submenu. Os links dentro dos painéis e o rodapé seguem Inter. */
+.menu > a,
+.menu > details > summary {
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+}
+
 .menu summary::-webkit-details-marker {
   display: none;
 }
