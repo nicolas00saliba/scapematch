@@ -478,3 +478,134 @@ function deps(input: {
     strongAuth: () => Promise.resolve(input.strong ?? false),
   };
 }
+
+function captureErrors(): { lines: string[]; restore: () => void } {
+  const lines: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  return { lines, restore: () => (console.error = original) };
+}
+
+Deno.test("502 registra a chamada, o status e o código da PagBank, sem dado pessoal", async () => {
+  const log = captureErrors();
+  try {
+    const response = await handleVenueDocuments(
+      request({ action: "list", venue_id: venueId }),
+      deps({
+        fetchFn: (url) => {
+          if (String(url).endsWith("/myAccount/status")) {
+            return Promise.resolve(
+              new Response("<html>Forbidden</html>", { status: 403 }),
+            );
+          }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                error_messages: [{
+                  code: "40002",
+                  description:
+                    `CPF 123.456.789-09 de maria@exemplo.com com ${secret}`,
+                  parameter_name: "customer.tax_id",
+                }],
+              }),
+              { status: 400 },
+            ),
+          );
+        },
+      }),
+    );
+    assertEquals(response.status, 502);
+    assertEquals(await response.json(), { error: "pagbank_unavailable" });
+  } finally {
+    log.restore();
+  }
+  const text = log.lines.join("\n");
+  const parsed = log.lines.map((line) => JSON.parse(line));
+  assertEquals(parsed.length, 2);
+  assertEquals(parsed[0].scope, "venue-documents:status");
+  assertEquals(parsed[0].status, "403");
+  assertEquals(parsed[1].scope, "venue-documents:documents");
+  assertEquals(parsed[1].status, "400");
+  assertEquals(parsed[1].errors, [{ code: "40002", parameter: "customer.tax_id" }]);
+  for (const leak of ["123.456.789-09", "maria@", secret, "Forbidden"]) {
+    assertEquals(text.includes(leak), false, leak);
+  }
+});
+
+Deno.test("falha no envio do documento registra o passo upload", async () => {
+  const log = captureErrors();
+  try {
+    const response = await handleVenueDocuments(
+      request({
+        action: "upload",
+        venue_id: venueId,
+        document_id: "doc_sem_link_1",
+        content_base64: png(),
+      }),
+      deps({
+        strong: true,
+        fetchFn: (url, init) => {
+          if (init?.method === "POST") {
+            return Promise.resolve(new Response("{}", { status: 422 }));
+          }
+          if (String(url).endsWith("/myAccount/status")) {
+            return jsonResponse({ documentation: "PENDING", general: "PENDING" });
+          }
+          return jsonResponse({
+            data: [{
+              id: "doc_sem_link_1",
+              status: "NOT_SENT",
+              type: "IDENTIFICATION",
+            }],
+          });
+        },
+      }),
+    );
+    assertEquals(response.status, 502);
+  } finally {
+    log.restore();
+  }
+  const parsed = log.lines.map((line) => JSON.parse(line));
+  assertEquals(parsed.length, 1);
+  assertEquals(parsed[0].scope, "venue-documents:upload");
+  assertEquals(parsed[0].status, "422");
+});
+
+Deno.test("falha de rede responde 502 e registra só o nome do erro", async () => {
+  const log = captureErrors();
+  try {
+    const response = await handleVenueDocuments(
+      request({ action: "list", venue_id: venueId }),
+      deps({
+        fetchFn: () => Promise.reject(new TypeError(`falhou ${secret}`)),
+      }),
+    );
+    assertEquals(response.status, 502);
+  } finally {
+    log.restore();
+  }
+  const parsed = log.lines.map((line) => JSON.parse(line));
+  assertEquals(parsed.length, 1);
+  assertEquals(parsed[0].scope, "venue-documents");
+  assertEquals(parsed[0].code, "TypeError");
+  assertEquals(log.lines.join("").includes(secret), false);
+});
+
+Deno.test("sem subconta responde 409 e registra o motivo", async () => {
+  const log = captureErrors();
+  try {
+    const response = await handleVenueDocuments(
+      request({ action: "list", venue_id: venueId }),
+      deps({ apiKey: "", fetchFn: () => Promise.reject(new Error("não chama")) }),
+    );
+    assertEquals(response.status, 409);
+    assertEquals(await response.json(), { error: "sem subconta" });
+  } finally {
+    log.restore();
+  }
+  assertEquals(log.lines.map((line) => JSON.parse(line)), [
+    { scope: "venue-documents", code: "sem_subconta" },
+  ]);
+});
