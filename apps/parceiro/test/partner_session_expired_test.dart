@@ -557,6 +557,104 @@ void main() {
     expect(auth.localSignOuts, greaterThan(0));
     expect(auth.userId, isNull);
   });
+
+  test('ESCAPEMATCH-PARCEIRO-2: signedOut durante a carga e 42501 depois volta ao login', () async {
+    final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+    final gate = Completer<PartnerAccount?>();
+    final container = containerCom(
+      auth: auth,
+      load: ({String? preferVenueId}) => gate.future,
+    );
+
+    container.read(partnerSessionProvider);
+    await pumpEventQueue();
+    expect(container.read(partnerSessionProvider)?.venueStatus, 'loading');
+
+    // O refresh falha (refresh_token_not_found): o Auth remove a sessão.
+    auth.emitSignedOut();
+    await pumpEventQueue();
+
+    // A consulta de venues sai como anon e o Postgres responde 42501.
+    gate.completeError(
+      const PostgrestException(
+        message: 'permission denied for table venues',
+        code: '42501',
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(container.read(partnerSessionProvider), isNull);
+  });
+
+  test(
+    'sessão do Auth já sumiu: reload não consulta a casa e vai ao login',
+    () async {
+      final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+      var loads = 0;
+      final container = containerCom(
+        auth: auth,
+        load: ({String? preferVenueId}) async {
+          loads += 1;
+          return account;
+        },
+      );
+
+      container.read(partnerSessionProvider);
+      await pumpEventQueue();
+      expect(container.read(partnerSessionProvider)?.houseId, 'casa-1');
+      expect(loads, 1);
+
+      auth.userId = null; // sessão local sumiu sem evento
+      await container.read(partnerSessionProvider.notifier).reload();
+
+      expect(loads, 1);
+      expect(container.read(partnerSessionProvider), isNull);
+    },
+  );
+
+  test(
+    'carga volta com a sessão do Auth já sumida não reabre a casa',
+    () async {
+      final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+      final container = containerCom(
+        auth: auth,
+        load: ({String? preferVenueId}) async {
+          auth.userId = null;
+          return account;
+        },
+      );
+
+      container.read(partnerSessionProvider);
+      await pumpEventQueue();
+
+      expect(container.read(partnerSessionProvider), isNull);
+    },
+  );
+
+  test('401 e 403 de JWT contam como sessão expirada', () {
+    expect(
+      partnerSessionExpired(
+        const PostgrestException(message: 'JWT expired', code: '401'),
+      ),
+      isTrue,
+    );
+    expect(
+      partnerSessionExpired(
+        const PostgrestException(message: 'permission denied', code: '403'),
+      ),
+      isTrue,
+    );
+    expect(
+      partnerSessionExpired(
+        const FunctionException(status: 401, reasonPhrase: 'Invalid JWT'),
+      ),
+      isTrue,
+    );
+    expect(
+      partnerSessionExpired(const FunctionException(status: 500)),
+      isFalse,
+    );
+  });
 }
 
 class _SignedInGateway extends PartnerSignupGateway {

@@ -93,9 +93,22 @@ bool partnerSessionExpired(Object error) {
   if (error is AuthException) return true;
   if (error is PostgrestException) {
     final code = error.code;
-    if (code == '42501' || code == 'PGRST301' || code == 'PGRST303') {
+    if (code == '42501' ||
+        code == 'PGRST301' ||
+        code == 'PGRST303' ||
+        code == '401' ||
+        code == '403') {
       return true;
     }
+    final text = error.message.toLowerCase();
+    if (text.contains('jwt') &&
+        (text.contains('expired') || text.contains('invalid'))) {
+      return true;
+    }
+  }
+  if (error is FunctionException &&
+      (error.status == 401 || error.status == 403)) {
+    return true;
   }
   return error.toString().toLowerCase().contains('refresh_token_not_found');
 }
@@ -258,16 +271,22 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
 
   /// Verdadeira quando a sessão estava morta e a tela volta ao login.
   Future<bool> _load({String? preferVenueId, String? pinVenueId}) async {
+    // A sessão do Auth já sumiu: não consulta venues como anon (42501/401).
+    if (!_authHasSession()) {
+      _loadTicket += 1;
+      _publish(null);
+      return true;
+    }
     final ticket = ++_loadTicket;
     try {
       final account = await ref.read(partnerAccountLoadProvider)(
         preferVenueId: preferVenueId,
       );
-      if (!_current(ticket)) return false;
-      if (ref.read(partnerAuthGatewayProvider).userId == null) {
-        _publish(null);
-        return false;
+      if (!_authHasSession()) {
+        if (_current(ticket)) _publish(null);
+        return true;
       }
+      if (!_current(ticket)) return false;
       _publish(account);
       if (account != null &&
           pinVenueId != null &&
@@ -276,11 +295,23 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
       }
       return false;
     } on Object catch (error, stack) {
+      // O signedOut do Auth pode ter chegado durante a carga e trocado o
+      // ticket. Se a sessão sumiu ou o erro é de JWT, a tela volta ao login.
+      if (!_authHasSession() || partnerSessionExpired(error)) {
+        await reportarErroTratado(error, stack, aviso: true);
+        if (ref.mounted && (state != null || _authHasSession())) {
+          await _endSession();
+        }
+        return true;
+      }
       if (!_current(ticket)) return false;
       await _onLoadFailed(error, stack, ticket);
-      return partnerSessionExpired(error);
+      return false;
     }
   }
+
+  bool _authHasSession() =>
+      ref.read(partnerAuthGatewayProvider).hasCurrentSession;
 
   Future<void> _onLoadFailed(Object error, StackTrace stack, int ticket) async {
     if (partnerSessionExpired(error)) {
@@ -430,7 +461,21 @@ final partnerDeskProvider = FutureProvider<PartnerSnapshot?>((ref) async {
     return null;
   }
   final fiscal = ref.watch(partnerFiscalProvider);
-  return ref
-      .read(partnerRepositoryProvider)
-      .load(session.houseId, fiscal: fiscal);
+  try {
+    return await ref
+        .read(partnerRepositoryProvider)
+        .load(session.houseId, fiscal: fiscal);
+  } on Object catch (error, stack) {
+    // Painel já aberto e a sessão sumiu no meio: volta ao login em vez da
+    // tela "Não foi possível abrir" com Tentar de novo.
+    final auth = ref.read(partnerAuthGatewayProvider);
+    if (!auth.hasCurrentSession || partnerSessionExpired(error)) {
+      await reportarErroTratado(error, stack, aviso: true);
+      if (ref.mounted) {
+        await ref.read(partnerSessionProvider.notifier).signOut();
+      }
+      return null;
+    }
+    rethrow;
+  }
 });
