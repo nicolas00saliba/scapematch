@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
+import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/ranking/data/room_time_gateway.dart';
 import 'package:scapematch/features/ranking/presentation/room_time_view.dart';
@@ -78,12 +79,44 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
   var _loading = true;
   String? _error;
 
+  /// Sala escolhida que sumiu do painel relido (por exemplo, tirada em outra
+  /// tela). Fica na lista até a pessoa escolher outra, para o puxar não
+  /// trocar a sala nem apagar o que foi digitado para ela.
+  EscapeRoom? _missingRoom;
+
+  /// Salas do painel, mais a sala escolhida se ela sumiu na última leitura.
+  List<EscapeRoom> get _rooms {
+    final rooms = widget.snapshot.rooms;
+    final missing = _missingRoom;
+    if (missing == null || rooms.any((room) => room.id == missing.id)) {
+      return rooms;
+    }
+    return [...rooms, missing];
+  }
+
   @override
   void initState() {
     super.initState();
     final rooms = widget.snapshot.rooms;
     _roomId = rooms.isEmpty ? null : rooms.first.id;
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant PartnerRankingLive oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final chosen = _roomId;
+    if (chosen == null) return;
+    if (widget.snapshot.rooms.any((room) => room.id == chosen)) {
+      _missingRoom = null;
+      return;
+    }
+    for (final room in oldWidget.snapshot.rooms) {
+      if (room.id == chosen) {
+        _missingRoom = room;
+        return;
+      }
+    }
   }
 
   Future<
@@ -165,7 +198,7 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
 
   @override
   Widget build(BuildContext context) {
-    final rooms = widget.snapshot.rooms;
+    final rooms = _rooms;
     if (rooms.isEmpty) {
       return PullToRefresh(
         onRefresh: () => reloadPartnerDesk(ref),
@@ -258,6 +291,9 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
               const SizedBox(height: 12),
               Text(group.roomName, style: Theme.of(context).textTheme.titleSmall),
               RoomTimeLaunchForm(
+                // Chave por grupo: o que foi digitado e ainda não lançado
+                // fica neste formulário mesmo se a lista mudar de ordem.
+                key: ValueKey('partner-time-launch-${group.id}'),
                 durationMinutes: group.durationMinutes,
                 initialName: _chosenNames[group.id] ?? '',
                 nameLocked: _chosenNames.containsKey(group.id),
@@ -556,6 +592,11 @@ class RoomTimeHousePanel extends StatelessWidget {
         else
           for (final line in escaped)
             _HouseRow(
+              // Chave por tempo: uma edição ou correção aberta e não salva
+              // acompanha a linha se o puxar mudar a ordem ou a seção.
+              key: ValueKey(
+                'partner-time-row-${line.entryId ?? line.groupId ?? line.groupName}',
+              ),
               line: line,
               onRemove: onRemove,
               onEdit: onEdit,
@@ -572,6 +613,11 @@ class RoomTimeHousePanel extends StatelessWidget {
           const SizedBox(height: 8),
           for (final line in stayed)
             _HouseRow(
+              // Chave por tempo: uma edição ou correção aberta e não salva
+              // acompanha a linha se o puxar mudar a ordem ou a seção.
+              key: ValueKey(
+                'partner-time-row-${line.entryId ?? line.groupId ?? line.groupName}',
+              ),
               line: line,
               onRemove: onRemove,
               onEdit: onEdit,
@@ -585,6 +631,7 @@ class RoomTimeHousePanel extends StatelessWidget {
 
 class _HouseRow extends StatefulWidget {
   const _HouseRow({
+    super.key,
     required this.line,
     required this.onRemove,
     required this.onEdit,

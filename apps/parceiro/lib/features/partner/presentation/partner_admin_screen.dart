@@ -60,11 +60,14 @@ class _PartnerAdminScreenState extends ConsumerState<PartnerAdminScreen> {
   Future<void> _pull() async {
     ref.read(partnerPullGenerationProvider.notifier).bump();
     final rows = await listPendingVenues();
-    final privateFields = <String, Map<String, dynamic>>{};
-    for (final row in rows) {
-      final id = row['id'] as String;
-      privateFields[id] = await readVenuePrivate(id) ?? const {};
-    }
+    // Os dados privados de cada casa são lidos ao mesmo tempo.
+    final privates = await Future.wait([
+      for (final row in rows) readVenuePrivate(row['id'] as String),
+    ]);
+    final privateFields = <String, Map<String, dynamic>>{
+      for (var index = 0; index < rows.length; index++)
+        rows[index]['id'] as String: privates[index] ?? const {},
+    };
     if (!mounted) return;
     setState(() {
       _rows = rows;
