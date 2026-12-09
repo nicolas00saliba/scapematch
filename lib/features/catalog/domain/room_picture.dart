@@ -9,6 +9,8 @@ class RoomPicture {
     required this.id,
     required this.source,
     required this.frames,
+    this.storagePath,
+    this.storageRowId,
   });
 
   final String id;
@@ -27,4 +29,11 @@ class RoomPicture {
     }
     return null;
   }
+
+  /// Caminho no bucket `room-photos` quando esta foto já estava salva. O
+  /// Parceiro usa para não subir de novo a foto que não mudou.
+  final String? storagePath;
+
+  /// Id da linha em `room_photos` quando esta foto já estava salva.
+  final String? storageRowId;
 }

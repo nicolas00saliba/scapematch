@@ -189,9 +189,16 @@ class _Desk implements PartnerDesk {
     String theme = '',
     RoomCategory? category,
     List<RoomPicture>? pictures,
+    bool syncPhotos = true,
   }) {
     return onSave(roomId);
   }
+
+  @override
+  Future<List<RoomPicture>> loadRoomPhotos({
+    required String houseId,
+    required String roomId,
+  }) async => const [];
 
   @override
   Future<PartnerSnapshot> load(

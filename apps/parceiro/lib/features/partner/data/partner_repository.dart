@@ -77,6 +77,14 @@ abstract class PartnerDesk {
     String theme = '',
     RoomCategory? category,
     List<RoomPicture>? pictures,
+    bool syncPhotos = true,
+  });
+
+  /// Fotos já salvas da sala, na ordem de exibição (uma por posição, a mais
+  /// recente). Lança erro se não conseguir ler.
+  Future<List<RoomPicture>> loadRoomPhotos({
+    required String houseId,
+    required String roomId,
   });
 }
 
@@ -466,6 +474,7 @@ class PartnerRepository implements PartnerDesk {
     String theme = '',
     RoomCategory? category,
     List<RoomPicture>? pictures,
+    bool syncPhotos = true,
   }) async {
     final trimmed = name.trim();
     if (trimmed.length < 2) {
@@ -502,7 +511,7 @@ class PartnerRepository implements PartnerDesk {
           name: trimmed,
           theme: story.isEmpty ? 'Sala aberta pela casa' : story,
           category: category ?? RoomCategory.mystery,
-          pictures: pictures ?? const [],
+          pictures: syncPhotos ? pictures ?? const [] : const [],
           capacity: capacity,
           durationMinutes: durationMinutes,
           difficulty: difficulty,
@@ -528,10 +537,20 @@ class PartnerRepository implements PartnerDesk {
         capacity: capacity,
         priceCents: priceCents,
         accent: shown,
-        pictures: pictures ?? room.pictures,
+        pictures: syncPhotos ? pictures ?? room.pictures : room.pictures,
       ),
     );
     return RoomSave(roomId: roomId);
+  }
+
+  @override
+  Future<List<RoomPicture>> loadRoomPhotos({
+    required String houseId,
+    required String roomId,
+  }) async {
+    final room = database.roomById(roomId);
+    if (room == null || room.houseId != houseId) return const [];
+    return room.pictures;
   }
 
   Group? _group(String houseId, String groupId) {

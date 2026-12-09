@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
@@ -16,6 +18,7 @@ import 'package:scapematch/features/groups/data/supabase_group_repository.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_account_loader.dart';
+import 'package:scapematch_parceiro/features/partner/data/room_photo_sync.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_repository.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
@@ -39,9 +42,35 @@ String _cancelError(String text) {
 
 /// Painel da casa lido do banco. Saldo sai de `ledger_entries` da conta house.
 class SupabasePartnerRepository implements PartnerDesk {
-  SupabasePartnerRepository({required this.clock});
+  SupabasePartnerRepository({required this.clock, RoomPhotoStore? photoStore})
+    : _photoStore = photoStore ?? SupabaseRoomPhotoStore();
 
   final Clock clock;
+  final RoomPhotoStore _photoStore;
+
+  @override
+  Future<List<RoomPicture>> loadRoomPhotos({
+    required String houseId,
+    required String roomId,
+  }) async {
+    final visible = visibleRoomPhotos(await _photoStore.readRows(roomId));
+    final pictures = <RoomPicture>[];
+    for (final row in visible) {
+      final bytes = await scapeSupabase.storage
+          .from(roomPhotosBucketId)
+          .download(row.storagePath);
+      pictures.add(
+        RoomPicture(
+          id: 'saved-${row.id}',
+          source: bytes,
+          frames: const {},
+          storagePath: row.storagePath,
+          storageRowId: row.id,
+        ),
+      );
+    }
+    return pictures;
+  }
 
   @override
   Future<PartnerSnapshot> load(
@@ -529,6 +558,7 @@ class SupabasePartnerRepository implements PartnerDesk {
     String theme = '',
     RoomCategory? category,
     List<RoomPicture>? pictures,
+    bool syncPhotos = true,
   }) async {
     final trimmed = name.trim();
     if (trimmed.length < 2) {
@@ -574,31 +604,31 @@ class SupabasePartnerRepository implements PartnerDesk {
       await scapeSupabase.from('rooms').update(payload).eq('id', roomId);
       id = roomId;
     }
-    final photos = pictures ?? const <RoomPicture>[];
-    if (photos.isEmpty) return RoomSave(roomId: id);
-    try {
-      var order = 0;
-      for (final picture in photos) {
-        final path = '$houseId/$id/${picture.id}.jpg';
-        await scapeSupabase.storage
-            .from('room-photos')
-            .uploadBinary(
-              path,
-              picture.source,
-              fileOptions: const FileOptions(
-                upsert: true,
-                contentType: 'image/jpeg',
+    // Sem lista de fotos, quem chamou não falou das fotos: não mexe nelas.
+    if (syncPhotos && pictures != null) {
+      try {
+        final rows = await _photoStore.readRows(id);
+        final plan = planRoomPhotoSync(
+          houseId: houseId,
+          roomId: id,
+          existing: rows,
+          desired: [
+            for (final picture in pictures)
+              DesiredRoomPhoto(
+                pictureId: picture.id,
+                bytes: picture.source,
+                storedPath: picture.storagePath,
+                storedRowId: picture.storageRowId,
               ),
-            );
-        await scapeSupabase.from('room_photos').insert({
-          'room_id': id,
-          'storage_path': path,
-          'sort_order': order,
-        });
-        order += 1;
+          ],
+        );
+        await applyRoomPhotoSync(_photoStore, plan, roomId: id);
+      } on Object {
+        return RoomSave(
+          error: PartnerMessages.roomSavedWithoutPhoto,
+          roomId: id,
+        );
       }
-    } on Object {
-      return RoomSave(error: PartnerMessages.roomSavedWithoutPhoto, roomId: id);
     }
     return RoomSave(roomId: id);
   }
@@ -775,4 +805,72 @@ int? strictCents(Object? value) {
     return int.tryParse(text);
   }
   return null;
+}
+
+/// Banco e bucket de verdade.
+class SupabaseRoomPhotoStore implements RoomPhotoStore {
+  @override
+  Future<List<StoredRoomPhoto>> readRows(String roomId) async {
+    final rows = await scapeSupabase
+        .from('room_photos')
+        .select('id, storage_path, sort_order, created_at')
+        .eq('room_id', roomId);
+    return [
+      for (final row in rows)
+        StoredRoomPhoto(
+          id: row['id'] as String,
+          storagePath: row['storage_path'] as String,
+          sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
+          createdAt: DateTime.tryParse('${row['created_at'] ?? ''}'),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> upload(String path, Uint8List bytes) async {
+    await scapeSupabase.storage
+        .from(roomPhotosBucketId)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'image/jpeg',
+          ),
+        );
+  }
+
+  @override
+  Future<void> insertRow({
+    required String roomId,
+    required String path,
+    required int sortOrder,
+  }) async {
+    await scapeSupabase.from('room_photos').insert({
+      'room_id': roomId,
+      'storage_path': path,
+      'sort_order': sortOrder,
+    });
+  }
+
+  @override
+  Future<void> setSortOrder(String rowId, int sortOrder) async {
+    await scapeSupabase
+        .from('room_photos')
+        .update({'sort_order': sortOrder})
+        .eq('id', rowId);
+  }
+
+  @override
+  Future<void> deleteRows(List<String> rowIds) async {
+    if (rowIds.isEmpty) return;
+    await scapeSupabase.from('room_photos').delete().inFilter('id', rowIds);
+  }
+
+  @override
+  Future<void> removeFiles(List<String> paths) async {
+    if (paths.isEmpty) return;
+    // Pela Storage API: apagar direto em storage.objects é bloqueado.
+    await scapeSupabase.storage.from(roomPhotosBucketId).remove(paths);
+  }
 }

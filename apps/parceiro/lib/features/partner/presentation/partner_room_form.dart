@@ -8,6 +8,7 @@ import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/room_accent.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
+import 'package:scapematch/features/catalog/domain/room_picture.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch_parceiro/features/partner/data/photo_picker.dart';
 import 'package:scapematch_parceiro/features/partner/data/scene_expansion.dart';
@@ -96,6 +97,13 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
   var _expanding = false;
   var _preparingPhotos = false;
 
+  /// Verdadeiro enquanto as fotos já salvas estão sendo lidas.
+  var _loadingSavedPhotos = false;
+
+  /// Verdadeiro quando o formulário conhece as fotos salvas. Só então salvar
+  /// pode tirar foto. Sala nova começa verdadeiro.
+  var _photosReady = false;
+
   @override
   void initState() {
     super.initState();
@@ -116,33 +124,61 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
     _accent = room == null || room.accent == 0
         ? agendaPalette[paletteIndex % agendaPalette.length]
         : roomAccentFromColumn(room.accent);
+    _loadingSavedPhotos = room != null;
     _loadPictures();
   }
 
   Future<void> _loadPictures() async {
-    final pictures = widget.room?.pictures ?? const [];
+    final room = widget.room;
+    if (room == null) {
+      // Sala nova: não há foto salva. A lista do formulário é a verdade.
+      _photosReady = true;
+      return;
+    }
+    final List<RoomPicture> pictures;
+    try {
+      pictures = await ref
+          .read(partnerRepositoryProvider)
+          .loadRoomPhotos(houseId: widget.snapshot.house.id, roomId: room.id);
+    } on Object {
+      // Sem saber quais fotos estão salvas, salvar não mexe nelas.
+      if (mounted) setState(() => _loadingSavedPhotos = false);
+      return;
+    }
+    var unreadable = false;
+    final loaded = <RoomPhotoDraft>[];
     for (final picture in pictures) {
       try {
         final image = await decodePhoto(picture.source);
-        if (!mounted) {
-          image.dispose();
-          return;
-        }
-        _photos.add(
+        loaded.add(
           RoomPhotoDraft(
             id: picture.id,
             source: picture.source,
             image: image,
-            ready: picture.frames,
+            storedPath: picture.storagePath,
+            storedRowId: picture.storageRowId,
+            ready: picture.frames.isEmpty ? null : picture.frames,
           ),
         );
       } on Object {
-        // Foto antiga ilegível fica de fora. A casa pode enviar outra.
+        // Foto salva que não abre não pode sumir do formulário: se sumisse,
+        // salvar a apagaria.
+        unreadable = true;
       }
     }
-    if (mounted && _photos.isNotEmpty) {
-      setState(() => _selectedPhoto = 0);
+    if (!mounted) {
+      for (final draft in loaded) {
+        draft.dispose();
+      }
+      return;
     }
+    setState(() {
+      _loadingSavedPhotos = false;
+      _photosReady = !unreadable;
+      // Fotos que a casa enviou antes de terminar a leitura ficam depois.
+      _photos.insertAll(0, loaded);
+      if (_photos.isNotEmpty) _selectedPhoto ??= 0;
+    });
   }
 
   @override
@@ -287,6 +323,7 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
         priceCents: price,
         accent: _accent,
         pictures: pictures,
+        syncPhotos: _photosReady,
       );
       if (saved.roomId != null) {
         _roomId = saved.roomId;
@@ -487,7 +524,7 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
           selected: _selectedPhoto,
           frame: _frame,
           expanding: _expanding,
-          preparing: _preparingPhotos,
+          preparing: _preparingPhotos || _loadingSavedPhotos,
           error: null,
           onAdd: _addPhotos,
           onSelect: (index) => setState(() => _selectedPhoto = index),
@@ -526,6 +563,13 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
             setState(() => _photos[index].place(frame, placement));
           },
         ),
+        if (!_loadingSavedPhotos && !_photosReady) ...[
+          const SizedBox(height: 12),
+          Text(
+            PartnerMessages.roomPhotosNotLoaded,
+            key: PartnerKeys.roomPhotosNotLoaded,
+          ),
+        ],
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -536,7 +580,9 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
         const SizedBox(height: 16),
         FilledButton(
           key: PartnerKeys.agendaSaveRoom,
-          onPressed: _busy || _preparingPhotos ? null : _save,
+          onPressed: _busy || _preparingPhotos || _loadingSavedPhotos
+              ? null
+              : _save,
           child: const Text(PartnerMessages.saveRoom),
         ),
         ],
