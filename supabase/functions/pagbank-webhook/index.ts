@@ -10,8 +10,9 @@ import {
   pagbankNoticeRefs,
 } from "../_shared/charge_notice.ts";
 import { bindJson } from "../_shared/http.ts";
+import { describeRejectedNotice } from "../_shared/pagbank_webhook_reject_log.ts";
 
-Deno.serve(async (req) => {
+export async function handlePagBankWebhook(req: Request): Promise<Response> {
   // Servidor a servidor: a resposta segue mesmo sem o header de navegador.
   const json = bindJson(req);
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -20,6 +21,7 @@ Deno.serve(async (req) => {
   const expected = override || (Deno.env.get("PAGBANK_TOKEN") ?? "").trim();
   const header = req.headers.get("x-authenticity-token");
   if (!await pagbankSignatureMatches(header, expected, raw)) {
+    logSignatureRejected(raw, req.headers, expected);
     return json({ error: "unauthorized" }, 401);
   }
 
@@ -57,7 +59,31 @@ Deno.serve(async (req) => {
     await noteWebhookError(failure.body.error, paymentId);
     return json(failure.body, failure.status);
   }
-});
+}
+
+if (import.meta.main) {
+  Deno.serve(handlePagBankWebhook);
+}
+
+/// Registra no log da função por que a assinatura foi recusada, sem o token,
+/// sem a assinatura, sem o corpo completo e sem dados pessoais.
+function logSignatureRejected(
+  raw: string,
+  headers: Headers,
+  secret: string,
+): void {
+  try {
+    console.warn(JSON.stringify(
+      describeRejectedNotice({ raw, headers, secret }),
+    ));
+  } catch {
+    console.warn(JSON.stringify({
+      scope: "pagbank-webhook",
+      event: "signature_rejected",
+      reason: "log_failed",
+    }));
+  }
+}
 
 async function noteWebhookError(
   code: string,
