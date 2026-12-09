@@ -87,17 +87,41 @@ bool partnerAuthRetryable(Object error) {
   return status != null && status >= 500;
 }
 
-/// JWT morto ou pedido anônimo em coluna que o anon não pode ler.
-bool partnerSessionExpired(Object error) {
+/// Falha clara de autenticação: vale mesmo com a sessão do Auth ainda viva.
+bool partnerAuthFailure(Object error) {
   if (partnerAuthRetryable(error)) return false;
   if (error is AuthException) return true;
   if (error is PostgrestException) {
     final code = error.code;
-    if (code == '42501' || code == 'PGRST301' || code == 'PGRST303') {
+    if (code == 'PGRST301' || code == 'PGRST303' || code == '401') {
+      return true;
+    }
+    final text = error.message.toLowerCase();
+    if (text.contains('jwt') &&
+        (text.contains('expired') || text.contains('invalid'))) {
       return true;
     }
   }
+  if (error is FunctionException && error.status == 401) return true;
   return error.toString().toLowerCase().contains('refresh_token_not_found');
+}
+
+/// Sem permissão na tabela (42501) ou 403. Com a sessão viva pode ser só
+/// grant ou policy faltando, então só leva ao login se a sessão já sumiu.
+bool partnerPermissionDenied(Object error) {
+  if (error is PostgrestException) {
+    return error.code == '42501' || error.code == '403';
+  }
+  if (error is FunctionException) return error.status == 403;
+  return false;
+}
+
+/// A falha manda a tela de volta ao login?
+///
+/// [hasSession] é `auth.currentSession != null` no momento do erro.
+bool partnerSessionExpired(Object error, {required bool hasSession}) {
+  if (partnerAuthFailure(error)) return true;
+  return !hasSession && partnerPermissionDenied(error);
 }
 
 enum PartnerSection {
@@ -171,7 +195,10 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
         });
       },
       onError: (Object error, StackTrace stack) {
-        if (auth.hasCurrentSession || !partnerSessionExpired(error)) return;
+        if (auth.hasCurrentSession ||
+            !partnerSessionExpired(error, hasSession: false)) {
+          return;
+        }
         Future<void>(() async {
           if (!ref.mounted) return;
           await reportarErroTratado(error, stack, aviso: true);
@@ -258,15 +285,22 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
 
   /// Verdadeira quando a sessão estava morta e a tela volta ao login.
   Future<bool> _load({String? preferVenueId, String? pinVenueId}) async {
+    // A sessão do Auth já sumiu: não consulta venues como anon (42501/401).
+    if (!_authHasSession()) {
+      _loadTicket += 1;
+      _publish(null);
+      return true;
+    }
     final ticket = ++_loadTicket;
     try {
       final account = await ref.read(partnerAccountLoadProvider)(
         preferVenueId: preferVenueId,
       );
+      // Resultado de um ticket antigo não mexe na tela.
       if (!_current(ticket)) return false;
-      if (ref.read(partnerAuthGatewayProvider).userId == null) {
+      if (!_authHasSession()) {
         _publish(null);
-        return false;
+        return true;
       }
       _publish(account);
       if (account != null &&
@@ -276,14 +310,29 @@ class PartnerSessionController extends Notifier<PartnerAccount?> {
       }
       return false;
     } on Object catch (error, stack) {
+      // Resultado de um ticket antigo é ignorado: não derruba uma carga
+      // mais nova que deu certo.
       if (!_current(ticket)) return false;
+      // O signedOut do Auth pode ter chegado durante a carga. 42501/403 só
+      // contam como sessão morta se a sessão do Auth já sumiu.
+      if (partnerSessionExpired(error, hasSession: _authHasSession())) {
+        await reportarErroTratado(error, stack, aviso: true);
+        if (!ref.mounted || !_current(ticket)) return true;
+        if (state != null || _authHasSession()) {
+          await _endSession();
+        }
+        return true;
+      }
       await _onLoadFailed(error, stack, ticket);
-      return partnerSessionExpired(error);
+      return false;
     }
   }
 
+  bool _authHasSession() =>
+      ref.read(partnerAuthGatewayProvider).hasCurrentSession;
+
   Future<void> _onLoadFailed(Object error, StackTrace stack, int ticket) async {
-    if (partnerSessionExpired(error)) {
+    if (partnerSessionExpired(error, hasSession: _authHasSession())) {
       await reportarErroTratado(error, stack, aviso: true);
       if (!_current(ticket)) return;
       await _endSession();
@@ -430,7 +479,21 @@ final partnerDeskProvider = FutureProvider<PartnerSnapshot?>((ref) async {
     return null;
   }
   final fiscal = ref.watch(partnerFiscalProvider);
-  return ref
-      .read(partnerRepositoryProvider)
-      .load(session.houseId, fiscal: fiscal);
+  try {
+    return await ref
+        .read(partnerRepositoryProvider)
+        .load(session.houseId, fiscal: fiscal);
+  } on Object catch (error, stack) {
+    // Painel já aberto e a sessão sumiu no meio: volta ao login em vez da
+    // tela "Não foi possível abrir" com Tentar de novo.
+    final auth = ref.read(partnerAuthGatewayProvider);
+    if (partnerSessionExpired(error, hasSession: auth.hasCurrentSession)) {
+      await reportarErroTratado(error, stack, aviso: true);
+      if (ref.mounted) {
+        await ref.read(partnerSessionProvider.notifier).signOut();
+      }
+      return null;
+    }
+    rethrow;
+  }
 });
