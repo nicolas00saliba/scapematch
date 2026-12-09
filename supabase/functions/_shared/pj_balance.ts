@@ -4,6 +4,24 @@
 
 import { captureOpsAlert, type OpsEnv, type OpsFetch } from "./sentry_ops.ts";
 
+/// Chave do alerta diário pagbank-balance low_balance. Só o valor `on` liga.
+/// Qualquer outra coisa, inclusive vazio ou ausente, deixa o alerta desligado.
+/// Em 09/12 o Nícolas pediu para desligar: o número comparado é a comissão já
+/// liberada da custódia (R$ 0), não o saldo bancário, e o alerta disparava todo
+/// dia contra o limite de R$ 1.000. Para religar, basta criar o segredo
+/// PJ_BALANCE_ALERT=on nas Edge Functions; o código continua no lugar.
+export const pjBalanceAlertSetting = "PJ_BALANCE_ALERT";
+
+export function pjBalanceAlertEnabled(
+  env: { get(name: string): string | undefined },
+): boolean {
+  try {
+    return (env.get(pjBalanceAlertSetting) ?? "").trim().toLowerCase() === "on";
+  } catch {
+    return false;
+  }
+}
+
 export const defaultLowBalanceAlertCents = 100_000;
 
 /// Abaixo do limite alerta. No limite e acima, não.

@@ -272,8 +272,19 @@ function envFor(secret: string): { get(name: string): string | undefined } {
       if (name === "LEDGER_RECONCILE_SECRET") return secret;
       if (name === "PAGBANK_BASE_URL") return "https://pagbank.test/v3";
       if (name === "PAGBANK_TOKEN") return "chave-de-teste";
+      // Os testes do alerta ligam a chave; em produção ela fica desligada.
+      if (name === "PJ_BALANCE_ALERT") return "on";
       return "";
     },
+  };
+}
+
+function envWithoutPjBalanceAlert(
+  secret: string,
+): { get(name: string): string | undefined } {
+  const base = envFor(secret);
+  return {
+    get: (name) => name === "PJ_BALANCE_ALERT" ? undefined : base.get(name),
   };
 }
 
@@ -967,4 +978,57 @@ Deno.test("comissão liberada abaixo do limite alerta e no limite não", async (
   assertEquals(enough.lines.some((line) => line.includes("low_balance")), false);
   const above = await run(100_001);
   assertEquals(above.lines.some((line) => line.includes("low_balance")), false);
+});
+
+Deno.test("sem PJ_BALANCE_ALERT=on o alerta low_balance não sai e as RPCs de saldo não são lidas", async () => {
+  const lines: string[] = [];
+  const calls: string[] = [];
+  const original = console.error;
+  console.error = (line?: unknown) => {
+    lines.push(String(line ?? ""));
+  };
+  try {
+    const response = await handleLedgerReconcile(
+      new Request("https://example.test/ledger", {
+        method: "POST",
+        headers: { "x-ledger-reconcile-secret": "segredo-cron" },
+      }),
+      {
+        env: envWithoutPjBalanceAlert("segredo-cron"),
+        fetchFn: () =>
+          Promise.resolve(
+            new Response(JSON.stringify({ data: [], hasMore: false }), {
+              status: 200,
+            }),
+          ),
+        store: {
+          rpc(name: string) {
+            calls.push(name);
+            if (name === "ledger_reconcile_snapshot") {
+              return Promise.resolve({
+                data: { charges: [], withdrawals: [], capped: false },
+                error: null,
+              });
+            }
+            if (name === "record_payment_divergences") {
+              return Promise.resolve({ data: "run-saldo", error: null });
+            }
+            if (name === "low_balance_alert_cents") {
+              return Promise.resolve({ data: 100_000, error: null });
+            }
+            if (name === "platform_released_commission_cents") {
+              return Promise.resolve({ data: 0, error: null });
+            }
+            return Promise.resolve({ data: null, error: { message: "inesperado" } });
+          },
+        },
+      },
+    );
+    assertEquals(response.status, 200);
+  } finally {
+    console.error = original;
+  }
+  assertEquals(lines.some((line) => line.includes("low_balance")), false);
+  assertEquals(calls.includes("platform_released_commission_cents"), false);
+  assertEquals(calls.includes("low_balance_alert_cents"), false);
 });

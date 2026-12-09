@@ -151,6 +151,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         VenueFinanceStep(
+          showDocuments: true,
           onProvision: () async {
             provisions += 1;
             return null;
@@ -213,6 +214,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         VenueFinanceStep(
+          showDocuments: true,
           onProvision: () async => null,
           onLoadDocuments: () async => _approvedDocuments,
           onPixReady: () async => true,
@@ -239,6 +241,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         VenueFinanceStep(
+          showDocuments: true,
           onProvision: () async {
             provisions += 1;
             return null;
@@ -276,6 +279,38 @@ void main() {
     expect(find.text(PartnerMessages.claimBankHint), findsOneWidget);
     expect(find.byKey(PartnerKeys.claimOpenWithdrawals), findsNothing);
   });
+
+  testWidgets(
+    'por padrão a etapa de documentos some e a etapa de valor vira a 2',
+    (tester) async {
+      var loads = 0;
+      await tester.pumpWidget(
+        _app(
+          VenueFinanceStep(
+            onProvision: () async => null,
+            onLoadDocuments: () async {
+              loads += 1;
+              return _pendingDocuments;
+            },
+            onSubaccountReady: () async => true,
+            onPixReady: () async => false,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(loads, 0);
+      expect(find.text(PartnerMessages.claimStepDocuments), findsNothing);
+      expect(find.byKey(PartnerKeys.venueDocuments), findsNothing);
+      expect(find.text(PartnerMessages.claimStepPix), findsNothing);
+      expect(
+        find.text(PartnerMessages.claimStepPixNoDocuments),
+        findsOneWidget,
+      );
+      expect(find.text(PartnerMessages.claimStepSubaccount), findsOneWidget);
+    },
+  );
 
   testWidgets('o passo da chave Pix abre a aba Saques', (tester) async {
     var opened = 0;

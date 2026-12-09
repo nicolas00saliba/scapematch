@@ -256,6 +256,7 @@ class VenueFinanceStep extends StatefulWidget {
     this.onOpenUrl,
     this.onSubaccountReady,
     this.onPixReady,
+    this.showDocuments = pagbankDocumentsEnabled,
   });
 
   final Future<String?> Function() onProvision;
@@ -267,6 +268,10 @@ class VenueFinanceStep extends StatefulWidget {
   final void Function(Uri uri)? onOpenUrl;
   final Future<bool> Function()? onSubaccountReady;
   final Future<bool> Function()? onPixReady;
+
+  /// Etapa "Documentos da conta". Desligada por padrão (ver
+  /// pagbankDocumentsEnabled): não aparece e não consulta a venue-documents.
+  final bool showDocuments;
 
   @override
   State<VenueFinanceStep> createState() => _VenueFinanceStepState();
@@ -328,7 +333,7 @@ class _VenueFinanceStepState extends State<VenueFinanceStep> {
 
   Future<void> _loadDocuments() async {
     final load = widget.onLoadDocuments;
-    if (load == null) return;
+    if (load == null || !widget.showDocuments) return;
     try {
       final view = await load();
       if (!mounted) return;
@@ -410,23 +415,26 @@ class _VenueFinanceStepState extends State<VenueFinanceStep> {
                 child: const Text(PartnerMessages.claimProvision),
               ),
             ),
-            _ClaimStep(
-              titleKey: PartnerKeys.venueClaimStepDocuments,
-              title: PartnerMessages.claimStepDocuments,
-              status: _documentsStatus,
-              child: _subaccount && documents != null
-                  ? VenueDocumentsCard(
-                      view: documents,
-                      busy: _busy,
-                      onOpen: widget.onOpenUrl ?? (_) {},
-                      onUpload: _upload,
-                      onRefresh: _loadDocuments,
-                    )
-                  : null,
-            ),
+            if (widget.showDocuments)
+              _ClaimStep(
+                titleKey: PartnerKeys.venueClaimStepDocuments,
+                title: PartnerMessages.claimStepDocuments,
+                status: _documentsStatus,
+                child: _subaccount && documents != null
+                    ? VenueDocumentsCard(
+                        view: documents,
+                        busy: _busy,
+                        onOpen: widget.onOpenUrl ?? (_) {},
+                        onUpload: _upload,
+                        onRefresh: _loadDocuments,
+                      )
+                    : null,
+              ),
             _ClaimStep(
               titleKey: PartnerKeys.venueClaimStepPix,
-              title: PartnerMessages.claimStepPix,
+              title: widget.showDocuments
+                  ? PartnerMessages.claimStepPix
+                  : PartnerMessages.claimStepPixNoDocuments,
               status: _pixStatus,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
