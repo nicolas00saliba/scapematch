@@ -8,6 +8,8 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
+import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
+import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
 import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
 import 'package:scapematch/features/payments/presentation/installment_summary.dart';
@@ -104,6 +106,10 @@ Future<PaySheetOutcome> showPayShareSheet({
   String houseName = '',
   String houseId = '',
   String roomName = '',
+  DateTime? startsAt,
+  Future<bool> Function()? isShareSettled,
+  void Function(int chargedCents)? onPixIssued,
+  Duration pixCheckInterval = const Duration(seconds: 4),
 }) async {
   final outcome = await showModalBottomSheet<PaySheetOutcome>(
     context: context,
@@ -128,6 +134,10 @@ Future<PaySheetOutcome> showPayShareSheet({
         houseName: houseName,
         houseId: houseId,
         roomName: roomName,
+        startsAt: startsAt,
+        isShareSettled: isShareSettled,
+        onPixIssued: onPixIssued,
+        pixCheckInterval: pixCheckInterval,
       );
     },
   );
@@ -150,6 +160,10 @@ class PayShareSheet extends ConsumerStatefulWidget {
     this.houseName = '',
     this.houseId = '',
     this.roomName = '',
+    this.startsAt,
+    this.isShareSettled,
+    this.onPixIssued,
+    this.pixCheckInterval = const Duration(seconds: 4),
   });
 
   final int amountCents;
@@ -159,6 +173,15 @@ class PayShareSheet extends ConsumerStatefulWidget {
   final String houseName;
   final String houseId;
   final String roomName;
+  final DateTime? startsAt;
+
+  /// Leitura do grupo: verdadeiro quando a minha parte já está paga. Só existe
+  /// no modo real. Enquanto o Pix espera, a folha pergunta de tempos em tempos.
+  final Future<bool> Function()? isShareSettled;
+
+  /// Avisa a tela do grupo que um Pix foi gerado, com o valor cobrado.
+  final void Function(int chargedCents)? onPixIssued;
+  final Duration pixCheckInterval;
   final PointSpendChoice? points;
   final Future<PointSpendChoice?> Function(int points)? requotePoints;
   final int discountCents;
@@ -198,6 +221,8 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
   var _quoteToken = 0;
   List<CardInstallmentOption>? _remotePlans;
   final _entry = CardEntryControllers();
+  PixPaidWatcher? _pixWatcher;
+  var _pixPaid = false;
 
   bool get _done => _seat != null;
 
@@ -345,8 +370,28 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
     }
   }
 
+  void _watchPix() {
+    final check = widget.isShareSettled;
+    if (check == null || _pixWatcher != null) return;
+    final watcher = PixPaidWatcher(
+      interval: widget.pixCheckInterval,
+      isPaid: check,
+      onPaid: () {
+        if (!mounted || _done) return;
+        setState(() {
+          _pixPaid = true;
+          _seat = PaySheetOutcome.paid;
+          _error = null;
+        });
+      },
+    );
+    _pixWatcher = watcher;
+    watcher.start();
+  }
+
   @override
   void dispose() {
+    _pixWatcher?.stop();
     _entry.dispose();
     super.dispose();
   }
@@ -493,9 +538,12 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
         _copied = false;
         _error = null;
       });
+      widget.onPixIssued?.call(_chargedCents);
+      _watchPix();
       return;
     }
     if (view.confirms) {
+      _pixWatcher?.stop();
       setState(() {
         _busy = false;
         _seat = view.outcome;
@@ -533,11 +581,22 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           child: _done
-              ? _Confirmed(
+              ? PaymentConfirmedView(
                   key: AppKeys.payConfirmed,
-                  amount: formatPrice(_chargedCents),
-                  outcome: _seat ?? PaySheetOutcome.reserved,
-                  simulated: !live,
+                  paid: _pixPaid || _seat == PaySheetOutcome.paid,
+                  amountLabel: formatPrice(_chargedCents),
+                  roomName: widget.roomName,
+                  houseName: widget.houseName,
+                  startsAt: widget.startsAt,
+                  simulatedNotice: live ? null : GroupMessages.simulatedNotice,
+                  footnote: live &&
+                          !(_pixPaid || _seat == PaySheetOutcome.paid)
+                      ? GroupMessages.chargeOnlyIfCloses
+                      : null,
+                  onClose: () => Navigator.pop(
+                    context,
+                    !live ? PaySheetOutcome.reserved : _seat,
+                  ),
                 )
               : issuedPix != null
               ? _IssuedPix(
@@ -545,6 +604,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                   code: issuedPix,
                   image: _issuedPixImage,
                   copied: _copied,
+                  waiting: widget.isShareSettled != null,
                   onCopy: () => _copy(issuedPix),
                 )
               : ListView(
@@ -903,11 +963,13 @@ class _IssuedPix extends StatelessWidget {
     required this.image,
     required this.copied,
     required this.onCopy,
+    this.waiting = false,
   });
 
   final String code;
   final Uint8List? image;
   final bool copied;
+  final bool waiting;
   final VoidCallback onCopy;
 
   @override
@@ -979,6 +1041,25 @@ class _IssuedPix extends StatelessWidget {
             label: Text(copied ? 'Código copiado' : 'Copiar código'),
           ),
         ),
+        if (waiting) ...[
+          const SizedBox(height: 4),
+          Row(
+            key: AppKeys.payWaitingPix,
+            children: [
+              Icon(Icons.hourglass_top_rounded, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Esperando o pagamento. Quando cair, avisamos aqui.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 8),
         FilledButton(
           key: AppKeys.payDone,
@@ -1114,89 +1195,6 @@ class _CardChoice extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Confirmed extends StatelessWidget {
-  const _Confirmed({
-    super.key,
-    required this.amount,
-    required this.outcome,
-    required this.simulated,
-  });
-
-  final String amount;
-  final PaySheetOutcome outcome;
-  final bool simulated;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: scapeDuration(context, const Duration(milliseconds: 420)),
-            curve: Curves.easeOutBack,
-            builder: (context, value, child) {
-              final scale = 0.72 + (0.28 * value);
-              return Opacity(
-                opacity: value.clamp(0, 1),
-                child: Transform.scale(scale: scale, child: child),
-              );
-            },
-            child: Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.check_rounded, size: 48, color: scheme.primary),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            outcome == PaySheetOutcome.paid
-                ? GroupMessages.yourSharePaid
-                : 'Valor reservado',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            amount,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            simulated
-                ? GroupMessages.simulatedNotice
-                : GroupMessages.chargeOnlyIfCloses,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 18),
-          FilledButton(
-            key: AppKeys.payDone,
-            onPressed: () => Navigator.pop(
-              context,
-              simulated ? PaySheetOutcome.reserved : outcome,
-            ),
-            child: const Text('Fechar'),
-          ),
-        ],
       ),
     );
   }
