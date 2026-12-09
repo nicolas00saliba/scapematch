@@ -165,7 +165,7 @@ class _PartnerSignupScreenState extends ConsumerState<PartnerSignupScreen> {
     await reportarErroTratado(
       error,
       stack,
-      aviso: partnerSessionExpired(error),
+      aviso: partnerAuthFailure(error) || partnerPermissionDenied(error),
     );
     if (!mounted) return;
     // A conta não entrou no painel. A sessão do Auth não fica órfã.
