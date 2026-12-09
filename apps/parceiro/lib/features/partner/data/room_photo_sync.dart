@@ -179,6 +179,19 @@ class RoomPhotoSyncPlan {
       deletePaths.isEmpty;
 }
 
+/// Posição ainda livre cuja foto visível está em [path].
+RoomPhotoSlot? _freeSlotWithPath(
+  List<RoomPhotoSlot> slots,
+  Set<RoomPhotoSlot> used,
+  String? path,
+) {
+  if (path == null) return null;
+  for (final slot in slots) {
+    if (slot.visible.storagePath == path && !used.contains(slot)) return slot;
+  }
+  return null;
+}
+
 /// Monta o plano para deixar a sala com as fotos [desired], nesta ordem.
 RoomPhotoSyncPlan planRoomPhotoSync({
   required String houseId,
@@ -208,11 +221,20 @@ RoomPhotoSyncPlan planRoomPhotoSync({
     final photo = desired[index];
     final stored = photo.storedPath;
     final rowId = photo.storedRowId;
-    final slot = rowId != null
-        ? slotByVisibleId[rowId]
-        : stored == null
-        ? null
-        : slotByVisiblePath[stored];
+    RoomPhotoSlot? slot;
+    if (rowId != null) {
+      slot = slotByVisibleId[rowId] ??
+          _freeSlotWithPath(slots, usedSlots, stored);
+    } else if (stored != null) {
+      slot = slotByVisiblePath[stored];
+    }
+    // Rascunho sem marca de salvo, mas o arquivo com o id dele já está
+    // gravado numa posição (salvar anterior parou no meio, ou a foto foi
+    // salva nesta mesma tela): é a mesma foto, não sobe nem grava de novo.
+    final ownPath = roomPhotoObjectPath(houseId, roomId, photo.pictureId);
+    if (slot == null && rowId == null && stored == null) {
+      slot = slotByVisiblePath[ownPath];
+    }
     if (slot != null && usedSlots.add(slot)) {
       kept.add(slot);
       continue;
@@ -220,7 +242,7 @@ RoomPhotoSyncPlan planRoomPhotoSync({
     kept.add(null);
     // Foto nova, ou foto salva repetida no formulário (não deveria
     // acontecer): ganha arquivo novo com o id do formulário.
-    var path = roomPhotoObjectPath(houseId, roomId, photo.pictureId);
+    var path = ownPath;
     if (!usedNewPaths.add(path)) {
       path = roomPhotoObjectPath(houseId, roomId, '${photo.pictureId}-$index');
       usedNewPaths.add(path);

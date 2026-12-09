@@ -83,6 +83,81 @@ class _Store implements RoomPhotoStore {
   }
 }
 
+class _MemStore implements RoomPhotoStore {
+  _MemStore(this.rows);
+
+  final List<StoredRoomPhoto> rows;
+  final files = <String>{};
+  bool failDeleteRows = false;
+  bool failFinalMoves = false;
+  int _n = 0;
+  int _clock = 0;
+
+  List<String> snapshot() => [
+    for (final r in rows) '${r.id}:${r.storagePath}@${r.sortOrder}',
+  ];
+
+  @override
+  Future<List<StoredRoomPhoto>> readRows(String roomId) async => [...rows];
+
+  @override
+  Future<void> upload(String path, Uint8List bytes) async => files.add(path);
+
+  @override
+  Future<void> insertRow({
+    required String roomId,
+    required String path,
+    required int sortOrder,
+  }) async {
+    _n++;
+    _clock++;
+    rows.add(
+      StoredRoomPhoto(
+        id: 'novo$_n',
+        storagePath: path,
+        sortOrder: sortOrder,
+        createdAt: DateTime.utc(2026, 12, 9, 0, _clock),
+      ),
+    );
+  }
+
+  @override
+  Future<void> setSortOrder(String rowId, int sortOrder) async {
+    if (failFinalMoves && sortOrder < roomPhotoStagingSortOrder) {
+      throw StateError('reorder falhou');
+    }
+    final index = rows.indexWhere((r) => r.id == rowId);
+    final old = rows[index];
+    rows[index] = StoredRoomPhoto(
+      id: old.id,
+      storagePath: old.storagePath,
+      sortOrder: sortOrder,
+      createdAt: old.createdAt,
+    );
+  }
+
+  @override
+  Future<void> deleteRows(List<String> rowIds) async {
+    if (failDeleteRows) throw StateError('delete falhou');
+    rows.removeWhere((r) => rowIds.contains(r.id));
+  }
+
+  @override
+  Future<void> removeFiles(List<String> paths) async =>
+      files.removeAll(paths);
+}
+
+Future<void> _sync(_MemStore store, List<DesiredRoomPhoto> desired) async {
+  final plan = planRoomPhotoSync(
+    houseId: house,
+    roomId: room,
+    existing: await store.readRows(room),
+    desired: desired,
+  );
+  await applyRoomPhotoSync(store, plan, roomId: room);
+}
+
+
 void main() {
   group('fotos visíveis', () {
     test('duplicadas na mesma posição: mostra a mais recente', () {
@@ -250,6 +325,61 @@ void main() {
       final store = _Store([a], failRemove: true);
       await applyRoomPhotoSync(store, plan([a], []), roomId: room);
       expect(store.log, ['deleteRows a', 'removeFiles ${a.storagePath}']);
+    });
+  });
+
+  group('falha parcial', () {
+    test('salvar → falha parcial → salvar de novo não duplica', () async {
+      final store = _MemStore([])..failDeleteRows = true;
+      final c = fresh('pic-c');
+      // Sala nova: a foto sobe e a linha entra; nada a apagar.
+      await _sync(store, [c]);
+      expect(store.rows, hasLength(1));
+
+      // Troca por outra foto nova; a linha antiga não consegue sair.
+      final d = fresh('pic-d');
+      await expectLater(_sync(store, [d]), throwsStateError);
+      expect(store.rows, hasLength(2), reason: 'falha parcial deixa as duas');
+
+      // Próximo salvar, com o rascunho ainda sem marca de salvo: a foto nova
+      // não é gravada outra vez. A linha antiga, que não saiu, fica como
+      // duplicada escondida na mesma posição (limpeza proposta à parte).
+      store.failDeleteRows = false;
+      await _sync(store, [d]);
+      expect(store.rows, hasLength(2));
+      expect(
+        store.rows.where((r) => r.storagePath == '$house/$room/pic-d.jpg'),
+        hasLength(1),
+      );
+      expect(visibleRoomPhotos(store.rows).single.storagePath,
+          '$house/$room/pic-d.jpg');
+    });
+
+    test('rascunho sem marca cuja foto já foi gravada não grava de novo', () async {
+      final store = _MemStore([]);
+      final c = fresh('pic-c');
+      await _sync(store, [c]);
+      final before = store.snapshot();
+      await _sync(store, [c]);
+      expect(store.snapshot(), before);
+    });
+
+    test('falha depois do staging: o próximo salvar normaliza as posições', () async {
+      final a = row('a', 0);
+      final b = row('b', 1);
+      final store = _MemStore([a, b])..failFinalMoves = true;
+      await expectLater(_sync(store, [saved(b), saved(a)]), throwsStateError);
+      expect(
+        store.rows.every((r) => r.sortOrder >= roomPhotoStagingSortOrder),
+        isTrue,
+      );
+
+      store.failFinalMoves = false;
+      await _sync(store, [saved(b), saved(a)]);
+      expect(
+        {for (final r in store.rows) r.id: r.sortOrder},
+        {'b': 0, 'a': 1},
+      );
     });
   });
 }

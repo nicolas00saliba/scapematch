@@ -14,6 +14,8 @@ import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_picture.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_repository.dart';
+import 'package:scapematch_parceiro/features/partner/data/photo_picker.dart';
+import 'package:scapematch_parceiro/features/partner/data/room_photo_sync.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_room_form.dart';
@@ -42,10 +44,16 @@ class _Save {
 }
 
 class _Desk implements PartnerDesk {
-  _Desk({this.saved = const [], this.failLoad = false});
+  _Desk({List<RoomPicture> saved = const [], this.failLoad = false})
+    : saved = [...saved];
 
   final List<RoomPicture> saved;
   final bool failLoad;
+
+  /// Quantos próximos salvamentos devolvem "a sala foi salva, mas a foto não
+  /// entrou" (falha parcial das fotos).
+  int partialFailures = 0;
+  void Function()? onPartialFailure;
   final saves = <_Save>[];
 
   @override
@@ -74,6 +82,14 @@ class _Desk implements PartnerDesk {
     bool syncPhotos = true,
   }) async {
     saves.add(_Save(syncPhotos: syncPhotos, pictures: pictures ?? const []));
+    if (partialFailures > 0) {
+      partialFailures--;
+      onPartialFailure?.call();
+      return RoomSave(
+        error: PartnerMessages.roomSavedWithoutPhoto,
+        roomId: roomId ?? 'nova',
+      );
+    }
     return RoomSave(roomId: roomId ?? 'nova');
   }
 
@@ -93,7 +109,21 @@ Future<Uint8List> _png() async {
   return data!.buffer.asUint8List();
 }
 
-Future<void> _pump(WidgetTester tester, _Desk desk, {EscapeRoom? room}) async {
+class _BytesPicker implements PhotoPicker {
+  const _BytesPicker(this.photos);
+
+  final List<Uint8List> photos;
+
+  @override
+  Future<RoomPhotoPick> pick() async => RoomPhotoPick(photos);
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  _Desk desk, {
+  EscapeRoom? room,
+  List<Uint8List>? pickerBytes,
+}) async {
   tester.view.physicalSize = const Size(480, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -102,7 +132,11 @@ Future<void> _pump(WidgetTester tester, _Desk desk, {EscapeRoom? room}) async {
     await tester.pumpWidget(
     ProviderScope(
       retry: noAutomaticRetry,
-      overrides: [partnerRepositoryProvider.overrideWithValue(desk)],
+      overrides: [
+        partnerRepositoryProvider.overrideWithValue(desk),
+        if (pickerBytes != null)
+          photoPickerProvider.overrideWithValue(_BytesPicker(pickerBytes)),
+      ],
       child: MaterialApp(
         theme: buildAppTheme(Brightness.light),
         locale: const Locale('pt', 'BR'),
@@ -218,5 +252,55 @@ void main() {
     await _save(tester);
 
     expect(desk.saves.single.syncPhotos, isTrue);
+  });
+
+  testWidgets('salvar → falha parcial → salvar de novo não duplica', (
+    tester,
+  ) async {
+    final bytes = (await tester.runAsync(_png))!;
+    final desk = _Desk()..partialFailures = 1;
+    await _pump(tester, desk, pickerBytes: [bytes]);
+    await tester.enterText(find.byKey(PartnerKeys.agendaRoomName), 'Izakaya');
+
+    await tester.ensureVisible(find.byKey(PartnerKeys.roomAddPhotos));
+    await tester.tap(find.byKey(PartnerKeys.roomAddPhotos));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(_drafts(tester), hasLength(1));
+    final draftId = _drafts(tester).single.id;
+    expect(_drafts(tester).single.storedRowId, isNull);
+
+    // Primeiro salvar: a foto nova já foi gravada no banco, mas o sync
+    // falhou depois (roomSavedWithoutPhoto) e o formulário continua aberto.
+    desk.onPartialFailure = () {
+      desk.saved.add(
+        RoomPicture(
+          id: 'saved-linha-9',
+          source: bytes,
+          frames: const {},
+          storagePath: roomPhotoObjectPath('casa-1', 'nova', draftId),
+          storageRowId: 'linha-9',
+        ),
+      );
+    };
+    await _save(tester);
+    expect(desk.saves, hasLength(1));
+    expect(desk.saves.single.pictures.single.storageRowId, isNull);
+    expect(find.text(PartnerMessages.roomSavedWithoutPhoto), findsOneWidget);
+
+    // Depois do erro, o formulário releu as fotos e marcou o rascunho.
+    expect(_drafts(tester).single.storedRowId, 'linha-9');
+
+    // Segundo salvar: manda a foto com a linha gravada, não como nova.
+    await _save(tester);
+    expect(desk.saves, hasLength(2));
+    final second = desk.saves.last.pictures.single;
+    expect(second.storageRowId, 'linha-9');
+    expect(second.storagePath, roomPhotoObjectPath('casa-1', 'nova', draftId));
+    expect(desk.saves.last.syncPhotos, isTrue);
   });
 }

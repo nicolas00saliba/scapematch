@@ -28,10 +28,12 @@ class RoomPhotoDraft {
   final ui.Image image;
 
   /// Caminho no bucket quando a foto já estava salva. Nulo para foto nova.
-  final String? storedPath;
+  /// Muda quando, depois de uma falha no meio do salvar, o formulário relê
+  /// as fotos e descobre que esta já foi gravada.
+  String? storedPath;
 
   /// Id da linha salva, quando a foto já estava salva.
-  final String? storedRowId;
+  String? storedRowId;
   final placements = <RoomFrame, FramePlacement>{
     for (final frame in RoomFrame.values) frame: const FramePlacement(),
   };
