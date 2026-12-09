@@ -78,7 +78,7 @@ A implementação é `PagBankProvider` em `supabase/functions/_shared/pagbank_pr
 | `create-charge` | jogador do grupo | Pix com QR, ou cartão com `authorizeOnly` a partir de `saved_card_id`. O token é lido por `load_owned_card`. Recusa número, CVV e validade. O percentual do split sai da tabela de comissão, não do celular. `points` opcional abate a parte do jogador e reserva o saldo antes do PagBank. |
 | `settle-charges` | host, casa ou admin | Grupo confirmado no mínimo: captura o cartão e lança o extrato. Prazo sem o mínimo: estorna Pix pago e cancela a autorização do cartão. |
 | `cancel-house-group` | dono da casa ou admin | Cancela o grupo (`house_cancel_group`) e, com a service role, estorna o Pix ou cancela a autorização. `refunded` só depois da resposta da API ou do webhook. |
-| `pagbank-webhook` | não | Exige o header `x-authenticity-token` igual a `PAGBANK_WEBHOOK_SECRET`. Quando a cobrança fica paga e o grupo já confirmou, emite as NFS-e. |
+| `pagbank-webhook` | não | O JSON do pedido exige o header `x-authenticity-token` igual a `PAGBANK_WEBHOOK_SECRET`. Quando a cobrança fica paga e o grupo já confirmou, emite as NFS-e. O aviso antigo de pós-transação (`notificationCode=…&notificationType=transaction`, sem assinatura) não é confiado pelo corpo: a função consulta `GET /v3/transactions/notifications/{código}` e, achada a cobrança, lê o estado na API de Pedidos e aplica a mesma transição do JSON. Consulta que falha responde 503 para a PagBank repetir. Disputa e chargeback só ficam registrados em `payment_webhook_errors` (`legacy_dispute`); não há estado deles no banco. |
 | `configure-venue-fiscal` | dono ou admin | Grava inscrição municipal, código de serviço e alíquota. Casa com CPF fica `sem_emissao`. Com a chave da subconta, chama `POST /v3/fiscalInfo`. A senha da prefeitura não é gravada. |
 | `invoice-document` | dono, jogador ou admin | Baixa PDF ou XML da nota que o RLS deixa ver. No sandbox o arquivo é de teste. Não usa service role. |
 | `venue-documents` | dono ou sócio | `GET /v3/myAccount/documents` e `GET /v3/myAccount/status` com a chave da subconta. Se o grupo traz `onboardingUrl`, a tela abre esse link (cadastro.io) e não faz upload. Sem o link, `POST /v3/myAccount/documents/{id}` manda o arquivo. A chave não volta na resposta. |
@@ -107,6 +107,8 @@ Segredos, no painel da função (nunca no repositório):
 | `PAGBANK_TOKEN` | token da conta primária |
 | `PAGBANK_ENV` | `production`. A base fica `https://api.pagseguro.com`. `sandbox` usa `https://sandbox.api.pagseguro.com`. `PAGBANK_BASE_URL` não escolhe o host. |
 | `PAGBANK_WEBHOOK_SECRET` | opcional. Se vazio, a assinatura usa `PAGBANK_TOKEN`. Pode ser o mesmo valor. |
+| `PAGBANK_NOTIFICATION_EMAIL` | e-mail da conta PagBank, só para a consulta do aviso antigo (`ws.pagseguro.uol.com.br`, ou `ws.sandbox.pagseguro.uol.com.br` com `PAGBANK_ENV=sandbox`). Sem ele, o aviso antigo responde 503 e fica no log como `lookup_no_credentials`. |
+| `PAGBANK_NOTIFICATION_TOKEN` | opcional. Token da consulta antiga. Sem ele, usa `PAGBANK_TOKEN`. |
 | `PAGBANK_CONNECT_EMAIL_DOMAIN` | opcional. Domínio do alias da subconta (`parceiros+<venue_id>@domínio`). Sem a variável, usa `escapematch.com.br` e registra um aviso no log. Um valor que não é domínio também cai nesse fallback, com aviso. |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` a plataforma já injeta na função.
