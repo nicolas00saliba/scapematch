@@ -731,6 +731,19 @@ export class PagBankProvider {
     ).then(() => undefined);
   }
 
+  /// GET /splits/{id}. Diz se a custódia de todos os recebedores já está
+  /// RELEASED (por exemplo, liberada à mão ou pela liberação automática).
+  /// null quando a resposta não traz recebedores: aí não dá para afirmar.
+  getSplitCustodyReleased(splitId: string): Promise<boolean | null> {
+    const id = splitId.trim();
+    if (!id) return Promise.resolve(null);
+    return this.#send(
+      `/splits/${encodeURIComponent(id)}`,
+      undefined,
+      "GET",
+    ).then((body) => splitCustodyAllReleased(body));
+  }
+
   /// Conta primária da EscapeMatch. Entra na liberação da custódia.
   accountId(): string {
     return this.#primary();
@@ -1363,6 +1376,26 @@ function firstCharge(order: Record<string, unknown>): Record<string, unknown> {
 /// A PagBank não devolve `splits` na resposta do pedido. O identificador
 /// vem só no link de rel SPLIT (.../splits/SPLI_...), como nos logs de
 /// homologação 02, 03, 07 e 08. `splits.id` e `split_id` ficam por compatibilidade.
+/// True só quando há recebedores e todos têm custody.status RELEASED.
+export function splitCustodyAllReleased(
+  body: Record<string, unknown>,
+): boolean | null {
+  const receivers = body.receivers;
+  if (!Array.isArray(receivers) || receivers.length === 0) return null;
+  for (const receiver of receivers) {
+    if (!receiver || typeof receiver !== "object") return null;
+    const configurations = (receiver as { configurations?: unknown })
+      .configurations;
+    if (!configurations || typeof configurations !== "object") return null;
+    const custody = (configurations as { custody?: unknown }).custody;
+    if (!custody || typeof custody !== "object") return null;
+    const status = (custody as { status?: unknown }).status;
+    if (typeof status !== "string") return null;
+    if (status.trim().toUpperCase() !== "RELEASED") return false;
+  }
+  return true;
+}
+
 export function splitIdOf(charge: Record<string, unknown>): string {
   const splits = charge.splits;
   if (splits && typeof splits === "object" && !Array.isArray(splits)) {
