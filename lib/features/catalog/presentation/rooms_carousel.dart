@@ -49,6 +49,7 @@ class RoomsCarousel extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         rooms.when(
+          skipError: true,
           skipLoadingOnReload: true,
           loading: () =>
               const InlineNotice(message: 'Carregando salas...', loading: true),

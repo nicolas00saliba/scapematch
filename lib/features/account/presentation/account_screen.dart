@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
@@ -20,6 +21,15 @@ import 'package:scapematch/features/wallet/presentation/wallet_providers.dart';
 /// Aba Conta. O desenho é do EscapeMatch: cartões claros, verde e cobre.
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
+
+  /// Puxar para atualizar: relê a carteira e os pagamentos da conta.
+  Future<void> _reload(WidgetRef ref) {
+    final real = ref.read(backendPlanProvider).connectsSupabase;
+    return reloadProviders(ref, [
+      paymentMethodsProvider.future,
+      if (real) playerPaymentsProvider.future else walletBalanceProvider.future,
+    ]);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,79 +53,83 @@ class AccountScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          const ExampleDataBanner(),
-          const SizedBox(height: 16),
-          Text(
-            'Olá, $name',
-            key: AppKeys.accountGreeting,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
+      body: PullToRefresh(
+        onRefresh: () => _reload(ref),
+        child: ListView(
+          physics: pullToRefreshPhysics,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          children: [
+            const ExampleDataBanner(),
+            const SizedBox(height: 16),
+            Text(
+              'Olá, $name',
+              key: AppKeys.accountGreeting,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          ref.watch(backendPlanProvider).loadsSampleDatabase
-              ? Text(
-                  'Sua conta de exemplo nesta versão.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                )
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Sua conta no EscapeMatch.',
-                    maxLines: 1,
+            const SizedBox(height: 4),
+            ref.watch(backendPlanProvider).loadsSampleDatabase
+                ? Text(
+                    'Sua conta de exemplo nesta versão.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Sua conta no EscapeMatch.',
+                      maxLines: 1,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
-                ),
-          const SizedBox(height: 16),
-          if (isScapeDesktop(context))
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: ref.watch(backendPlanProvider).connectsSupabase
-                      ? const RealAccountWallet()
-                      : const _WalletCard(),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  flex: 7,
-                  child: ScapeWrapGrid(
-                    maxColumns: 2,
-                    gap: 10,
-                    children: [
-                      for (final item in _signedInItems)
-                        _AccountTile(item: item),
-                      const _FriendsTile(),
-                      _SignOutTile(onPressed: () => _signOut(context, ref)),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          else ...[
-            ref.watch(backendPlanProvider).connectsSupabase
-                ? const RealAccountWallet()
-                : const _WalletCard(),
             const SizedBox(height: 16),
-            for (final item in _signedInItems) ...[
-              _AccountTile(item: item),
+            if (isScapeDesktop(context))
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: ref.watch(backendPlanProvider).connectsSupabase
+                        ? const RealAccountWallet()
+                        : const _WalletCard(),
+                  ),
+                  const SizedBox(width: 20),
+                  Expanded(
+                    flex: 7,
+                    child: ScapeWrapGrid(
+                      maxColumns: 2,
+                      gap: 10,
+                      children: [
+                        for (final item in _signedInItems)
+                          _AccountTile(item: item),
+                        const _FriendsTile(),
+                        _SignOutTile(onPressed: () => _signOut(context, ref)),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            else ...[
+              ref.watch(backendPlanProvider).connectsSupabase
+                  ? const RealAccountWallet()
+                  : const _WalletCard(),
+              const SizedBox(height: 16),
+              for (final item in _signedInItems) ...[
+                _AccountTile(item: item),
+                const SizedBox(height: 10),
+              ],
+              const _FriendsTile(),
               const SizedBox(height: 10),
+              _SignOutTile(onPressed: () => _signOut(context, ref)),
             ],
-            const _FriendsTile(),
-            const SizedBox(height: 10),
-            _SignOutTile(onPressed: () => _signOut(context, ref)),
           ],
-        ],
+        ),
       ),
     );
   }

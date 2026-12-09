@@ -145,6 +145,19 @@ void main() {
       expect(signedBatches.single, hasLength(3));
     });
 
+    test('clearCache makes the next read sign new URLs (pull to refresh)', () async {
+      final photos = build(rows: [_row('a', 'a/capa.jpg')]);
+      await photos.forRooms(['a']);
+      await photos.forRooms(['a']);
+      expect(signedBatches, hasLength(1));
+
+      photos.clearCache();
+      final renewed = (await photos.forRooms(['a']))['a']!.single;
+
+      expect(signedBatches, hasLength(2));
+      expect(renewed, contains('a/capa.jpg'));
+    });
+
     test('a short lived URL is reused until it is close to expiring', () async {
       final photos = build(rows: [_row('a', 'a/capa.jpg')]);
       final first = (await photos.forRooms(['a']))['a']!.single;

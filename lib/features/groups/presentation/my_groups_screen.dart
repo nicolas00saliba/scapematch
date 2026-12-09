@@ -6,6 +6,7 @@ import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
@@ -65,6 +66,7 @@ class MyGroupsScreen extends ConsumerWidget {
     return AppScaffold(
       appBar: AppBar(title: const Text('Meus grupos')),
       body: groups.when(
+        skipError: true,
         loading: () => const LoadingView(message: 'Carregando seus grupos...'),
         error: (error, stackTrace) => ErrorView(
           message: 'Não foi possível carregar seus grupos.',
@@ -159,39 +161,57 @@ class _GroupList extends ConsumerWidget {
     );
   }
 
+  /// Puxar para atualizar: relê os grupos da conta e os convites de equipe,
+  /// com as fotos assinadas de novo.
+  Future<void> _reload(WidgetRef ref) {
+    return reloadProviders(ref, [
+      myGroupsViewModelProvider.future,
+      venueInvitesProvider.future,
+    ]);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (groups.isEmpty) {
-      return EmptyView(title: emptyTitle, message: emptyMessage);
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-      children: [
-        const ExampleDataBanner(),
-        const SizedBox(height: 12),
-        ScapeWrapGrid(
-          maxColumns: 2,
-          children: [
-            for (final group in groups)
-              _MyGroupCard(
-                group: group,
-                member: group.participantForUser(userId),
-                onTap: () => context.push('/groups/${group.id}'),
-                onInvite: () => showInviteSheet(context, group),
-                onReview: _canReview(group)
-                    ? () => showRoomReviewSheet(
-                        context: context,
-                        ref: ref,
-                        groupId: group.id,
-                        roomName: group.roomName,
-                        houseName: group.houseName,
-                        houseId: group.houseId,
-                      )
-                    : null,
-              ),
-          ],
+      return PullToRefresh(
+        onRefresh: () => _reload(ref),
+        child: PullableFill(
+          child: EmptyView(title: emptyTitle, message: emptyMessage),
         ),
-      ],
+      );
+    }
+    return PullToRefresh(
+      onRefresh: () => _reload(ref),
+      child: ListView(
+        physics: pullToRefreshPhysics,
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        children: [
+          const ExampleDataBanner(),
+          const SizedBox(height: 12),
+          ScapeWrapGrid(
+            maxColumns: 2,
+            children: [
+              for (final group in groups)
+                _MyGroupCard(
+                  group: group,
+                  member: group.participantForUser(userId),
+                  onTap: () => context.push('/groups/${group.id}'),
+                  onInvite: () => showInviteSheet(context, group),
+                  onReview: _canReview(group)
+                      ? () => showRoomReviewSheet(
+                          context: context,
+                          ref: ref,
+                          groupId: group.id,
+                          roomName: group.roomName,
+                          houseName: group.houseName,
+                          houseId: group.houseId,
+                        )
+                      : null,
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/sharing/safe_external_url.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
@@ -64,6 +65,7 @@ class HouseProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(houseProfileProvider(houseId));
     return profile.when(
+      skipError: true,
       skipLoadingOnReload: true,
       loading: () => AppScaffold(
         appBar: AppBar(
@@ -128,11 +130,11 @@ class _HouseBody extends StatelessWidget {
                     ? Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: ListView(children: [info])),
-                          Expanded(child: ListView(children: [lists])),
+                          Expanded(child: _pulled(page, [info])),
+                          Expanded(child: _pulled(page, [lists])),
                         ],
                       )
-                    : ListView(children: [info, lists]),
+                    : _pulled(page, [info, lists]),
               ),
             ),
           ),
@@ -140,6 +142,18 @@ class _HouseBody extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lista da casa com puxar para atualizar: relê a casa, as salas e as vagas
+/// e assina as fotos de novo.
+Widget _pulled(HouseProfile page, List<Widget> children) {
+  return Consumer(
+    builder: (context, ref, _) => PullToRefresh(
+      onRefresh: () =>
+          reloadProviders(ref, [houseProfileProvider(page.house.id).future]),
+      child: ListView(physics: pullToRefreshPhysics, children: children),
+    ),
+  );
 }
 
 class _Cover extends StatelessWidget {

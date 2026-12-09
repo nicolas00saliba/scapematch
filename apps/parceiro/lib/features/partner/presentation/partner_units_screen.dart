@@ -7,6 +7,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_messag
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_screen.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 
 /// Unidades do login: abrir, cadastrar outra e remover.
 ///
@@ -100,99 +101,103 @@ class _PartnerUnitsScreenState extends ConsumerState<PartnerUnitsScreen> {
     return AppScaffold(
       desktopMaxWidth: 640,
       appBar: AppBar(title: const Text(PartnerMessages.unitsTitle)),
-      body: ListView(
-        key: PartnerKeys.partnerUnitsScreen,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        children: [
-          Text(
-            PartnerMessages.unitsIntro,
-            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
-          ),
-          const SizedBox(height: 12),
-          for (final venue in venues)
-            Card(
-              child: ListTile(
-                title: Text(venue.cityName ?? venue.name),
-                subtitle: Text(_subtitle(venue)),
-                selected: venue.id == session?.houseId,
-                onTap: venue.id == session?.houseId
-                    ? null
-                    : () {
-                        ref
-                            .read(partnerSessionProvider.notifier)
-                            .openVenue(venue.id);
-                        Navigator.of(context).pop();
-                      },
-                trailing: !canRemove
-                    ? null
-                    : _busyId == venue.id
-                    ? const SizedBox.square(
-                        dimension: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : IconButton(
-                        key: PartnerKeys.partnerRemoveUnit(venue.id),
-                        tooltip: PartnerMessages.removeUnit,
-                        onPressed: _busyId == null
-                            ? () => _remove(venue)
-                            : null,
-                        icon: const Icon(Icons.delete_outline),
-                      ),
-              ),
+      body: PullToRefresh(
+        onRefresh: () => ref.read(partnerSessionProvider.notifier).reload(),
+        child: ListView(
+          physics: pullToRefreshPhysics,
+          key: PartnerKeys.partnerUnitsScreen,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            Text(
+              PartnerMessages.unitsIntro,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
             ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            key: PartnerKeys.partnerAddUnit,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const PartnerVenueScreen(addingUnit: true),
-              ),
-            ),
-            icon: const Icon(Icons.add_business_outlined),
-            label: const Text(PartnerMessages.addUnit),
-          ),
-          if (!canRemove) ...[
             const SizedBox(height: 12),
-            Text(
-              PartnerMessages.unitsSingleHint,
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-          if (removed.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            Text(
-              PartnerUnitMessages.removedTitle,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              PartnerUnitMessages.removedHint,
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            for (final venue in removed)
+            for (final venue in venues)
               Card(
                 child: ListTile(
                   title: Text(venue.cityName ?? venue.name),
                   subtitle: Text(_subtitle(venue)),
-                  trailing: _busyId == venue.id
+                  selected: venue.id == session?.houseId,
+                  onTap: venue.id == session?.houseId
+                      ? null
+                      : () {
+                          ref
+                              .read(partnerSessionProvider.notifier)
+                              .openVenue(venue.id);
+                          Navigator.of(context).pop();
+                        },
+                  trailing: !canRemove
+                      ? null
+                      : _busyId == venue.id
                       ? const SizedBox.square(
                           dimension: 24,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : TextButton(
-                          key: PartnerKeys.partnerReactivateUnit(venue.id),
+                      : IconButton(
+                          key: PartnerKeys.partnerRemoveUnit(venue.id),
+                          tooltip: PartnerMessages.removeUnit,
                           onPressed: _busyId == null
-                              ? () => _reactivate(venue)
+                              ? () => _remove(venue)
                               : null,
-                          child: const Text(PartnerUnitMessages.reactivate),
+                          icon: const Icon(Icons.delete_outline),
                         ),
                 ),
               ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: PartnerKeys.partnerAddUnit,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PartnerVenueScreen(addingUnit: true),
+                ),
+              ),
+              icon: const Icon(Icons.add_business_outlined),
+              label: const Text(PartnerMessages.addUnit),
+            ),
+            if (!canRemove) ...[
+              const SizedBox(height: 12),
+              Text(
+                PartnerMessages.unitsSingleHint,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            if (removed.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(
+                PartnerUnitMessages.removedTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                PartnerUnitMessages.removedHint,
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              for (final venue in removed)
+                Card(
+                  child: ListTile(
+                    title: Text(venue.cityName ?? venue.name),
+                    subtitle: Text(_subtitle(venue)),
+                    trailing: _busyId == venue.id
+                        ? const SizedBox.square(
+                            dimension: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : TextButton(
+                            key: PartnerKeys.partnerReactivateUnit(venue.id),
+                            onPressed: _busyId == null
+                                ? () => _reactivate(venue)
+                                : null,
+                            child: const Text(PartnerUnitMessages.reactivate),
+                          ),
+                  ),
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

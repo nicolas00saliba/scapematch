@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
@@ -46,43 +47,47 @@ class NoticeScreen extends ConsumerWidget {
     return AppScaffold(
       desktopMaxWidth: AppScaffold.readingMax,
       appBar: AppBar(leading: ScapeBackButton(), title: Text('Avisos')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          Text(
-            'Os lembretes ficam neste aparelho. O aviso no celular chega quando houver conta de verdade.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 16),
-          for (final kind in _accountPrefKinds) ...[
-            SwitchListTile(
-              key: AppKeys.noticePref(kind.name),
-              contentPadding: EdgeInsets.zero,
-              title: Text(_prefTitle(kind)),
-              value: user == null || board.prefOn(user.id, kind),
-              onChanged: user == null
-                  ? null
-                  : (value) {
-                      board.setPref(user.id, kind, value);
-                      ref.read(communityTickProvider.notifier).bump();
-                    },
-            ),
-          ],
-          const SizedBox(height: 12),
-          if (inbox.isLoading && !inbox.hasValue)
-            const Text('Carregando avisos...')
-          else if (notices.isEmpty)
-            const Text('Nenhum aviso agora.')
-          else
-            for (final notice in notices)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(notice.title),
-                subtitle: Text(notice.body),
+      body: PullToRefresh(
+        onRefresh: () => reloadProviders(ref, [noticeInboxProvider.future]),
+        child: ListView(
+          physics: pullToRefreshPhysics,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          children: [
+            Text(
+              'Os lembretes ficam neste aparelho. O aviso no celular chega quando houver conta de verdade.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-        ],
+            ),
+            const SizedBox(height: 16),
+            for (final kind in _accountPrefKinds) ...[
+              SwitchListTile(
+                key: AppKeys.noticePref(kind.name),
+                contentPadding: EdgeInsets.zero,
+                title: Text(_prefTitle(kind)),
+                value: user == null || board.prefOn(user.id, kind),
+                onChanged: user == null
+                    ? null
+                    : (value) {
+                        board.setPref(user.id, kind, value);
+                        ref.read(communityTickProvider.notifier).bump();
+                      },
+              ),
+            ],
+            const SizedBox(height: 12),
+            if (inbox.isLoading && !inbox.hasValue)
+              const Text('Carregando avisos...')
+            else if (notices.isEmpty)
+              const Text('Nenhum aviso agora.')
+            else
+              for (final notice in notices)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(notice.title),
+                  subtitle: Text(notice.body),
+                ),
+          ],
+        ),
       ),
     );
   }

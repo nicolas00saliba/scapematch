@@ -46,6 +46,7 @@ class RealAccountWallet extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             payments.when(
+              skipError: true,
               skipLoadingOnReload: true,
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),

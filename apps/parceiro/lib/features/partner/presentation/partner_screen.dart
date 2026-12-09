@@ -91,6 +91,7 @@ class _PartnerSignedIn extends ConsumerWidget {
     }
     final desk = ref.watch(partnerDeskProvider);
     return desk.when(
+      skipError: true,
       skipLoadingOnReload: true,
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),

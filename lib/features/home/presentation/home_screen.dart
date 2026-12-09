@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/presentation/houses_section.dart';
+import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
 import 'package:scapematch/features/catalog/presentation/rooms_carousel.dart';
+import 'package:scapematch/features/cities/presentation/cities_provider.dart';
 import 'package:scapematch/features/cities/presentation/city_selector.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_section.dart';
+import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/game_type_selector.dart';
 import 'package:scapematch/features/news/presentation/news_section.dart';
 import 'package:scapematch/features/promos/presentation/promo_carousel.dart';
@@ -23,32 +27,48 @@ class HomeScreen extends ConsumerWidget {
     final desktop = isScapeDesktop(context);
     final showPromos = ref.watch(visiblePromoFlyersProvider).isNotEmpty;
     return AppScaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _HomeHeader(showWordmark: !desktop),
-            const SizedBox(height: 6),
-            const ExampleDataBanner(),
-            const SizedBox(height: 6),
-            FindGroupsSection(
-              belowSearch: desktop ? const _DesktopHighlights() : null,
-            ),
-            if (!desktop && showPromos) ...const [
-              SizedBox(height: 12),
-              PromoCarousel(),
+      body: PullToRefresh(
+        onRefresh: () => _reload(ref),
+        child: SingleChildScrollView(
+          physics: pullToRefreshPhysics,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _HomeHeader(showWordmark: !desktop),
+              const SizedBox(height: 6),
+              const ExampleDataBanner(),
+              const SizedBox(height: 6),
+              FindGroupsSection(
+                belowSearch: desktop ? const _DesktopHighlights() : null,
+              ),
+              if (!desktop && showPromos) ...const [
+                SizedBox(height: 12),
+                PromoCarousel(),
+              ],
+              if (!desktop) ...const [SizedBox(height: 12), NewsSection()],
+              const SizedBox(height: 12),
+              const HousesSection(),
+              const SizedBox(height: 12),
+              const RoomsCarousel(),
             ],
-            if (!desktop) ...const [SizedBox(height: 12), NewsSection()],
-            const SizedBox(height: 12),
-            const HousesSection(),
-            const SizedBox(height: 12),
-            const RoomsCarousel(),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  /// Puxar para atualizar: relê grupos, novidades, casas, salas e cidades,
+  /// com as fotos assinadas de novo.
+  Future<void> _reload(WidgetRef ref) {
+    return reloadProviders(ref, [
+      findGroupsViewModelProvider.future,
+      homeNewsProvider.future,
+      homeHousesProvider.future,
+      roomCatalogViewModelProvider.future,
+      citiesProvider.future,
+    ]);
   }
 }
 

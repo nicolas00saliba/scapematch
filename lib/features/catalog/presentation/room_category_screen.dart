@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
@@ -40,6 +41,7 @@ class _CategoryList extends ConsumerWidget {
     final rooms = ref.watch(roomCatalogViewModelProvider);
     final cityName = _cityName(ref);
     return rooms.when(
+      skipError: true,
       skipLoadingOnReload: true,
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stackTrace) =>
@@ -56,27 +58,34 @@ class _CategoryList extends ConsumerWidget {
                 'Não há salas de ${roomCategoryLabel(category)} em $place.',
           );
         }
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            const ExampleDataBanner(),
-            const SizedBox(height: 16),
-            Text(
-              cityName == null
-                  ? 'Salas de exemplo.'
-                  : 'Salas de exemplo em $cityName.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+        return PullToRefresh(
+          onRefresh: () => reloadProviders(ref, [
+            roomCatalogViewModelProvider.future,
+            citiesProvider.future,
+          ]),
+          child: ListView(
+            physics: pullToRefreshPhysics,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              const ExampleDataBanner(),
+              const SizedBox(height: 16),
+              Text(
+                cityName == null
+                    ? 'Salas de exemplo.'
+                    : 'Salas de exemplo em $cityName.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            ScapeWrapGrid(
-              maxColumns: 3,
-              children: [
-                for (final listing in inCategory) RoomCard(listing: listing),
-              ],
-            ),
-          ],
+              const SizedBox(height: 16),
+              ScapeWrapGrid(
+                maxColumns: 3,
+                children: [
+                  for (final listing in inCategory) RoomCard(listing: listing),
+                ],
+              ),
+            ],
+          ),
         );
       },
     );
