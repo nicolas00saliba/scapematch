@@ -829,6 +829,17 @@ export class PagBankProvider {
     return this.#send(path, undefined, "GET");
   }
 
+  /// Ids do pedido e da cobrança a partir de um CHAR_, pela consulta
+  /// GET /orders?charge_id=. Serve para achar a linha em payment_charges,
+  /// que guarda o ORDE_ no Pix.
+  orderRefsForCharge(chargeId: string): Promise<string[]> {
+    if (!chargeId.startsWith("CHAR_")) return Promise.resolve([]);
+    const query = new URLSearchParams({ charge_id: chargeId });
+    return this.#send(`/orders?${query}`, undefined, "GET").then((body) =>
+      orderRefsOf(body, chargeId)
+    );
+  }
+
   getPayment(paymentId: string): Promise<PaymentView> {
     return this.readPayment(paymentId).then((body) => {
       const normalized = normalizeSelected(
@@ -1259,6 +1270,27 @@ export function orderContainingCharge(
     if (!item || typeof item !== "object") continue;
     const found = findCharge(item as Record<string, unknown>, chargeId);
     if (found) return found;
+  }
+  throw new Error("PagBank 404: cobrança ausente");
+}
+
+/// ORDE_ do pedido e CHAR_ da cobrança que o GET /orders?charge_id= devolveu.
+/// Sem esse CHAR_ na resposta, é 404 (a busca não confirma outra cobrança).
+export function orderRefsOf(
+  body: Record<string, unknown>,
+  chargeId: string,
+): string[] {
+  const sources = Array.isArray(body.orders) ? body.orders : [body];
+  for (const item of sources) {
+    if (!item || typeof item !== "object") continue;
+    const order = item as Record<string, unknown>;
+    if (!findCharge(order, chargeId)) continue;
+    const refs: string[] = [];
+    if (typeof order.id === "string" && order.id.startsWith("ORDE_")) {
+      refs.push(order.id);
+    }
+    refs.push(chargeId);
+    return refs;
   }
   throw new Error("PagBank 404: cobrança ausente");
 }

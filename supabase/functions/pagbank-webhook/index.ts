@@ -10,6 +10,12 @@ import {
   pagbankNoticeRefs,
 } from "../_shared/charge_notice.ts";
 import { bindJson } from "../_shared/http.ts";
+import { clientIp } from "../_shared/client_ip.ts";
+import { legacyGuard } from "../_shared/pagbank_legacy_guard.ts";
+import {
+  handleLegacyNotice,
+  parseLegacyNotice,
+} from "../_shared/pagbank_legacy_notice.ts";
 import { describeRejectedNotice } from "../_shared/pagbank_webhook_reject_log.ts";
 
 export async function handlePagBankWebhook(req: Request): Promise<Response> {
@@ -17,6 +23,28 @@ export async function handlePagBankWebhook(req: Request): Promise<Response> {
   const json = bindJson(req);
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const raw = await req.text();
+  // Evento pós-transação no formato antigo: sem assinatura e sem dados. A
+  // consulta autenticada à PagBank é que o confirma, não o corpo.
+  const legacy = parseLegacyNotice(raw);
+  if (legacy) {
+    try {
+      const result = await handleLegacyNotice(legacy, {
+        env: Deno.env,
+        admin: createClient(
+          Deno.env.get("SUPABASE_URL") ?? "",
+          Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+        ),
+        pagbank: PagBankProvider.fromEnv(Deno.env, 15000),
+        note: noteWebhookError,
+        guard: legacyGuard,
+        ip: clientIp(req),
+      });
+      return json(result.body, result.status);
+    } catch (error) {
+      logCaught("pagbank-webhook", error);
+      return json({ error: "retry" }, 503);
+    }
+  }
   const override = (Deno.env.get("PAGBANK_WEBHOOK_SECRET") ?? "").trim();
   const expected = override || (Deno.env.get("PAGBANK_TOKEN") ?? "").trim();
   const header = req.headers.get("x-authenticity-token");
