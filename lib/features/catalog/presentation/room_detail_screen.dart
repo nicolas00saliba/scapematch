@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
@@ -30,6 +31,7 @@ class RoomDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rooms = ref.watch(roomCatalogViewModelProvider);
     return rooms.when(
+      skipError: true,
       loading: () => AppScaffold(
         appBar: AppBar(
           leading: const ScapeBackButton(),
@@ -140,127 +142,144 @@ class _RoomDetailState extends State<_RoomDetail> {
         ? last
         : _selected;
     final hero = shots[shown];
-    return ListView(
-      key: AppKeys.roomDetail(room.id),
-      padding: EdgeInsets.zero,
-      children: [
-        SizedBox(
-          key: AppKeys.roomHero,
-          height: heroFrame.height.toDouble(),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Hero(
-                tag: roomHeroTag(room.id),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: _shotPhoto(
-                    hero,
-                    heroFrame: true,
-                    label: wideGallery ? null : room.name,
-                  ),
-                ),
-              ),
-              const Positioned(left: 0, top: 0, child: ScapeCoverBackButton()),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                room.name,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                GroupMessages.roomBounds(
-                  minimum: room.minimumPlayers,
-                  maximum: room.capacity,
-                ),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              HouseLink(
-                houseId: listing.houseId,
-                scope: 'detalhe-${room.id}',
-                label: '${listing.houseName} · ${listing.cityName}',
-                maxLines: 2,
-                leading: room.logoAsset.isEmpty
-                    ? null
-                    : HouseLogo(asset: room.logoAsset, onDark: room.logoOnDark),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(room.theme, style: theme.textTheme.bodyLarge),
-              const SizedBox(height: 8),
-              Text(
-                '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)} · ${formatPrice(room.priceCents)} por pessoa',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              RoomTimeSlot(roomId: room.id),
-              const SizedBox(height: 18),
-              Text(
-                'Fotos',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (wideGallery)
-                Wrap(
-                  key: AppKeys.roomGallery,
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (var index = 0; index < shots.length; index++)
-                      _desktopThumb(
-                        context,
-                        shot: shots[index],
-                        index: index,
-                        selected: index == shown,
-                        width: thumbFrame.width.toDouble(),
-                        height: thumbFrame.height.toDouble(),
+    return Consumer(
+      builder: (context, ref, _) => PullToRefresh(
+        onRefresh: () =>
+            reloadProviders(ref, [roomCatalogViewModelProvider.future]),
+        child: ListView(
+          physics: pullToRefreshPhysics,
+          key: AppKeys.roomDetail(room.id),
+          padding: EdgeInsets.zero,
+          children: [
+            SizedBox(
+              key: AppKeys.roomHero,
+              height: heroFrame.height.toDouble(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: roomHeroTag(room.id),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: _shotPhoto(
+                        hero,
+                        heroFrame: true,
+                        label: wideGallery ? null : room.name,
                       ),
-                  ],
-                )
-              else
-                SizedBox(
-                  key: AppKeys.roomGallery,
-                  height: thumbFrame.height.toDouble(),
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: shots.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(width: 10),
-                    itemBuilder: (context, index) {
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: SizedBox(
-                          width: thumbFrame.width.toDouble(),
-                          child: _shotPhoto(shots[index], heroFrame: false),
-                        ),
-                      );
-                    },
+                    ),
                   ),
-                ),
-              if (actions) ...[const SizedBox(height: 20), _actions(context)],
-            ],
-          ),
+                  const Positioned(
+                    left: 0,
+                    top: 0,
+                    child: ScapeCoverBackButton(),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    room.name,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    GroupMessages.roomBounds(
+                      minimum: room.minimumPlayers,
+                      maximum: room.capacity,
+                    ),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  HouseLink(
+                    houseId: listing.houseId,
+                    scope: 'detalhe-${room.id}',
+                    label: '${listing.houseName} · ${listing.cityName}',
+                    maxLines: 2,
+                    leading: room.logoAsset.isEmpty
+                        ? null
+                        : HouseLogo(
+                            asset: room.logoAsset,
+                            onDark: room.logoOnDark,
+                          ),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(room.theme, style: theme.textTheme.bodyLarge),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)} · ${formatPrice(room.priceCents)} por pessoa',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  RoomTimeSlot(roomId: room.id),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Fotos',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (wideGallery)
+                    Wrap(
+                      key: AppKeys.roomGallery,
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (var index = 0; index < shots.length; index++)
+                          _desktopThumb(
+                            context,
+                            shot: shots[index],
+                            index: index,
+                            selected: index == shown,
+                            width: thumbFrame.width.toDouble(),
+                            height: thumbFrame.height.toDouble(),
+                          ),
+                      ],
+                    )
+                  else
+                    SizedBox(
+                      key: AppKeys.roomGallery,
+                      height: thumbFrame.height.toDouble(),
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: shots.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(width: 10),
+                        itemBuilder: (context, index) {
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: SizedBox(
+                              width: thumbFrame.width.toDouble(),
+                              child: _shotPhoto(shots[index], heroFrame: false),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  if (actions) ...[
+                    const SizedBox(height: 20),
+                    _actions(context),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 

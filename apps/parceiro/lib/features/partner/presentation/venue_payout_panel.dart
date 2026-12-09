@@ -62,6 +62,9 @@ class _VenuePayoutPanelState extends ConsumerState<VenuePayoutPanel> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(partnerPullGenerationProvider, (previous, next) {
+      if (_busyId == null) _load();
+    });
     final theme = Theme.of(context);
     return Column(
       key: PartnerKeys.venuePayouts,

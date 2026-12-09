@@ -67,6 +67,16 @@ class _VenueWithdrawalsPanelState extends ConsumerState<VenueWithdrawalsPanel> {
     }
   }
 
+  /// Puxar para atualizar: lê os documentos de novo. Se a leitura falhar e já
+  /// há documentos na tela, eles ficam como estão.
+  Future<void> _pullDocuments() async {
+    final documents = await _readDocuments();
+    if (!mounted) return;
+    final failed = identical(documents, VenueDocumentsView.unavailable);
+    if (failed && _documents.known) return;
+    setState(() => _documents = documents);
+  }
+
   Future<void> _refreshDocuments() async {
     setState(() {
       _busy = true;
@@ -128,6 +138,9 @@ class _VenueWithdrawalsPanelState extends ConsumerState<VenueWithdrawalsPanel> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(partnerPullGenerationProvider, (previous, next) {
+      if (!_busy) _pullDocuments();
+    });
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     assert(widget.venueId.isNotEmpty || widget.email == null);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/mode/app_mode.dart';
 import 'package:scapematch/core/observability/sentry_user.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
 import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
 import 'package:scapematch/features/groups/data/fake_group_repository.dart';
@@ -452,6 +453,28 @@ class PartnerRevision extends Notifier<int> {
 final partnerRevisionProvider = NotifierProvider<PartnerRevision, int>(
   PartnerRevision.new,
 );
+
+/// Conta quantas vezes a pessoa puxou a tela para atualizar. Os painéis que
+/// leem os próprios dados (código da casa, documentos, avaliações, ranking,
+/// subcontas) escutam este número e leem de novo quando ele muda.
+class PartnerPullGeneration extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state = state + 1;
+}
+
+final partnerPullGenerationProvider =
+    NotifierProvider<PartnerPullGeneration, int>(PartnerPullGeneration.new);
+
+/// Puxar para atualizar no Parceiro: avisa os painéis com leitura própria e
+/// relê o painel da casa (saldo, reservas, agenda, salas e notas), com as
+/// fotos assinadas de novo. Se a leitura falhar, o erro sobe para o
+/// [PullToRefresh] avisar, e a tela continua com os dados antigos.
+Future<void> reloadPartnerDesk(WidgetRef ref) {
+  ref.read(partnerPullGenerationProvider.notifier).bump();
+  return reloadProviders(ref, [partnerDeskProvider.future]);
+}
 
 final partnerRepositoryProvider = Provider<PartnerDesk>((ref) {
   if (kAllowSampleData) {

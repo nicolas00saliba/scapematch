@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch_parceiro/features/partner/data/commission_admin_repository.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 
 /// Taxa global e por casa. Só quem passa no `private.is_admin` grava.
 class CommissionAdminPanel extends ConsumerStatefulWidget {
@@ -85,6 +86,9 @@ class _CommissionAdminPanelState extends ConsumerState<CommissionAdminPanel> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(partnerPullGenerationProvider, (previous, next) {
+      if (!_loading) _load();
+    });
     final theme = Theme.of(context);
     return Column(
       key: PartnerKeys.commissionAdmin,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/status_views.dart';
@@ -27,37 +28,44 @@ class NewsBrowseScreen extends ConsumerWidget {
 
     return AppScaffold(
       appBar: AppBar(leading: ScapeBackButton(), title: Text('Novidades')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilterChip(
-                key: AppKeys.newsCategoryAll,
-                label: const Text('Todas'),
-                selected: category == null,
-                onSelected: (_) {
-                  ref.read(newsCategoryProvider.notifier).select(null);
-                },
-              ),
-              for (final item in NewsCategory.values)
+      body: PullToRefresh(
+        onRefresh: () => reloadProviders(ref, [
+          newsFeedViewModelProvider.future,
+          citiesProvider.future,
+        ]),
+        child: ListView(
+          physics: pullToRefreshPhysics,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
                 FilterChip(
-                  key: AppKeys.newsCategory(item.name),
-                  label: Text(newsCategoryLabel(item)),
-                  selected: category == item,
-                  onSelected: (selected) {
-                    if (selected) {
-                      ref.read(newsCategoryProvider.notifier).select(item);
-                    }
+                  key: AppKeys.newsCategoryAll,
+                  label: const Text('Todas'),
+                  selected: category == null,
+                  onSelected: (_) {
+                    ref.read(newsCategoryProvider.notifier).select(null);
                   },
                 ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _body(context, ref, cityName, category, news, now),
-        ],
+                for (final item in NewsCategory.values)
+                  FilterChip(
+                    key: AppKeys.newsCategory(item.name),
+                    label: Text(newsCategoryLabel(item)),
+                    selected: category == item,
+                    onSelected: (selected) {
+                      if (selected) {
+                        ref.read(newsCategoryProvider.notifier).select(item);
+                      }
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _body(context, ref, cityName, category, news, now),
+          ],
+        ),
       ),
     );
   }
@@ -85,6 +93,7 @@ class NewsBrowseScreen extends ConsumerWidget {
     DateTime now,
   ) {
     return news.when(
+      skipError: true,
       skipLoadingOnReload: true,
       loading: () =>
           const InlineNotice(message: 'Carregando novidades...', loading: true),

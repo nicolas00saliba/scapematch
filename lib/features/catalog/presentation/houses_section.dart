@@ -123,6 +123,7 @@ class HousesSection extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         houses.when(
+          skipError: true,
           skipLoadingOnReload: true,
           loading: () =>
               const InlineNotice(message: 'Carregando casas...', loading: true),

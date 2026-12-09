@@ -9,6 +9,7 @@ import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/sharing/save_bytes.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch_parceiro/features/partner/data/fiscal_zip.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
@@ -73,108 +74,114 @@ class _PartnerInvoicesState extends ConsumerState<PartnerInvoices> {
     final theme = Theme.of(context);
     final visible = _visible;
     final downloadable = visible.where((invoice) => invoice.canDownload);
-    return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
-      children: [
-        Text(
-          PartnerMessages.invoices,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
+    return PullToRefresh(
+      onRefresh: () => reloadPartnerDesk(ref),
+      child: ListView(
+        physics: pullToRefreshPhysics,
+        padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
+        children: [
+          Text(
+            PartnerMessages.invoices,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Duas notas por reserva paga: o serviço, da casa para o jogador, e a comissão, da EscapeMatch para a casa. No sandbox a nota é de teste.',
-          style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ChoiceChip(
-              key: PartnerKeys.invoicePeriod30,
-              label: const Text('30 dias'),
-              selected: _period == InvoicePeriod.days30,
-              onSelected: (_) => _setPeriod(InvoicePeriod.days30),
-            ),
-            ChoiceChip(
-              key: PartnerKeys.invoicePeriodMonth,
-              label: const Text('Este mês'),
-              selected: _period == InvoicePeriod.thisMonth,
-              onSelected: (_) => _setPeriod(InvoicePeriod.thisMonth),
-            ),
-            ChoiceChip(
-              key: PartnerKeys.invoicePeriodAll,
-              label: const Text('Tudo'),
-              selected: _period == InvoicePeriod.all,
-              onSelected: (_) => _setPeriod(InvoicePeriod.all),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton(
-              onPressed: downloadable.isEmpty
-                  ? null
-                  : () {
-                      setState(() {
-                        _selected
-                          ..clear()
-                          ..addAll(downloadable.map((invoice) => invoice.id));
-                      });
-                    },
-              child: const Text('Selecionar notas'),
-            ),
-            FilledButton(
-              key: PartnerKeys.invoiceBatch,
-              onPressed: _selected.isEmpty ? null : () => _downloadBatch(visible),
-              child: Text(
-                _selected.isEmpty
-                    ? 'Baixar em lote'
-                    : 'Baixar ${_selected.length} em lote',
+          const SizedBox(height: 8),
+          Text(
+            'Duas notas por reserva paga: o serviço, da casa para o jogador, e a comissão, da EscapeMatch para a casa. No sandbox a nota é de teste.',
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                key: PartnerKeys.invoicePeriod30,
+                label: const Text('30 dias'),
+                selected: _period == InvoicePeriod.days30,
+                onSelected: (_) => _setPeriod(InvoicePeriod.days30),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (visible.isEmpty)
-          const Text('Nenhuma nota neste período.')
-        else
-          for (final invoice in visible) ...[
-            _InvoiceTile(
-              invoice: invoice,
-              selected: _selected.contains(invoice.id),
-              onSelected: invoice.canDownload
-                  ? (value) {
-                      setState(() {
-                        if (value) {
-                          _selected.add(invoice.id);
-                        } else {
-                          _selected.remove(invoice.id);
-                        }
-                      });
-                    }
-                  : null,
-            ),
-            const SizedBox(height: 10),
-          ],
-        const SizedBox(height: 8),
-        _FiscalForm(
-          kind: _kind,
-          mei: _mei,
-          inscription: _inscription,
-          code: _code,
-          serviceName: _name,
-          iss: _iss,
-          onKind: (kind) => setState(() => _kind = kind),
-          onMei: (value) => setState(() => _mei = value),
-          onSave: _saveFiscal,
-        ),
-      ],
+              ChoiceChip(
+                key: PartnerKeys.invoicePeriodMonth,
+                label: const Text('Este mês'),
+                selected: _period == InvoicePeriod.thisMonth,
+                onSelected: (_) => _setPeriod(InvoicePeriod.thisMonth),
+              ),
+              ChoiceChip(
+                key: PartnerKeys.invoicePeriodAll,
+                label: const Text('Tudo'),
+                selected: _period == InvoicePeriod.all,
+                onSelected: (_) => _setPeriod(InvoicePeriod.all),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: downloadable.isEmpty
+                    ? null
+                    : () {
+                        setState(() {
+                          _selected
+                            ..clear()
+                            ..addAll(downloadable.map((invoice) => invoice.id));
+                        });
+                      },
+                child: const Text('Selecionar notas'),
+              ),
+              FilledButton(
+                key: PartnerKeys.invoiceBatch,
+                onPressed: _selected.isEmpty
+                    ? null
+                    : () => _downloadBatch(visible),
+                child: Text(
+                  _selected.isEmpty
+                      ? 'Baixar em lote'
+                      : 'Baixar ${_selected.length} em lote',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (visible.isEmpty)
+            const Text('Nenhuma nota neste período.')
+          else
+            for (final invoice in visible) ...[
+              _InvoiceTile(
+                invoice: invoice,
+                selected: _selected.contains(invoice.id),
+                onSelected: invoice.canDownload
+                    ? (value) {
+                        setState(() {
+                          if (value) {
+                            _selected.add(invoice.id);
+                          } else {
+                            _selected.remove(invoice.id);
+                          }
+                        });
+                      }
+                    : null,
+              ),
+              const SizedBox(height: 10),
+            ],
+          const SizedBox(height: 8),
+          _FiscalForm(
+            kind: _kind,
+            mei: _mei,
+            inscription: _inscription,
+            code: _code,
+            serviceName: _name,
+            iss: _iss,
+            onKind: (kind) => setState(() => _kind = kind),
+            onMei: (value) => setState(() => _mei = value),
+            onSave: _saveFiscal,
+          ),
+        ],
+      ),
     );
   }
 
@@ -389,9 +396,8 @@ class _InvoiceTile extends StatelessWidget {
     if (link != null) {
       await Clipboard.setData(ClipboardData(text: link));
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Link da nota copiado.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Link da nota copiado.')));
     }
   }
 
@@ -409,9 +415,8 @@ class _InvoiceTile extends StatelessWidget {
     if (link.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: link));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Link da nota copiado.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Link da nota copiado.')));
   }
 }
 
@@ -450,9 +455,8 @@ class _FiscalForm extends StatelessWidget {
           children: [
             Text(
               'Dados fiscais da casa',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             const Text(

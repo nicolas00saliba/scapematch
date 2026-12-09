@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
@@ -859,69 +860,75 @@ class _TimeGrid extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: SingleChildScrollView(
-            controller: scroll,
-            child: SizedBox(
-              height: height,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _HourGutter(hourHeight: hourHeight),
-                      for (final day in days)
-                        Expanded(
-                          child: _DayColumn(
-                            day: day,
-                            today: snapshot.now,
-                            events: _eventsFor(
-                              snapshot,
-                              colors,
-                              day,
-                              collapseFree: collapseFree,
+          child: Consumer(
+            builder: (context, ref, _) => PullToRefresh(
+            onRefresh: () => reloadPartnerDesk(ref),
+            child: SingleChildScrollView(
+              physics: pullToRefreshPhysics,
+              controller: scroll,
+              child: SizedBox(
+                height: height,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _HourGutter(hourHeight: hourHeight),
+                        for (final day in days)
+                          Expanded(
+                            child: _DayColumn(
+                              day: day,
+                              today: snapshot.now,
+                              events: _eventsFor(
+                                snapshot,
+                                colors,
+                                day,
+                                collapseFree: collapseFree,
+                              ),
+                              hourHeight: hourHeight,
+                              onOpen: onOpen,
+                              onCreate: onCreate,
                             ),
-                            hourHeight: hourHeight,
-                            onOpen: onOpen,
-                            onCreate: onCreate,
                           ),
-                        ),
-                    ],
-                  ),
-                  if (showNow && nowTop >= 0)
-                    Positioned(
-                      top: nowTop - 5,
-                      left: 0,
-                      right: 0,
-                      child: IgnorePointer(
-                        child: Row(
-                          children: [
-                            const SizedBox(
-                              width: _gutterWidth - 6,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: _nowColor,
-                                    shape: BoxShape.circle,
+                      ],
+                    ),
+                    if (showNow && nowTop >= 0)
+                      Positioned(
+                        top: nowTop - 5,
+                        left: 0,
+                        right: 0,
+                        child: IgnorePointer(
+                          child: Row(
+                            children: [
+                              const SizedBox(
+                                width: _gutterWidth - 6,
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: _nowColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: SizedBox(width: 10, height: 10),
                                   ),
-                                  child: SizedBox(width: 10, height: 10),
                                 ),
                               ),
-                            ),
-                            const Expanded(
-                              child: ColoredBox(
-                                color: _nowColor,
-                                child: SizedBox(height: 2),
+                              const Expanded(
+                                child: ColoredBox(
+                                  color: _nowColor,
+                                  child: SizedBox(height: 2),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
+          ),
           ),
         ),
       ],
@@ -1193,36 +1200,42 @@ class _YearBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final columns = isScapeDesktop(context) ? 4 : 2;
-    return ListView(
-      key: PartnerKeys.agendaYearGrid,
-      primary: false,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-      children: [
-        for (var row = 0; row < 12; row += columns)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var column = 0; column < columns; column++)
-                  Expanded(
-                    child: row + column < 12
-                        ? _YearMonth(
-                            month: DateTime(focus.year, row + column + 1),
-                            focus: focus,
-                            today: today,
-                            marked: marked,
-                            onDay: onDay,
-                            onMonth: () => onMonth(
-                              DateTime(focus.year, row + column + 1),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-              ],
+    return Consumer(
+      builder: (context, ref, _) => PullToRefresh(
+      onRefresh: () => reloadPartnerDesk(ref),
+      child: ListView(
+        physics: pullToRefreshPhysics,
+        key: PartnerKeys.agendaYearGrid,
+        primary: false,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+        children: [
+          for (var row = 0; row < 12; row += columns)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var column = 0; column < columns; column++)
+                    Expanded(
+                      child: row + column < 12
+                          ? _YearMonth(
+                              month: DateTime(focus.year, row + column + 1),
+                              focus: focus,
+                              today: today,
+                              marked: marked,
+                              onDay: onDay,
+                              onMonth: () => onMonth(
+                                DateTime(focus.year, row + column + 1),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
+    ),
     );
   }
 }
@@ -1334,55 +1347,61 @@ class _MonthBoard extends StatelessWidget {
     final first = DateTime(focus.year, focus.month);
     final start = first.subtract(Duration(days: first.weekday - DateTime.monday));
     final cellHeight = wide ? 112.0 : 86.0;
-    return ListView(
-      key: PartnerKeys.agendaMonthGrid,
-      primary: false,
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
-      children: [
-        Row(
-          children: [
-            for (final letter in _weekdayLetters)
-              Expanded(
-                child: Center(
-                  child: Text(
-                    letter,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: scheme.onSurfaceVariant,
+    return Consumer(
+      builder: (context, ref, _) => PullToRefresh(
+      onRefresh: () => reloadPartnerDesk(ref),
+      child: ListView(
+        physics: pullToRefreshPhysics,
+        key: PartnerKeys.agendaMonthGrid,
+        primary: false,
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+        children: [
+          Row(
+            children: [
+              for (final letter in _weekdayLetters)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      letter,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        for (var week = 0; week < 6; week++)
-          SizedBox(
-            height: cellHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var index = 0; index < 7; index++)
-                  Expanded(
-                    child: _MonthCell(
-                      day: start.add(Duration(days: week * 7 + index)),
-                      focus: focus,
-                      today: snapshot.now,
-                      events: _eventsFor(
-                        snapshot,
-                        colors,
-                        start.add(Duration(days: week * 7 + index)),
-                        collapseFree: true,
-                      ),
-                      maxChips: wide ? 3 : 2,
-                      onDay: onDay,
-                      onOpen: onOpen,
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
-      ],
+          const SizedBox(height: 4),
+          for (var week = 0; week < 6; week++)
+            SizedBox(
+              height: cellHeight,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < 7; index++)
+                    Expanded(
+                      child: _MonthCell(
+                        day: start.add(Duration(days: week * 7 + index)),
+                        focus: focus,
+                        today: snapshot.now,
+                        events: _eventsFor(
+                          snapshot,
+                          colors,
+                          start.add(Duration(days: week * 7 + index)),
+                          collapseFree: true,
+                        ),
+                        maxChips: wide ? 3 : 2,
+                        onDay: onDay,
+                        onOpen: onOpen,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
     );
   }
 }

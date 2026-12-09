@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/app/desktop_nav.dart';
 import 'package:scapematch/app/theme.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/sharing/external_places.dart';
@@ -153,6 +154,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         ),
       ),
       body: detail.when(
+        skipError: true,
         loading: () => const LoadingView(message: 'Carregando grupo...'),
         error: (error, stackTrace) => ErrorView(
           message: 'Não foi possível carregar este grupo.',
@@ -180,6 +182,17 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         ],
       ),
     );
+  }
+
+  /// Puxar para atualizar: relê o grupo e as fotos. Não mexe em nada
+  /// enquanto uma ação (entrar, sair, pagar) ainda está em andamento.
+  Future<void> _reload() async {
+    if (_busy) {
+      return;
+    }
+    await reloadProviders(ref, [
+      groupDetailViewModelProvider(widget.groupId).future,
+    ]);
   }
 
   bool _canEdit(Group group, String userId, DateTime now) {
@@ -210,273 +223,279 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final addressQuery =
         '${group.streetAddress}, ${group.neighborhood}, ${group.cityName}';
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 28),
-      children: [
-        _GroupCover(group: group, categoryLabel: categoryLabel),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const ExampleDataBanner(),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: AppKeys.inviteGroup,
-                onPressed: () => showInviteSheet(context, group),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: scheme.secondary,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                icon: const Icon(Icons.ios_share),
-                label: const Text('Convidar'),
-              ),
-              if (group.isCancelled) ...[
+    return PullToRefresh(
+      onRefresh: _reload,
+      child: ListView(
+        physics: pullToRefreshPhysics,
+        padding: const EdgeInsets.only(bottom: 28),
+        children: [
+          _GroupCover(group: group, categoryLabel: categoryLabel),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const ExampleDataBanner(),
                 const SizedBox(height: 12),
-                _Banner(
-                  color: status.alertContainer,
-                  foreground: status.onAlertContainer,
-                  icon: Icons.event_busy,
-                  text:
-                      group.participants.any(
-                        (person) =>
-                            person.refundReason ==
-                            RefundReason.groupDidNotClose,
-                      )
-                      ? GroupMessages.missedCloseBanner
-                      : GroupMessages.cancelledBanner,
+                OutlinedButton.icon(
+                  key: AppKeys.inviteGroup,
+                  onPressed: () => showInviteSheet(context, group),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: scheme.secondary,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: const Icon(Icons.ios_share),
+                  label: const Text('Convidar'),
                 ),
-              ],
-              if (me != null && me.occupiesSeat && !group.isCancelled) ...[
-                const SizedBox(height: 12),
-                _Banner(
-                  color: status.successContainer,
-                  foreground: status.onSuccessContainer,
-                  icon: Icons.check_circle,
-                  text: GroupMessages.joinedBanner,
-                ),
-                if (me.payment == PaymentStatus.paid &&
-                    me.refund != RefundStatus.refunded)
-                  TeamNameSlot(groupId: group.id, canEdit: true),
-              ],
-              if (_leaveMismatch(me) case final mismatch?) ...[
-                const SizedBox(height: 12),
-                _Banner(
-                  color: status.alertContainer,
-                  foreground: status.onAlertContainer,
-                  icon: Icons.update,
-                  text: mismatch,
-                ),
-              ],
-              const SizedBox(height: 16),
-              _SectionCard(
-                icon: Icons.schedule,
-                title: 'Quando',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      formatSession(group.startsAt),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${group.durationMinutes} min · ${group.difficulty.labelPt}',
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      formatStartsIn(
-                        startsAt: group.startsAt,
-                        endsAt: group.endsAt,
-                        now: now,
-                      ),
-                      key: AppKeys.countdown,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              _SectionCard(
-                icon: Icons.groups_outlined,
-                title: 'Vagas',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      GroupMessages.playerBand(
-                        filled: group.filledSpots,
-                        minimum: group.minimumSpots,
-                        maximum: group.totalSpots,
-                      ),
-                      key: AppKeys.spotSummary,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 8,
-                        backgroundColor: scheme.primaryContainer,
-                        color: group.isFull
-                            ? scheme.onSurfaceVariant
-                            : scheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      GroupMessages.phaseLabel(
-                        group.phaseAt(now),
-                        filled: group.filledSpots,
-                        minimum: group.minimumSpots,
-                        maximum: group.totalSpots,
-                        confirmed: group.isConfirmed,
-                        started: started,
-                      ),
-                      key: AppKeys.groupPhase,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: scheme.secondary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (group.showCloseDeadline(now))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          GroupMessages.closesAtLabel(
-                            formatSession(group.closesAtResolved),
-                          ),
-                          key: AppKeys.closeDeadline,
+                if (group.isCancelled) ...[
+                  const SizedBox(height: 12),
+                  _Banner(
+                    color: status.alertContainer,
+                    foreground: status.onAlertContainer,
+                    icon: Icons.event_busy,
+                    text:
+                        group.participants.any(
+                          (person) =>
+                              person.refundReason ==
+                              RefundReason.groupDidNotClose,
+                        )
+                        ? GroupMessages.missedCloseBanner
+                        : GroupMessages.cancelledBanner,
+                  ),
+                ],
+                if (me != null && me.occupiesSeat && !group.isCancelled) ...[
+                  const SizedBox(height: 12),
+                  _Banner(
+                    color: status.successContainer,
+                    foreground: status.onSuccessContainer,
+                    icon: Icons.check_circle,
+                    text: GroupMessages.joinedBanner,
+                  ),
+                  if (me.payment == PaymentStatus.paid &&
+                      me.refund != RefundStatus.refunded)
+                    TeamNameSlot(groupId: group.id, canEdit: true),
+                ],
+                if (_leaveMismatch(me) case final mismatch?) ...[
+                  const SizedBox(height: 12),
+                  _Banner(
+                    color: status.alertContainer,
+                    foreground: status.onAlertContainer,
+                    icon: Icons.update,
+                    text: mismatch,
+                  ),
+                ],
+                const SizedBox(height: 16),
+                _SectionCard(
+                  icon: Icons.schedule,
+                  title: 'Quando',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        formatSession(group.startsAt),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    const SizedBox(height: 8),
-                    Text(
-                      GroupMessages.roomBounds(
-                        minimum: group.roomMinimum,
-                        maximum: group.roomCapacity,
+                      const SizedBox(height: 4),
+                      Text(
+                        '${group.durationMinutes} min · ${group.difficulty.labelPt}',
+                        style: theme.textTheme.bodyLarge,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      GroupMessages.roomAccepts(
-                        roomMinimum: group.roomMinimum,
-                        roomMaximum: group.roomCapacity,
-                        minimum: group.minimumSpots,
-                        maximum: group.totalSpots,
+                      const SizedBox(height: 10),
+                      Text(
+                        formatStartsIn(
+                          startsAt: group.startsAt,
+                          endsAt: group.endsAt,
+                          now: now,
+                        ),
+                        key: AppKeys.countdown,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
-                    ),
-                    if (me != null &&
-                        me.occupiesSeat &&
-                        !group.isCancelled &&
-                        now.isBefore(group.startsAt))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(GroupMessages.attendanceOptional),
-                      ),
-                    const SizedBox(height: 8),
-                    Text(
-                      GroupMessages.confirmedCount(group.confirmedCount),
-                      key: AppKeys.confirmedCount,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              _SectionCard(
-                icon: Icons.payments_outlined,
-                title: 'Pagamento',
-                child: _PaymentCard(group: group, me: me),
-              ),
-              if (group.note.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _SectionCard(
-                  icon: Icons.sticky_note_2_outlined,
-                  title: 'Recado',
-                  child: Text(
-                    group.note,
-                    key: AppKeys.groupNote,
-                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.35),
+                  icon: Icons.groups_outlined,
+                  title: 'Vagas',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        GroupMessages.playerBand(
+                          filled: group.filledSpots,
+                          minimum: group.minimumSpots,
+                          maximum: group.totalSpots,
+                        ),
+                        key: AppKeys.spotSummary,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 8,
+                          backgroundColor: scheme.primaryContainer,
+                          color: group.isFull
+                              ? scheme.onSurfaceVariant
+                              : scheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        GroupMessages.phaseLabel(
+                          group.phaseAt(now),
+                          filled: group.filledSpots,
+                          minimum: group.minimumSpots,
+                          maximum: group.totalSpots,
+                          confirmed: group.isConfirmed,
+                          started: started,
+                        ),
+                        key: AppKeys.groupPhase,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: scheme.secondary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (group.showCloseDeadline(now))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            GroupMessages.closesAtLabel(
+                              formatSession(group.closesAtResolved),
+                            ),
+                            key: AppKeys.closeDeadline,
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      Text(
+                        GroupMessages.roomBounds(
+                          minimum: group.roomMinimum,
+                          maximum: group.roomCapacity,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        GroupMessages.roomAccepts(
+                          roomMinimum: group.roomMinimum,
+                          roomMaximum: group.roomCapacity,
+                          minimum: group.minimumSpots,
+                          maximum: group.totalSpots,
+                        ),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          height: 1.35,
+                        ),
+                      ),
+                      if (me != null &&
+                          me.occupiesSeat &&
+                          !group.isCancelled &&
+                          now.isBefore(group.startsAt))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(GroupMessages.attendanceOptional),
+                        ),
+                      const SizedBox(height: 8),
+                      Text(
+                        GroupMessages.confirmedCount(group.confirmedCount),
+                        key: AppKeys.confirmedCount,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _SectionCard(
+                  icon: Icons.payments_outlined,
+                  title: 'Pagamento',
+                  child: _PaymentCard(group: group, me: me),
+                ),
+                if (group.note.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _SectionCard(
+                    icon: Icons.sticky_note_2_outlined,
+                    title: 'Recado',
+                    child: Text(
+                      group.note,
+                      key: AppKeys.groupNote,
+                      style: theme.textTheme.bodyLarge?.copyWith(height: 1.35),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                _RoomProfile(
+                  group: group,
+                  photos: photos,
+                  addressQuery: addressQuery,
+                ),
+                const SizedBox(height: 20),
+                _SectionCard(
+                  icon: Icons.people_outline,
+                  title: group.isCancelled ? 'Quem estava' : 'Quem já está',
+                  child: Column(
+                    children: [
+                      for (final person in roster)
+                        if (_visible(person))
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: CircleAvatar(
+                              backgroundColor: scheme.primaryContainer,
+                              foregroundColor: scheme.onPrimaryContainer,
+                              child: Text(_initial(person.displayName)),
+                            ),
+                            title: Text(person.displayName),
+                            subtitle: Text(_personSubtitle(person)),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_canModerate(person))
+                                  PopupMenuButton<String>(
+                                    key: AppKeys.memberMenu(person.id),
+                                    onSelected: (value) {
+                                      if (value == 'block') {
+                                        _block(person);
+                                      } else {
+                                        _report(person);
+                                      }
+                                    },
+                                    itemBuilder: (context) => const [
+                                      PopupMenuItem(
+                                        value: 'report',
+                                        child: Text(GroupMessages.report),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'block',
+                                        child: Text(GroupMessages.block),
+                                      ),
+                                    ],
+                                  ),
+                                if (_canRemove(group, userId, now, person))
+                                  TextButton(
+                                    key: AppKeys.removeMember(person.id),
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _remove(person),
+                                    child: const Text('Remover'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                    ],
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
-              _RoomProfile(
-                group: group,
-                photos: photos,
-                addressQuery: addressQuery,
-              ),
-              const SizedBox(height: 20),
-              _SectionCard(
-                icon: Icons.people_outline,
-                title: group.isCancelled ? 'Quem estava' : 'Quem já está',
-                child: Column(
-                  children: [
-                    for (final person in roster)
-                      if (_visible(person))
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            backgroundColor: scheme.primaryContainer,
-                            foregroundColor: scheme.onPrimaryContainer,
-                            child: Text(_initial(person.displayName)),
-                          ),
-                          title: Text(person.displayName),
-                          subtitle: Text(_personSubtitle(person)),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (_canModerate(person))
-                                PopupMenuButton<String>(
-                                  key: AppKeys.memberMenu(person.id),
-                                  onSelected: (value) {
-                                    if (value == 'block') {
-                                      _block(person);
-                                    } else {
-                                      _report(person);
-                                    }
-                                  },
-                                  itemBuilder: (context) => const [
-                                    PopupMenuItem(
-                                      value: 'report',
-                                      child: Text(GroupMessages.report),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'block',
-                                      child: Text(GroupMessages.block),
-                                    ),
-                                  ],
-                                ),
-                              if (_canRemove(group, userId, now, person))
-                                TextButton(
-                                  key: AppKeys.removeMember(person.id),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _remove(person),
-                                  child: const Text('Remover'),
-                                ),
-                            ],
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

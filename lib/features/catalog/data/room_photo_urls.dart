@@ -59,6 +59,11 @@ class RoomPhotoUrls {
   final DateTime Function() _clock;
   final Map<String, _Signed> _signed = {};
 
+  /// Esquece as URLs já assinadas. O puxar para atualizar chama isto antes
+  /// de reler as telas, para as fotos virem com URL nova, mesmo que a antiga
+  /// ainda tenha tempo de validade (foto que não carregou, URL perdida).
+  void clearCache() => _signed.clear();
+
   /// URLs por sala, na ordem de exibição. A primeira é a capa. Sala sem foto,
   /// ou qualquer erro de rede ou de permissão, fica sem entrada.
   Future<Map<String, List<String>>> forRooms(Iterable<String> roomIds) async {
