@@ -93,3 +93,32 @@ test('toque no menu mobile abre Vantagens', async ({ page }, testInfo) => {
   await nav.locator('summary', { hasText: 'Vantagens' }).click();
   await expect(nav.getByRole('link', { name: '10% na primeira reserva e pontos de volta' })).toBeVisible();
 });
+
+test('itens de primeiro nível do menu usam a mesma fonte (Bricolage Grotesque)', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  if (testInfo.project.name === 'celular') {
+    await page.getByRole('button', { name: 'Menu' }).click();
+  }
+
+  const fontes = await page.evaluate(() => {
+    const nav = document.querySelector('#menu')!;
+    const itens = [...nav.children].filter((e) => e.matches('a') || e.matches('details'));
+    return itens.map((e) => {
+      const el = e.matches('details') ? e.querySelector('summary')! : e;
+      return { texto: el.textContent!.trim(), fonte: getComputedStyle(el).fontFamily };
+    });
+  });
+
+  expect(fontes.length).toBeGreaterThanOrEqual(8);
+  for (const item of fontes) {
+    expect(item.fonte, `"${item.texto}" usa outra fonte`).toMatch(/^"?Bricolage Grotesque"?/);
+  }
+
+  // Links dentro dos painéis do submenu continuam em Inter, como antes.
+  const dentro = await page.evaluate(() => {
+    const link = document.querySelector('#menu .mega a:not(.btn)');
+    return link ? getComputedStyle(link).fontFamily : null;
+  });
+  expect(dentro).toMatch(/^Inter/);
+});
