@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/formatting/relative_time.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
+import 'package:scapematch/core/sharing/safe_external_url.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
@@ -59,6 +60,7 @@ class _Detail extends StatelessWidget {
     final theme = Theme.of(context);
     final when = formatRelativeTime(publishedAt: item.publishedAt, now: now);
     final source = newsSourceLabel(item.sourceKind);
+    final sourceLink = Uri.tryParse(item.sourceUrl?.trim() ?? '');
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -125,18 +127,20 @@ class _Detail extends StatelessWidget {
               color: theme.colorScheme.primary,
             ),
           ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () => openExternalUrl(Uri.parse(item.sourceUrl!)),
-            child: const Text('Abrir link'),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Na web o link abre em outra aba. No celular, no app correspondente.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          if (sourceLink != null && isSafeExternalWebUrl(sourceLink)) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => openExternalUrl(sourceLink),
+              child: const Text('Abrir link'),
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              'Na web o link abre em outra aba. No celular, no app correspondente.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
         const SizedBox(height: 20),
         const ExampleDataBanner(),
