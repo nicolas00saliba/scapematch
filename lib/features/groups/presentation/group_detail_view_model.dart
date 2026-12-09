@@ -1,6 +1,7 @@
 import 'package:dominio/dominio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
+import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
@@ -74,6 +75,27 @@ class GroupDetailViewModel extends AsyncNotifier<Group> {
       _publish(result.group);
     }
     return result;
+  }
+
+  /// Só leitura. Relê o grupo e diz se a minha parte já está paga. Quando o
+  /// pagamento muda, atualiza a tela e as listas, sem tocar na cobrança.
+  Future<bool> isMyShareSettled() async {
+    final user = ref.read(currentUserProvider);
+    final group = await ref.read(groupRepositoryProvider).getById(groupId);
+    if (group == null || !ref.mounted) return false;
+    final before = state.asData?.value;
+    final now = _paymentOf(group, user.id);
+    if (before == null || _paymentOf(before, user.id) != now) {
+      _publish(group);
+    }
+    return now == PaymentStatus.paid;
+  }
+
+  PaymentStatus? _paymentOf(Group group, String userId) {
+    for (final person in group.participants) {
+      if (person.userId == userId || person.isLocalUser) return person.payment;
+    }
+    return null;
   }
 
   /// Nulo quando a turma inteira sentou. A falha traz o motivo e, se houver,
