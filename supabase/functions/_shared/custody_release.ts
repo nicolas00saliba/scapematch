@@ -2,7 +2,7 @@
 // Confirmação e captura continuam antes. Falha fica na cobrança e o cron tenta de novo.
 // A mesma regra está em public.custody_release_due.
 
-import { logCaught } from "./pagbank_client_error.ts";
+import { logCaught, providerStatus } from "./pagbank_client_error.ts";
 import {
   bandConfirmed,
   joinedAtFromRows,
@@ -21,6 +21,8 @@ type Admin = any;
 export type CustodyClient = {
   releaseCustody(splitId: string, accountIds: string[]): Promise<void>;
   accountId(): string;
+  /// Consulta o pedido. Só o cron usa, para achar o split de cobranças antigas.
+  getPayment?(paymentId: string): Promise<{ splitId: string }>;
 };
 
 export type CustodyCharge = {
@@ -235,12 +237,103 @@ function nextCustodyAttempt(current: number | null | undefined): number {
   return value + 1;
 }
 
+/// Janela do backfill, em dias contados do pagamento (paid_at). Não há coluna
+/// para marcar "já consultado sem achar", e criar uma seria migration. A
+/// janela limita as consultas: a PagBank solta a custódia sozinha 90 dias
+/// depois do pedido, então cobrança paga há mais de 90 dias não precisa do
+/// split. paid_at vem depois da criação do pedido, então a janela sempre
+/// cobre até a liberação automática.
+export const splitBackfillWindowDays = 90;
+
+const splitBackfillBatch = 40;
+
+/// Cobrança paga sem provider_split_id: a PagBank só devolve o split no link
+/// SPLIT do pedido, e versões antigas do código não liam esse link. Sem o id
+/// a custódia nunca entra na fila e a PagBank a solta sozinha só em 90 dias.
+///
+/// Só grava o id, mas roda dentro de retryPendingCustodyReleases, antes de
+/// listar as vencidas. Na mesma execução, a cobrança que recebeu o split e já
+/// está apta (sessão iniciada, grupo confirmado) tem a custódia liberada.
+export async function backfillMissingSplitIds(
+  admin: Admin,
+  pagbank: CustodyClient,
+  now = Date.now(),
+): Promise<number> {
+  if (typeof admin?.from !== "function") return 0;
+  if (typeof pagbank.getPayment !== "function") return 0;
+  const since = new Date(
+    now - splitBackfillWindowDays * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  // Das mais novas para as mais antigas: com mais de 40 pendentes, as novas
+  // não ficam de fora.
+  const { data, error } = await admin
+    .from("payment_charges")
+    .select("id, provider_ref, provider_split_id, paid_at")
+    .eq("status", "paid")
+    .eq("provider", "pagbank")
+    .is("provider_split_id", null)
+    .is("custody_released_at", null)
+    .is("refund_requested_at", null)
+    .not("provider_ref", "is", null)
+    .gte("paid_at", since)
+    .order("paid_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false, nullsFirst: false })
+    .limit(splitBackfillBatch);
+  if (error || !Array.isArray(data)) return 0;
+  let found = 0;
+  for (const row of data) {
+    const item = recordOf(row);
+    const id = textOrNull(item?.id);
+    const ref = textOrNull(item?.provider_ref);
+    if (!id || !ref || textOrNull(item?.provider_split_id)) continue;
+    try {
+      const remote = await pagbank.getPayment(ref);
+      const splitId = (remote.splitId ?? "").trim();
+      if (!splitId) {
+        logSplitBackfill(id, "split_ausente", null);
+        continue;
+      }
+      await rememberSplitId(admin, id, splitId);
+      found += 1;
+    } catch (error) {
+      const status = providerStatus(error);
+      if (status === 401 || status === 403 || status === 404) {
+        // O GET usa o PAGBANK_TOKEN da EscapeMatch, o mesmo de create-charge.
+        // Não há marca de qual token criou o pedido: se for 401, 403 ou 404,
+        // o pedido pode ter sido criado com o token Connect da casa, e a
+        // cobrança fica para conferência manual.
+        logSplitBackfill(id, "consulta_recusada_ou_pedido_nao_encontrado_confira_token_do_pedido", status);
+      } else {
+        logSplitBackfill(id, "consulta_falhou", status);
+      }
+    }
+  }
+  return found;
+}
+
+/// Log sem token nem dados do pagador: só o id interno da cobrança.
+function logSplitBackfill(
+  chargeId: string,
+  code: string,
+  status: number | null,
+): void {
+  console.error(JSON.stringify({
+    scope: "custody-split-backfill",
+    code,
+    charge_id: chargeId,
+    ...(status == null ? {} : { provider_status: status }),
+  }));
+}
+
 /// Cobrança paga, com split, sessão já iniciada, ainda sem custódia solta.
 export async function retryPendingCustodyReleases(
   admin: Admin,
   pagbank: CustodyClient,
 ): Promise<number> {
   if (typeof admin?.from !== "function") return 0;
+  await backfillMissingSplitIds(admin, pagbank).catch((error) => {
+    logCaught("custody-split-backfill", error);
+  });
   const data = await dueCustodyCharges(admin);
   let released = 0;
   let stuck = false;
