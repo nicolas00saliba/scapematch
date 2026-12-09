@@ -41,6 +41,8 @@ import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
+import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
+import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
 import 'package:scapematch/features/groups/presentation/invite_sheet.dart';
 import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
 import 'package:scapematch/features/social/presentation/party_join_sheet.dart';
@@ -57,13 +59,59 @@ class GroupDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<GroupDetailScreen> createState() => _GroupDetailScreenState();
 }
 
-class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
+class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
+    with WidgetsBindingObserver {
   var _busy = false;
+
+  /// Espera do Pix depois que a folha fecha. Só leitura do grupo.
+  PixPaidWatcher? _pixWatch;
+  int? _pixChargedCents;
   var _shownNotice = false;
 
   /// Refund the leave dialog promised. Compared with the repository result
   /// after the person confirms, because the clock may have moved.
   bool? _leavePreview;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pixWatch?.stop();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _pixWatch?.check();
+    }
+  }
+
+  void _waitForPix(Group group) {
+    final cents = _pixChargedCents;
+    if (cents == null || !mounted) return;
+    _pixWatch?.stop();
+    final model = groupDetailViewModelProvider(widget.groupId);
+    _pixWatch = PixPaidWatcher(
+      isPaid: () => ref.read(model.notifier).isMyShareSettled(),
+      onPaid: () {
+        _pixChargedCents = null;
+        if (!mounted) return;
+        showPaymentConfirmed(
+          context,
+          amountLabel: formatPrice(cents),
+          roomName: group.roomName,
+          houseName: group.houseName,
+          startsAt: group.startsAt,
+        );
+      },
+    )..start();
+  }
 
   @override
   void didChangeDependencies() {
@@ -481,8 +529,16 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
     if (!await ensurePlayerCpf(context, ref) || !mounted) return;
     final spend = await _pointSpend(group.id, 100000000);
     if (!mounted) return;
+    _pixWatch?.stop();
+    _pixChargedCents = null;
+    final model = groupDetailViewModelProvider(widget.groupId);
     final outcome = await showPayShareSheet(
       context: context,
+      startsAt: group.startsAt,
+      isShareSettled: scapeUsesLiveBackend
+          ? () => ref.read(model.notifier).isMyShareSettled()
+          : null,
+      onPixIssued: (cents) => _pixChargedCents = cents,
       amountCents: group.priceCents,
       reference: group.id,
       coverAsset: group.coverAsset,
@@ -523,12 +579,12 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
     );
     if (!mounted) return;
     switch (outcome) {
-      case PaySheetOutcome.reserved:
-        _snack(GroupMessages.yourShareReserved);
-      case PaySheetOutcome.paid:
-        _snack(GroupMessages.yourSharePaid);
+      case PaySheetOutcome.reserved || PaySheetOutcome.paid:
+        // O aviso de pagamento já apareceu na folha.
+        _pixChargedCents = null;
       case PaySheetOutcome.dismissed:
-        break;
+        // Fechou com o Pix ainda no ar: a tela segue esperando a confirmação.
+        _waitForPix(group);
     }
   }
 
