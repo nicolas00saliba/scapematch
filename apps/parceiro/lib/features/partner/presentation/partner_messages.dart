@@ -109,6 +109,8 @@ abstract final class PartnerMessages {
   static const roomSimulated = 'Simulação';
   static const roomZoom = 'Zoom';
   static const roomFrames = 'Molduras';
+  static const roomPhotosNotLoaded =
+      'Não consegui abrir as fotos já salvas desta sala. Salvar agora não mexe nelas. Feche e abra a sala de novo para editar as fotos.';
   static const roomPhotoUnread = RoomPhotoReadException.messageText;
   static const back = 'Voltar';
   static const today = 'Hoje';

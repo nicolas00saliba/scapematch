@@ -165,6 +165,7 @@ abstract final class PartnerKeys {
   static const roomForm = Key('room-form');
   static const roomStory = Key('room-story');
   static const roomAddPhotos = Key('room-add-photos');
+  static const roomPhotosNotLoaded = Key('room-photos-not-loaded');
   static const roomExpand = Key('room-expand');
   static const roomFramePreview = Key('room-frame-preview');
   static const roomSimulated = Key('room-simulated');

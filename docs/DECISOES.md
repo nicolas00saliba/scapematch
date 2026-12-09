@@ -785,3 +785,17 @@ Decisões do dono do produto que o código segue agora. Cada uma pode mudar. A d
 - **Duplicadas:** o Parceiro grava `sort_order` pela posição em cada "Salvar" e não apaga a foto antiga, então salvar de novo deixa duas linhas na posição 0. O app mostra uma foto por posição, a mais recente (`created_at`; no empate, o caminho). Nada é apagado do banco.
 - **Onde está no código:** `lib/features/catalog/data/room_photo_urls.dart` (`RoomPhotoUrls`, `pickRoomPhotoPaths`), `ScapePhoto(url:)`, `EscapeRoom.photoUrls` e `Group.photoUrls`.
 - **Como trocar depois:** outro prazo da URL e o limite de fotos são as constantes `roomPhotoUrlTtl` e `maxRoomPhotosPerRoom`. Se o catálogo crescer, a assinatura pode ir para um RPC no servidor.
+
+## Parceiro não duplica mais a foto da sala a cada "Salvar"
+- **Data:** 2026-12-08
+- **Decisão:** ao editar uma sala, o Parceiro lê as fotos já salvas em `room_photos` (uma por posição, a mais recente, igual ao app do jogador), baixa o arquivo do bucket privado `room-photos` e mostra no formulário, com a ordem que a casa vê. Ao salvar, compara o formulário com o banco:
+  - foto que já estava salva e continua: não sobe de novo; só o `sort_order` muda se a ordem mudou;
+  - foto nova: o arquivo sobe antes de qualquer linha ser gravada ou apagada;
+  - foto tirada: a linha e o arquivo saem por último, depois que as fotos que ficam já estão gravadas. As duplicadas antigas da mesma posição saem junto, para a foto tirada não reaparecer;
+  - duplicadas antigas de uma foto que continua: ficam onde estão (acompanham a posição). A limpeza delas é proposta à parte e não roda neste PR.
+  - Se o formulário não conseguiu ler as fotos salvas, salvar não mexe nas fotos e a tela avisa.
+- **Motivo:** a sala da Ninja ficou com duas linhas na posição 0 e dois arquivos iguais, porque cada "Salvar" inseria a foto de novo e o formulário não mostrava a foto salva.
+- **Segurança:** sem migration. As políticas atuais já deixam a dona da casa alterar e apagar: `room_photos_write` (`FOR ALL`, dona ou admin com AAL2) e, no bucket, `room_photos_storage_insert`, `room_photos_storage_update` e `room_photos_storage_delete` (dona, pelo primeiro trecho do caminho). O arquivo sai pela Storage API, porque apagar direto em `storage.objects` é bloqueado.
+- **Onde está no código:** `apps/parceiro/lib/features/partner/data/room_photo_sync.dart`, `SupabasePartnerRepository.saveRoom` e `loadRoomPhotos`, `PartnerRoomForm._loadPictures`.
+- **Falha no meio do salvar:** se o sync das fotos falha depois de gravar parte, o formulário continua aberto e relê as fotos salvas (`loadRoomPhotos`) para marcar cada rascunho com a linha e o caminho já gravados, sem mudar a ordem que a casa escolheu. Se a releitura também falhar, o próximo salvar não mexe nas fotos. Mesmo sem essa marca, um rascunho cujo arquivo (`<casa>/<sala>/<id do rascunho>.jpg`) já está gravado é tratado como foto salva e não é gravado de novo.
+- **Posições temporárias:** renumerar passa por `sort_order` a partir de 1.000.000. Se o salvar falha depois disso, ficam linhas com posição alta. O próximo salvar renumera pela ordem do formulário, que continua aberto com a ordem da casa. Se a casa fechar sem salvar, a ordem exibida continua a mesma (as posições altas mantêm a ordem relativa entre si), mas os números ficam altos até o próximo salvar. Tornar o sync atômico pede uma RPC no banco (melhoria futura, não feita).

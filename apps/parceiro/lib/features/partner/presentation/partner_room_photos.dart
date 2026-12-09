@@ -14,6 +14,8 @@ class RoomPhotoDraft {
     required this.id,
     required this.source,
     required this.image,
+    this.storedPath,
+    this.storedRowId,
     Map<RoomFrame, Uint8List>? ready,
   }) {
     if (ready != null) {
@@ -24,6 +26,14 @@ class RoomPhotoDraft {
   final String id;
   final Uint8List source;
   final ui.Image image;
+
+  /// Caminho no bucket quando a foto já estava salva. Nulo para foto nova.
+  /// Muda quando, depois de uma falha no meio do salvar, o formulário relê
+  /// as fotos e descobre que esta já foi gravada.
+  String? storedPath;
+
+  /// Id da linha salva, quando a foto já estava salva.
+  String? storedRowId;
   final placements = <RoomFrame, FramePlacement>{
     for (final frame in RoomFrame.values) frame: const FramePlacement(),
   };
@@ -75,7 +85,13 @@ class RoomPhotoDraft {
         placement: placements[frame] ?? const FramePlacement(),
       );
     }
-    return RoomPicture(id: id, source: source, frames: frames);
+    return RoomPicture(
+      id: id,
+      source: source,
+      frames: frames,
+      storagePath: storedPath,
+      storageRowId: storedRowId,
+    );
   }
 }
 
