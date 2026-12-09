@@ -257,6 +257,7 @@ abstract final class PartnerMessages {
   static const claimStepSubaccount = '1. Conta PagBank';
   static const claimStepDocuments = '2. Documentos da conta';
   static const claimStepPix = '3. Valor na conta PagBank';
+  static const claimStepPixNoDocuments = '2. Valor na conta PagBank';
   static const claimStepPending = 'Pendente';
   static const claimStepReady = 'Pronta';
   static const claimStepApproved = 'Aprovados';

@@ -7,6 +7,7 @@ import {
   alertLowPjBalance,
   defaultLowBalanceAlertCents,
   lowBalanceLimit,
+  pjBalanceAlertEnabled,
 } from "./pj_balance.ts";
 import { bindJson, corsHeadersFor, type EnvLike } from "./http.ts";
 import { resolveCronSecret, type SecretCache } from "./cron_secret.ts";
@@ -537,6 +538,7 @@ async function warnLowPjBalance(
   store: Store,
   deps: LedgerDeps,
 ): Promise<void> {
+  if (!pjBalanceAlertEnabled(deps.env)) return;
   const fetchFn = deps.fetchFn ?? fetch;
   let limit = defaultLowBalanceAlertCents;
   try {

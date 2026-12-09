@@ -282,9 +282,19 @@ List<Map<String, dynamic>> _rows(Object? value) {
   ];
 }
 
+/// A tela de documentos da conta PagBank fica escondida por padrão: com o
+/// PagBank Connect a casa manda os documentos no próprio PagBank, e as rotas
+/// /myAccount/* que a função venue-documents consulta não existem na PagBank
+/// (respondiam 502). Para mostrar de novo, compile com
+/// --dart-define=PAGBANK_DOCUMENTS=true.
+const pagbankDocumentsEnabled = bool.fromEnvironment('PAGBANK_DOCUMENTS');
+
 final venueDocumentsRepositoryProvider = Provider<VenueDocumentsRepository>((
   ref,
 ) {
+  if (!pagbankDocumentsEnabled) {
+    return MemoryVenueDocumentsRepository(VenueDocumentsView.hidden);
+  }
   if (ref.watch(backendPlanProvider).connectsSupabase) {
     return SupabaseVenueDocumentsRepository();
   }
