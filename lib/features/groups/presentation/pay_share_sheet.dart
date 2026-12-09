@@ -584,6 +584,8 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
               ? PaymentConfirmedView(
                   key: AppKeys.payConfirmed,
                   paid: _pixPaid || _seat == PaySheetOutcome.paid,
+                  viaCard:
+                      _method == PaymentMethodKind.card && _chargedCents > 0,
                   amountLabel: formatPrice(_chargedCents),
                   roomName: widget.roomName,
                   houseName: widget.houseName,

@@ -175,6 +175,45 @@ void main() {
       expect(find.text('Reservado: ${formatPrice(9000)}'), findsOneWidget);
     });
 
+    testWidgets('demonstração com Pix não cita cartão', (tester) async {
+      await _open(
+        tester,
+        live: false,
+        onPay:
+            (kind, {savedCardId, installments = 1, expectedAmountCents}) async {
+              expect(kind, PaymentMethodKind.pix);
+              return const ShareChargeView(outcome: PaySheetOutcome.reserved);
+            },
+      );
+      await tester.tap(find.byKey(AppKeys.paySimulate));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(AppKeys.payConfirmedCheck), findsOneWidget);
+      expect(find.text('Sua vaga está garantida.'), findsOneWidget);
+      expect(find.textContaining('Cartão'), findsNothing);
+      expect(find.text('Pagamento confirmado!'), findsNothing);
+    });
+
+    testWidgets('demonstração com cartão cita o cartão', (tester) async {
+      await _open(
+        tester,
+        live: false,
+        onPay:
+            (kind, {savedCardId, installments = 1, expectedAmountCents}) async {
+              return const ShareChargeView(outcome: PaySheetOutcome.reserved);
+            },
+      );
+      await tester.tap(find.byKey(AppKeys.payMethodCard));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(AppKeys.paySimulate));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Cartão aprovado. Sua vaga está garantida.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('cartão recusado não mostra aviso', (tester) async {
       await _open(
         tester,
@@ -201,7 +240,9 @@ void main() {
         tester,
         onPay:
             (kind, {savedCardId, installments = 1, expectedAmountCents}) async {
-              return const ShareChargeView(message: 'A cobrança não foi aceita.');
+              return const ShareChargeView(
+                message: 'A cobrança não foi aceita.',
+              );
             },
         isShareSettled: () async {
           reads++;
@@ -434,6 +475,7 @@ Future<void> _open(
   Future<bool> Function()? isShareSettled,
   void Function(int cents)? onPixIssued,
   void Function(PaySheetOutcome outcome)? onResult,
+  bool live = true,
 }) async {
   tester.view.physicalSize = const Size(390, 2200);
   tester.view.devicePixelRatio = 1;
@@ -444,7 +486,9 @@ Future<void> _open(
     ProviderScope(
       retry: noAutomaticRetry,
       overrides: [
-        backendPlanProvider.overrideWithValue(planFor(AppMode.real)),
+        backendPlanProvider.overrideWithValue(
+          planFor(live ? AppMode.real : AppMode.demo),
+        ),
         paymentMethodsProvider.overrideWith((ref) async => cards),
       ],
       child: MaterialApp(

@@ -17,6 +17,7 @@ class PaymentConfirmedView extends StatelessWidget {
     required this.paid,
     required this.amountLabel,
     required this.onClose,
+    this.viaCard = false,
     this.roomName = '',
     this.houseName = '',
     this.startsAt,
@@ -28,6 +29,9 @@ class PaymentConfirmedView extends StatelessWidget {
   final bool paid;
   final String amountLabel;
   final VoidCallback onClose;
+
+  /// Pagou no cartão. Só então o texto da reserva cita o cartão.
+  final bool viaCard;
   final String roomName;
   final String houseName;
   final DateTime? startsAt;
@@ -43,7 +47,9 @@ class PaymentConfirmedView extends StatelessWidget {
 
   String get message => paid
       ? 'Sua sala está paga.'
-      : 'Cartão aprovado. Sua vaga está garantida.';
+      : viaCard
+      ? 'Cartão aprovado. Sua vaga está garantida.'
+      : 'Sua vaga está garantida.';
 
   @override
   Widget build(BuildContext context) {
