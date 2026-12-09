@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/app/retry.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch_parceiro/features/partner/data/partner_repository.dart';
+import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_signup_gateway.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_account.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_venue_choice.dart';
@@ -47,11 +50,12 @@ void main() {
     return container;
   }
 
-  test('42501 em loadPartnerAccount devolve a sessão para nulo', () async {
+  test('42501 em loadPartnerAccount sem sessão do Auth volta ao login', () async {
     final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
     final container = containerCom(
       auth: auth,
       load: ({String? preferVenueId}) async {
+        auth.userId = null; // o refresh falhou e o Auth removeu a sessão
         throw const PostgrestException(
           message: 'permission denied for table venues',
           code: '42501',
@@ -267,42 +271,130 @@ void main() {
     expect(auth.localSignOuts, 1);
   });
 
-  test('sessão inválida reconhece JWT morto e o anon sem permissão', () {
-    expect(
-      partnerSessionExpired(
-        const PostgrestException(message: 'JWT expired', code: 'PGRST301'),
-      ),
-      isTrue,
+  test('falha clara de autenticação leva ao login mesmo com sessão viva', () {
+    const jwt301 = PostgrestException(message: 'JWT expired', code: 'PGRST301');
+    const jwt303 = PostgrestException(message: 'JWT expired', code: 'PGRST303');
+    const refresh = AuthException(
+      'Invalid Refresh Token',
+      code: 'refresh_token_not_found',
     );
-    expect(
-      partnerSessionExpired(
-        const PostgrestException(message: 'JWT expired', code: 'PGRST303'),
-      ),
-      isTrue,
-    );
-    expect(
-      partnerSessionExpired(
-        const AuthException(
-          'Invalid Refresh Token',
-          code: 'refresh_token_not_found',
+    for (final hasSession in [true, false]) {
+      expect(partnerSessionExpired(jwt301, hasSession: hasSession), isTrue);
+      expect(partnerSessionExpired(jwt303, hasSession: hasSession), isTrue);
+      expect(partnerSessionExpired(refresh, hasSession: hasSession), isTrue);
+      expect(
+        partnerSessionExpired(
+          Exception('refresh_token_not_found'),
+          hasSession: hasSession,
         ),
-      ),
-      isTrue,
+        isTrue,
+      );
+      expect(
+        partnerSessionExpired(
+          const PostgrestException(message: 'JWT expired', code: '401'),
+          hasSession: hasSession,
+        ),
+        isTrue,
+      );
+      expect(
+        partnerSessionExpired(
+          const FunctionException(status: 401, reasonPhrase: 'Invalid JWT'),
+          hasSession: hasSession,
+        ),
+        isTrue,
+      );
+    }
+    expect(
+      partnerSessionExpired(Exception('timeout'), hasSession: false),
+      isFalse,
     );
-    expect(partnerSessionExpired(Exception('refresh_token_not_found')), isTrue);
-    expect(partnerSessionExpired(Exception('timeout')), isFalse);
     expect(
       partnerSessionExpired(
         AuthRetryableFetchException(message: 'SocketException'),
+        hasSession: false,
       ),
       isFalse,
     );
     expect(
       partnerSessionExpired(
         const AuthException('bad gateway', statusCode: '502'),
+        hasSession: false,
       ),
       isFalse,
     );
+  });
+
+  test('42501 e 403 só levam ao login quando a sessão do Auth já sumiu', () {
+    const denied = PostgrestException(
+      message: 'permission denied for table venues',
+      code: '42501',
+    );
+    const forbidden = PostgrestException(message: 'forbidden', code: '403');
+    const fn403 = FunctionException(status: 403);
+    for (final error in [denied, forbidden, fn403]) {
+      expect(partnerSessionExpired(error, hasSession: true), isFalse);
+      expect(partnerSessionExpired(error, hasSession: false), isTrue);
+    }
+    expect(
+      partnerSessionExpired(
+        const FunctionException(status: 500),
+        hasSession: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('42501 com a sessão viva na carga mostra Tentar de novo sem sair', () async {
+    final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+    final container = containerCom(
+      auth: auth,
+      load: ({String? preferVenueId}) async {
+        throw const PostgrestException(
+          message: 'permission denied for table venues',
+          code: '42501',
+        );
+      },
+    );
+
+    container.read(partnerSessionProvider);
+    await pumpEventQueue();
+
+    expect(
+      container.read(partnerSessionProvider)?.venueStatus,
+      partnerSessionFailed,
+    );
+    expect(auth.localSignOuts, 0);
+  });
+
+  test('ticket antigo com 42501 e sessão sumida não derruba a carga nova', () async {
+    final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+    final first = Completer<PartnerAccount?>();
+    var calls = 0;
+    final container = containerCom(
+      auth: auth,
+      load: ({String? preferVenueId}) {
+        calls += 1;
+        if (calls == 1) return first.future;
+        return Future.value(account);
+      },
+    );
+
+    container.read(partnerSessionProvider);
+    await pumpEventQueue();
+    await container.read(partnerSessionProvider.notifier).reload();
+    await pumpEventQueue();
+    expect(container.read(partnerSessionProvider)?.houseId, 'casa-1');
+
+    first.completeError(
+      const PostgrestException(
+        message: 'permission denied for table venues',
+        code: '42501',
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(container.read(partnerSessionProvider)?.houseId, 'casa-1');
+    expect(auth.localSignOuts, 0);
   });
 
   testWidgets('erro ao abrir a conta depois do Google libera o botão', (
@@ -631,30 +723,47 @@ void main() {
     },
   );
 
-  test('401 e 403 de JWT contam como sessão expirada', () {
-    expect(
-      partnerSessionExpired(
-        const PostgrestException(message: 'JWT expired', code: '401'),
-      ),
-      isTrue,
-    );
-    expect(
-      partnerSessionExpired(
-        const PostgrestException(message: 'permission denied', code: '403'),
-      ),
-      isTrue,
-    );
-    expect(
-      partnerSessionExpired(
-        const FunctionException(status: 401, reasonPhrase: 'Invalid JWT'),
-      ),
-      isTrue,
-    );
-    expect(
-      partnerSessionExpired(const FunctionException(status: 500)),
-      isFalse,
-    );
-  });
+
+  testWidgets(
+    'painel: 42501 com a sessão viva mostra Não foi possível abrir e não sai',
+    (tester) async {
+      final previousLive = scapeUsesLiveBackend;
+      final previousReady = scapeSupabaseReady;
+      scapeUsesLiveBackend = true;
+      scapeSupabaseReady = false;
+      addTearDown(() {
+        scapeUsesLiveBackend = previousLive;
+        scapeSupabaseReady = previousReady;
+      });
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final auth = _FakeAuth(userId: 'user-1', email: 'casa@exemplo.com');
+      addTearDown(auth.events.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: noAutomaticRetry,
+          overrides: [
+            partnerAuthGatewayProvider.overrideWithValue(auth),
+            partnerAccountLoadProvider.overrideWithValue(
+              ({String? preferVenueId}) async => account,
+            ),
+            partnerRepositoryProvider.overrideWithValue(_DeniedDesk()),
+          ],
+          child: const MaterialApp(home: PartnerScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(PartnerMessages.couldNotOpen), findsOneWidget);
+      expect(find.text(PartnerMessages.retry), findsOneWidget);
+      expect(find.byType(PartnerLoginScreen), findsNothing);
+      expect(auth.localSignOuts, 0);
+      expect(auth.userId, 'user-1');
+    },
+  );
 }
 
 class _SignedInGateway extends PartnerSignupGateway {
@@ -709,4 +818,20 @@ class _FailedSession extends PartnerSessionController {
       venueStatus: partnerSessionFailed,
     );
   }
+}
+
+class _DeniedDesk implements PartnerDesk {
+  @override
+  Future<PartnerSnapshot> load(
+    String houseId, {
+    VenueFiscalProfile fiscal = demoHouseFiscal,
+  }) async {
+    throw const PostgrestException(
+      message: 'permission denied for table venues',
+      code: '42501',
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
