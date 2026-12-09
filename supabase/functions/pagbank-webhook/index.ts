@@ -10,6 +10,8 @@ import {
   pagbankNoticeRefs,
 } from "../_shared/charge_notice.ts";
 import { bindJson } from "../_shared/http.ts";
+import { clientIp } from "../_shared/client_ip.ts";
+import { legacyGuard } from "../_shared/pagbank_legacy_guard.ts";
 import {
   handleLegacyNotice,
   parseLegacyNotice,
@@ -34,6 +36,8 @@ export async function handlePagBankWebhook(req: Request): Promise<Response> {
         ),
         pagbank: PagBankProvider.fromEnv(Deno.env, 15000),
         note: noteWebhookError,
+        guard: legacyGuard,
+        ip: clientIp(req),
       });
       return json(result.body, result.status);
     } catch (error) {

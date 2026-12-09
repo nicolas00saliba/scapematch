@@ -15,6 +15,7 @@
 
 import { logCaught, providerStatus } from "./pagbank_client_error.ts";
 import { PagBankProvider } from "./pagbank_provider.ts";
+import { type LegacyGuard } from "./pagbank_legacy_guard.ts";
 import {
   applyPagBankNotice,
   loadNoticeCharge,
@@ -30,7 +31,11 @@ export const legacySandboxBase = "https://ws.sandbox.pagseguro.uol.com.br";
 
 const maxBodyBytes = 1024;
 const lookupTimeoutMs = 8000;
-const noticeCode = /^[A-Za-z0-9-]{16,64}$/;
+/// notificationCode real: 6-12-12-6 em hexadecimal, 39 caracteres com os
+/// hífens (ex.: 766B9C-AD4B044B04DA-77742F5FA653-E1AB24). Qualquer outro
+/// valor é recusado antes de qualquer consulta à PagBank.
+export const legacyNoticeCode =
+  /^[0-9A-Fa-f]{6}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{6}$/;
 const transactionCode = /^[A-Za-z0-9-]{8,64}$/;
 
 export type LegacyNotice = { code: string; type: "transaction" };
@@ -57,7 +62,7 @@ export function parseLegacyNotice(raw: string): LegacyNotice | null {
   }
   if (fields.get("notificationType") !== "transaction") return null;
   const code = (fields.get("notificationCode") ?? "").trim();
-  if (!noticeCode.test(code)) return null;
+  if (!legacyNoticeCode.test(code)) return null;
   return { code, type: "transaction" };
 }
 
@@ -151,7 +156,7 @@ export async function lookupLegacyTransaction(
   code: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<LegacyLookup> {
-  if (!noticeCode.test(code)) return { kind: "not_found" };
+  if (!legacyNoticeCode.test(code)) return { kind: "not_found" };
   const credentials = legacyCredentials(env);
   if (!credentials) return { kind: "no_credentials" };
   const query = new URLSearchParams({
@@ -195,6 +200,10 @@ export type LegacyDeps = {
   fetchFn?: typeof fetch;
   /// Grava um código curto em payment_webhook_errors (RPC note_webhook_error).
   note: (code: string, providerRef: string) => Promise<void>;
+  /// Dedupe e teto das consultas. Sem ele, não há limite (só nos testes).
+  guard?: LegacyGuard;
+  /// IP de quem chamou, para o teto por IP. Nunca vai para o log.
+  ip?: string | null;
   log?: (line: Record<string, unknown>) => void;
 };
 
@@ -234,7 +243,25 @@ async function findChargeFor(
   return rest.length ? await loadNoticeCharge(deps.admin, rest) : null;
 }
 
-export async function handleLegacyNotice(
+export function handleLegacyNotice(
+  notice: LegacyNotice,
+  deps: LegacyDeps,
+): Promise<LegacyResult> {
+  const work = () => resolveLegacyNotice(notice, deps);
+  if (!deps.guard) return work();
+  const log = deps.log ?? defaultLog;
+  return deps.guard.run(deps.ip ?? null, notice.code, work, (by) => {
+    log({
+      scope: "pagbank-webhook",
+      event: "legacy_notice",
+      notice_id: notice.code,
+      result: "rate_limited",
+      limited_by: by,
+    });
+  });
+}
+
+async function resolveLegacyNotice(
   notice: LegacyNotice,
   deps: LegacyDeps,
 ): Promise<LegacyResult> {
@@ -251,7 +278,9 @@ export async function handleLegacyNotice(
   );
   if (lookup.kind !== "ok") {
     log({ ...base, result: `lookup_${lookup.kind}` });
-    return retry;
+    // 400/404: o código não existe na conta. Quem manda código falso não deve
+    // ganhar retentativa, e a PagBank real não manda código que ela não abre.
+    return lookup.kind === "not_found" ? okBody : retry;
   }
   const tx = lookup.transaction;
   const kind = legacyStatusKind(tx.status);

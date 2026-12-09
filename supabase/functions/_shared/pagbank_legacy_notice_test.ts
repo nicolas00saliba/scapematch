@@ -1,6 +1,8 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   handleLegacyNotice,
+  type LegacyDeps,
+  type LegacyNotice,
   legacyStatusKind,
   lookupLegacyTransaction,
   parseLegacyNotice,
@@ -11,6 +13,7 @@ import {
   PagBankProvider,
 } from "./pagbank_provider.ts";
 import { paymentTransition } from "./charge_patch.ts";
+import { LegacyGuard } from "./pagbank_legacy_guard.ts";
 
 const noticeCode = "766B9C-AD4B044B04DA-77742F5FA653-E1AB24";
 const txCode = "F1F10115-09F4-4560-85F5-A828D9F96300";
@@ -219,6 +222,8 @@ function run(
   db: ReturnType<typeof stateful>,
   notes: string[] = [],
   logs: Record<string, unknown>[] = [],
+  extra: Partial<LegacyDeps> = {},
+  notice: LegacyNotice | null = parseLegacyNotice(body85),
 ) {
   const net = router(remote);
   const pagbank = new PagBankProvider(
@@ -228,7 +233,6 @@ function run(
     () => Promise.resolve(),
     "ACCO_PRIMARY",
   );
-  const notice = parseLegacyNotice(body85);
   assert(notice);
   return {
     net,
@@ -242,6 +246,7 @@ function run(
         return Promise.resolve();
       },
       log: (line) => logs.push(line),
+      ...extra,
     }),
   };
 }
@@ -389,7 +394,7 @@ Deno.test("chargeback (9) e disputa (5): registra e não muda a cobrança", asyn
 Deno.test("consulta que falha devolve 503 para a PagBank repetir, sem mexer na cobrança", async () => {
   const cases: [string, () => Response][] = [
     ["lookup_unauthorized", () => new Response("", { status: 401 })],
-    ["lookup_not_found", () => new Response("", { status: 400 })],
+    ["lookup_unauthorized", () => new Response("", { status: 403 })],
     ["lookup_unavailable", () => new Response("", { status: 500 })],
     ["lookup_unavailable", () => new Response("<html/>", { status: 200 })],
   ];
@@ -504,4 +509,241 @@ Deno.test("o webhook trata o formato antigo antes de recusar por assinatura", as
   // O JSON do pedido continua exigindo a assinatura.
   assert(source.slice(gateAt, gateAt + 200).includes("401"));
   assert(source.includes('json({ error: "retry" }, 503)'));
+});
+
+// ---- Regressões da revisão P1 do PR 284 ----
+
+function codeOf(n: number): string {
+  const hex = (len: number) => n.toString(16).toUpperCase().padStart(len, "0");
+  return `${hex(6)}-${hex(12)}-${hex(12)}-${hex(6)}`;
+}
+
+function noticeOf(code: string): LegacyNotice {
+  return { code, type: "transaction" };
+}
+
+Deno.test("(a) só o formato real 6-12-12-6 em hexadecimal é aceito", async () => {
+  const good = [
+    "766B9C-AD4B044B04DA-77742F5FA653-E1AB24",
+    "766b9c-ad4b044b04da-77742f5fa653-e1ab24",
+  ];
+  for (const code of good) {
+    assertEquals(
+      parseLegacyNotice(`notificationCode=${code}&notificationType=transaction`)
+        ?.code,
+      code,
+    );
+  }
+  const bad = [
+    "A".repeat(16), // alfanumérico de 16 caracteres passava antes
+    "A".repeat(64),
+    "766B9CAD4B044B04DA77742F5FA653E1AB24", // 36 hex sem hífen
+    "766B9C-AD4B044B04DA-77742F5FA653-E1AB2", // último grupo curto
+    "766B9C-AD4B044B04DA-77742F5FA653-E1AB244", // último grupo longo
+    "766B9C-AD4B044B04DA-77742F5FA653", // falta grupo
+    "766B9C-AD4B044B04DA-77742F5FA653-E1AB24-00", // grupo a mais
+    "766B9G-AD4B044B04DA-77742F5FA653-E1AB24", // G não é hexadecimal
+    "ZZZZZZ-ZZZZZZZZZZZZ-ZZZZZZZZZZZZ-ZZZZZZ",
+    "766B9C-AD4B044B04DA-77742F5FA653-E1AB24\nX",
+    "../../etc/passwd-AAAAAAAAAAAA-AAAAAAAAAAAA-AAAAAA",
+  ];
+  for (const code of bad) {
+    assertEquals(
+      parseLegacyNotice(
+        `notificationCode=${
+          encodeURIComponent(code)
+        }&notificationType=transaction`,
+      ),
+      null,
+      code,
+    );
+    // E a consulta direta também recusa, sem sair para a rede.
+    let calls = 0;
+    const out = await lookupLegacyTransaction(
+      env,
+      code,
+      (() => {
+        calls++;
+        return Promise.resolve(new Response(xml(3), { status: 200 }));
+      }) as never,
+    );
+    assertEquals(out.kind, "not_found", code);
+    assertEquals(calls, 0, code);
+  }
+});
+
+Deno.test("(a) código fora do formato cai no caminho do JSON e exige assinatura", async () => {
+  const source = await Deno.readTextFile(
+    new URL("../pagbank-webhook/index.ts", import.meta.url),
+  );
+  // parseLegacyNotice devolve null para código ruim; o fluxo segue para a
+  // verificação de assinatura, que responde 401.
+  assert(source.includes("const legacy = parseLegacyNotice(raw);"));
+  assert(source.includes("if (legacy) {"));
+});
+
+Deno.test("(b) mesmo código repetido na janela consulta a PagBank uma vez só", async () => {
+  const guard = new LegacyGuard();
+  const db = stateful("pending");
+  const remote: Remote = { legacy: ok200(3), charge: { status: "PAID" } };
+  const first = run(remote, db, [], [], { guard, ip: "54.233.188.209" });
+  const second = run(remote, db, [], [], { guard, ip: "54.233.188.209" });
+  const [a, b] = [await first.result, await second.result];
+  assertEquals([a.status, b.status], [200, 200]);
+  const lookups = (n: ReturnType<typeof router>) =>
+    n.urls.filter((u) => u.includes("/v3/transactions/notifications/")).length;
+  assertEquals(lookups(first.net), 1);
+  // O segundo nem tocou a rede: devolveu o resultado já calculado.
+  assertEquals(second.net.urls.length, 0);
+  assertEquals(db.state.changes, ["pending->paid"]);
+});
+
+Deno.test("(b) acima do limite por IP responde 429 sem consultar a PagBank", async () => {
+  const guard = new LegacyGuard({ perIp: 3 });
+  const logs: Record<string, unknown>[] = [];
+  const statuses: number[] = [];
+  let requests = 0;
+  for (let n = 1; n <= 8; n++) {
+    const db = stateful("pending");
+    const r = run(
+      { legacy: ok200(3), charge: { status: "PAID" } },
+      db,
+      [],
+      logs,
+      { guard, ip: "203.0.113.9" },
+      noticeOf(codeOf(n)),
+    );
+    statuses.push((await r.result).status);
+    requests += r.net.urls.length > 0 ? 1 : 0;
+  }
+  assertEquals(statuses, [200, 200, 200, 429, 429, 429, 429, 429]);
+  assertEquals(requests, 3);
+  const limited = logs.filter((l) => l.result === "rate_limited");
+  assertEquals(limited.length, 5);
+  assertEquals(limited[0].limited_by, "ip");
+  // O IP nunca vai para o log.
+  assert(!JSON.stringify(logs).includes("203.0.113.9"));
+});
+
+Deno.test("(b) IP novo não herda o limite de outro IP", async () => {
+  const guard = new LegacyGuard({ perIp: 1 });
+  const remote: Remote = { legacy: ok200(3), charge: { status: "PAID" } };
+  const a = await run(remote, stateful("pending"), [], [], {
+    guard,
+    ip: "203.0.113.1",
+  }, noticeOf(codeOf(1))).result;
+  const b = await run(remote, stateful("pending"), [], [], {
+    guard,
+    ip: "203.0.113.1",
+  }, noticeOf(codeOf(2))).result;
+  const c = await run(remote, stateful("pending"), [], [], {
+    guard,
+    ip: "203.0.113.2",
+  }, noticeOf(codeOf(3))).result;
+  assertEquals([a.status, b.status, c.status], [200, 429, 200]);
+});
+
+Deno.test("(b) teto global da instância vale mesmo com muitos IPs", async () => {
+  const guard = new LegacyGuard({ global: 4, perIp: 100 });
+  const statuses: number[] = [];
+  for (let n = 1; n <= 7; n++) {
+    const out = await run(
+      { legacy: ok200(3), charge: { status: "PAID" } },
+      stateful("pending"),
+      [],
+      [],
+      { guard, ip: `198.51.100.${n}` },
+      noticeOf(codeOf(n)),
+    ).result;
+    statuses.push(out.status);
+  }
+  assertEquals(statuses, [200, 200, 200, 200, 429, 429, 429]);
+});
+
+Deno.test("(b) consultas simultâneas têm teto e a janela libera depois", async () => {
+  let clock = 1_000_000;
+  const guard = new LegacyGuard(
+    { maxInFlight: 2, perIp: 100, global: 100, windowMs: 60_000 },
+    () => clock,
+  );
+  const release: (() => void)[] = [];
+  const slow = () =>
+    new Promise<{ status: number; body: Record<string, unknown> }>(
+      (resolve) =>
+        release.push(() => resolve({ status: 200, body: { ok: true } })),
+    );
+  const limited: string[] = [];
+  const p1 = guard.run("203.0.113.5", codeOf(1), slow);
+  const p2 = guard.run("203.0.113.6", codeOf(2), slow);
+  const p3 = await guard.run(
+    "203.0.113.7",
+    codeOf(3),
+    slow,
+    (by) => limited.push(by),
+  );
+  assertEquals(p3.status, 429);
+  assertEquals(limited, ["busy"]);
+  release.forEach((r) => r());
+  await Promise.all([p1, p2]);
+  // Livre de novo: a terceira passa.
+  const p4 = guard.run("203.0.113.7", codeOf(3), slow);
+  release.at(-1)!();
+  assertEquals((await p4).status, 200);
+
+  // Janela de IP: estoura e depois de 60 s volta a consultar.
+  const tight = new LegacyGuard({ perIp: 1, windowMs: 60_000 }, () => clock);
+  const ok = () => Promise.resolve({ status: 200, body: { ok: true } });
+  assertEquals((await tight.run("203.0.113.8", codeOf(10), ok)).status, 200);
+  assertEquals((await tight.run("203.0.113.8", codeOf(11), ok)).status, 429);
+  clock += 61_000;
+  assertEquals((await tight.run("203.0.113.8", codeOf(11), ok)).status, 200);
+});
+
+Deno.test("(b) 429 não é guardado: o mesmo código passa quando o limite abre", async () => {
+  let clock = 5_000_000;
+  const guard = new LegacyGuard({ perIp: 1, windowMs: 60_000 }, () => clock);
+  const remote: Remote = { legacy: ok200(3), charge: { status: "PAID" } };
+  const go = (n: number) =>
+    run(remote, stateful("pending"), [], [], {
+      guard,
+      ip: "203.0.113.20",
+    }, noticeOf(codeOf(n))).result;
+  assertEquals((await go(1)).status, 200);
+  assertEquals((await go(2)).status, 429);
+  clock += 61_000;
+  assertEquals((await go(2)).status, 200);
+});
+
+Deno.test("(c) código que a PagBank não conhece (400 ou 404) responde 200, não 503", async () => {
+  for (const status of [400, 404]) {
+    const db = stateful("pending");
+    const logs: Record<string, unknown>[] = [];
+    const notes: string[] = [];
+    const out = await run(
+      {
+        legacy: () => new Response("", { status }),
+        charge: { status: "PAID" },
+      },
+      db,
+      notes,
+      logs,
+    ).result;
+    assertEquals(out.status, 200, `status ${status}`);
+    assertEquals(logs.at(-1)?.result, "lookup_not_found");
+    assertEquals(db.state.transitionCalls, 0);
+    assertEquals(notes, []);
+  }
+});
+
+Deno.test("(c) falha de verdade (401, 403, 5xx, rede) segue pedindo nova tentativa", async () => {
+  for (const status of [401, 403, 500, 503]) {
+    const out = await run(
+      {
+        legacy: () => new Response("", { status }),
+        charge: { status: "PAID" },
+      },
+      stateful("pending"),
+    ).result;
+    assertEquals(out.status, 503, `status ${status}`);
+  }
 });
