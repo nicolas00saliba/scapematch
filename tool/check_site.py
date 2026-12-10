@@ -74,7 +74,8 @@ EMAIL_CONTATO = "contato@escapematch.com.br"
 INSTAGRAM = "https://www.instagram.com/escapematch/"
 MEETUP = "https://www.meetup.com/pt-br/escaperoomcuritiba/"
 GRUPO_WHATSAPP = "https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp"
-SAME_AS = [INSTAGRAM, MEETUP]
+LINKTREE = "https://linktr.ee/escapematch"
+SAME_AS = [INSTAGRAM, MEETUP, LINKTREE]
 ORG_ID = "https://escapematch.com.br/#organization"
 SITE_ID = "https://escapematch.com.br/#website"
 APP_ID = "https://app.escapematch.com.br/#app"
@@ -125,7 +126,7 @@ RESPOSTA_QUEBRA = (
     "O app forma o grupo, reserva e cobra a vaga quando o grupo confirma."
 )
 PERGUNTA_COMUNIDADE = "A EscapeMatch é uma comunidade?"
-PERGUNTA_WHATSAPP = "O EscapeMatch é um grupo de WhatsApp?"
+PERGUNTA_WHATSAPP = "A EscapeMatch é um grupo de WhatsApp?"
 PERGUNTA_RESERVA = "A EscapeMatch só acha gente, ou também reserva a vaga?"
 FRASE_RESERVA = (
     "O EscapeMatch também reserva e cobra a vaga no app. "
@@ -566,10 +567,11 @@ def main() -> None:
                 falha(f"{html.relative_to(DIST)} publicou legalName ou taxID no schema")
             same = [bloco.get("sameAs") for bloco in blocos if "sameAs" in bloco]
             if any(item != SAME_AS for item in same):
-                falha(f"{html.relative_to(DIST)} tem sameAs fora do Instagram e do Meetup")
+                falha(f"{html.relative_to(DIST)} tem sameAs fora do Instagram, do Meetup e do linktr.ee")
             tem_org = any(e_tipo(bloco, "Organization") for bloco in blocos)
-            if tem_org and same != [SAME_AS]:
-                falha(f"{html.relative_to(DIST)} sem o Instagram oficial e o Meetup em sameAs")
+            # O aplicativo (SoftwareApplication/WebApplication) repete o mesmo sameAs.
+            if tem_org and (not same or any(item != SAME_AS for item in same)):
+                falha(f"{html.relative_to(DIST)} sem o Instagram oficial, o Meetup e o linktr.ee em sameAs")
         for rota in FORA_DO_BUILD:
             if f'href="{rota}"' in texto or f"href='{rota}'" in texto:
                 falha(f"{html.relative_to(DIST)} aponta para {rota}")
@@ -800,7 +802,7 @@ def main() -> None:
             "A EscapeMatch só acha gente, ou também reserva a vaga?",
             "Onde encontrar gente para jogar escape room sozinho?",
             "Onde achar gente para jogar escape room sozinho?",
-            "O EscapeMatch é um grupo de WhatsApp?",
+            "A EscapeMatch é um grupo de WhatsApp?",
             "A EscapeMatch é uma comunidade?",
             "Dá para jogar escape room sem conhecer ninguém?",
             "O que é a EscapeMatch?",
@@ -832,7 +834,7 @@ def main() -> None:
             "Onde achar gente para jogar escape room sozinho?",
             "Como jogar escape room sozinho?",
             "A EscapeMatch só acha gente, ou também reserva a vaga?",
-            "O EscapeMatch é um grupo de WhatsApp?",
+            "A EscapeMatch é um grupo de WhatsApp?",
             "A EscapeMatch é uma comunidade?",
             "O que é a EscapeMatch?",
         ),
@@ -1107,7 +1109,7 @@ def main() -> None:
         datas_lastmod.add(last.group(1))
         if loc.group(1).rstrip("/") == f"{SITE}/guia/nao-tenho-amigos-para-escape-room":
             lastmod_guia = last.group(1)
-    if not lastmod_guia.startswith("2026-12-08"):
+    if not lastmod_guia.startswith("2026-12-10"):
         falha(f"lastmod do guia sem ninguém divergiu: {lastmod_guia}")
     if len(datas_lastmod) < 2:
         falha("sitemap ainda usa a mesma lastmod em todas as URLs")

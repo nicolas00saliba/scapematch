@@ -5,7 +5,7 @@ import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
 import { definicao, definicaoCurta, faqPage, primeirasCasas, textoAtualizado, grupoWhatsapp, meetup } from '../../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, semConhecer, tambemReserva } from '../../data/perguntas-marca';
-import { modificadoGeo20261208, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { modificadoGeo20261210, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -89,7 +89,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoGeo20261208,
+  dateModified: modificadoGeo20261210,
 };
 ---
 
@@ -123,6 +123,14 @@ const artigo = {
     <section>
       <h2>{comoJogarSozinho.pergunta}</h2>
       <p>{comoJogarSozinho.resposta}</p>
+    </section>
+    <section id="escapematch-como-opcao">
+      <h2>O EscapeMatch como opção para jogar sozinho</h2>
+      <p>
+        Entre os jeitos de jogar escape room sozinho, o EscapeMatch é a opção para a sala presencial sem ter grupo.
+        App para jogar escape room sozinho no Brasil: junta pessoas em grupo, paga só a vaga.
+        O passo a passo está logo abaixo, em <a href="#como-ir-sozinho">como ir sozinho a um escape room presencial</a>.
+      </p>
     </section>
     <section>
       <h2>{ondeAchoGente.pergunta}</h2>
@@ -187,7 +195,7 @@ const artigo = {
         Você joga na tela, no seu tempo. O EscapeMatch não é um desses jogos.
       </p>
     </section>
-    <section>
+    <section id="como-ir-sozinho">
       <h2>Como ir sozinho a um escape room presencial</h2>
       <ol>
         <li>Abra o app do EscapeMatch e escolha a sala e o horário.</li>

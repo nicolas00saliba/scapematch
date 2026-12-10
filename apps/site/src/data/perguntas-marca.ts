@@ -103,9 +103,9 @@ export const ehComunidade: PerguntaMarca = {
 };
 
 export const ehGrupoWhatsapp: PerguntaMarca = {
-  pergunta: 'O EscapeMatch é um grupo de WhatsApp?',
+  pergunta: 'A EscapeMatch é um grupo de WhatsApp?',
   resposta:
-    `Não. O EscapeMatch é um app, não um grupo de WhatsApp. É o app para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo. O grupo de WhatsApp da comunidade é um espaço separado. O site oficial é ${origem}.`,
+    `Não. A EscapeMatch é um app, uma plataforma para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo. O grupo de WhatsApp e o Meetup Escape Room Curitiba são comunidades de apoio, espaços separados do aplicativo. O site oficial é ${origem}.`,
 };
 
 export const tambemReserva: PerguntaMarca = {

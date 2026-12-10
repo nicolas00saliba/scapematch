@@ -102,7 +102,9 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.deepEqual(organizacao.sameAs, [
     'https://www.instagram.com/escapematch/',
     meetup,
+    'https://linktr.ee/escapematch',
   ]);
+  assert.deepEqual(aplicativo.sameAs, organizacao.sameAs);
   assert.equal(organizacao.founder['@type'], 'Person');
   assert.equal(organizacao.founder.name, 'Nícolas R. Saliba');
   assert.equal(organizacao.founder.url, meetup);

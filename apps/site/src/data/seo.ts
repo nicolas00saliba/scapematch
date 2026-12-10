@@ -1,5 +1,5 @@
-// sameAs publica o Instagram oficial e o Meetup de quem não tem
-// equipe para jogar escape room em Curitiba. TikTok e LinkedIn
+// sameAs publica o Instagram oficial, o Meetup Escape Room Curitiba e o
+// linktr.ee da marca. TikTok e LinkedIn
 // continuam de fora: o repositório não tem esses perfis.
 // A nota de casa e de sala sai por aggregateRatingLd, e só com o mínimo.
 // O app não leva aggregateRating nem review: não há avaliação publicada.
@@ -22,6 +22,10 @@ export const fraseCanonica =
   'EscapeMatch é o app brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo. Não é jogo de celular.';
 
 export const definicaoCurta = fraseCanonica;
+
+// Reforço pedido pelo teste GEO de 10/12/2026: o app junta pessoas em grupo.
+export const fraseJuntaGrupo =
+  'App para jogar escape room sozinho no Brasil: junta pessoas em grupo, paga só a vaga.';
 
 export const primeirasCasas =
   'O app está começando com as primeiras casas e vai crescer.';
@@ -73,6 +77,11 @@ export const emailContato = 'contato@escapematch.com.br';
 export const instagram = 'https://www.instagram.com/escapematch/';
 
 export const meetup = 'https://www.meetup.com/pt-br/escaperoomcuritiba/';
+
+export const linktree = 'https://linktr.ee/escapematch';
+
+// Perfis oficiais que ligam a marca à mesma entidade (GEO de 10/12/2026).
+export const perfisOficiais = [instagram, meetup, linktree];
 
 export const grupoWhatsapp = 'https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp';
 
@@ -126,7 +135,7 @@ export const organizacao = {
     'jogos presenciais em grupo',
   ],
   email: emailContato,
-  sameAs: [instagram, meetup],
+  sameAs: perfisOficiais,
   founder: {
     '@type': 'Person',
     '@id': `${origem}/#fundador`,
@@ -169,6 +178,7 @@ export const aplicativo = {
   operatingSystem: 'iOS, Android, Web',
   inLanguage: 'pt-BR',
   description: definicao,
+  sameAs: perfisOficiais,
   // Os nomes dos jogos parecidos ficam só aqui, não em alternateName:
   // alternateName diria que a EscapeMatch é esses jogos.
   disambiguatingDescription:
