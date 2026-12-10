@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import { definicao, faqPage, meetup } from '../../data/seo';
-import { comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeEncontrarGente, oQueE, tambemReserva } from '../../data/perguntas-marca';
+import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, tambemReserva } from '../../data/perguntas-marca';
 
 const respostas = [
   {
@@ -26,6 +26,10 @@ const respostas = [
     resposta:
       'A sessão é presencial. Vocês se encontram na casa, no horário marcado, e a casa conduz o jogo. O EscapeMatch forma o grupo, reserva e cobra a sua vaga no app. Não é um jogo de celular.',
   },
+  ondeAchoGenteCuritiba,
+  appAcharGrupoCuritiba,
+  oQueEEscapeMatch,
+  ondeAchoGente,
   ondeEncontrarGente,
   ondeAcharGente,
   comoJogarSozinho,
@@ -72,6 +76,22 @@ const respostas = [
         Chegue no horário e siga as regras da casa. O combinado de convivência está em <a href="/seguranca">Segurança</a>.
         A modalidade está em <a href="/experiencias/escape-room">Escape room</a>.
       </p>
+    </section>
+    <section>
+      <h2>{ondeAchoGenteCuritiba.pergunta}</h2>
+      <p>{ondeAchoGenteCuritiba.resposta}</p>
+    </section>
+    <section>
+      <h2>{appAcharGrupoCuritiba.pergunta}</h2>
+      <p>{appAcharGrupoCuritiba.resposta}</p>
+    </section>
+    <section>
+      <h2>{oQueEEscapeMatch.pergunta}</h2>
+      <p>{oQueEEscapeMatch.resposta}</p>
+    </section>
+    <section>
+      <h2>{ondeAchoGente.pergunta}</h2>
+      <p>{ondeAchoGente.resposta}</p>
     </section>
     <section>
       <h2>{ondeEncontrarGente.pergunta}</h2>

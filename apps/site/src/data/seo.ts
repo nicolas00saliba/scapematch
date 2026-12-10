@@ -1,5 +1,5 @@
-// sameAs publica o Instagram oficial e o Meetup de quem não tem
-// equipe para jogar escape room em Curitiba. TikTok e LinkedIn
+// sameAs publica o Instagram oficial, o Meetup Escape Room Curitiba e o
+// linktr.ee da marca. TikTok e LinkedIn
 // continuam de fora: o repositório não tem esses perfis.
 // A nota de casa e de sala sai por aggregateRatingLd, e só com o mínimo.
 // O app não leva aggregateRating nem review: não há avaliação publicada.
@@ -19,9 +19,13 @@ export const idWebsite = `${origem}/#website`;
 export const idAplicativo = 'https://app.escapematch.com.br/#app';
 
 export const fraseCanonica =
-  'EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo; pague só a sua vaga; não é jogo de celular.';
+  'EscapeMatch é o app brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo. Não é jogo de celular.';
 
 export const definicaoCurta = fraseCanonica;
+
+// Reforço pedido pelo teste GEO de 10/12/2026: o app junta pessoas em grupo.
+export const fraseJuntaGrupo =
+  'App para jogar escape room sozinho no Brasil: junta pessoas em grupo, paga só a vaga.';
 
 export const primeirasCasas =
   'O app está começando com as primeiras casas e vai crescer.';
@@ -53,23 +57,31 @@ export const frasePlataformas =
   'aplicativo para iOS e Android, e também na web em https://app.escapematch.com.br/';
 
 export const descricaoMarca =
-  'App brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo.';
+  'App brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo.';
+
+export const fraseNaoGestao =
+  'Não é um sistema de gestão para estabelecimentos.';
 
 export const tituloHome = 'EscapeMatch — app para jogar escape room sozinho no Brasil';
 
 export const descricaoHome =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Junte o grupo, reserve e pague só a sua vaga. Não é jogo de celular.';
+  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas e pague só a sua vaga, no Brasil todo. Não é jogo de celular.';
 
 export const tituloSobre = 'Sobre a EscapeMatch — escape room no Brasil';
 
 export const descricaoSobre =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Junte o grupo no Brasil todo e pague só a sua vaga. Não é jogo de celular.';
+  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas e pague só a sua vaga, no Brasil todo. Não é jogo de celular.';
 
 export const emailContato = 'contato@escapematch.com.br';
 
 export const instagram = 'https://www.instagram.com/escapematch/';
 
 export const meetup = 'https://www.meetup.com/pt-br/escaperoomcuritiba/';
+
+export const linktree = 'https://linktr.ee/escapematch';
+
+// Perfis oficiais que ligam a marca à mesma entidade (GEO de 10/12/2026).
+export const perfisOficiais = [instagram, meetup, linktree];
 
 export const grupoWhatsapp = 'https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp';
 
@@ -108,19 +120,22 @@ export const organizacao = {
   logo: `${origem}/assets/logo-512.png`,
   description: definicaoCurta,
   disambiguatingDescription:
-    `${descricaoMarca} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
+    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   slogan: 'Ninguém pra jogar? Agora tem.',
   knowsAbout: [
     'escape room',
     'escape room sozinho',
     'jogar escape room sozinho no Brasil',
     'como jogar escape room sozinho',
+    'achar pessoas para jogar escape room sozinho',
+    'onde acho gente para jogar escape room sozinho',
     'onde encontrar gente para jogar escape room sozinho',
+    'app para achar grupo de escape room',
     'reservar vaga de escape room',
     'jogos presenciais em grupo',
   ],
   email: emailContato,
-  sameAs: [instagram, meetup],
+  sameAs: perfisOficiais,
   founder: {
     '@type': 'Person',
     '@id': `${origem}/#fundador`,
@@ -163,10 +178,11 @@ export const aplicativo = {
   operatingSystem: 'iOS, Android, Web',
   inLanguage: 'pt-BR',
   description: definicao,
+  sameAs: perfisOficiais,
   // Os nomes dos jogos parecidos ficam só aqui, não em alternateName:
   // alternateName diria que a EscapeMatch é esses jogos.
   disambiguatingDescription:
-    `${descricaoMarca} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
+    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   areaServed: {
     '@type': 'Country',
     name: 'Brasil',

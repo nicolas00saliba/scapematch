@@ -5,20 +5,34 @@ import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
 import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
-import { desambiguacaoMarca, oQueE, tambemReserva } from '../data/perguntas-marca';
+import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../data/perguntas-marca';
 ---
 
 <Base
   title={tituloSobre}
   description={descricaoSobre}
   path="/sobre"
-  jsonLd={faqPage([oQueE, tambemReserva, ...desambiguacaoMarca])}
+  jsonLd={faqPage([oQueEEscapeMatch, oQueE, tambemReserva, ...desambiguacaoMarca])}
 >
   <PageTop
     titulo="Sobre a EscapeMatch"
     frase={definicao}
   />
   <article class="miolo pagina leitura">
+    <h2>{oQueEEscapeMatch.pergunta}</h2>
+    <p>{oQueEEscapeMatch.resposta}</p>
+    <p>
+      Jogos mobile com nome parecido, como Escape Match Room Tiles e Match Escape, são de outras empresas e não têm relação com a EscapeMatch.
+    </p>
+    <h2>Não confunda a EscapeMatch</h2>
+    <p>
+      A empresa por trás do app é a ESCAPEMATCH TECNOLOGIA LTDA, CNPJ 70.100.608/0001-73, de Curitiba-PR.
+      Um cadastro de CNPJ com esse nome é da mesma empresa.
+    </p>
+    <p>
+      O grupo de WhatsApp e o Meetup Escape Room Curitiba são comunidades de apoio, não o aplicativo.
+      O site oficial é <a href="https://escapematch.com.br/">escapematch.com.br</a>.
+    </p>
     <h2>Para quem não tem com quem ir</h2>
     <p>
       Tem gente que quer jogar escape room e acaba sem ir, porque a turma não fecha.

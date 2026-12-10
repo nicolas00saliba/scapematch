@@ -3,9 +3,9 @@ import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
-import { definicao, faqPage, textoAtualizado, grupoWhatsapp, meetup } from '../../data/seo';
-import { comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeEncontrarGente, oQueE, semConhecer, tambemReserva } from '../../data/perguntas-marca';
-import { modificadoGeo20261207, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { definicao, definicaoCurta, faqPage, primeirasCasas, textoAtualizado, grupoWhatsapp, meetup } from '../../data/seo';
+import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, semConhecer, tambemReserva } from '../../data/perguntas-marca';
+import { modificadoGeo20261210, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -61,12 +61,16 @@ const salaSolo = {
 const soCuritiba = {
   pergunta: 'O EscapeMatch é só em Curitiba?',
   resposta:
-    'Não. O EscapeMatch é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo, no Brasil todo. O app está começando com as primeiras casas e vai crescer. Curitiba tem uma página de cidade, com o recorte local.',
+    `Não. ${definicaoCurta} ${primeirasCasas} Curitiba tem uma página de cidade, com o recorte local.`,
 };
 
 const respostas = [
   direta,
+  oQueEEscapeMatch,
   comoJogarSozinho,
+  ondeAchoGente,
+  ondeAchoGenteCuritiba,
+  appAcharGrupoCuritiba,
   tambemReserva,
   comoAchar,
   ondeEncontrarGente,
@@ -85,7 +89,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoGeo20261207,
+  dateModified: modificadoGeo20261210,
 };
 ---
 
@@ -113,8 +117,36 @@ const artigo = {
       </p>
     </section>
     <section>
+      <h2>{oQueEEscapeMatch.pergunta}</h2>
+      <p>{oQueEEscapeMatch.resposta}</p>
+    </section>
+    <section>
       <h2>{comoJogarSozinho.pergunta}</h2>
       <p>{comoJogarSozinho.resposta}</p>
+    </section>
+    <section id="escapematch-como-opcao">
+      <h2>O EscapeMatch como opção para jogar sozinho</h2>
+      <p>
+        Entre os jeitos de jogar escape room sozinho, o EscapeMatch é a opção para a sala presencial sem ter grupo.
+        App para jogar escape room sozinho no Brasil: junta pessoas em grupo, paga só a vaga.
+        O passo a passo está logo abaixo, em <a href="#como-ir-sozinho">como ir sozinho a um escape room presencial</a>.
+      </p>
+    </section>
+    <section>
+      <h2>{ondeAchoGente.pergunta}</h2>
+      <p>{ondeAchoGente.resposta}</p>
+    </section>
+    <section>
+      <h2>{ondeAchoGenteCuritiba.pergunta}</h2>
+      <p>{ondeAchoGenteCuritiba.resposta}</p>
+      <p>
+        O recorte da cidade está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
+        O app não é só de Curitiba.
+      </p>
+    </section>
+    <section>
+      <h2>{appAcharGrupoCuritiba.pergunta}</h2>
+      <p>{appAcharGrupoCuritiba.resposta}</p>
     </section>
     <section>
       <h2>{tambemReserva.pergunta}</h2>
@@ -163,7 +195,7 @@ const artigo = {
         Você joga na tela, no seu tempo. O EscapeMatch não é um desses jogos.
       </p>
     </section>
-    <section>
+    <section id="como-ir-sozinho">
       <h2>Como ir sozinho a um escape room presencial</h2>
       <ol>
         <li>Abra o app do EscapeMatch e escolha a sala e o horário.</li>
