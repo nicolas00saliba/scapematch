@@ -781,7 +781,7 @@ Deno.test("migrações cercam a chave, o lote e o cron sem service role", async 
   );
   const postedAttempt = await Deno.readTextFile(
     new URL(
-      "../../migrations/20261208160000_pix_posted_key.sql",
+      "../../migrations/20261208175923_pix_posted_key.sql",
       import.meta.url,
     ),
   );
