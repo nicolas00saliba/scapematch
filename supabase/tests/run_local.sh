@@ -204,3 +204,7 @@ echo "partner invite entropy ok"
 # supabase/migrations/20261128170000_account_data_rights.sql
 run -f "$root/tests/account_data_rights.sql"
 echo "account data rights ok"
+
+# supabase/migrations/20261209120000_news_source_url_http_check.sql
+run -f "$root/tests/news_source_url_http_check.sql"
+echo "news source url http check ok"
