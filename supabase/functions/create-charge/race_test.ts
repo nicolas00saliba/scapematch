@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { PagBankProvider } from "../_shared/pagbank_provider.ts";
+import { pixPostedIdempotencyKey } from "../_shared/pix_charge.ts";
 import { createCharge } from "./index.ts";
 
 const groupId = "11111111-1111-1111-1111-111111111111";
@@ -24,6 +25,10 @@ type Charge = {
   attempt_id: string | null;
   qr_code: string | null;
   qr_code_base64: string | null;
+  posted_idempotency_key?: string | null;
+  pix_expires_at?: string | null;
+  created_at?: string | null;
+  pix_key_generation?: number;
 };
 
 type Payment = {
@@ -397,6 +402,30 @@ function adminFor(store: Store) {
           }
           return { data: null, error: null };
         }
+        if (name === "stamp_pix_post") {
+          const row = byId(String(args.p_charge_id));
+          if (
+            !row || row.status !== "creating" || row.provider_ref !== null ||
+            row.attempt_id !== args.p_attempt_id
+          ) {
+            return { data: null, error: null };
+          }
+          if (!row.posted_idempotency_key) {
+            const generation = Number(row.pix_key_generation ?? 0);
+            row.posted_idempotency_key = pixPostedIdempotencyKey(
+              row.id,
+              Number.isInteger(generation) ? generation : 0,
+            );
+            row.pix_expires_at = String(args.p_expires_at);
+          }
+          return {
+            data: {
+              posted_idempotency_key: row.posted_idempotency_key,
+              pix_expires_at: row.pix_expires_at,
+            },
+            error: null,
+          };
+        }
         if (name === "attach_pix_provider") {
           const row = byId(String(args.p_charge_id));
           const attempt = args.p_attempt_id;
@@ -448,6 +477,9 @@ function adminFor(store: Store) {
             row.status = "creating";
             row.qr_code = null;
             row.qr_code_base64 = null;
+            row.posted_idempotency_key = null;
+            row.pix_expires_at = null;
+            row.pix_key_generation = Number(row.pix_key_generation ?? 0) + 1;
             row.attempt_id = crypto.randomUUID();
             row.reserved_at = freshAt();
             return { data: row.attempt_id, error: null };
@@ -467,6 +499,9 @@ function adminFor(store: Store) {
             row.provider_ref = null;
             row.qr_code = null;
             row.qr_code_base64 = null;
+            row.posted_idempotency_key = null;
+            row.pix_expires_at = null;
+            row.pix_key_generation = Number(row.pix_key_generation ?? 0) + 1;
             row.status = "creating";
             row.attempt_id = crypto.randomUUID();
             row.reserved_at = expiredAt();
@@ -547,8 +582,10 @@ function providerFor(
   },
 ) {
   let seq = 0;
+  const inflight = new Map<string, "pending" | Payment>();
   const fetchFn = async (url: string, init?: RequestInit) => {
     let method = init?.method ?? "GET";
+    let idemKey = "";
     store.calls.push(`${method} ${url}`);
     if (method === "GET" && url.includes("/charges/fees/calculate")) {
       return new Response(JSON.stringify({
@@ -593,10 +630,69 @@ function providerFor(
         encodeURIComponent(ref)
       }`;
     } else if (method === "POST" && url.endsWith("/orders")) {
-      const parsed = JSON.parse(String(init?.body ?? "{}")) as {
-        reference_id?: string;
+      idemKey = new Headers(init?.headers).get("x-idempotency-key") ?? "";
+      const parsedEarly = JSON.parse(String(init?.body ?? "{}")) as {
         charges?: { payment_method?: { type?: string } }[];
       };
+      if (parsedEarly.charges?.[0]?.payment_method?.type === "PIX") {
+        store.calls.push(`pix-key ${idemKey}`);
+      }
+      if (parsedEarly.charges?.[0]?.payment_method?.type === "CREDIT_CARD") {
+        store.calls.push(`card-key ${idemKey}`);
+      }
+      if (idemKey && inflight.has(idemKey)) {
+        const hit = inflight.get(idemKey);
+        if (hit === "pending") {
+          return new Response(JSON.stringify({
+            error_messages: [{
+              code: "40005",
+              description: "idempotency_key_in_use",
+            }],
+          }), { status: 409 });
+        }
+        return new Response(JSON.stringify(paymentBody(hit as Payment)), {
+          status: 200,
+        });
+      }
+      if (idemKey) inflight.set(idemKey, "pending");
+      const parsed = JSON.parse(String(init?.body ?? "{}")) as {
+        reference_id?: string;
+        customer?: { tax_id?: string };
+        charges?: { reference_id?: string; payment_method?: { type?: string } }[];
+      };
+      // customer.tax_id é obrigatório no POST /orders (objeto-order). Sem ele a
+      // PagBank responde 400 com um erro no campo.
+      if (!/^\d{11}(\d{3})?$/.test(parsed.customer?.tax_id ?? "")) {
+        inflight.delete(idemKey);
+        return new Response(
+          JSON.stringify({
+            error_messages: [{
+              code: "40002",
+              description: "invalid_parameter",
+              parameter_name: "customer.tax_id",
+            }],
+          }),
+          { status: 400 },
+        );
+      }
+      // A PagBank limita reference_id do pedido e da cobrança a 64 caracteres
+      // (https://developer.pagbank.com.br/reference/objeto-order). Acima disso
+      // responde 400 com um erro por campo.
+      const tooLong = [parsed.reference_id, parsed.charges?.[0]?.reference_id]
+        .filter((value) => (value ?? "").length > 64);
+      if (tooLong.length > 0) {
+        inflight.delete(idemKey);
+        return new Response(
+          JSON.stringify({
+            error_messages: tooLong.map(() => ({
+              code: "40002",
+              description: "invalid_parameter",
+              parameter_name: "reference_id",
+            })),
+          }),
+          { status: 400 },
+        );
+      }
       const type = parsed.charges?.[0]?.payment_method?.type;
       url = url.replace(/\/orders$/, "/payments");
       init = {
@@ -734,22 +830,30 @@ function providerFor(
         value: 100,
         split: [{ walletId: "wal_house", fixedValue: 90 }],
       };
+      const keep = (payment: Payment) => {
+        if (idemKey) inflight.set(idemKey, payment);
+        return new Response(JSON.stringify(paymentBody(payment)), {
+          status: 200,
+        });
+      };
+      const dropKey = (response: Response) => {
+        if (idemKey) inflight.delete(idemKey);
+        return response;
+      };
       if (body.billingType === "PIX" && hooks.onPixPost) {
         const held = await hooks.onPixPost(payment);
-        if (held instanceof Response) return held;
+        if (held instanceof Response) return dropKey(held);
         if (!store.payments.includes(held)) store.payments.push(held);
-        return new Response(JSON.stringify(paymentBody(held)), { status: 200 });
+        return keep(held);
       }
       if (body.billingType === "CREDIT_CARD" && hooks.onCardPost) {
         const held = await hooks.onCardPost(payment);
-        if (held instanceof Response) return held;
+        if (held instanceof Response) return dropKey(held);
         if (!store.payments.includes(held)) store.payments.push(held);
-        return new Response(JSON.stringify(paymentBody(held)), { status: 200 });
+        return keep(held);
       }
       store.payments.push(payment);
-      return new Response(JSON.stringify(paymentBody(payment)), {
-        status: 200,
-      });
+      return keep(payment);
     }
     return new Response("não", { status: 500 });
   };
@@ -782,7 +886,7 @@ function chargeRuntime(store: Store, pagbank: PagBankProvider) {
   };
 }
 
-Deno.test("Pix e Pix: a tentativa que perde cancela o próprio pagamento", async () => {
+Deno.test("Pix e Pix: tentativa em voo não abre outro pedido", async () => {
   const store = makeStore();
   let releaseFirst: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -809,21 +913,22 @@ Deno.test("Pix e Pix: a tentativa que perde cancela o próprio pagamento", async
   const first = createCharge(request("PIX", "idem-pix-a1"), runtime);
   await startedGate;
   const second = await createCharge(request("PIX", "idem-pix-b1"), runtime);
+  assertEquals(second.status, 409);
   releaseFirst();
-  const loser = await first;
-  const winner = await second.json();
-  assertEquals(loser.status, 409);
-  assertEquals(winner.status, "pending");
+  const owner = await first;
+  const body = await owner.json();
+  assertEquals(owner.status, 200);
+  assertEquals(body.status, "pending");
   assertEquals(store.charges.length, 1);
-  assertEquals(store.charges[0].provider_ref, winner.provider_ref);
+  assertEquals(store.charges[0].provider_ref, body.provider_ref);
   const live = store.payments.filter((item) => item.status !== "DELETED");
   assertEquals(live.length, 1);
-  assertEquals(live[0].id, winner.provider_ref);
+  assertEquals(live[0].id, body.provider_ref);
   assertEquals(store.orphans.length, 0);
-  assert(store.payments.some((item) => item.status === "DELETED"));
+  assertEquals(store.payments.some((item) => item.status === "DELETED"), false);
 });
 
-Deno.test("Pix e cartão: o cartão é aceito antes de apagar o Pix", async () => {
+Deno.test("Pix em voo não solta a vaga para o cartão", async () => {
   const store = makeStore();
   let releaseFirst: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -850,31 +955,29 @@ Deno.test("Pix e cartão: o cartão é aceito antes de apagar o Pix", async () =
     request("CREDIT_CARD", "idem-card-px"),
     runtime,
   );
+  const cardBody = await card.json();
+  assertEquals(card.status, 409);
+  assertEquals(cardBody.error, "pagamento em andamento");
   releaseFirst();
   const pixResult = await pix;
-  const cardBody = await card.json();
-  assertEquals(pixResult.status, 409);
-  assertEquals(card.status, 200);
-  assertEquals(cardBody.billing_type, "CREDIT_CARD");
+  const pixBody = await pixResult.json();
+  assertEquals(pixResult.status, 200);
+  assertEquals(pixBody.billing_type, "PIX");
   assertEquals(store.charges.length, 1);
-  assertEquals(store.charges[0].billing_type, "CREDIT_CARD");
-  assertEquals(store.charges[0].provider_ref, cardBody.provider_ref);
+  assertEquals(store.charges[0].billing_type, "PIX");
+  assertEquals(store.charges[0].provider_ref, pixBody.provider_ref);
   const pixPayment = store.payments.find((item) => item.billingType === "PIX");
-  assertEquals(pixPayment?.status, "DELETED");
-  const searches = store.calls
-    .map((call, index) => ({ call, index }))
-    .filter((item) => item.call.includes("reference_id="));
-  const posts = store.calls
-    .map((call, index) => ({ call, index }))
-    .filter((item) =>
-      item.call.startsWith("POST ") && item.call.endsWith("/orders")
-    );
-  const deleted = store.calls.findIndex((call) => call.includes("/cancel"));
-  assert(searches.length >= 2);
-  assert(posts.length >= 2);
-  assert(posts[1].index > posts[0].index);
-  assert(searches[1].index > posts[1].index);
-  assert(deleted > searches[1].index);
+  assertEquals(pixPayment?.status, "PENDING");
+  const cardPayment = store.payments.find((item) =>
+    item.billingType === "CREDIT_CARD"
+  );
+  assert(
+    cardPayment?.status === "DELETED" || cardPayment?.status === "REFUNDED",
+  );
+  assertEquals(
+    store.calls.some((call) => call.includes("reference_id=")),
+    false,
+  );
   assertEquals(store.orphans.length, 0);
 });
 
@@ -882,6 +985,7 @@ Deno.test("cartão e cartão: captura já feita vira estorno, não cancelAuthori
   const store = makeStore({
     billing_type: "CREDIT_CARD",
     idempotency_key: "idem-card-seed",
+    created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
   });
   let releaseFirst: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -930,7 +1034,7 @@ Deno.test("cartão e cartão: captura já feita vira estorno, não cancelAuthori
   );
 });
 
-Deno.test("release atrasado não apaga a reserva que o reclaim já assumiu", async () => {
+Deno.test("Pix em voo bloqueia o retry e o 400 solta só essa tentativa", async () => {
   const store = makeStore();
   let releaseLoser: () => void = () => undefined;
   const loserGate = new Promise<void>((resolve) => {
@@ -939,14 +1043,6 @@ Deno.test("release atrasado não apaga a reserva que o reclaim já assumiu", asy
   let loserInside: () => void = () => undefined;
   const loserInsideGate = new Promise<void>((resolve) => {
     loserInside = resolve;
-  });
-  let releaseWinner: () => void = () => undefined;
-  const winnerGate = new Promise<void>((resolve) => {
-    releaseWinner = resolve;
-  });
-  let winnerInside: () => void = () => undefined;
-  const winnerInsideGate = new Promise<void>((resolve) => {
-    winnerInside = resolve;
   });
   let pixPosts = 0;
   const pagbank = providerFor(store, {
@@ -962,27 +1058,28 @@ Deno.test("release atrasado não apaga a reserva que o reclaim já assumiu", asy
           { status: 400 },
         );
       }
-      winnerInside();
-      await winnerGate;
       return payment;
     },
   });
   const runtime = chargeRuntime(store, pagbank);
   const loser = createCharge(request("PIX", "idem-release-a"), runtime);
   await loserInsideGate;
-  const winner = createCharge(request("PIX", "idem-release-b"), runtime);
-  await winnerInsideGate;
+  const blocked = await createCharge(request("PIX", "idem-release-b"), runtime);
+  assertEquals(blocked.status, 409);
   releaseLoser();
-  await loser;
-  assertEquals(store.charges.length, 1);
-  assertEquals(store.charges[0].provider_ref, null);
-  releaseWinner();
-  const won = await winner;
-  const body = await won.json();
-  assertEquals(won.status, 200);
+  const failed = await loser;
+  assertEquals(failed.status, 502);
+  assertEquals(store.charges.length, 0);
+  assertEquals(store.payments.length, 0);
+  const again = await createCharge(
+    request("PIX", "idem-release-c"),
+    runtime,
+  );
+  const body = await again.json();
+  assertEquals(again.status, 200);
+  assertEquals(body.status, "pending");
   assertEquals(store.charges.length, 1);
   assertEquals(store.charges[0].provider_ref, body.provider_ref);
-  assertEquals(body.status, "pending");
 });
 
 Deno.test("captura com erro estorna e não deixa a cobrança em creating", async () => {
@@ -1096,6 +1193,11 @@ Deno.test("troca para cartão trata Pix 404 como já cancelado", async () => {
 Deno.test("Pix pendente 404 abre outra cobrança sem órfão", async () => {
   const store = makeStore({});
   openPix(store, "CHAR_SUMIU");
+  store.charges[0].pix_key_generation = 0;
+  store.charges[0].posted_idempotency_key = pixPostedIdempotencyKey(
+    store.charges[0].id,
+    0,
+  );
   store.payments.length = 0;
   const response = await createCharge(
     request("PIX", "idem-pix-404"),
@@ -1109,6 +1211,10 @@ Deno.test("Pix pendente 404 abre outra cobrança sem órfão", async () => {
   assert(body.provider_ref !== "CHAR_SUMIU");
   assertEquals(store.charges.length, 1);
   assertEquals(store.charges[0].provider_ref, body.provider_ref);
+  const posted = store.calls.filter((call) => call.startsWith("pix-key "));
+  assertEquals(posted, [
+    `pix-key ${pixPostedIdempotencyKey(store.charges[0].id, 1)}`,
+  ]);
 });
 
 Deno.test("cartão recusado não cancela o Pix nem reserva a vaga", async () => {
@@ -1228,6 +1334,7 @@ Deno.test("reserva vencida que não apaga ainda cancela a autorização", async 
     idempotency_key: "idem-card-velho",
   });
   store.charges[0].reserved_at = expiredAt();
+  store.charges[0].created_at = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   store.releaseExpiredError = true;
   const response = await createCharge(
     request("CREDIT_CARD", "idem-card-novo"),
@@ -1511,4 +1618,190 @@ Deno.test("a conta mudou entre a leitura e a reserva: 409 e nada é cobrado", as
   assert(String(body.error).includes("conta PagBank"));
   assertEquals(store.charges.length, 0);
   assertEquals(store.payments.length, 0);
+});
+
+Deno.test("retry depois do timeout do POST não abre outro Pix", async () => {
+  const store = makeStore();
+  let posts = 0;
+  const pagbank = providerFor(store, {
+    onPixPost: async (payment) => {
+      posts += 1;
+      if (posts === 1) {
+        return new Response("timeout", { status: 504 });
+      }
+      return payment;
+    },
+  });
+  const runtime = chargeRuntime(store, pagbank);
+  const first = await createCharge(request("PIX", "idem-timeout-1"), runtime);
+  assertEquals(first.status, 502);
+  assertEquals(posts, 1);
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].provider_ref, null);
+  const key = store.charges[0].posted_idempotency_key;
+  assert(typeof key === "string" && key.startsWith("em"));
+  store.charges[0].reserved_at = expiredAt();
+  const second = await createCharge(request("PIX", "idem-timeout-2"), runtime);
+  assertEquals(second.status, 409);
+  const body = await second.json();
+  assertEquals(body.error, "pagamento em andamento");
+  assertEquals(posts, 1);
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].posted_idempotency_key, key);
+  assertEquals(store.calls.includes("release_pix_reservation"), false);
+});
+
+Deno.test("chave CHAR_ ou ORDE_ não chega na PagBank", async () => {
+  for (const key of ["CHAR_VITIMA", "ORDE_VITIMA", "chave ruim", "curta"]) {
+    const store = makeStore();
+    const response = await createCharge(
+      request("CREDIT_CARD", key),
+      chargeRuntime(store, providerFor(store, {})),
+    );
+    assertEquals(response.status, 400);
+    assertEquals(store.calls.some((call) => call.includes("/orders")), false);
+    assertEquals(store.charges.length, 0);
+  }
+});
+
+Deno.test("o realinhamento do cartão usa outra chave", async () => {
+  const store = makeStore();
+  store.reserveHouseFixedCents = 1;
+  const response = await createCharge(
+    request("CREDIT_CARD", "idem-realinha"),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 200);
+  const keys = store.calls.filter((call) => call.startsWith("card-key "));
+  assertEquals(keys.length, 2);
+  assert(keys[0].startsWith("card-key em"));
+  assert(keys[1].startsWith("card-key em"));
+  assert(keys[0] !== keys[1]);
+  assert(keys[1].includes("r1"));
+});
+
+Deno.test("cartão com desconto de primeira reserva aceita o total mostrado no app", async () => {
+  // Teste de 08/12: o app mostra R$ 90,00 (R$ 100,00 menos R$ 10,00). O
+  // desconto só entra na reserva, depois da prévia. A prévia comparava o
+  // total do app (9000) com o bruto (10000) e respondia 409 valor_parcelas.
+  const store = makeStore();
+  store.reserveAmountCents = 9000;
+  store.reserveHouseFixedCents = 7500;
+  const response = await createCharge(
+    new Request("https://example.test/create-charge", {
+      method: "POST",
+      body: JSON.stringify({
+        group_id: groupId,
+        billing_type: "CREDIT_CARD",
+        idempotency_key: "idem-card-desconto",
+        saved_card_id: cardId,
+        installments: 1,
+        expected_amount_cents: 9000,
+      }),
+    }),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).amount_cents, 9000);
+  // A prévia autoriza o bruto; o realinhamento cancela essa autorização
+  // (10000) e autoriza o valor com desconto, que fica vivo.
+  assertEquals(store.money, [10000]);
+  const live = store.payments.filter((item) => item.status !== "DELETED");
+  assertEquals(live.length, 1);
+  assertEquals(store.charges.length, 1);
+});
+
+Deno.test("cartão com total diferente do final não cobra e solta a vaga", async () => {
+  const store = makeStore();
+  store.reserveAmountCents = 9000;
+  store.reserveHouseFixedCents = 7500;
+  const response = await createCharge(
+    new Request("https://example.test/create-charge", {
+      method: "POST",
+      body: JSON.stringify({
+        group_id: groupId,
+        billing_type: "CREDIT_CARD",
+        idempotency_key: "idem-card-total-errado",
+        saved_card_id: cardId,
+        installments: 1,
+        expected_amount_cents: 8000,
+      }),
+    }),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 409);
+  assertEquals((await response.json()).error, "valor_parcelas");
+  // Cancela a prévia (10000) e a autorização realinhada (9000).
+  assertEquals(store.money, [10000, 9000]);
+  const live = store.payments.filter((item) => item.status !== "DELETED");
+  assertEquals(live, []);
+  assertEquals(store.charges.length, 0);
+});
+
+Deno.test("timeout 408 não solta a vaga", async () => {
+  const store = makeStore();
+  const pagbank = providerFor(store, {
+    onPixPost: () => Promise.resolve(new Response("timeout", { status: 408 })),
+  });
+  const response = await createCharge(
+    request("PIX", "idem-408"),
+    chargeRuntime(store, pagbank),
+  );
+  assertEquals(response.status, 502);
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].provider_ref, null);
+  assertEquals(store.calls.includes("release_pix_reservation"), false);
+  assertEquals(
+    store.charges[0].posted_idempotency_key,
+    pixPostedIdempotencyKey(store.charges[0].id, 0),
+  );
+});
+
+Deno.test("40005 responde pagamento em andamento e não solta a vaga", async () => {
+  const store = makeStore();
+  const pagbank = providerFor(store, {
+    onPixPost: async () =>
+      new Response(JSON.stringify({
+        error_messages: [{
+          code: "40005",
+          description: "idempotency_key_in_use",
+        }],
+      }), { status: 409 }),
+  });
+  const response = await createCharge(
+    request("PIX", "idem-40005"),
+    chargeRuntime(store, pagbank),
+  );
+  assertEquals(response.status, 409);
+  const body = await response.json();
+  assertEquals(body.error, "pagamento em andamento");
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].provider_ref, null);
+  assertEquals(store.calls.includes("release_pix_reservation"), false);
+});
+
+Deno.test("troca para cartão sem provider_ref espera o QR vencer", async () => {
+  const store = makeStore({
+    billing_type: "PIX",
+    status: "creating",
+    provider_ref: null,
+    pix_expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+  });
+  store.charges[0].reserved_at = expiredAt();
+  const response = await createCharge(
+    request("CREDIT_CARD", "idem-espera-qr"),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 409);
+  const body = await response.json();
+  assertEquals(body.error, "pagamento em andamento");
+  assertEquals(store.charges.length, 1);
+  assertEquals(store.charges[0].billing_type, "PIX");
+  const card = store.payments.find((item) => item.billingType === "CREDIT_CARD");
+  assert(card?.status === "DELETED" || card?.status === "REFUNDED");
+  assertEquals(
+    store.calls.some((call) => call.includes("reference_id=")),
+    false,
+  );
+  assertEquals(store.calls.includes("release_pix_reservation"), false);
 });

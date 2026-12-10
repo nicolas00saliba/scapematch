@@ -35,6 +35,7 @@ class RoomThemeSpan extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rooms = ref.watch(roomCatalogViewModelProvider);
     return rooms.when(
+      skipError: true,
       skipLoadingOnReload: true,
       loading: () => start == 0
           ? const InlineNotice(message: 'Carregando salas...', loading: true)

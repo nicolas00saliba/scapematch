@@ -39,10 +39,17 @@ class GroupPinSheet extends StatelessWidget {
         if (person.occupiesSeat) person,
     ];
     final gallery = categoryForCover(group.coverAsset);
-    final thumbs = <String>[
-      if (gallery != null)
+    final ownPhotos = group.photoUrls.length > 1;
+    // Com fotos da casa, as miniaturas são as outras fotos dela. Sem elas,
+    // a galeria do tema, como antes.
+    final thumbs = <({String asset, String url})>[
+      if (ownPhotos)
+        for (final url in group.photoUrls.skip(1))
+          (asset: group.coverAsset, url: url)
+      else if (gallery != null && group.photoUrls.isEmpty)
         for (final asset in roomGallery(gallery))
-          if (asset.isNotEmpty && asset != group.coverAsset) asset,
+          if (asset.isNotEmpty && asset != group.coverAsset)
+            (asset: asset, url: ''),
     ];
     return Material(
       key: AppKeys.groupPinSheet,
@@ -63,7 +70,7 @@ class GroupPinSheet extends StatelessWidget {
               ),
             ),
           ),
-          if (group.coverAsset.isNotEmpty)
+          if (group.coverAsset.isNotEmpty || group.coverUrl.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: ClipRRect(
@@ -72,6 +79,7 @@ class GroupPinSheet extends StatelessWidget {
                   height: 180,
                   child: ScapePhoto(
                     asset: group.coverAsset,
+                    url: group.coverUrl,
                     semanticLabel: group.roomName,
                   ),
                 ),
@@ -84,7 +92,7 @@ class GroupPinSheet extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 children: [
-                  for (final asset in thumbs)
+                  for (final thumb in thumbs)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ClipRRect(
@@ -93,7 +101,8 @@ class GroupPinSheet extends StatelessWidget {
                           width: 88,
                           height: 62,
                           child: ScapePhoto(
-                            asset: asset,
+                            asset: thumb.asset,
+                            url: thumb.url,
                             semanticLabel: group.roomName,
                           ),
                         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/mode/app_mode.dart';
+import 'package:scapematch/core/observability/sentry_user.dart';
 import 'package:scapematch/features/auth/data/google_oauth.dart';
 import 'package:scapematch/features/auth/data/password_recovery.dart';
 import 'package:scapematch/features/auth/presentation/google_sign_in_button.dart';
@@ -9,7 +10,6 @@ import 'package:scapematch/features/auth/presentation/password_reset_dialog.dart
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
-import 'package:scapematch_parceiro/features/partner/data/partner_account_loader.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_account.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_google_account.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
@@ -54,7 +54,7 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
       _error = null;
       _notice = null;
     });
-    final error = await partnerSignInWithGoogle();
+    final error = await ref.read(partnerGoogleSignInProvider)();
     if (!mounted) return;
     if (error != null) {
       setState(() {
@@ -63,14 +63,33 @@ class _PartnerLoginScreenState extends ConsumerState<PartnerLoginScreen> {
       });
       return;
     }
-    if (!scapeUsesLiveBackend || scapeSupabase.auth.currentUser == null) {
+    if (!scapeUsesLiveBackend ||
+        ref.read(partnerAuthGatewayProvider).userId == null) {
       setState(() => _busy = false);
       return;
     }
-    final account = await loadPartnerAccount();
-    if (!mounted) return;
-    if (account != null) {
-      ref.read(partnerSessionProvider.notifier).adopt(account);
+    try {
+      final account = await ref.read(partnerAccountLoadProvider)();
+      if (!mounted) return;
+      if (account != null) {
+        ref.read(partnerSessionProvider.notifier).adopt(account);
+      }
+      setState(() => _busy = false);
+    } on Object catch (error, stack) {
+      if (!mounted) return;
+      await reportarErroTratado(
+        error,
+        stack,
+        aviso: partnerAuthFailure(error) || partnerPermissionDenied(error),
+      );
+      if (!mounted) return;
+      // A conta não entrou no painel. A sessão do Auth não fica órfã.
+      await ref.read(partnerSessionProvider.notifier).signOut();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = PartnerMessages.couldNotOpenAccount;
+      });
     }
   }
 

@@ -4,6 +4,7 @@ import {
   cacReference,
   cacTransferBody,
   cacTransfersEnabled,
+  pagbankCacClient,
   runPlatformCac,
   secureTransferBase,
   type CacClaim,
@@ -89,6 +90,42 @@ Deno.test("saldo curto não envia e avisa", async () => {
   } finally {
     console.error = original;
   }
+});
+
+Deno.test("sem leitura de saldo não envia a transferência", async () => {
+  const posts: unknown[] = [];
+  const completed: Record<string, unknown>[] = [];
+  const result = await runPlatformCac(
+    adminOf([claim()], completed),
+    { get: (name) => name === "PAGBANK_CAC_TRANSFERS" ? "on" : "" },
+    fakeClient((body) => {
+      posts.push(body);
+      return { status: 200, body: { id: "TRAN_1", status: "CREATED" } };
+    }, null),
+  );
+  assertEquals(posts, []);
+  assertEquals(result, { sent: 0, failed: 1 });
+  assertEquals(completed[0]?.p_error, "saldo");
+});
+
+Deno.test("o cliente PagBank do CAC não consulta saldo", async () => {
+  let fetches = 0;
+  const client = pagbankCacClient(
+    {
+      get: (name) => {
+        if (name === "PAGBANK_TOKEN") return "token";
+        if (name === "PAGBANK_ENV") return "sandbox";
+        if (name === "SUPABASE_URL") return "https://exemplo.escapematch.test";
+        return "";
+      },
+    },
+    () => {
+      fetches += 1;
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    },
+  );
+  assertEquals(await client.balanceCents(), null);
+  assertEquals(fetches, 0);
 });
 
 Deno.test("com saldo o POST usa a referência e marca pago uma vez", async () => {

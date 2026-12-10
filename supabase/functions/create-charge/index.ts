@@ -18,10 +18,12 @@ import {
   type InstallmentCharge,
 } from "../_shared/pagbank_rules.ts";
 import {
+  pagbankOrderOrChargeId,
   providerPaymentGone,
   PagBankProvider,
   commissionCents,
   fixedReaisFromCents,
+  PixIdempotencyInUse,
   PixReservationLost,
   PixReuseRejected,
 } from "../_shared/pagbank_provider.ts";
@@ -43,9 +45,12 @@ import {
   cardSwitchDecision,
   localChargeStatus,
   lostAttemptCompensation,
+  pixExpiresAtFrom,
   pixExternalReference,
   pixLeaseExpired,
   pixMatchesCharge,
+  pixPostedIdempotencyKey,
+  pixReleaseDue,
   pixReservationAction,
   releaseReservationOnError,
 } from "../_shared/pix_charge.ts";
@@ -219,7 +224,7 @@ export async function createCharge(
       ? "CREDIT_CARD"
       : "PIX";
     const idempotencyKey = (body.idempotency_key ?? "").trim();
-    if (!groupId || idempotencyKey.length < 8) {
+    if (!groupId || !clientIdempotencyKeyAllowed(idempotencyKey)) {
       return json(
         { error: "group_id e idempotency_key são obrigatórios" },
         400,
@@ -253,7 +258,7 @@ export async function createCharge(
     const { data: existing } = await admin
       .from("payment_charges")
       .select(
-        "id, status, provider, qr_code, qr_code_base64, provider_ref, billing_type, amount_cents, subsidy_cents, split_percent, house_fixed_cents, points_redeemed, reserved_at, attempt_id, idempotency_key",
+        "id, status, provider, qr_code, qr_code_base64, provider_ref, billing_type, amount_cents, subsidy_cents, split_percent, house_fixed_cents, points_redeemed, reserved_at, attempt_id, idempotency_key, created_at, pix_expires_at, posted_idempotency_key",
       )
       .eq("group_id", groupId)
       .eq("user_id", user.id)
@@ -457,6 +462,12 @@ export async function createCharge(
         points_only: true,
       });
     }
+    // A PagBank exige customer.tax_id em todo POST /orders (Pix e cartão).
+    const customerDetails = {
+      name: profile?.display_name ?? "Jogador",
+      email: user.email ?? "",
+      taxId: cpf,
+    };
     const previousCustomer = profile?.pagbank_customer_id as string | null;
     const resolvedCustomer = await resolveCustomerWithCpf(pagbank, {
       customerId: previousCustomer,
@@ -543,78 +554,22 @@ export async function createCharge(
         fixedValue: split.fixedValue,
       };
       let attemptId = reserved.attempt_id;
-      let createPix = action === "create";
       if (action === "reclaim") {
-        const found = await pagbank.findPix(
-          pixExternalReference(groupId, user.id),
-        );
-        if (found) {
-          const full = await paymentOrGone(pagbank, found.id);
-          if (providerPaymentGone(full)) {
-            const claimed = await claimExpiredPixReservation(
-              admin,
-              reserved.id,
-            );
-            if (!claimed) {
-              return json({ error: "pagamento em andamento" }, 409);
-            }
-            attemptId = claimed;
-            createPix = true;
-          } else if (!pixMatchesCharge(full, expected)) {
-            return json({ error: "pix_reuse_mismatch" }, 409);
-          } else {
-          const stored = await attachPixProvider(
-            admin,
-            reserved.id,
-            found.id,
-            attemptId,
-          );
-          if (!stored) return json({ error: "pagamento em andamento" }, 409);
-          const remote = stored === found.id
-            ? full
-            : await paymentOrGone(pagbank, stored);
-          if (stored !== found.id && !pixMatchesCharge(remote, expected)) {
-            return json({ error: "pix_reuse_mismatch" }, 409);
-          }
-          const confirmed = confirmedChargeStatus(String(remote.status ?? ""));
-          if (!confirmed) return json({ error: "pix_reuse_mismatch" }, 409);
-          if (confirmed === "paid") {
-            await syncPayerDocument(admin, pagbank, {
-              id: reserved.id,
-              user_id: user.id,
-              billing_type: "PIX",
-              provider_ref: stored,
-            }, remote);
-          }
-          const transition = await applyPaymentTransition(
-            admin,
-            reserved.id,
-            confirmed,
-            mayCredit && confirmed === "paid",
-          );
-          status = transition.status;
-          providerRef = stored;
-          if (status === "pending" && !existing?.qr_code) {
-            const qr = await pagbank.getPixQrCode(providerRef);
-            qrCode = qr.payload;
-            qrImage = qr.encodedImage;
-            const qrSaved = await admin.from("payment_charges").update({
-              qr_code: qrCode,
-              qr_code_base64: qrImage,
-            }).eq("id", savedId);
-            if (qrSaved.error) return json({ error: publicError("erro") }, 400);
-          } else {
-            qrCode = existing?.qr_code ?? null;
-            qrImage = existing?.qr_code_base64 ?? null;
-          }
-          }
-        } else {
-          const claimed = await claimExpiredPixReservation(admin, reserved.id);
-          if (!claimed) return json({ error: "pagamento em andamento" }, 409);
-          attemptId = claimed;
-          createPix = true;
+        const hold = await readPixHold(admin, reserved.id);
+        if (
+          !pixReleaseDue({
+            pixExpiresAt: hold.pix_expires_at,
+            createdAt: hold.created_at,
+            nowMs: Date.now(),
+            billingType: "PIX",
+          })
+        ) {
+          return json({ error: "pagamento em andamento" }, 409);
         }
+        await releaseExpiredPixReservation(admin, reserved.id, attemptId);
+        return json({ error: "pagamento em andamento" }, 409);
       }
+      let createPix = action === "create";
       if (action === "reuse" && reserved.provider_ref) {
         const full = await paymentOrGone(pagbank, reserved.provider_ref);
         if (providerPaymentGone(full)) {
@@ -663,13 +618,30 @@ export async function createCharge(
         }
       }
       if (createPix) {
+        const holdForPost = await readPixHold(admin, reserved.id);
+        const expiresAt = pixExpiresAtFrom(Date.now());
+        const stamped = await stampPixPost(
+          admin,
+          reserved.id,
+          attemptId,
+          pixPostedIdempotencyKey(
+            reserved.id,
+            holdForPost.pix_key_generation,
+          ),
+          expiresAt,
+        );
+        if (!stamped) {
+          return json({ error: "pagamento em andamento" }, 409);
+        }
         try {
           const pix = await pagbank.createPix({
             customer: customerId,
+            customerDetails,
             value: amountCents / 100,
-            dueDate,
+            dueDate: expiresAt.slice(0, 10),
             description,
             externalReference: pixExternalReference(groupId, user.id),
+            idempotencyKey: stamped.posted_idempotency_key,
             split,
             extraSplits: await reserveSplitsFor(
               Math.round(split.fixedValue * 100),
@@ -737,6 +709,7 @@ export async function createCharge(
             qr_code: qrCode,
             qr_code_base64: qrImage,
             provider_split_id: pix.splitId || null,
+            pix_expires_at: laterPixExpiry(stamped.pix_expires_at, pix.expiresAt),
           }).eq("id", savedId);
           if (qrSaved.error) return json({ error: publicError("erro") }, 400);
           if (mayCredit && status === "paid") {
@@ -751,6 +724,9 @@ export async function createCharge(
             });
           }
         } catch (error) {
+          if (error instanceof PixIdempotencyInUse) {
+            return json({ error: "pagamento em andamento" }, 409);
+          }
           if (releaseReservationOnError(error)) {
             await releasePixReservation(admin, reserved.id, attemptId);
           }
@@ -874,12 +850,16 @@ export async function createCharge(
       let authorized: { id: string; status: string; splitId: string };
       let plan: InstallmentCharge;
       try {
+        // O desconto de primeira reserva só entra na reserva (mais abaixo),
+        // então o total mostrado no app ainda não bate com o bruto aqui.
+        // Linha já aberta tem o valor final e confere já; senão a conferência
+        // roda depois do realinhamento, contra o valor que será cobrado.
         plan = await resolveCardPlan(
           pagbank,
           amountCents,
           body.installments,
           body.expected_amount_cents,
-          true,
+          openExisting,
         );
       } catch (error) {
         const message = thrownText(error);
@@ -892,6 +872,7 @@ export async function createCharge(
       try {
         authorized = await pagbank.authorizeCard({
           customer: customerId,
+          customerDetails,
           value: amountCents / 100,
           dueDate,
           description,
@@ -922,6 +903,15 @@ export async function createCharge(
           billingType: "CREDIT_CARD",
           chargedCents: plan.amountCents,
         });
+      // O total do app tem de bater com o que o cartão vai cobrar de fato,
+      // já com o desconto da reserva.
+      const shownTotalAccepted = () =>
+        quotedTotalAccepted({
+          installments: plan.installments,
+          expectedCents: body.expected_amount_cents,
+          chargedCents: plan.amountCents,
+        });
+      let cardRepost = 0;
       const alignCardSplit = async (
         fixedCents: number,
         nextAmount: number,
@@ -945,12 +935,15 @@ export async function createCharge(
           false,
         );
         plan = nextPlan;
+        cardRepost += 1;
         authorized = await pagbank.authorizeCard({
           customer: customerId,
+          customerDetails,
           value: amountCents / 100,
           dueDate,
           description,
           externalReference: idempotencyKey,
+          attemptId: `r${cardRepost}`,
           split,
           extraSplits: await reserveSplitsFor(fixedCents, chargeId),
           remoteIp,
@@ -990,9 +983,7 @@ export async function createCharge(
           chargeId: existing.id,
           attemptId: existing.attempt_id ?? null,
           billingType: existing.billing_type,
-          reference: existing.billing_type === "PIX"
-            ? pixExternalReference(groupId, user.id)
-            : (existing.idempotency_key ?? ""),
+          providerRef: existing.provider_ref,
         });
         if (!dropped) {
           await loseCard(existing.id, existing.attempt_id ?? null);
@@ -1049,6 +1040,17 @@ export async function createCharge(
         if (aligned === "valor_parcelas") {
           return json({ error: "valor_parcelas" }, 409);
         }
+        if (!shownTotalAccepted()) {
+          await loseCard(reservedCard.id, reservedCard.attempt_id);
+          if (reservedCard.inserted) {
+            await releasePixReservation(
+              admin,
+              reservedCard.id,
+              reservedCard.attempt_id,
+            );
+          }
+          return json({ error: "valor_parcelas" }, 409);
+        }
         await reserveSplitsFor(
           reservedCard.house_fixed_cents,
           reservedCard.id,
@@ -1067,9 +1069,7 @@ export async function createCharge(
             chargeId: reservedCard.id,
             attemptId: reservedCard.attempt_id,
             billingType: reservedCard.billing_type,
-            reference: reservedCard.billing_type === "PIX"
-              ? pixExternalReference(groupId, user.id)
-              : (reservedCard.idempotency_key ?? idempotencyKey),
+            providerRef: reservedCard.provider_ref,
           });
           if (!dropped) {
             await loseCard(reservedCard.id, reservedCard.attempt_id);
@@ -1122,6 +1122,13 @@ export async function createCharge(
             again.attempt_id,
           );
           if (alignedAgain === "valor_parcelas") {
+            return json({ error: "valor_parcelas" }, 409);
+          }
+          if (!shownTotalAccepted()) {
+            await loseCard(again.id, again.attempt_id);
+            if (again.inserted) {
+              await releasePixReservation(admin, again.id, again.attempt_id);
+            }
             return json({ error: "valor_parcelas" }, 409);
           }
           amountCents = reservedAmountCents(again.amount_cents, amountCents);
@@ -1450,15 +1457,74 @@ async function attachPixProvider(
   return typeof data === "string" && data.length > 0 ? data : null;
 }
 
-async function claimExpiredPixReservation(
+type PixHold = {
+  posted_idempotency_key: string | null;
+  pix_expires_at: string | null;
+  created_at: string | null;
+  pix_key_generation: number;
+};
+
+async function readPixHold(admin: ChargeDb, chargeId: string): Promise<PixHold> {
+  const { data, error } = await admin
+    .from("payment_charges")
+    .select(
+      "posted_idempotency_key, pix_expires_at, created_at, pix_key_generation",
+    )
+    .eq("id", chargeId)
+    .maybeSingle();
+  if (error || !data) {
+    return {
+      posted_idempotency_key: null,
+      pix_expires_at: null,
+      created_at: null,
+      pix_key_generation: 0,
+    };
+  }
+  const row = data as Record<string, unknown>;
+  const generation = Number(row.pix_key_generation);
+  return {
+    posted_idempotency_key: typeof row.posted_idempotency_key === "string"
+      ? row.posted_idempotency_key
+      : null,
+    pix_expires_at: typeof row.pix_expires_at === "string"
+      ? row.pix_expires_at
+      : null,
+    pix_key_generation: Number.isInteger(generation) && generation >= 0
+      ? generation
+      : 0,
+    created_at: typeof row.created_at === "string" ? row.created_at : null,
+  };
+}
+
+async function stampPixPost(
   admin: ChargeDb,
   chargeId: string,
-): Promise<string | null> {
-  const { data, error } = await admin.rpc("claim_expired_pix_reservation", {
+  attemptId: string | null,
+  key: string,
+  expiresAt: string,
+): Promise<{ posted_idempotency_key: string; pix_expires_at: string } | null> {
+  const { data, error } = await admin.rpc("stamp_pix_post", {
     p_charge_id: chargeId,
+    p_attempt_id: attemptId,
+    p_key: key,
+    p_expires_at: expiresAt,
   });
-  if (error) throw new Error("erro");
-  return typeof data === "string" && data.length > 0 ? data : null;
+  if (error || !data || typeof data !== "object") return null;
+  const row = data as Record<string, unknown>;
+  const stored = typeof row.posted_idempotency_key === "string"
+    ? row.posted_idempotency_key
+    : "";
+  const expires = typeof row.pix_expires_at === "string" ? row.pix_expires_at : "";
+  if (!stored || !expires) return null;
+  return { posted_idempotency_key: stored, pix_expires_at: expires };
+}
+
+function laterPixExpiry(stamped: string, returned: string): string {
+  const left = Date.parse(stamped);
+  const right = Date.parse(returned);
+  if (!Number.isFinite(right)) return stamped;
+  if (!Number.isFinite(left)) return returned;
+  return right > left ? returned : stamped;
 }
 
 async function releasePixReservation(
@@ -1552,24 +1618,43 @@ async function dropExpiredReservation(
     chargeId: string;
     attemptId: string | null;
     billingType: string;
-    reference: string;
+    providerRef?: string | null;
   },
 ): Promise<boolean> {
-  if (input.reference) {
-    const remote = await pagbank.findByExternalReference(input.reference);
-    if (remote) {
-      if (lostAttemptCompensation(remote.status) === "refund") return false;
-      const gone = await pagbank.cancelPaymentConfirmed(remote.id);
-      if (!gone) {
-        await recordOrphanPayment(admin, {
-          providerRef: remote.id,
-          chargeId: input.chargeId,
-          attemptId: input.attemptId,
-          billingType: remote.billingType || input.billingType,
-          reason: "cancel_failed",
-        });
-        return false;
-      }
+  const stored = pagbankOrderOrChargeId(input.providerRef ?? "");
+  let remote: Awaited<ReturnType<PagBankProvider["findByExternalReference"]>> =
+    null;
+  if (stored) {
+    try {
+      remote = await pagbank.findByExternalReference(stored);
+    } catch (_error) {
+      return false;
+    }
+  } else {
+    const hold = await readPixHold(admin, input.chargeId);
+    if (
+      !pixReleaseDue({
+        pixExpiresAt: hold.pix_expires_at,
+        createdAt: hold.created_at,
+        nowMs: Date.now(),
+        billingType: input.billingType,
+      })
+    ) {
+      return false;
+    }
+  }
+  if (remote && !providerPaymentGone(remote)) {
+    if (lostAttemptCompensation(remote.status) === "refund") return false;
+    const gone = await pagbank.cancelPaymentConfirmed(remote.id);
+    if (!gone) {
+      await recordOrphanPayment(admin, {
+        providerRef: remote.id,
+        chargeId: input.chargeId,
+        attemptId: input.attemptId,
+        billingType: remote.billingType || input.billingType,
+        reason: "cancel_failed",
+      });
+      return false;
     }
   }
   return await releaseExpiredPixReservation(
@@ -1797,4 +1882,11 @@ async function noteCardPayer(
     p_user_id: userId,
     p_card_id: cardId,
   });
+}
+
+/// Chave do cliente. Não pode parecer um id da PagBank: a conciliação
+/// antiga lia esse texto como charge_id.
+function clientIdempotencyKeyAllowed(key: string): boolean {
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{7,199}$/.test(key)) return false;
+  return !key.startsWith("ORDE_") && !key.startsWith("CHAR_");
 }

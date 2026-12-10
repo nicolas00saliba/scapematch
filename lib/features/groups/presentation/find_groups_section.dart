@@ -234,6 +234,7 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
     AsyncValue<List<Group>> groups,
   ) {
     return groups.when(
+      skipError: true,
       skipLoadingOnReload: true,
       loading: () =>
           const InlineNotice(message: 'Carregando grupos...', loading: true),

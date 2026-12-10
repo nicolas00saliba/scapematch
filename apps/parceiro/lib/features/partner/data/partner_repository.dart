@@ -4,6 +4,7 @@ import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/room_accent.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_picture.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
@@ -63,7 +64,7 @@ abstract class PartnerDesk {
     required String reason,
   });
 
-  Future<String?> saveRoom({
+  Future<RoomSave> saveRoom({
     required String houseId,
     String? roomId,
     required String name,
@@ -76,7 +77,24 @@ abstract class PartnerDesk {
     String theme = '',
     RoomCategory? category,
     List<RoomPicture>? pictures,
+    bool syncPhotos = true,
   });
+
+  /// Fotos já salvas da sala, na ordem de exibição (uma por posição, a mais
+  /// recente). Lança erro se não conseguir ler.
+  Future<List<RoomPicture>> loadRoomPhotos({
+    required String houseId,
+    required String roomId,
+  });
+}
+
+/// Gravou a sala, ou devolveu [error]. [roomId] vem preenchido assim que
+/// a linha existe, inclusive quando só a foto falha.
+class RoomSave {
+  const RoomSave({this.error, this.roomId});
+
+  final String? error;
+  final String? roomId;
 }
 
 /// Leitura da casa. O livro e o catálogo são os mesmos do app do jogador.
@@ -443,7 +461,7 @@ class PartnerRepository implements PartnerDesk {
   }
 
   @override
-  Future<String?> saveRoom({
+  Future<RoomSave> saveRoom({
     required String houseId,
     String? roomId,
     required String name,
@@ -456,50 +474,57 @@ class PartnerRepository implements PartnerDesk {
     String theme = '',
     RoomCategory? category,
     List<RoomPicture>? pictures,
+    bool syncPhotos = true,
   }) async {
     final trimmed = name.trim();
     if (trimmed.length < 2) {
-      return 'Dê um nome para a sala.';
+      return const RoomSave(error: 'Dê um nome para a sala.');
     }
     final story = theme.trim();
     if (story.isNotEmpty && (story.length < 8 || story.length > 180)) {
-      return 'A história fica entre 8 e 180 caracteres.';
+      return const RoomSave(error: 'A história fica entre 8 e 180 caracteres.');
     }
     if (minimumPlayers < 2 || capacity < minimumPlayers || capacity > 12) {
-      return 'O mínimo e o máximo precisam caber na sala.';
+      return const RoomSave(
+        error: 'O mínimo e o máximo precisam caber na sala.',
+      );
     }
     if (durationMinutes < 30 || durationMinutes > 240) {
-      return 'A duração fica entre 30 e 240 minutos.';
+      return const RoomSave(error: 'A duração fica entre 30 e 240 minutos.');
     }
     if (priceCents < 100 || priceCents > 500000) {
-      return 'Informe um preço entre R\$ 1,00 e R\$ 5.000,00.';
+      return const RoomSave(
+        error: 'Informe um preço entre R\$ 1,00 e R\$ 5.000,00.',
+      );
     }
+    final shown = roomAccentFromColumn(roomAccentForColumn(accent));
     if (roomId == null) {
       final house = database.houseById(houseId);
       if (house == null) {
-        return 'Casa não encontrada.';
+        return const RoomSave(error: 'Casa não encontrada.');
       }
+      final id = 'room-$houseId-${database.rooms.length + 1}';
       database.addRoom(
         EscapeRoom(
-          id: 'room-$houseId-${database.rooms.length + 1}',
+          id: id,
           houseId: houseId,
           name: trimmed,
           theme: story.isEmpty ? 'Sala aberta pela casa' : story,
           category: category ?? RoomCategory.mystery,
-          pictures: pictures ?? const [],
+          pictures: syncPhotos ? pictures ?? const [] : const [],
           capacity: capacity,
           durationMinutes: durationMinutes,
           difficulty: difficulty,
           priceCents: priceCents,
           minimumPlayers: minimumPlayers,
-          accent: accent,
+          accent: shown,
         ),
       );
-      return null;
+      return RoomSave(roomId: id);
     }
     final room = database.roomById(roomId);
     if (room == null || room.houseId != houseId) {
-      return 'Sala não encontrada nesta casa.';
+      return const RoomSave(error: 'Sala não encontrada nesta casa.');
     }
     database.replaceRoom(
       room.copyWith(
@@ -511,11 +536,21 @@ class PartnerRepository implements PartnerDesk {
         minimumPlayers: minimumPlayers,
         capacity: capacity,
         priceCents: priceCents,
-        accent: accent,
-        pictures: pictures ?? room.pictures,
+        accent: shown,
+        pictures: syncPhotos ? pictures ?? room.pictures : room.pictures,
       ),
     );
-    return null;
+    return RoomSave(roomId: roomId);
+  }
+
+  @override
+  Future<List<RoomPicture>> loadRoomPhotos({
+    required String houseId,
+    required String roomId,
+  }) async {
+    final room = database.roomById(roomId);
+    if (room == null || room.houseId != houseId) return const [];
+    return room.pictures;
   }
 
   Group? _group(String houseId, String groupId) {

@@ -8,6 +8,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_messag
 import 'package:scapematch_parceiro/features/partner/presentation/venue_payout_panel.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 
 class PartnerAdminScreen extends ConsumerStatefulWidget {
   const PartnerAdminScreen({super.key});
@@ -53,6 +54,30 @@ class _PartnerAdminScreenState extends ConsumerState<PartnerAdminScreen> {
     }
   }
 
+  /// Puxar para atualizar: lê as casas pendentes de novo sem trocar a lista
+  /// por um spinner, e manda as subcontas e a comissão lerem também. Se
+  /// falhar, o erro sobe e a lista antiga continua.
+  Future<void> _pull() async {
+    ref.read(partnerPullGenerationProvider.notifier).bump();
+    final rows = await listPendingVenues();
+    // Os dados privados de cada casa são lidos ao mesmo tempo.
+    final privates = await Future.wait([
+      for (final row in rows) readVenuePrivate(row['id'] as String),
+    ]);
+    final privateFields = <String, Map<String, dynamic>>{
+      for (var index = 0; index < rows.length; index++)
+        rows[index]['id'] as String: privates[index] ?? const {},
+    };
+    if (!mounted) return;
+    setState(() {
+      _rows = rows;
+      _private
+        ..clear()
+        ..addAll(privateFields);
+      _error = null;
+    });
+  }
+
   Future<void> _review(String id, String status) async {
     final error = await reviewVenue(venueId: id, status: status);
     if (!mounted) return;
@@ -87,35 +112,39 @@ class _PartnerAdminScreenState extends ConsumerState<PartnerAdminScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              key: PartnerKeys.partnerAdmin,
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-              children: [
-                const CommissionAdminPanel(),
-                const SizedBox(height: 24),
-                const AdminConsoleNotice(),
-                const SizedBox(height: 24),
-                const VenuePayoutPanel(),
-                const SizedBox(height: 24),
-                if (_error != null) ...[
-                  Text(_error!),
-                  const SizedBox(height: 12),
+          : PullToRefresh(
+              onRefresh: _pull,
+              child: ListView(
+                physics: pullToRefreshPhysics,
+                key: PartnerKeys.partnerAdmin,
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                children: [
+                  const CommissionAdminPanel(),
+                  const SizedBox(height: 24),
+                  const AdminConsoleNotice(),
+                  const SizedBox(height: 24),
+                  const VenuePayoutPanel(),
+                  const SizedBox(height: 24),
+                  if (_error != null) ...[
+                    Text(_error!),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_rows.isEmpty)
+                    Text(
+                      PartnerMessages.adminEmpty,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  for (final row in _rows) ...[
+                    _VenueCard(
+                      row: row,
+                      privateFields: _private[row['id']] ?? const {},
+                      onApprove: () => _review(row['id'] as String, 'approved'),
+                      onReject: () => _review(row['id'] as String, 'rejected'),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 ],
-                if (_rows.isEmpty)
-                  Text(
-                    PartnerMessages.adminEmpty,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                for (final row in _rows) ...[
-                  _VenueCard(
-                    row: row,
-                    privateFields: _private[row['id']] ?? const {},
-                    onApprove: () => _review(row['id'] as String, 'approved'),
-                    onReject: () => _review(row['id'] as String, 'rejected'),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-              ],
+              ),
             ),
     );
   }

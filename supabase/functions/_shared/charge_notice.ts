@@ -117,6 +117,26 @@ export async function applyPagBankNotice(input: {
   return status;
 }
 
+/// A linha solta (apagada) não aparece. O webhook então responde ok
+/// sem criar outra cobrança. A linha que ainda tem provider_ref segue
+/// applyPagBankNotice, mesmo que o membro já esteja released.
+export async function loadNoticeCharge(
+  admin: Admin,
+  refs: string[],
+): Promise<NoticeCharge | null> {
+  for (const ref of refs) {
+    const { data } = await admin
+      .from("payment_charges")
+      .select(
+        "id, group_id, user_id, venue_id, amount_cents, commission_bps, status, billing_type, provider_ref, provider_split_id, custody_released_at, refund_requested_at",
+      )
+      .eq("provider_ref", ref)
+      .maybeSingle();
+    if (data) return data as NoticeCharge;
+  }
+  return null;
+}
+
 /// Ordem de busca: id do pedido (ORDE_), depois o id de cada charge.
 export function pagbankNoticeRefs(payload: {
   id?: string;

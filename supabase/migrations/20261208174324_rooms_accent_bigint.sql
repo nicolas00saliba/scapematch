@@ -1,0 +1,1 @@
+alter table public.rooms alter column accent type bigint;

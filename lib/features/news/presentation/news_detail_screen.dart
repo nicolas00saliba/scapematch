@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/formatting/relative_time.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
+import 'package:scapematch/core/sharing/safe_external_url.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
@@ -28,6 +30,7 @@ class NewsDetailScreen extends ConsumerWidget {
       desktopMaxWidth: AppScaffold.readingMax,
       appBar: AppBar(leading: ScapeBackButton(), title: Text('Novidade')),
       body: detail.when(
+        skipError: true,
         loading: () => const LoadingView(message: 'Carregando a novidade...'),
         error: (error, stackTrace) => ErrorView(
           message: 'Não foi possível abrir a novidade.',
@@ -59,88 +62,98 @@ class _Detail extends StatelessWidget {
     final theme = Theme.of(context);
     final when = formatRelativeTime(publishedAt: item.publishedAt, now: now);
     final source = newsSourceLabel(item.sourceKind);
+    final sourceLink = Uri.tryParse(item.sourceUrl?.trim() ?? '');
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: NewsArtwork(
-            image: item.image,
-            category: item.category,
-            semanticLabel: item.title,
-            illustration: item.illustration,
-          ),
-        ),
-        const SizedBox(height: 16),
-        HouseLink(
-          houseId: item.houseId,
-          scope: 'noticia-detalhe-${item.id}',
-          label: item.houseName,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '${item.cityName} · $when · ${formatShortDate(item.publishedAt)} · $source',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          GameTypes.labelOf(item.gameType),
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          item.title,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            height: 1.2,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          item.summary,
-          style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),
-        ),
-        if (item.sourceUrl != null) ...[
-          const SizedBox(height: 16),
-          Text(
-            'Link de origem',
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+    return Consumer(
+      builder: (context, ref, _) => PullToRefresh(
+        onRefresh: () =>
+            reloadProviders(ref, [newsDetailViewModelProvider(item.id).future]),
+        child: ListView(
+          physics: pullToRefreshPhysics,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: NewsArtwork(
+                image: item.image,
+                category: item.category,
+                semanticLabel: item.title,
+                illustration: item.illustration,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          SelectableText(
-            item.sourceUrl!,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.primary,
+            const SizedBox(height: 16),
+            HouseLink(
+              houseId: item.houseId,
+              scope: 'noticia-detalhe-${item.id}',
+              label: item.houseName,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () => openExternalUrl(Uri.parse(item.sourceUrl!)),
-            child: const Text('Abrir link'),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Na web o link abre em outra aba. No celular, no app correspondente.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+            const SizedBox(height: 2),
+            Text(
+              '${item.cityName} · $when · ${formatShortDate(item.publishedAt)} · $source',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-        ],
-        const SizedBox(height: 20),
-        const ExampleDataBanner(),
-      ],
+            const SizedBox(height: 8),
+            Text(
+              GameTypes.labelOf(item.gameType),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              item.title,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              item.summary,
+              style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),
+            ),
+            if (item.sourceUrl != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Link de origem',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              SelectableText(
+                item.sourceUrl!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              if (sourceLink != null && isSafeExternalWebUrl(sourceLink)) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () => openExternalUrl(sourceLink),
+                  child: const Text('Abrir link'),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Na web o link abre em outra aba. No celular, no app correspondente.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+            const SizedBox(height: 20),
+            const ExampleDataBanner(),
+          ],
+        ),
+      ),
     );
   }
 }

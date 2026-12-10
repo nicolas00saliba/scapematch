@@ -138,6 +138,10 @@ abstract final class AppKeys {
   static const payCopyPix = Key('pay-copy-pix');
   static const payTestCard = Key('pay-test-card');
   static const payConfirmed = Key('pay-confirmed');
+  static const payWaitingPix = Key('pay-waiting-pix');
+  static const payConfirmedCheck = Key('pay-confirmed-check');
+  static const payConfirmedTitle = Key('pay-confirmed-title');
+  static const payConfirmedSummary = Key('pay-confirmed-summary');
   static const payDone = Key('pay-done');
   static const paidProgress = Key('paid-progress');
   static const refundStatus = Key('refund-status');
@@ -243,6 +247,9 @@ abstract final class AppKeys {
   static const promoCarousel = Key('promo-carousel');
   static const promoDots = Key('promo-dots');
   static const roomsCarousel = Key('rooms-carousel');
+  static const housesSection = Key('houses-section');
+  static const housesRetry = Key('houses-retry');
+  static Key houseCard(String id) => Key('house-card-$id');
   static Key carouselItem(String id, int index) =>
       Key('carousel-item-$id-$index');
   static Key carouselFrame(String id) => Key('carousel-frame-$id');

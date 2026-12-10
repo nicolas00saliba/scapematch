@@ -15,6 +15,7 @@ import {
 } from "./pagbank_provider.ts";
 import { isPointsReserve } from "./pagbank_transfers.ts";
 import { bindJson, corsHeadersFor, type EnvLike } from "./http.ts";
+import { logInternalError, logProviderFailure } from "./pagbank_client_error.ts";
 import { readJwtClaims } from "./venue_payouts.ts";
 
 const maxBase64Chars = 2_800_000;
@@ -198,7 +199,13 @@ export async function handleVenueDocuments(
     }
     const account = await deps.subaccount(venueId);
     const apiKey = account.apiKey.trim();
-    if (!apiKey) return json({ error: "sem subconta" }, 409);
+    if (!apiKey) {
+      console.error(JSON.stringify({
+        scope: "venue-documents",
+        code: "sem_subconta",
+      }));
+      return json({ error: "sem subconta" }, 409);
+    }
     if (isPointsReserve(deps.env, account.walletId, apiKey)) {
       return json({ error: "reserva" }, 403);
     }
@@ -217,6 +224,9 @@ export async function handleVenueDocuments(
     }
     if (message === "arquivo") return json({ error: "arquivo" }, 400);
     if (message === "status") return json({ error: "status" }, 409);
+    // "pagbank" já foi registrado em quem chamou a PagBank. Qualquer outra
+    // falha (rede, RPC) registra só o nome do erro e uma referência.
+    if (message !== providerLogged) logInternalError("venue-documents", error);
     return json({ error: "pagbank_unavailable" }, 502);
   }
 }
@@ -263,7 +273,10 @@ async function uploadDocument(
       body: form,
     },
   );
-  if (!response.ok) return json({ error: "pagbank_unavailable" }, 502);
+  if (!response.ok) {
+    await logPagBankFailure("upload", response);
+    return json({ error: "pagbank_unavailable" }, 502);
+  }
   return await loadFromPagBank(deps.fetchFn, base, apiKey);
 }
 
@@ -277,12 +290,35 @@ async function loadFromPagBank(
     fetchFn(`${base}/myAccount/status`, { method: "GET", headers }),
     fetchFn(`${base}/myAccount/documents`, { method: "GET", headers }),
   ]);
+  if (!statusRes.ok) await logPagBankFailure("status", statusRes);
+  if (!docsRes.ok) await logPagBankFailure("documents", docsRes);
   if (!statusRes.ok || !docsRes.ok) {
-    throw new Error("pagbank");
+    throw new Error(providerLogged);
   }
   const statusBody = await statusRes.json().catch(() => null);
   const listBody = await docsRes.json().catch(() => null);
   return presentDocuments(statusBody, listBody);
+}
+
+const providerLogged = "pagbank";
+
+/// Registra qual chamada à PagBank falhou, o status HTTP e, quando o corpo
+/// traz, o código de 5 dígitos e o caminho do campo (mascarados por
+/// logProviderFailure). Descrição, e-mail, documento e token não saem no log.
+async function logPagBankFailure(
+  step: "status" | "documents" | "upload",
+  response: Response,
+): Promise<void> {
+  let body = "";
+  try {
+    body = (await response.text()).slice(0, 2000);
+  } catch {
+    body = "";
+  }
+  logProviderFailure(
+    `venue-documents:${step}`,
+    new Error(`PagBank ${response.status}: ${body}`),
+  );
 }
 
 function pagbankHeaders(apiKey: string): Record<string, string> {

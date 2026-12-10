@@ -96,6 +96,7 @@ class _PaymentMethodsBodyState extends ConsumerState<PaymentMethodsBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         methods.when(
+          skipError: true,
           skipLoadingOnReload: true,
           loading: () => const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),

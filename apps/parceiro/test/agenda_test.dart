@@ -137,7 +137,7 @@ void main() {
       priceCents: 9900,
       accent: 0xFFD2642A,
     );
-    expect(saved, isNull);
+    expect(saved.error, isNull);
     expect(database.rooms.any((item) => item.name == 'Sala da agenda'), isTrue);
     final catalog = FakeCatalogRepository(database, latency: Duration.zero);
     final forPlayer = await catalog.listRoomsByCity(snap.house.cityId);

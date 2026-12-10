@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 
 /// Código da casa para compartilhar. Na demonstração é um exemplo.
 ///
@@ -36,29 +37,40 @@ class _VenueReferralCodeState extends ConsumerState<VenueReferralCode> {
       return;
     }
     _loading = true;
-    Future<void>(() async {
-      try {
-        final data = await loadVenueReferralCode(
-          widget.venueId,
-          singleUnit: widget.singleUnit,
-        );
-        if (!mounted) return;
-        setState(() {
-          _loading = false;
-          _code = data is String && data.isNotEmpty ? data : null;
-        });
-      } on Object {
-        if (!mounted) return;
-        setState(() {
-          _loading = false;
-          _failed = true;
-        });
-      }
-    });
+    Future<void>(_load);
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await loadVenueReferralCode(
+        widget.venueId,
+        singleUnit: widget.singleUnit,
+      );
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = false;
+        _code = data is String && data.isNotEmpty ? data : null;
+      });
+    } on Object {
+      if (!mounted) return;
+      // Já tem um código na tela (puxar para atualizar que falhou): fica ele.
+      setState(() {
+        _loading = false;
+        _failed = _code == null;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(partnerPullGenerationProvider, (previous, next) {
+      if (scapeUsesLiveBackend) _load();
+    });
+    return _body(context);
+  }
+
+  Widget _body(BuildContext context) {
     final theme = Theme.of(context);
     final code = _code;
     return Column(

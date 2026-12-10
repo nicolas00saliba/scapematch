@@ -4,6 +4,7 @@ import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/features/reviews/presentation/review_stars.dart';
 import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
@@ -21,9 +22,8 @@ class PartnerReviewsSection extends ConsumerWidget {
     final enabled = ref.watch(reviewsEnabledProvider);
     return enabled.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stackTrace) => const Center(
-        child: Text('Não foi possível carregar as avaliações.'),
-      ),
+      error: (error, stackTrace) =>
+          const Center(child: Text('Não foi possível carregar as avaliações.')),
       data: (on) {
         if (!on || !scapeUsesLiveBackend) {
           return const PartnerReviewsOff();
@@ -107,7 +107,11 @@ class _PartnerReviewsLiveState extends ConsumerState<PartnerReviewsLive> {
     _channel = channel;
   }
 
-  Future<void> _load() async {
+  /// Puxar para atualizar: lê de novo sem apagar o que já está na tela. Se
+  /// falhar, o erro sobe e as avaliações antigas continuam.
+  Future<void> _pull() => _load(throwOnError: true);
+
+  Future<void> _load({bool throwOnError = false}) async {
     try {
       final raw = await scapeSupabase.rpc(
         'venue_review_insights',
@@ -129,6 +133,7 @@ class _PartnerReviewsLiveState extends ConsumerState<PartnerReviewsLive> {
         _error = null;
       });
     } on Object catch (error) {
+      if (throwOnError) rethrow;
       if (!mounted) return;
       setState(() => _error = '$error');
     }
@@ -156,7 +161,7 @@ class _PartnerReviewsLiveState extends ConsumerState<PartnerReviewsLive> {
     if (board == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    return PartnerReviewsPanel(board: board, onReply: _reply);
+    return PartnerReviewsPanel(board: board, onReply: _reply, onRefresh: _pull);
   }
 }
 
@@ -165,15 +170,21 @@ class PartnerReviewsPanel extends StatelessWidget {
     super.key,
     required this.board,
     required this.onReply,
+    this.onRefresh,
   });
 
   final VenueReviewBoard board;
   final Future<String?> Function(String reviewId, String body) onReply;
 
+  /// Puxar para atualizar. Sem ele, a lista não tem o gesto.
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListView(
+    final refresh = onRefresh;
+    final list = ListView(
+      physics: pullToRefreshPhysics,
       key: PartnerKeys.partnerReviews,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       children: [
@@ -254,6 +265,8 @@ class PartnerReviewsPanel extends StatelessWidget {
         ],
       ],
     );
+    if (refresh == null) return list;
+    return PullToRefresh(onRefresh: refresh, child: list);
   }
 }
 
@@ -334,9 +347,8 @@ class _Distribution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final peak = [
-      for (var score = 1; score <= 5; score++) counts[score] ?? 0,
-    ].fold<int>(1, (max, value) => value > max ? value : max);
+    final peak = [for (var score = 1; score <= 5; score++) counts[score] ?? 0]
+        .fold<int>(1, (max, value) => value > max ? value : max);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -446,9 +458,7 @@ class _CommentCardState extends State<_CommentCard> {
               TextField(
                 key: PartnerKeys.partnerReviewReply,
                 controller: _reply,
-                decoration: const InputDecoration(
-                  labelText: 'Responder',
-                ),
+                decoration: const InputDecoration(labelText: 'Responder'),
                 maxLength: reviewCommentLimit,
               ),
               Align(
@@ -482,9 +492,7 @@ class _CommentCardState extends State<_CommentCard> {
           title: const Text('Denunciar comentário'),
           content: TextField(
             controller: reason,
-            decoration: const InputDecoration(
-              labelText: 'Motivo',
-            ),
+            decoration: const InputDecoration(labelText: 'Motivo'),
             maxLength: reviewCommentLimit,
           ),
           actions: [
@@ -509,14 +517,12 @@ class _CommentCardState extends State<_CommentCard> {
         params: {'p_review_id': widget.comment.id, 'p_reason': text},
       );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Denúncia enviada.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Denúncia enviada.')));
     } on PostgrestException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 }

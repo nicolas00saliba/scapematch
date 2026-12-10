@@ -156,6 +156,50 @@ void main() {
     expect(find.byKey(PartnerKeys.withdrawalSubmit), findsNothing);
     expect(find.text(PartnerMessages.withdrawalBank), findsNothing);
   });
+
+  test('a chave PAGBANK_DOCUMENTS fica desligada sem --dart-define', () {
+    expect(pagbankDocumentsEnabled, isFalse);
+  });
+
+  testWidgets('com a chave desligada a aba Receber não mostra os documentos', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 3600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          venueWithdrawalRepositoryProvider.overrideWithValue(
+            MemoryVenueWithdrawalRepository(VenuePayoutSnapshot.sample()),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(Brightness.light),
+          locale: const Locale('pt', 'BR'),
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Scaffold(
+            body: ListView(
+              children: const [
+                VenueWithdrawalsPanel(
+                  venueId: 'casa',
+                  email: 'casa@example.com',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(PartnerKeys.venueDocuments), findsNothing);
+    expect(find.text(PartnerMessages.documentsTitle), findsNothing);
+  });
 }
 
 const _png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

@@ -12,6 +12,10 @@ abstract final class PartnerMessages {
   static const signUp = 'Criar conta da casa';
   static const badLogin = 'E-mail ou senha não conferem neste exemplo.';
   static const badLoginLive = 'E-mail ou senha não conferem.';
+  static const sessionExpired = 'Sua sessão expirou. Entre de novo.';
+  static const couldNotOpenAccount =
+      'Não foi possível abrir a conta. Tente entrar.';
+  static const couldNotRefresh = 'Não foi possível atualizar a casa.';
   static const awaitingTitle = 'Aguardando aprovação';
   static const awaitingBody =
       'Recebemos o cadastro da casa. O painel abre quando um admin aprovar.';
@@ -77,6 +81,10 @@ abstract final class PartnerMessages {
   static const manageRooms = 'Gerir salas';
   static const newRoom = 'Nova sala';
   static const saveRoom = 'Salvar sala';
+  static const saveRoomFailed =
+      'Não foi possível salvar a sala. Tente de novo em instantes.';
+  static const roomSavedWithoutPhoto =
+      'A sala foi salva, mas a foto não entrou.';
   static const editRoom = 'Editar sala';
   static const roomName = 'Nome';
   static const roomDuration = 'Duração (minutos)';
@@ -101,6 +109,8 @@ abstract final class PartnerMessages {
   static const roomSimulated = 'Simulação';
   static const roomZoom = 'Zoom';
   static const roomFrames = 'Molduras';
+  static const roomPhotosNotLoaded =
+      'Não consegui abrir as fotos já salvas desta sala. Salvar agora não mexe nelas. Feche e abra a sala de novo para editar as fotos.';
   static const roomPhotoUnread = RoomPhotoReadException.messageText;
   static const back = 'Voltar';
   static const today = 'Hoje';
@@ -122,28 +132,19 @@ abstract final class PartnerMessages {
   static const noShows = 'Faltas';
   static const balanceTitle = 'Saldo da casa';
   static const balanceIntro =
-      'O saldo da conta PagBank da casa fica aqui. As reservas do EscapeMatch ficam no livro, separadas.';
+      'Calculado pelas reservas da EscapeMatch. Não é o saldo da conta PagBank.';
   static const balanceBody =
-      'O líquido é o que fica com a casa depois da comissão. O valor reservado só entra quando o grupo confirma.';
-  static const pagbankBalanceTitle = 'Saldo do PagBank';
-  static const pagbankBalanceAvailable = 'Disponível';
-  static const pagbankBalanceBlocked = 'Bloqueado';
-  static const pagbankBalanceHeld = 'A receber (retido)';
-  static const pagbankBalanceUnavailable =
-      'Saldo do PagBank ainda indisponível';
-  static const pagbankBalanceUnavailableBody =
-      'A consulta de saldo ainda não foi liberada pela PagBank. Não mostramos número até ela responder.';
-  static const pagbankBalanceFailed = 'Não foi possível ler o saldo do PagBank';
-  static const pagbankBalanceFailedBody =
-      'A PagBank não respondeu agora. Toque em Atualizar para tentar de novo. Não mostramos número até ela responder.';
-  static const pagbankBalanceUnlinked = 'Conta PagBank não conectada';
-  static const pagbankBalanceUnlinkedBody =
-      'Conecte a conta PagBank da casa para ver aqui o saldo real, igual ao do app do PagBank.';
-  static const pagbankBalanceRefresh = 'Atualizar';
-  static const pagbankBalanceLastRead = 'Última leitura';
+      'Vendido é o que o livro já registrou. A liberar sai depois que a sessão começa. Já liberado é a parte da casa que saiu da custódia. O reservado só entra quando o grupo confirma.';
   static const reservationsLedgerTitle = 'Reservas no EscapeMatch';
-  static const reservationsLedgerEstimated =
-      'Estimativa. Não é o saldo da conta PagBank.';
+  static const soldLabel = 'Vendido';
+  static const soldCaption =
+      'Soma do livro: a parte da casa mais a comissão, já com estorno.';
+  static const toReleaseLabel = 'A liberar depois da sessão';
+  static const toReleaseCaption =
+      'Parte da casa ainda na custódia, com o grupo confirmado e a sessão por começar.';
+  static const releasedLabel = 'Já liberado para a casa';
+  static const releasedCaption =
+      'Parte da casa que já saiu da custódia. Não é o saldo do app PagBank.';
   static const netLabel = 'Líquido';
   static const grossLabel = 'Bruto';
   static const commissionLabel = 'Comissão';
@@ -256,6 +257,7 @@ abstract final class PartnerMessages {
   static const claimStepSubaccount = '1. Conta PagBank';
   static const claimStepDocuments = '2. Documentos da conta';
   static const claimStepPix = '3. Valor na conta PagBank';
+  static const claimStepPixNoDocuments = '2. Valor na conta PagBank';
   static const claimStepPending = 'Pendente';
   static const claimStepReady = 'Pronta';
   static const claimStepApproved = 'Aprovados';
@@ -463,6 +465,11 @@ abstract final class PartnerMessages {
   static const pagbankMfaEnroll =
       'Cadastre o autenticador antes de trocar a conta PagBank.';
   static const pagbankMfaSecret = 'Chave do autenticador';
+  static const pagbankMfaCopySecret = 'Copiar';
+  static const pagbankMfaCopySecretTooltip = 'Copiar a chave do autenticador';
+  static const pagbankMfaSecretCopied = 'Código copiado';
+  static const pagbankMfaSecretCopyFailed =
+      'Não foi possível copiar. Selecione a chave e copie.';
   static const pagbankMfaUnavailable =
       'Não foi possível confirmar o autenticador. Tente de novo.';
   static const pagbankAccountInUse =

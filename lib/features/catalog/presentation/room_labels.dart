@@ -49,6 +49,11 @@ String roomCoverAsset(EscapeRoom room) {
   return roomCategoryImage(room.category);
 }
 
+/// Capa que a casa subiu, em URL assinada. Vazio quando não há foto dela.
+String roomCoverUrl(EscapeRoom room) {
+  return room.photoUrls.isEmpty ? '' : room.photoUrls.first;
+}
+
 /// Faixa de fotos da sala. Sem arquivo oficial, fica a galeria do tema.
 List<String> roomPhotoGallery(EscapeRoom room) {
   if (room.photoAssets.isNotEmpty) return room.photoAssets;

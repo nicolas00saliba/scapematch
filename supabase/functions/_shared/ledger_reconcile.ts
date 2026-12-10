@@ -7,6 +7,7 @@ import {
   alertLowPjBalance,
   defaultLowBalanceAlertCents,
   lowBalanceLimit,
+  pjBalanceAlertEnabled,
 } from "./pj_balance.ts";
 import { bindJson, corsHeadersFor, type EnvLike } from "./http.ts";
 import { resolveCronSecret, type SecretCache } from "./cron_secret.ts";
@@ -510,7 +511,7 @@ export async function handleLedgerReconcile(
       logInternalError("ledger-reconcile", new Error("divergencias"));
       return json({ error: "indisponivel" }, 500);
     }
-    await warnLowPjBalance(client, store, deps);
+    await warnLowPjBalance(store, deps);
     if (payments.failures.length > 0) {
       return json({
         error: "pagbank_unavailable",
@@ -532,11 +533,12 @@ export async function handleLedgerReconcile(
 const consultPageSize = 50;
 
 /// Uma vez por dia, no cron das 08:30 em Brasília. Não transfere.
+/// O número é a comissão já liberada da custódia, não o saldo bancário.
 async function warnLowPjBalance(
-  client: PagBankProvider,
   store: Store,
   deps: LedgerDeps,
 ): Promise<void> {
+  if (!pjBalanceAlertEnabled(deps.env)) return;
   const fetchFn = deps.fetchFn ?? fetch;
   let limit = defaultLowBalanceAlertCents;
   try {
@@ -547,12 +549,15 @@ async function warnLowPjBalance(
   }
   let available: number;
   try {
-    available = await client.financeBalanceCents();
+    const read = await store.rpc("platform_released_commission_cents", {});
+    if (read.error || read.data == null || read.data === "") return;
+    const parsed = typeof read.data === "number" ? read.data : Number(read.data);
+    if (!Number.isInteger(parsed)) return;
+    available = parsed;
   } catch (error) {
     logCaught("ledger-reconcile", error);
     return;
   }
-  if (!Number.isInteger(available)) return;
   try {
     await alertLowPjBalance({
       env: deps.env,

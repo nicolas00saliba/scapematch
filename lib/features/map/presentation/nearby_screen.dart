@@ -11,6 +11,7 @@ import 'package:scapematch/core/geo/geo_point.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
@@ -469,6 +470,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                         markerId: item.group.id,
                         roomName: item.group.roomName,
                         coverAsset: item.group.coverAsset,
+                        coverUrl: item.group.coverUrl,
                         filled: item.group.filledSpots,
                         total: item.group.totalSpots,
                         selected: _selectedGroupId == item.group.id,
@@ -584,9 +586,13 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
             ),
           ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              children: [for (final item in nearby) _row(context, item, now)],
+            child: PullToRefresh(
+              onRefresh: _reload,
+              child: ListView(
+                physics: pullToRefreshPhysics,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                children: [for (final item in nearby) _row(context, item, now)],
+              ),
             ),
           ),
         ],
@@ -648,28 +654,42 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
           color: scheme.surface,
           elevation: 8,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          child: ListView(
-            controller: scroll,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: scheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(4),
+          child: PullToRefresh(
+            onRefresh: _reload,
+            child: ListView(
+              physics: pullToRefreshPhysics,
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: scheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              _heading(context, nearby, now, visibleGroups),
-              for (final item in nearby) _row(context, item, now),
-            ],
+                const SizedBox(height: 10),
+                _heading(context, nearby, now, visibleGroups),
+                for (final item in nearby) _row(context, item, now),
+              ],
+            ),
           ),
         );
       },
     );
+  }
+
+  /// Puxar para atualizar: relê casas e grupos de todas as cidades, com as
+  /// fotos assinadas de novo. O gesto fica na lista; o mapa continua só
+  /// arrastando.
+  Future<void> _reload() {
+    return reloadProviders(ref, [
+      nearbyCatalogProvider.future,
+      citiesProvider.future,
+    ]);
   }
 
   void _jumpToCity(String cityId) {

@@ -3,6 +3,7 @@ import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/open_schedule.dart';
 import 'package:scapematch/features/catalog/domain/open_slot.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
@@ -82,6 +83,17 @@ class FakeCatalogRepository implements CatalogRepository {
             ),
       ],
       now: now,
+    );
+  }
+
+  @override
+  Future<List<HouseListing>> listHouseListings(String cityId) async {
+    await _pause();
+    return assembleHouseListings(
+      cityId: cityId,
+      cities: {for (final city in _database.cities) city.id: city},
+      houses: _database.houses,
+      rooms: _database.rooms,
     );
   }
 

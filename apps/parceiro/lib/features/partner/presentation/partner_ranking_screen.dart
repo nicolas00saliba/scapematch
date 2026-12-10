@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
+import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/ranking/data/room_time_gateway.dart';
 import 'package:scapematch/features/ranking/presentation/room_time_view.dart';
 import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch_parceiro/features/partner/data/room_time_gateway.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
 final partnerRoomTimeGatewayProvider = Provider<PartnerRoomTimeGateway>((ref) {
@@ -76,12 +79,64 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
   var _loading = true;
   String? _error;
 
+  /// Sala escolhida que sumiu do painel relido (por exemplo, tirada em outra
+  /// tela). Fica na lista até a pessoa escolher outra, para o puxar não
+  /// trocar a sala nem apagar o que foi digitado para ela.
+  EscapeRoom? _missingRoom;
+
+  /// Salas do painel, mais a sala escolhida se ela sumiu na última leitura.
+  List<EscapeRoom> get _rooms {
+    final rooms = widget.snapshot.rooms;
+    final missing = _missingRoom;
+    if (missing == null || rooms.any((room) => room.id == missing.id)) {
+      return rooms;
+    }
+    return [...rooms, missing];
+  }
+
   @override
   void initState() {
     super.initState();
     final rooms = widget.snapshot.rooms;
     _roomId = rooms.isEmpty ? null : rooms.first.id;
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant PartnerRankingLive oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final chosen = _roomId;
+    if (chosen == null) return;
+    if (widget.snapshot.rooms.any((room) => room.id == chosen)) {
+      _missingRoom = null;
+      return;
+    }
+    for (final room in oldWidget.snapshot.rooms) {
+      if (room.id == chosen) {
+        _missingRoom = room;
+        return;
+      }
+    }
+  }
+
+  Future<
+    ({
+      VenueTimePrefs prefs,
+      List<RoomTimeLine> lines,
+      Map<String, String> chosen,
+    })
+  >
+  _fetch(String roomId) async {
+    final gateway = ref.read(partnerRoomTimeGatewayProvider);
+    final prefs = await gateway.prefs(widget.snapshot.house.id);
+    final lines = await gateway.times(roomId);
+    final chosen = <String, String>{};
+    for (final group in widget.snapshot.groups) {
+      if (group.roomId != roomId || group.isCancelled) continue;
+      final name = await gateway.chosenTeamName(group.id);
+      if (name != null && name.isNotEmpty) chosen[group.id] = name;
+    }
+    return (prefs: prefs, lines: lines, chosen: chosen);
   }
 
   Future<void> _load() async {
@@ -95,20 +150,12 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
       _error = null;
     });
     try {
-      final gateway = ref.read(partnerRoomTimeGatewayProvider);
-      final prefs = await gateway.prefs(widget.snapshot.house.id);
-      final lines = await gateway.times(roomId);
-      final chosen = <String, String>{};
-      for (final group in widget.snapshot.groups) {
-        if (group.roomId != roomId || group.isCancelled) continue;
-        final name = await gateway.chosenTeamName(group.id);
-        if (name != null && name.isNotEmpty) chosen[group.id] = name;
-      }
+      final read = await _fetch(roomId);
       if (!mounted) return;
       setState(() {
-        _prefs = prefs;
-        _lines = lines;
-        _chosenNames = chosen;
+        _prefs = read.prefs;
+        _lines = read.lines;
+        _chosenNames = read.chosen;
         _loading = false;
       });
     } on RoomTimeRejected catch (error) {
@@ -118,6 +165,21 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
         _error = error.message;
       });
     }
+  }
+
+  /// Puxar para atualizar: relê tempos e preferências sem trocar a lista por
+  /// um spinner. Se falhar, o erro sobe e os tempos antigos continuam.
+  Future<void> _pull() async {
+    final roomId = _roomId ?? widget.snapshot.rooms.firstOrNull?.id;
+    if (roomId == null) return;
+    final read = await _fetch(roomId);
+    if (!mounted) return;
+    setState(() {
+      _prefs = read.prefs;
+      _lines = read.lines;
+      _chosenNames = read.chosen;
+      _error = null;
+    });
   }
 
   Future<void> _savePrefs(VenueTimePrefs next) async {
@@ -136,9 +198,14 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
 
   @override
   Widget build(BuildContext context) {
-    final rooms = widget.snapshot.rooms;
+    final rooms = _rooms;
     if (rooms.isEmpty) {
-      return const Center(child: Text('Cadastre uma sala para lançar tempos.'));
+      return PullToRefresh(
+        onRefresh: () => reloadPartnerDesk(ref),
+        child: const PullableFill(
+          child: Center(child: Text('Cadastre uma sala para lançar tempos.')),
+        ),
+      );
     }
     final roomId = _roomId ?? rooms.first.id;
     final recorded = {for (final line in _lines) line.groupId};
@@ -150,94 +217,69 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
             !recorded.contains(group.id))
           group,
     ];
-    return ListView(
-      key: PartnerKeys.partnerRanking,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-      children: [
-        DropdownButtonFormField<String>(
-          key: const Key('partner-ranking-room'),
-          initialValue: roomId,
-          decoration: const InputDecoration(labelText: 'Sala'),
-          items: [
-            for (final room in rooms)
-              DropdownMenuItem(value: room.id, child: Text(room.name)),
-          ],
-          onChanged: (value) {
-            if (value == null || value == _roomId) return;
-            setState(() => _roomId = value);
-            _load();
-          },
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(_error!),
-        ],
-        const SizedBox(height: 12),
-        if (_loading)
-          const LinearProgressIndicator()
-        else ...[
-          RoomTimeHousePanel(
-            lines: _lines,
-            showPublic: _prefs.showPublic,
-            showMembers: _prefs.showMembers,
-            onShowPublic: (value) => _savePrefs(
-              VenueTimePrefs(showPublic: value, showMembers: _prefs.showMembers),
-            ),
-            onShowMembers: (value) => _savePrefs(
-              VenueTimePrefs(showPublic: _prefs.showPublic, showMembers: value),
-            ),
-            onRemove: (line) async {
-              final id = line.entryId;
-              if (id == null) return;
-              await ref.read(partnerRoomTimeGatewayProvider).remove(id);
-              await _load();
-            },
-            onEdit: (line, draft) async {
-              final id = line.entryId;
-              if (id == null) return 'Tempo não encontrado.';
-              try {
-                await ref.read(partnerRoomTimeGatewayProvider).edit(id, draft);
-                await _load();
-                return null;
-              } on RoomTimeRejected catch (error) {
-                return error.message;
-              }
-            },
-            onCorrectName: (line, name) async {
-              final groupId = line.groupId;
-              if (groupId == null) return 'Grupo não encontrado.';
-              try {
-                await ref
-                    .read(partnerRoomTimeGatewayProvider)
-                    .correctName(groupId, name);
-                await _load();
-                return null;
-              } on RoomTimeRejected catch (error) {
-                return error.message;
-              }
+    return PullToRefresh(
+      onRefresh: () => Future.wait([_pull(), reloadPartnerDesk(ref)]),
+      child: ListView(
+        physics: pullToRefreshPhysics,
+        key: PartnerKeys.partnerRanking,
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        children: [
+          DropdownButtonFormField<String>(
+            key: const Key('partner-ranking-room'),
+            initialValue: roomId,
+            decoration: const InputDecoration(labelText: 'Sala'),
+            items: [
+              for (final room in rooms)
+                DropdownMenuItem(value: room.id, child: Text(room.name)),
+            ],
+            onChanged: (value) {
+              if (value == null || value == _roomId) return;
+              setState(() => _roomId = value);
+              _load();
             },
           ),
-          for (final group in pending) ...[
+          if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(group.roomName, style: Theme.of(context).textTheme.titleSmall),
-            RoomTimeLaunchForm(
-              durationMinutes: group.durationMinutes,
-              initialName: _chosenNames[group.id] ?? '',
-              nameLocked: _chosenNames.containsKey(group.id),
-              members: [
-                for (final person in group.participants)
-                  if (person.occupiesSeat && (person.userId ?? '').isNotEmpty)
-                    RoomTimeMemberDraft(
-                      userId: person.userId!,
-                      label: firstLabel(person.displayName),
-                    ),
-              ],
-              onSubmit: (draft) async {
+            Text(_error!),
+          ],
+          const SizedBox(height: 12),
+          if (_loading)
+            const LinearProgressIndicator()
+          else ...[
+            RoomTimeHousePanel(
+              lines: _lines,
+              showPublic: _prefs.showPublic,
+              showMembers: _prefs.showMembers,
+              onShowPublic: (value) => _savePrefs(
+                VenueTimePrefs(showPublic: value, showMembers: _prefs.showMembers),
+              ),
+              onShowMembers: (value) => _savePrefs(
+                VenueTimePrefs(showPublic: _prefs.showPublic, showMembers: value),
+              ),
+              onRemove: (line) async {
+                final id = line.entryId;
+                if (id == null) return;
+                await ref.read(partnerRoomTimeGatewayProvider).remove(id);
+                await _load();
+              },
+              onEdit: (line, draft) async {
+                final id = line.entryId;
+                if (id == null) return 'Tempo não encontrado.';
                 try {
-                  await ref.read(partnerRoomTimeGatewayProvider).record(
-                    group.id,
-                    draft,
-                  );
+                  await ref.read(partnerRoomTimeGatewayProvider).edit(id, draft);
+                  await _load();
+                  return null;
+                } on RoomTimeRejected catch (error) {
+                  return error.message;
+                }
+              },
+              onCorrectName: (line, name) async {
+                final groupId = line.groupId;
+                if (groupId == null) return 'Grupo não encontrado.';
+                try {
+                  await ref
+                      .read(partnerRoomTimeGatewayProvider)
+                      .correctName(groupId, name);
                   await _load();
                   return null;
                 } on RoomTimeRejected catch (error) {
@@ -245,9 +287,41 @@ class _PartnerRankingLiveState extends ConsumerState<PartnerRankingLive> {
                 }
               },
             ),
+            for (final group in pending) ...[
+              const SizedBox(height: 12),
+              Text(group.roomName, style: Theme.of(context).textTheme.titleSmall),
+              RoomTimeLaunchForm(
+                // Chave por grupo: o que foi digitado e ainda não lançado
+                // fica neste formulário mesmo se a lista mudar de ordem.
+                key: ValueKey('partner-time-launch-${group.id}'),
+                durationMinutes: group.durationMinutes,
+                initialName: _chosenNames[group.id] ?? '',
+                nameLocked: _chosenNames.containsKey(group.id),
+                members: [
+                  for (final person in group.participants)
+                    if (person.occupiesSeat && (person.userId ?? '').isNotEmpty)
+                      RoomTimeMemberDraft(
+                        userId: person.userId!,
+                        label: firstLabel(person.displayName),
+                      ),
+                ],
+                onSubmit: (draft) async {
+                  try {
+                    await ref.read(partnerRoomTimeGatewayProvider).record(
+                      group.id,
+                      draft,
+                    );
+                    await _load();
+                    return null;
+                  } on RoomTimeRejected catch (error) {
+                    return error.message;
+                  }
+                },
+              ),
+            ],
           ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -518,6 +592,11 @@ class RoomTimeHousePanel extends StatelessWidget {
         else
           for (final line in escaped)
             _HouseRow(
+              // Chave por tempo: uma edição ou correção aberta e não salva
+              // acompanha a linha se o puxar mudar a ordem ou a seção.
+              key: ValueKey(
+                'partner-time-row-${line.entryId ?? line.groupId ?? line.groupName}',
+              ),
               line: line,
               onRemove: onRemove,
               onEdit: onEdit,
@@ -534,6 +613,11 @@ class RoomTimeHousePanel extends StatelessWidget {
           const SizedBox(height: 8),
           for (final line in stayed)
             _HouseRow(
+              // Chave por tempo: uma edição ou correção aberta e não salva
+              // acompanha a linha se o puxar mudar a ordem ou a seção.
+              key: ValueKey(
+                'partner-time-row-${line.entryId ?? line.groupId ?? line.groupName}',
+              ),
               line: line,
               onRemove: onRemove,
               onEdit: onEdit,
@@ -547,6 +631,7 @@ class RoomTimeHousePanel extends StatelessWidget {
 
 class _HouseRow extends StatefulWidget {
   const _HouseRow({
+    super.key,
     required this.line,
     required this.onRemove,
     required this.onEdit,

@@ -46,6 +46,20 @@ Deno.test("a casa leva a parte exata do bruto e a taxa não entra nela", () => {
   assertEquals((primary.amount as { value: number }).value, 2500);
 });
 
+Deno.test("fixedSplit recusa quando a conta da casa é a conta primária", () => {
+  assertThrows(
+    () =>
+      fixedSplit({
+        chargedCents: 500,
+        venueCents: 400,
+        venueAccountId: "ACCO_IGUAL",
+        primaryAccountId: "ACCO_IGUAL",
+      }),
+    Error,
+    "split",
+  );
+});
+
 Deno.test("comissão menor que uma taxa hipotética não reduz a casa", () => {
   const gross = 1_500;
   const venue = venueShareCents(gross, 1000);

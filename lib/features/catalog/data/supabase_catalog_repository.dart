@@ -1,9 +1,12 @@
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
+import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/room_accent.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/domain/open_schedule.dart';
@@ -28,9 +31,13 @@ const sessionColumns = 'id, room_id, starts_at, availability, cancelled_at';
 /// Casas aprovadas, salas e sessões. A casa de exemplo só aparece se o
 /// seed da EscapeMatch Demo estiver no banco.
 class SupabaseCatalogRepository implements CatalogRepository {
-  SupabaseCatalogRepository(this._client);
+  SupabaseCatalogRepository(this._client, {RoomPhotoUrls? photos})
+    : _photos = photos ?? RoomPhotoUrls.fromClient(_client);
 
   final SupabaseClient _client;
+
+  /// Fotos que as casas subiram. Falha aqui não derruba o catálogo.
+  final RoomPhotoUrls _photos;
 
   @override
   Future<List<EscapeHouse>> listHousesByCity(String cityId) async {
@@ -102,6 +109,17 @@ class SupabaseCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<List<HouseListing>> listHouseListings(String cityId) async {
+    final snap = await _load();
+    return assembleHouseListings(
+      cityId: cityId,
+      cities: snap.cities,
+      houses: snap.houses.values,
+      rooms: snap.rooms.values,
+    );
+  }
+
+  @override
   Future<List<RoomListing>> listRoomsByCity(String cityId) async {
     final snap = await _load();
     final listings =
@@ -154,10 +172,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
         .from('venues_vitrine')
         .select(venueVitrineColumns)
         .eq('status', 'approved');
-    final openVenues = [
-      for (final row in venues)
-        if (venueReceivesGroups(row)) row,
-    ];
+    final openVenues = venuesOpenForCatalog(venues);
     final venueIds = <String>{
       for (final row in openVenues) row['id'] as String,
     };
@@ -175,12 +190,19 @@ class SupabaseCatalogRepository implements CatalogRepository {
               .select(sessionColumns)
               .inFilter('room_id', roomIds.toList())
               .isFilter('cancelled_at', null);
+    final photoUrls = await _photos.forRooms(roomIds);
     return _CatalogSnap(
       cities: {for (final row in cities) row['id'] as String: cityFromRow(row)},
       houses: {
         for (final row in openVenues) row['id'] as String: houseFromRow(row),
       },
-      rooms: {for (final row in rooms) row['id'] as String: roomFromRow(row)},
+      rooms: {
+        for (final row in rooms)
+          row['id'] as String: roomFromRow(
+            row,
+            photoUrls: photoUrls[row['id'] as String] ?? const [],
+          ),
+      },
       slots: [
         for (final row in sessions)
           if (row['starts_at'] != null)
@@ -233,6 +255,19 @@ City cityFromRow(Map<String, dynamic> row) {
   );
 }
 
+/// Casas da vitrine que o app mostra no mapa e na Home.
+///
+/// `receives_payments` falso fica de fora, no mesmo critério de
+/// [venueReceivesGroups]. Sem a coluna, a casa continua visível.
+List<Map<String, dynamic>> venuesOpenForCatalog(
+  Iterable<Map<String, dynamic>> rows,
+) {
+  return [
+    for (final row in rows)
+      if (venueReceivesGroups(row)) Map<String, dynamic>.from(row),
+  ];
+}
+
 EscapeHouse houseFromRow(Map<String, dynamic> row) {
   return EscapeHouse(
     id: row['id'] as String,
@@ -251,7 +286,10 @@ EscapeHouse houseFromRow(Map<String, dynamic> row) {
   );
 }
 
-EscapeRoom roomFromRow(Map<String, dynamic> row) {
+EscapeRoom roomFromRow(
+  Map<String, dynamic> row, {
+  List<String> photoUrls = const [],
+}) {
   return EscapeRoom(
     id: row['id'] as String,
     houseId: textOf(row['venue_id']),
@@ -270,8 +308,9 @@ EscapeRoom roomFromRow(Map<String, dynamic> row) {
     cancelWindow: Duration(
       minutes: intOf(row['cancel_window_minutes'], fallback: 120),
     ),
-    accent: intOf(row['accent']),
+    accent: roomAccentFromColumn(intOf(row['accent'])),
     featuredRank: optionalRank(row['featured_rank']),
+    photoUrls: photoUrls,
   );
 }
 

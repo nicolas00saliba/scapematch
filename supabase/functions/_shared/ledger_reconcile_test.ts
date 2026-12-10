@@ -272,8 +272,19 @@ function envFor(secret: string): { get(name: string): string | undefined } {
       if (name === "LEDGER_RECONCILE_SECRET") return secret;
       if (name === "PAGBANK_BASE_URL") return "https://pagbank.test/v3";
       if (name === "PAGBANK_TOKEN") return "chave-de-teste";
+      // Os testes do alerta ligam a chave; em produção ela fica desligada.
+      if (name === "PJ_BALANCE_ALERT") return "on";
       return "";
     },
+  };
+}
+
+function envWithoutPjBalanceAlert(
+  secret: string,
+): { get(name: string): string | undefined } {
+  const base = envFor(secret);
+  return {
+    get: (name) => name === "PJ_BALANCE_ALERT" ? undefined : base.get(name),
   };
 }
 
@@ -373,7 +384,7 @@ Deno.test("sem env a conciliação aceita o segredo do vault", async () => {
     },
   );
   assertEquals(ok.status, 200);
-  assertEquals(seen, ["https://api.pagseguro.com/accounts/balance"]);
+  assertEquals(seen.some((url) => url.includes("/accounts/balance")), false);
   assertEquals(calls.filter((name) => name === "cron_vault_secret").length, 1);
   const body = await ok.json();
   assert(!JSON.stringify(body).includes("segredo-vault"));
@@ -503,6 +514,7 @@ Deno.test("a conciliação consulta a subconta e o dia de São Paulo", async () 
     "read_venue_provider_key",
     "record_payment_divergences",
     "low_balance_alert_cents",
+    "platform_released_commission_cents",
   ]);
 });
 
@@ -891,14 +903,15 @@ Deno.test("paginação local consulta todas as cobranças, sem offset de data", 
   assertEquals(response.status, 200);
   const orders = seen.filter((url) => url.includes("/orders/ORDE_"));
   assertEquals(orders.length, 51);
-  assert(seen.some((url) => url.endsWith("/accounts/balance")));
+  assertEquals(seen.some((url) => url.includes("/accounts/balance")), false);
   assert(seen.every((url) => !url.includes("offset=") && !url.includes("dateCreated")));
   assert(store.calls.includes("record_payment_divergences"));
 });
 
-Deno.test("saldo da conta PJ abaixo do limite alerta e no limite não", async () => {
-  async function run(reais: number): Promise<string[]> {
+Deno.test("comissão liberada abaixo do limite alerta e no limite não", async () => {
+  async function run(cents: number): Promise<{ lines: string[]; urls: string[] }> {
     const lines: string[] = [];
+    const urls: string[] = [];
     const original = console.error;
     console.error = (line?: unknown) => {
       lines.push(String(line ?? ""));
@@ -912,12 +925,7 @@ Deno.test("saldo da conta PJ abaixo do limite alerta e no limite não", async ()
         {
           env: envFor("segredo-cron"),
           fetchFn: (input) => {
-            const url = String(input);
-            if (url.endsWith("/accounts/balance")) {
-              return Promise.resolve(
-                new Response(JSON.stringify({ balance: reais }), { status: 200 }),
-              );
-            }
+            urls.push(String(input));
             return Promise.resolve(
               new Response(JSON.stringify({ data: [], hasMore: false }), {
                 status: 200,
@@ -938,6 +946,9 @@ Deno.test("saldo da conta PJ abaixo do limite alerta e no limite não", async ()
               if (name === "low_balance_alert_cents") {
                 return Promise.resolve({ data: 100_000, error: null });
               }
+              if (name === "platform_released_commission_cents") {
+                return Promise.resolve({ data: cents, error: null });
+              }
               return Promise.resolve({ data: null, error: { message: "inesperado" } });
             },
           },
@@ -946,24 +957,78 @@ Deno.test("saldo da conta PJ abaixo do limite alerta e no limite não", async ()
       assertEquals(response.status, 200);
       const body = await response.text();
       assert(!body.includes("transfers"));
-      assert(!body.includes(String(reais)));
+      assert(!body.includes(String(cents)));
+      assertEquals(urls.some((url) => url.includes("/accounts/balance")), false);
     } finally {
       console.error = original;
     }
-    return lines;
+    return { lines, urls };
   }
 
-  const low = await run(999.99);
-  assert(low.some((line) =>
+  const low = await run(99_999);
+  assert(low.lines.some((line) =>
     line.includes('"scope":"pagbank-balance"') &&
     line.includes('"code":"low_balance"')
   ));
-  assert(low.every((line) => !line.includes("999.99") && !line.includes("99999")));
-  const negative = await run(-1.5);
-  assert(negative.some((line) => line.includes('"code":"low_balance"')));
-  assert(negative.every((line) => !line.includes("-1.5") && !line.includes("-150")));
-  const enough = await run(1000);
-  assertEquals(enough.some((line) => line.includes("low_balance")), false);
-  const above = await run(1000.01);
-  assertEquals(above.some((line) => line.includes("low_balance")), false);
+  assert(low.lines.every((line) => !line.includes("99999")));
+  const negative = await run(-150);
+  assert(negative.lines.some((line) => line.includes('"code":"low_balance"')));
+  assert(negative.lines.every((line) => !line.includes("-150")));
+  const enough = await run(100_000);
+  assertEquals(enough.lines.some((line) => line.includes("low_balance")), false);
+  const above = await run(100_001);
+  assertEquals(above.lines.some((line) => line.includes("low_balance")), false);
+});
+
+Deno.test("sem PJ_BALANCE_ALERT=on o alerta low_balance não sai e as RPCs de saldo não são lidas", async () => {
+  const lines: string[] = [];
+  const calls: string[] = [];
+  const original = console.error;
+  console.error = (line?: unknown) => {
+    lines.push(String(line ?? ""));
+  };
+  try {
+    const response = await handleLedgerReconcile(
+      new Request("https://example.test/ledger", {
+        method: "POST",
+        headers: { "x-ledger-reconcile-secret": "segredo-cron" },
+      }),
+      {
+        env: envWithoutPjBalanceAlert("segredo-cron"),
+        fetchFn: () =>
+          Promise.resolve(
+            new Response(JSON.stringify({ data: [], hasMore: false }), {
+              status: 200,
+            }),
+          ),
+        store: {
+          rpc(name: string) {
+            calls.push(name);
+            if (name === "ledger_reconcile_snapshot") {
+              return Promise.resolve({
+                data: { charges: [], withdrawals: [], capped: false },
+                error: null,
+              });
+            }
+            if (name === "record_payment_divergences") {
+              return Promise.resolve({ data: "run-saldo", error: null });
+            }
+            if (name === "low_balance_alert_cents") {
+              return Promise.resolve({ data: 100_000, error: null });
+            }
+            if (name === "platform_released_commission_cents") {
+              return Promise.resolve({ data: 0, error: null });
+            }
+            return Promise.resolve({ data: null, error: { message: "inesperado" } });
+          },
+        },
+      },
+    );
+    assertEquals(response.status, 200);
+  } finally {
+    console.error = original;
+  }
+  assertEquals(lines.some((line) => line.includes("low_balance")), false);
+  assertEquals(calls.includes("platform_released_commission_cents"), false);
+  assertEquals(calls.includes("low_balance_alert_cents"), false);
 });

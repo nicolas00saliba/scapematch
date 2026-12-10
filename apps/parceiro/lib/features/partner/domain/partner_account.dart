@@ -20,7 +20,7 @@ class PartnerAccount {
   final String houseName;
   final String userId;
 
-  /// `loading`, nulo (sem casa), `pending`, `approved` ou `rejected`.
+  /// `loading`, `error`, nulo (sem casa), `pending`, `approved` ou `rejected`.
   final String? venueStatus;
   final bool isAdmin;
 

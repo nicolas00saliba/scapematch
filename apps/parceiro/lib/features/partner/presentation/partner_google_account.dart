@@ -23,6 +23,10 @@ Future<String?> partnerSignInWithGoogle() async {
   return startGoogleOAuth(scapeSupabase.auth);
 }
 
+final partnerGoogleSignInProvider = Provider<Future<String?> Function()>(
+  (ref) => partnerSignInWithGoogle,
+);
+
 /// Nome e aceite da conta da casa. A casa em si continua no cadastro do espaço.
 Future<String?> finishPartnerGoogleAccount({
   required String name,
@@ -104,7 +108,8 @@ class _PartnerGoogleAccountGateState
   @override
   void initState() {
     super.initState();
-    if (!scapeUsesLiveBackend) {
+    // Teste do painel liga o backend sem criar o cliente.
+    if (!scapeUsesLiveBackend || !scapeSupabaseReady) {
       _ready = true;
       return;
     }

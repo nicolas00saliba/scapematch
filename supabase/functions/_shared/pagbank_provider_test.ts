@@ -5,7 +5,12 @@ import {
 } from "jsr:@std/assert@1";
 import {
   PagBankProvider,
+  PixIdempotencyInUse,
+  PixReuseRejected,
+  orderIdempotencyKey,
   pagbankOrderNotificationUrl,
+  pagbankOrderOrChargeId,
+  pagbankReferenceId,
   pagbankProductionBaseUrl,
   pagbankSandboxBaseUrl,
   pagbankSignatureMatches,
@@ -759,4 +764,352 @@ Deno.test("CHAR_ em pedido com duas cobranças devolve a do id", async () => {
     Error,
     "PagBank 404",
   );
+});
+
+Deno.test("Pix novo não consulta reference_id e o POST leva a chave da cobrança", async () => {
+  const calls: { method: string; url: string; key: string }[] = [];
+  const reference = "pix:grupo-1:jogador-1";
+  const fetchFn = (url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    calls.push({
+      method,
+      url,
+      key: new Headers(init?.headers).get("x-idempotency-key") ?? "",
+    });
+    if (url.includes("reference_id=")) {
+      return Promise.resolve(new Response(JSON.stringify({
+        error_messages: [{
+          code: "40002",
+          description:
+            "Invalid search parameters. No known parameter was given: [charge_id]",
+        }],
+      }), { status: 400 }));
+    }
+    return Promise.resolve(new Response(JSON.stringify({
+      id: "ORDE_NOVO",
+      charges: [{
+        id: "CHAR_NOVO",
+        status: "WAITING",
+        reference_id: reference,
+        splits: { id: "SPLI_NOVO" },
+        payment_method: {
+          type: "PIX",
+          pix: { qr_code: { text: "000201PIX" } },
+        },
+      }],
+    }), { status: 201 }));
+  };
+  const pix = await provider(fetchFn).createPix({
+    customer: "PB_CUS_1",
+    value: 5,
+    dueDate: "2026-12-08",
+    description: "EscapeMatch",
+    externalReference: reference,
+    split: { walletId: venue, fixedValue: 4 },
+  });
+  assertEquals(pix.id, "ORDE_NOVO");
+  assertEquals(pix.payload, "000201PIX");
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].method, "POST");
+  assert(calls[0].url.endsWith("/orders"));
+  const key = orderIdempotencyKey(reference);
+  assertEquals(calls[0].key, key);
+  assertEquals(orderIdempotencyKey(reference), key);
+  assert(/^[A-Za-z0-9]{1,200}$/.test(key));
+  assertEquals(key.includes(":"), false);
+  assertEquals(pagbankOrderOrChargeId(reference), "");
+  assertEquals(pagbankOrderOrChargeId("ORDE_NOVO"), "ORDE_NOVO");
+  assertEquals(pagbankOrderOrChargeId("CHAR_NOVO"), "CHAR_NOVO");
+});
+
+Deno.test("reaproveita o Pix pelo provider_ref sem abrir outro pedido", async () => {
+  const urls: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    urls.push(`${method} ${url}`);
+    if (method === "GET" && url.endsWith("/orders/ORDE_PIX")) {
+      return Promise.resolve(
+        new Response(JSON.stringify(pixOrder("WAITING")), { status: 200 }),
+      );
+    }
+    return Promise.resolve(new Response("busca recusada", { status: 400 }));
+  };
+  const pix = await provider(fetchFn).createPix({
+    customer: "PB_CUS_1",
+    value: 100,
+    dueDate: "2026-11-07",
+    description: "EscapeMatch",
+    externalReference: "charge-1",
+    providerRef: "ORDE_PIX",
+    split: { walletId: venue, fixedValue: 75 },
+  });
+  assertEquals(pix.id, "ORDE_PIX");
+  assertEquals(pix.payload, pixCopy);
+  assert(urls.length >= 1);
+  assert(urls.every((url) => url.endsWith("/orders/ORDE_PIX")));
+  assertEquals(urls.some((url) => url.startsWith("POST")), false);
+  assertEquals(urls.some((url) => url.includes("reference_id=")), false);
+});
+
+Deno.test("releitura do provider_ref que falha não abre outro Pix", async () => {
+  const methods: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    methods.push(`${method} ${url}`);
+    if (method === "GET" && url.includes("/orders/")) {
+      return Promise.resolve(new Response(JSON.stringify({
+        error_messages: [{ code: "40002", description: "charge_id" }],
+      }), { status: 400 }));
+    }
+    return Promise.resolve(new Response("não", { status: 404 }));
+  };
+  const client = provider(fetchFn);
+  await assertRejects(
+    () =>
+      client.createPix({
+        customer: "PB_CUS_1",
+        value: 100,
+        dueDate: "2026-11-07",
+        description: "EscapeMatch",
+        externalReference: "charge-1",
+        providerRef: "ORDE_VELHO",
+        split: { walletId: venue, fixedValue: 75 },
+      }),
+    Error,
+  );
+  assertEquals(methods.some((call) => call.startsWith("POST ")), false);
+  const absent = await client.findByExternalReference("pix:grupo:jogador");
+  assertEquals(absent, null);
+  assertEquals(
+    methods.some((call) => call.includes("reference_id=")),
+    false,
+  );
+});
+
+Deno.test("a mesma cobrança repete a chave e outra cobrança muda", async () => {
+  const keys: string[] = [];
+  const fetchFn = (_url: string, init?: RequestInit) => {
+    keys.push(new Headers(init?.headers).get("x-idempotency-key") ?? "");
+    return Promise.resolve(new Response(JSON.stringify({
+      id: "ORDE_IDEM",
+      charges: [{
+        id: "CHAR_IDEM",
+        status: "WAITING",
+        splits: { id: "SPLI_IDEM" },
+        payment_method: {
+          type: "PIX",
+          pix: { qr_code: { text: "000201PIX" } },
+        },
+      }],
+    }), { status: 201 }));
+  };
+  const input = {
+    customer: "PB_CUS_1",
+    value: 5,
+    dueDate: "2026-12-08",
+    description: "EscapeMatch",
+    split: { walletId: venue, fixedValue: 4 },
+  };
+  const client = provider(fetchFn);
+  await client.createPix({ ...input, externalReference: "pix:g:u" });
+  await client.createPix({ ...input, externalReference: "pix:g:u" });
+  await client.createPix({ ...input, externalReference: "pix:g:v" });
+  assertEquals(keys[0], keys[1]);
+  assert(keys[0] !== keys[2]);
+  assert(keys.every((key) => /^[A-Za-z0-9]{1,200}$/.test(key)));
+  const stable = keys[0];
+  keys.length = 0;
+  await client.createPix({
+    ...input,
+    externalReference: "pix:g:u",
+    attemptId: "attempt-a",
+  });
+  await client.createPix({
+    ...input,
+    externalReference: "pix:g:u",
+    attemptId: "attempt-a",
+  });
+  await client.createPix({
+    ...input,
+    externalReference: "pix:g:u",
+    attemptId: "attempt-b",
+  });
+  assertEquals(keys[0], keys[1]);
+  assert(keys[0] !== keys[2]);
+  assert(keys[0] !== stable);
+  assertEquals(keys[0], orderIdempotencyKey("pix:g:u", "attempt-a"));
+});
+
+Deno.test("provider_ref consulta o pedido e não abre outro POST", async () => {
+  const calls: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    calls.push(`${method} ${url}`);
+    if (method === "GET" && url.endsWith("/orders/ORDE_PIX")) {
+      return Promise.resolve(
+        new Response(JSON.stringify(pixOrder("WAITING")), { status: 200 }),
+      );
+    }
+    return Promise.resolve(new Response("não", { status: 404 }));
+  };
+  const pix = await provider(fetchFn).createPix({
+    customer: "PB_CUS_1",
+    value: 100,
+    dueDate: "2026-11-07",
+    description: "EscapeMatch",
+    externalReference: "charge-1",
+    providerRef: "ORDE_PIX",
+    idempotencyKey: "emchavegravada",
+    split: { walletId: venue, fixedValue: 75 },
+  });
+  assertEquals(pix.id, "ORDE_PIX");
+  assertEquals(calls.filter((call) => call.startsWith("POST ")).length, 0);
+  assert(calls.some((call) => call.endsWith("/orders/ORDE_PIX")));
+});
+
+Deno.test("erro ao reler provider_ref não vira POST de outro Pix", async () => {
+  const calls: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    calls.push(`${init?.method ?? "GET"} ${url}`);
+    return Promise.resolve(new Response("fora", { status: 500 }));
+  };
+  await assertRejects(
+    () =>
+      provider(fetchFn).createPix({
+        customer: "PB_CUS_1",
+        value: 100,
+        dueDate: "2026-11-07",
+        description: "EscapeMatch",
+        externalReference: "charge-1",
+        providerRef: "ORDE_PIX",
+        split: { walletId: venue, fixedValue: 75 },
+      }),
+    Error,
+  );
+  assertEquals(calls.filter((call) => call.startsWith("POST ")).length, 0);
+});
+
+Deno.test("404 do pedido gravado não abre outro Pix", async () => {
+  const calls: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    calls.push(`${init?.method ?? "GET"} ${url}`);
+    return Promise.resolve(new Response("não", { status: 404 }));
+  };
+  await assertRejects(
+    () =>
+      provider(fetchFn).createPix({
+        customer: "PB_CUS_1",
+        value: 100,
+        dueDate: "2026-11-07",
+        description: "EscapeMatch",
+        externalReference: "charge-1",
+        providerRef: "ORDE_PIX",
+        split: { walletId: venue, fixedValue: 75 },
+      }),
+    PixReuseRejected,
+  );
+  assertEquals(calls.filter((call) => call.startsWith("POST ")).length, 0);
+});
+
+Deno.test("400 de tax_id no POST não vira pedido ausente", async () => {
+  const fetchFn = (_url: string, init?: RequestInit) => {
+    assertEquals(init?.method, "POST");
+    return Promise.resolve(new Response(JSON.stringify({
+      error_messages: [{ code: "40002", description: "tax_id is required" }],
+    }), { status: 400 }));
+  };
+  const error = await assertRejects(
+    () =>
+      provider(fetchFn).createPix({
+        customer: "PB_CUS_1",
+        value: 5,
+        dueDate: "2026-12-08T18:00:00.000Z",
+        description: "EscapeMatch",
+        externalReference: "pix:g:u",
+        idempotencyKey: "emchave",
+        split: { walletId: venue, fixedValue: 4 },
+      }),
+    Error,
+  );
+  assert(error instanceof Error);
+  assert(error.message.startsWith("PagBank 400"));
+});
+
+Deno.test("40005 sem provider_ref não solta a reserva", async () => {
+  const fetchFn = () =>
+    Promise.resolve(new Response(JSON.stringify({
+      error_messages: [{
+        code: "40005",
+        description: "idempotency_key_in_use",
+      }],
+    }), { status: 409 }));
+  const error = await assertRejects(
+    () =>
+      provider(fetchFn).createPix({
+        customer: "PB_CUS_1",
+        value: 5,
+        dueDate: "2026-12-08",
+        description: "EscapeMatch",
+        externalReference: "pix:g:u",
+        attemptId: "attempt-1",
+        split: { walletId: venue, fixedValue: 4 },
+      }),
+    PixIdempotencyInUse,
+  );
+  assertEquals(error.message.startsWith("PagBank "), false);
+});
+
+Deno.test("conciliação lê pedido ou cobrança e ignora reference_id", async () => {
+  const urls: string[] = [];
+  const fetchFn = (url: string, init?: RequestInit) => {
+    urls.push(`${init?.method ?? "GET"} ${url}`);
+    if (url.endsWith("/orders/ORDE_PIX")) {
+      return Promise.resolve(
+        new Response(JSON.stringify(pixOrder("WAITING")), { status: 200 }),
+      );
+    }
+    if (url.includes("charge_id=CHAR_PIX")) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ orders: [pixOrder("PAID")] }), {
+          status: 200,
+        }),
+      );
+    }
+    return Promise.resolve(new Response("não", { status: 400 }));
+  };
+  const client = provider(fetchFn);
+  const byOrder = await client.findByExternalReference("ORDE_PIX");
+  const byCharge = await client.findByExternalReference("CHAR_PIX");
+  const byReference = await client.findByExternalReference("pix:g:u");
+  assertEquals(byOrder?.id, "ORDE_PIX");
+  assertEquals(byOrder?.billingType, "PIX");
+  assertEquals(byCharge?.id, "CHAR_PIX");
+  assertEquals(byCharge?.status, "CONFIRMED");
+  assertEquals(byReference, null);
+  assert(urls.some((url) => url.endsWith("/orders/ORDE_PIX")));
+  assert(urls.some((url) => url.includes("charge_id=CHAR_PIX")));
+  assertEquals(urls.some((url) => url.includes("reference_id=")), false);
+});
+
+Deno.test("reference_id do pedido nunca passa de 64 caracteres", async () => {
+  const group = "11111111-1111-1111-1111-111111111111";
+  const user = "22222222-2222-2222-2222-222222222222";
+  const pix = `pix:${group}:${user}`;
+  assertEquals(pix.length, 77);
+  const short = await pagbankReferenceId(pix);
+  assertEquals(short.length, 64);
+  assertEquals(await pagbankReferenceId(pix), short);
+  assert(/^r[0-9a-f]{63}$/.test(short));
+  const other = await pagbankReferenceId(
+    `pix:${group}:33333333-3333-3333-3333-333333333333`,
+  );
+  assert(other !== short);
+});
+
+Deno.test("reference_id até 64 caracteres segue igual", async () => {
+  assertEquals(await pagbankReferenceId("idem-card-1"), "idem-card-1");
+  assertEquals(await pagbankReferenceId("  idem-card-1 "), "idem-card-1");
+  const limit = "a".repeat(64);
+  assertEquals(await pagbankReferenceId(limit), limit);
+  assertEquals((await pagbankReferenceId("a".repeat(65))).length, 64);
 });

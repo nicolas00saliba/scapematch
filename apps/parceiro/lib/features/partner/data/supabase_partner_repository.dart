@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
@@ -7,6 +9,7 @@ import 'package:scapematch/features/catalog/data/supabase_catalog_repository.dar
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/room_accent.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_picture.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
@@ -15,6 +18,7 @@ import 'package:scapematch/features/groups/data/supabase_group_repository.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_account_loader.dart';
+import 'package:scapematch_parceiro/features/partner/data/room_photo_sync.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_repository.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
@@ -38,9 +42,35 @@ String _cancelError(String text) {
 
 /// Painel da casa lido do banco. Saldo sai de `ledger_entries` da conta house.
 class SupabasePartnerRepository implements PartnerDesk {
-  SupabasePartnerRepository({required this.clock});
+  SupabasePartnerRepository({required this.clock, RoomPhotoStore? photoStore})
+    : _photoStore = photoStore ?? SupabaseRoomPhotoStore();
 
   final Clock clock;
+  final RoomPhotoStore _photoStore;
+
+  @override
+  Future<List<RoomPicture>> loadRoomPhotos({
+    required String houseId,
+    required String roomId,
+  }) async {
+    final visible = visibleRoomPhotos(await _photoStore.readRows(roomId));
+    final pictures = <RoomPicture>[];
+    for (final row in visible) {
+      final bytes = await scapeSupabase.storage
+          .from(roomPhotosBucketId)
+          .download(row.storagePath);
+      pictures.add(
+        RoomPicture(
+          id: 'saved-${row.id}',
+          source: bytes,
+          frames: const {},
+          storagePath: row.storagePath,
+          storageRowId: row.id,
+        ),
+      );
+    }
+    return pictures;
+  }
 
   @override
   Future<PartnerSnapshot> load(
@@ -156,6 +186,7 @@ class SupabasePartnerRepository implements PartnerDesk {
       net += line.netCents;
       commission += line.commissionCents;
     }
+    final custody = await _reservationCustody(houseId);
     final names = <String, String>{
       for (final group in groups)
         for (final person in group.participants)
@@ -177,6 +208,8 @@ class SupabasePartnerRepository implements PartnerDesk {
       commissionCents: commission,
       netCents: net,
       reservedCents: _reserved(groups),
+      toReleaseCents: custody?.toReleaseCents,
+      releasedCents: custody?.releasedCents,
       lines: lines,
       moneyByGroup: {
         for (final line in lines)
@@ -196,6 +229,20 @@ class SupabasePartnerRepository implements PartnerDesk {
       invoices: invoices,
       fiscal: storedFiscal,
     );
+  }
+
+  Future<({int toReleaseCents, int releasedCents})?> _reservationCustody(
+    String houseId,
+  ) async {
+    try {
+      final raw = await scapeSupabase.rpc(
+        'venue_reservation_balance',
+        params: {'p_venue_id': houseId},
+      );
+      return reservationCustodyOf(raw);
+    } on Object {
+      return null;
+    }
   }
 
   Future<VenueFiscalProfile> _fiscalProfile(
@@ -498,7 +545,7 @@ class SupabasePartnerRepository implements PartnerDesk {
   }
 
   @override
-  Future<String?> saveRoom({
+  Future<RoomSave> saveRoom({
     required String houseId,
     String? roomId,
     required String name,
@@ -511,33 +558,40 @@ class SupabasePartnerRepository implements PartnerDesk {
     String theme = '',
     RoomCategory? category,
     List<RoomPicture>? pictures,
+    bool syncPhotos = true,
   }) async {
     final trimmed = name.trim();
-    if (trimmed.length < 2) return 'Dê um nome para a sala.';
+    if (trimmed.length < 2) {
+      return const RoomSave(error: 'Dê um nome para a sala.');
+    }
     final story = theme.trim();
     if (story.isNotEmpty && (story.length < 8 || story.length > 180)) {
-      return 'A história fica entre 8 e 180 caracteres.';
+      return const RoomSave(error: 'A história fica entre 8 e 180 caracteres.');
     }
     if (minimumPlayers < 2 || capacity < minimumPlayers || capacity > 12) {
-      return 'O mínimo e o máximo precisam caber na sala.';
+      return const RoomSave(
+        error: 'O mínimo e o máximo precisam caber na sala.',
+      );
     }
     if (durationMinutes < 30 || durationMinutes > 240) {
-      return 'A duração fica entre 30 e 240 minutos.';
+      return const RoomSave(error: 'A duração fica entre 30 e 240 minutos.');
     }
     if (priceCents < 100 || priceCents > 500000) {
-      return 'Informe um preço entre R\$ 1,00 e R\$ 5.000,00.';
+      return const RoomSave(
+        error: 'Informe um preço entre R\$ 1,00 e R\$ 5.000,00.',
+      );
     }
-    final payload = {
-      'name': trimmed,
-      'theme': story.isEmpty ? 'Sala aberta pela casa' : story,
-      'category': (category ?? RoomCategory.mystery).name,
-      'capacity': capacity,
-      'minimum_players': minimumPlayers,
-      'duration_minutes': durationMinutes,
-      'difficulty': difficulty.name,
-      'price_cents': priceCents,
-      'accent': accent,
-    };
+    final payload = roomTablePayload(
+      name: trimmed,
+      theme: story.isEmpty ? 'Sala aberta pela casa' : story,
+      category: category ?? RoomCategory.mystery,
+      capacity: capacity,
+      minimumPlayers: minimumPlayers,
+      durationMinutes: durationMinutes,
+      difficulty: difficulty,
+      priceCents: priceCents,
+      accent: accent,
+    );
     final String id;
     if (roomId == null) {
       final created = await scapeSupabase
@@ -550,34 +604,59 @@ class SupabasePartnerRepository implements PartnerDesk {
       await scapeSupabase.from('rooms').update(payload).eq('id', roomId);
       id = roomId;
     }
-    final photos = pictures ?? const <RoomPicture>[];
-    if (photos.isEmpty) return null;
-    try {
-      var order = 0;
-      for (final picture in photos) {
-        final path = '$houseId/$id/${picture.id}.jpg';
-        await scapeSupabase.storage
-            .from('room-photos')
-            .uploadBinary(
-              path,
-              picture.source,
-              fileOptions: const FileOptions(
-                upsert: true,
-                contentType: 'image/jpeg',
+    // Sem lista de fotos, quem chamou não falou das fotos: não mexe nelas.
+    if (syncPhotos && pictures != null) {
+      try {
+        final rows = await _photoStore.readRows(id);
+        final plan = planRoomPhotoSync(
+          houseId: houseId,
+          roomId: id,
+          existing: rows,
+          desired: [
+            for (final picture in pictures)
+              DesiredRoomPhoto(
+                pictureId: picture.id,
+                bytes: picture.source,
+                storedPath: picture.storagePath,
+                storedRowId: picture.storageRowId,
               ),
-            );
-        await scapeSupabase.from('room_photos').insert({
-          'room_id': id,
-          'storage_path': path,
-          'sort_order': order,
-        });
-        order += 1;
+          ],
+        );
+        await applyRoomPhotoSync(_photoStore, plan, roomId: id);
+      } on Object {
+        return RoomSave(
+          error: PartnerMessages.roomSavedWithoutPhoto,
+          roomId: id,
+        );
       }
-    } on Object {
-      return 'A sala foi salva, mas a foto não entrou.';
     }
-    return null;
+    return RoomSave(roomId: id);
   }
+}
+
+/// Colunas de `rooms` no insert e no update. `accent` sai em RGB de 24 bits.
+Map<String, Object> roomTablePayload({
+  required String name,
+  required String theme,
+  required RoomCategory category,
+  required int capacity,
+  required int minimumPlayers,
+  required int durationMinutes,
+  required Difficulty difficulty,
+  required int priceCents,
+  required int accent,
+}) {
+  return {
+    'name': name,
+    'theme': theme,
+    'category': category.name,
+    'capacity': capacity,
+    'minimum_players': minimumPlayers,
+    'duration_minutes': durationMinutes,
+    'difficulty': difficulty.name,
+    'price_cents': priceCents,
+    'accent': roomAccentForColumn(accent),
+  };
 }
 
 class _Standing {
@@ -702,4 +781,96 @@ List<StatementLine> _lines(
     );
   }
   return lines;
+}
+
+/// Linha de venue_reservation_balance. Sem os dois centavos inteiros, nulo.
+({int toReleaseCents, int releasedCents})? reservationCustodyOf(Object? data) {
+  final row = data is List ? (data.isEmpty ? null : data.first) : data;
+  if (row is! Map) return null;
+  final toRelease = strictCents(row['to_release_cents']);
+  final released = strictCents(row['released_cents']);
+  if (toRelease == null || released == null) return null;
+  return (toReleaseCents: toRelease, releasedCents: released);
+}
+
+/// Centavo inteiro. Fração e texto solto não viram número.
+int? strictCents(Object? value) {
+  if (value is int) return value;
+  if (value is num) {
+    if (!value.isFinite || value != value.roundToDouble()) return null;
+    return value.toInt();
+  }
+  final text = value is String ? value.trim() : null;
+  if (text != null && RegExp(r'^-?\d+$').hasMatch(text)) {
+    return int.tryParse(text);
+  }
+  return null;
+}
+
+/// Banco e bucket de verdade.
+class SupabaseRoomPhotoStore implements RoomPhotoStore {
+  @override
+  Future<List<StoredRoomPhoto>> readRows(String roomId) async {
+    final rows = await scapeSupabase
+        .from('room_photos')
+        .select('id, storage_path, sort_order, created_at')
+        .eq('room_id', roomId);
+    return [
+      for (final row in rows)
+        StoredRoomPhoto(
+          id: row['id'] as String,
+          storagePath: row['storage_path'] as String,
+          sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
+          createdAt: DateTime.tryParse('${row['created_at'] ?? ''}'),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> upload(String path, Uint8List bytes) async {
+    await scapeSupabase.storage
+        .from(roomPhotosBucketId)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'image/jpeg',
+          ),
+        );
+  }
+
+  @override
+  Future<void> insertRow({
+    required String roomId,
+    required String path,
+    required int sortOrder,
+  }) async {
+    await scapeSupabase.from('room_photos').insert({
+      'room_id': roomId,
+      'storage_path': path,
+      'sort_order': sortOrder,
+    });
+  }
+
+  @override
+  Future<void> setSortOrder(String rowId, int sortOrder) async {
+    await scapeSupabase
+        .from('room_photos')
+        .update({'sort_order': sortOrder})
+        .eq('id', rowId);
+  }
+
+  @override
+  Future<void> deleteRows(List<String> rowIds) async {
+    if (rowIds.isEmpty) return;
+    await scapeSupabase.from('room_photos').delete().inFilter('id', rowIds);
+  }
+
+  @override
+  Future<void> removeFiles(List<String> paths) async {
+    if (paths.isEmpty) return;
+    // Pela Storage API: apagar direto em storage.objects é bloqueado.
+    await scapeSupabase.storage.from(roomPhotosBucketId).remove(paths);
+  }
 }

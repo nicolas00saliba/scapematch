@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
 import 'package:scapematch/features/auth/data/password_strength.dart';
 import 'package:scapematch/features/auth/presentation/password_change_dialog.dart';
@@ -20,8 +21,6 @@ import 'package:scapematch_parceiro/features/partner/data/partner_repository.dar
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_statement.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_agenda_screen.dart';
-import 'package:scapematch_parceiro/features/partner/data/venue_pagbank_balance.dart';
-import 'package:scapematch_parceiro/features/partner/presentation/venue_pagbank_balance_card.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_payout_panel.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_withdrawals_panel.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/empty_slot_card.dart';
@@ -362,83 +361,68 @@ class _BalanceSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final balance = snapshot.house.receivesPayments
-        ? ref.watch(venuePagbankBalanceProvider(snapshot.house.id))
-        : const AsyncData<VenuePagbankBalance>(VenuePagbankBalance.absent());
-    final estimate = pagbankBalanceIsEstimate(balance);
     final wide = isScapeDesktop(context);
     final theme = Theme.of(context);
-    return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
-      children: [
-        const ExampleDataBanner(),
-        const SizedBox(height: 16),
-        Text(
-          PartnerMessages.balanceTitle,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
+    return PullToRefresh(
+      onRefresh: () => reloadPartnerDesk(ref),
+      child: ListView(
+        physics: pullToRefreshPhysics,
+        padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
+        children: [
+          const ExampleDataBanner(),
+          const SizedBox(height: 16),
+          Text(
+            PartnerMessages.balanceTitle,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          PartnerMessages.balanceIntro,
-          style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
-        ),
-        const SizedBox(height: 8),
-        const _OpenWithdrawalsLink(),
-        const SizedBox(height: 16),
-        VenueReferralCode(
-          venueId: snapshot.house.id,
-          singleUnit:
-              (ref.watch(partnerSessionProvider)?.venues.length ?? 0) <= 1,
-        ),
-        const SizedBox(height: 16),
-        EmptySlotCard(venueId: snapshot.house.id),
-        const SizedBox(height: 16),
-        VenuePagbankBalanceCard(
-          balance: balance,
-          onRefresh: snapshot.house.receivesPayments
-              ? () => ref.invalidate(
-                  venuePagbankBalanceProvider(snapshot.house.id),
-                )
-              : null,
-        ),
-        Text(
-          PartnerMessages.reservationsLedgerTitle,
-          key: PartnerKeys.reservationsLedger,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        if (estimate) ...[
           const SizedBox(height: 6),
           Text(
-            PartnerMessages.reservationsLedgerEstimated,
+            PartnerMessages.balanceIntro,
             style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
           ),
+          const SizedBox(height: 8),
+          const _OpenWithdrawalsLink(),
+          const SizedBox(height: 16),
+          VenueReferralCode(
+            venueId: snapshot.house.id,
+            singleUnit:
+                (ref.watch(partnerSessionProvider)?.venues.length ?? 0) <= 1,
+          ),
+          const SizedBox(height: 16),
+          EmptySlotCard(venueId: snapshot.house.id),
+          const SizedBox(height: 16),
+          Text(
+            PartnerMessages.reservationsLedgerTitle,
+            key: PartnerKeys.reservationsLedger,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            PartnerMessages.balanceBody,
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
+          ),
+          const SizedBox(height: 16),
+          _MoneyGrid(snapshot: snapshot),
+          const SizedBox(height: 24),
+          Text(
+            PartnerMessages.statement,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          if (snapshot.lines.isEmpty)
+            const Text(PartnerMessages.statementEmpty)
+          else
+            for (final line in snapshot.lines) ...[
+              _StatementTile(line: line),
+              const SizedBox(height: 10),
+            ],
         ],
-        const SizedBox(height: 6),
-        Text(
-          PartnerMessages.balanceBody,
-          style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
-        ),
-        const SizedBox(height: 16),
-        _MoneyGrid(snapshot: snapshot),
-        const SizedBox(height: 24),
-        Text(
-          PartnerMessages.statement,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 12),
-        if (snapshot.lines.isEmpty)
-          const Text(PartnerMessages.statementEmpty)
-        else
-          for (final line in snapshot.lines) ...[
-            _StatementTile(line: line),
-            const SizedBox(height: 10),
-          ],
-      ],
+      ),
     );
   }
 }
@@ -475,14 +459,20 @@ class _WithdrawalsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = isScapeDesktop(context);
-    return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
-      children: [
-        VenueWithdrawalsPanel(
-          venueId: snapshot.house.id,
-          receivesPayments: snapshot.house.receivesPayments,
+    return Consumer(
+      builder: (context, ref, _) => PullToRefresh(
+        onRefresh: () => reloadPartnerDesk(ref),
+        child: ListView(
+          physics: pullToRefreshPhysics,
+          padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
+          children: [
+            VenueWithdrawalsPanel(
+              venueId: snapshot.house.id,
+              receivesPayments: snapshot.house.receivesPayments,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -496,15 +486,30 @@ class _MoneyGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final cards = [
       _MoneyCard(
+        label: PartnerMessages.soldLabel,
+        amount: formatPrice(snapshot.grossCents),
+        amountKey: PartnerKeys.partnerGross,
+        emphasized: true,
+        caption: PartnerMessages.soldCaption,
+      ),
+      if (snapshot.toReleaseCents != null)
+        _MoneyCard(
+          label: PartnerMessages.toReleaseLabel,
+          amount: formatPrice(snapshot.toReleaseCents!),
+          amountKey: PartnerKeys.partnerToRelease,
+          caption: PartnerMessages.toReleaseCaption,
+        ),
+      if (snapshot.releasedCents != null)
+        _MoneyCard(
+          label: PartnerMessages.releasedLabel,
+          amount: formatPrice(snapshot.releasedCents!),
+          amountKey: PartnerKeys.partnerReleased,
+          caption: PartnerMessages.releasedCaption,
+        ),
+      _MoneyCard(
         label: PartnerMessages.netLabel,
         amount: formatPrice(snapshot.netCents),
         amountKey: PartnerKeys.partnerNet,
-        emphasized: true,
-      ),
-      _MoneyCard(
-        label: PartnerMessages.grossLabel,
-        amount: formatPrice(snapshot.grossCents),
-        amountKey: PartnerKeys.partnerGross,
       ),
       _MoneyCard(
         label: PartnerMessages.commissionLabel,
@@ -709,34 +714,54 @@ class _ReservationsSectionState extends State<_ReservationsSection> {
         ),
         Expanded(
           child: groups.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(PartnerMessages.noReservations),
-                )
-              : ListView(
-                  key: PartnerKeys.agendaList,
-                  padding: EdgeInsets.fromLTRB(
-                    wide ? 32 : 16,
-                    12,
-                    wide ? 32 : 16,
-                    32,
+              ? Consumer(
+                  builder: (context, ref, _) => PullToRefresh(
+                    onRefresh: () => reloadPartnerDesk(ref),
+                    child: const PullableFill(
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(PartnerMessages.noReservations),
+                        ),
+                      ),
+                    ),
                   ),
-                  children: [
-                    for (var i = 0; i < groups.length; i += wide ? 2 : 1) ...[
-                      if (wide && i + 1 < groups.length)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: _card(snapshot, groups[i])),
-                            const SizedBox(width: 12),
-                            Expanded(child: _card(snapshot, groups[i + 1])),
-                          ],
-                        )
-                      else
-                        _card(snapshot, groups[i]),
-                      const SizedBox(height: 12),
-                    ],
-                  ],
+                )
+              : Consumer(
+                  builder: (context, ref, _) => PullToRefresh(
+                    onRefresh: () => reloadPartnerDesk(ref),
+                    child: ListView(
+                      physics: pullToRefreshPhysics,
+                      key: PartnerKeys.agendaList,
+                      padding: EdgeInsets.fromLTRB(
+                        wide ? 32 : 16,
+                        12,
+                        wide ? 32 : 16,
+                        32,
+                      ),
+                      children: [
+                        for (
+                          var i = 0;
+                          i < groups.length;
+                          i += wide ? 2 : 1
+                        ) ...[
+                          if (wide && i + 1 < groups.length)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: _card(snapshot, groups[i])),
+                                const SizedBox(width: 12),
+                                Expanded(child: _card(snapshot, groups[i + 1])),
+                              ],
+                            )
+                          else
+                            _card(snapshot, groups[i]),
+                          const SizedBox(height: 12),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
         ),
       ],
@@ -1104,48 +1129,55 @@ class _RoomsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = isScapeDesktop(context);
-    return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
-      children: [
-        Text(
-          PartnerMessages.roomsTitle,
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          PartnerMessages.roomsBody,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.35),
-        ),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            key: PartnerKeys.agendaAddRoom,
-            onPressed: () async {
-              final saved = await showPartnerRoomForm(
-                context,
+    return Consumer(
+      builder: (context, ref, _) => PullToRefresh(
+        onRefresh: () => reloadPartnerDesk(ref),
+        child: ListView(
+          physics: pullToRefreshPhysics,
+          padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
+          children: [
+            Text(
+              PartnerMessages.roomsTitle,
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              PartnerMessages.roomsBody,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(height: 1.35),
+            ),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                key: PartnerKeys.agendaAddRoom,
+                onPressed: () async {
+                  final saved = await showPartnerRoomForm(
+                    context,
+                    snapshot: snapshot,
+                  );
+                  if (saved == true && context.mounted) {
+                    _snack(context, PartnerMessages.roomSaved);
+                  }
+                },
+                icon: const Icon(Icons.add),
+                label: const Text(PartnerMessages.newRoom),
+              ),
+            ),
+            const SizedBox(height: 16),
+            for (final room in snapshot.rooms) ...[
+              _RoomEditor(
                 snapshot: snapshot,
-              );
-              if (saved == true && context.mounted) {
-                _snack(context, PartnerMessages.roomSaved);
-              }
-            },
-            icon: const Icon(Icons.add),
-            label: const Text(PartnerMessages.newRoom),
-          ),
+                room: room,
+                slots: snapshot.slotsByRoom[room.id] ?? const [],
+                now: snapshot.now,
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
         ),
-        const SizedBox(height: 16),
-        for (final room in snapshot.rooms) ...[
-          _RoomEditor(
-            snapshot: snapshot,
-            room: room,
-            slots: snapshot.slotsByRoom[room.id] ?? const [],
-            now: snapshot.now,
-          ),
-          const SizedBox(height: 12),
-        ],
-      ],
+      ),
     );
   }
 }

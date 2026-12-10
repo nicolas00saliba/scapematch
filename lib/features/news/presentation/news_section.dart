@@ -178,6 +178,7 @@ class NewsSection extends ConsumerWidget {
           ],
         ),
         news.when(
+          skipError: true,
           skipLoadingOnReload: true,
           loading: () => const InlineNotice(
             message: 'Carregando novidades...',

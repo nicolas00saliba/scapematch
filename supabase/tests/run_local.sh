@@ -165,6 +165,9 @@ echo "admin reports ok"
 # supabase/migrations/20261125201906_custody_after_session.sql
 run -f "$root/tests/custody_after_session.sql"
 echo "custody after session ok"
+# supabase/migrations/20261208144247_reservation_balance.sql
+run -f "$root/tests/reservation_balance.sql"
+echo "reservation balance ok"
 run -f "$root/tests/eliminar_provedor_antigo.sql"
 echo "eliminar provedor antigo ok"
 # supabase/migrations/20261126194154_pagbank_conta_unica.sql
@@ -201,3 +204,7 @@ echo "partner invite entropy ok"
 # supabase/migrations/20261128170000_account_data_rights.sql
 run -f "$root/tests/account_data_rights.sql"
 echo "account data rights ok"
+
+# supabase/migrations/20261209120000_news_source_url_http_check.sql
+run -f "$root/tests/news_source_url_http_check.sql"
+echo "news source url http check ok"
