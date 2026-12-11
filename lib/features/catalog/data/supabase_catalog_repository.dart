@@ -12,6 +12,7 @@ import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/domain/open_schedule.dart';
 import 'package:scapematch/features/catalog/domain/open_slot.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
+import 'package:scapematch/features/catalog/domain/unclaimed_house.dart';
 import 'package:scapematch/features/cities/domain/city.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -66,6 +67,45 @@ class SupabaseCatalogRepository implements CatalogRepository {
               compareFeatured(a.featuredRank, b.featuredRank, a.name, b.name),
         );
     return rooms;
+  }
+
+  @override
+  Future<List<UnclaimedHouse>> listUnclaimedByCity(String cityId) async {
+    final raw = await _client.rpc(
+      'list_unclaimed_catalog',
+      params: {'p_city_id': cityId},
+    );
+    if (raw is! List) return const [];
+    return [
+      for (final row in raw)
+        if (row is Map) unclaimedFromRow(row),
+    ];
+  }
+
+  @override
+  Future<UnclaimedHouse?> findUnclaimed(String id) async {
+    final raw = await _client.rpc(
+      'unclaimed_catalog_house',
+      params: {'p_id': id},
+    );
+    if (raw is! List || raw.isEmpty || raw.first is! Map) return null;
+    return unclaimedFromRow(raw.first as Map);
+  }
+
+  @override
+  Future<UnclaimedHouse> requestCatalogPlay(String id) async {
+    final raw = await _client.rpc(
+      'request_catalog_play',
+      params: {'p_catalog_id': id},
+    );
+    final current = await findUnclaimed(id);
+    if (current == null) {
+      throw StateError('casa fora do catálogo');
+    }
+    final count = raw is Map && raw['interest_count'] is num
+        ? (raw['interest_count'] as num).toInt()
+        : current.interestCount;
+    return current.copyWith(interestCount: count, requestedByMe: true);
   }
 
   @override
@@ -266,6 +306,21 @@ class _CatalogSnap {
       acceptsBookings: house.receivesPayments,
     );
   }
+}
+
+UnclaimedHouse unclaimedFromRow(Map<dynamic, dynamic> row) {
+  final count = row['interest_count'];
+  return UnclaimedHouse(
+    id: row['id'] as String,
+    name: textOf(row['name']),
+    cityId: textOf(row['city_id']),
+    cityName: textOf(row['city_name']),
+    address: textOf(row['address']),
+    website: textOf(row['website']),
+    instagram: textOf(row['instagram']),
+    interestCount: count is num ? count.toInt() : 0,
+    requestedByMe: row['requested_by_me'] == true,
+  );
 }
 
 City cityFromRow(Map<String, dynamic> row) {

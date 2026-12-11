@@ -4,6 +4,7 @@ import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/open_slot.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
+import 'package:scapematch/features/catalog/domain/unclaimed_house.dart';
 
 /// Houses, rooms, and time slots.
 ///
@@ -35,6 +36,15 @@ abstract class CatalogRepository {
 
   /// Casa, cidade e salas. Nulo se o id não está na vitrine.
   Future<HouseCatalog?> findHouse(String houseId);
+
+  /// Fichas do catálogo nacional nesta cidade que ainda não são parceiras.
+  Future<List<UnclaimedHouse>> listUnclaimedByCity(String cityId);
+
+  /// Uma ficha não parceira. Nulo se não existe ou já virou parceira.
+  Future<UnclaimedHouse?> findUnclaimed(String id);
+
+  /// Registra o pedido desta conta. Repetir não soma de novo.
+  Future<UnclaimedHouse> requestCatalogPlay(String id);
 }
 
 /// O que o perfil da casa precisa do catálogo, numa leitura só.

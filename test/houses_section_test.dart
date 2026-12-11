@@ -17,6 +17,7 @@ import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/open_slot.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
+import 'package:scapematch/features/catalog/domain/unclaimed_house.dart';
 import 'package:scapematch/features/groups/data/selected_game_type_store.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/presentation/selected_game_type_controller.dart';
@@ -356,4 +357,17 @@ class _CatalogGate implements CatalogRepository {
 
   @override
   Future<HouseCatalog?> findHouse(String houseId) => _inner.findHouse(houseId);
+
+  @override
+  Future<List<UnclaimedHouse>> listUnclaimedByCity(String cityId) {
+    return _inner.listUnclaimedByCity(cityId);
+  }
+
+  @override
+  Future<UnclaimedHouse?> findUnclaimed(String id) => _inner.findUnclaimed(id);
+
+  @override
+  Future<UnclaimedHouse> requestCatalogPlay(String id) {
+    return _inner.requestCatalogPlay(id);
+  }
 }

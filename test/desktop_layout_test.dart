@@ -38,7 +38,7 @@ void main() {
         (widget) =>
             widget is ScapeLogo &&
             widget.variant == ScapeLogoVariant.mark &&
-            widget.height > 16,
+            widget.height == 28,
       ),
       findsOneWidget,
     );

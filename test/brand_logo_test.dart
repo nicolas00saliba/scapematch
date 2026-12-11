@@ -11,11 +11,14 @@ import 'package:scapematch/features/onboarding/presentation/onboarding_screen.da
 
 import 'support/pump_app.dart';
 
-/// O topo. O minilogo da cidade também é [ScapeLogo], com 16 px.
+/// O topo do telefone mede 28 e o da tela larga mede 36.
+/// O minilogo da cidade mede 16. O espaço da casa sem foto mede 48.
 Finder _headerLogo(ScapeLogoVariant variant) {
   return find.byWidgetPredicate(
     (widget) =>
-        widget is ScapeLogo && widget.variant == variant && widget.height > 16,
+        widget is ScapeLogo &&
+        widget.variant == variant &&
+        (widget.height == 28 || widget.height == 36),
   );
 }
 
