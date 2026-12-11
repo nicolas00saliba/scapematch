@@ -24,7 +24,12 @@ void main() {
   setUpAll(() async {
     const dir = '/opt/flutter/bin/cache/artifacts/material_fonts';
     const alt = '/home/ubuntu/flutter/bin/cache/artifacts/material_fonts';
-    final root = Directory(dir).existsSync() ? dir : alt;
+    const sdk = '/home/ubuntu/sdk/flutter/bin/cache/artifacts/material_fonts';
+    final root = Directory(dir).existsSync()
+        ? dir
+        : Directory(sdk).existsSync()
+        ? sdk
+        : alt;
     if (!File('$root/Roboto-Regular.ttf').existsSync()) return;
     Future<ByteData> bytes(String name) async {
       final data = File('$root/$name').readAsBytesSync();
@@ -108,6 +113,53 @@ void main() {
       findsOneWidget,
     );
     await _shot(tester, 'codigo-da-casa');
+  });
+
+  testWidgets('o cadastro pergunta se alguém indicou a EscapeMatch', (
+    tester,
+  ) async {
+    const rules = PublicRewardRules(
+      firstBookingDiscountBps: 2000,
+      organicFirstBookingDiscountBps: 1000,
+      b2cBps: 500,
+      b2bBps: 500,
+    );
+    final database = buildSampleDatabase(now: DateTime(2026, 11, 4, 15));
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: noAutomaticRetry,
+        overrides: [
+          clockProvider.overrideWithValue(
+            FixedClock(DateTime(2026, 11, 4, 15)),
+          ),
+          cityRepositoryProvider.overrideWithValue(
+            FakeCityRepository(database, latency: Duration.zero),
+          ),
+          partnerSessionProvider.overrideWith(_OpenSession.new),
+          rewardRulesStoreProvider.overrideWithValue(
+            RewardRulesStore(current: rules),
+          ),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(Brightness.light),
+          home: const PartnerVenueScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('partner-player-referral'));
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Alguém indicou a EscapeMatch para você?'),
+      findsOneWidget,
+    );
+    await _shot(tester, 'indicacao-parceiro-390');
   });
 }
 

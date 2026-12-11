@@ -15,6 +15,7 @@ class VenueDraft {
     this.companyType = 'LIMITED',
     this.inviteCode = '',
     this.referralCode = '',
+    this.playerReferralCode = '',
   });
 
   final String name;
@@ -31,6 +32,7 @@ class VenueDraft {
   final String companyType;
   final String inviteCode;
   final String referralCode;
+  final String playerReferralCode;
 
   /// Rascunho da unidade da próxima cidade escolhida no mesmo cadastro.
   ///

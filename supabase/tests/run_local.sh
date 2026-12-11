@@ -220,3 +220,7 @@ echo "partner review ok"
 # supabase/migrations/20261211190000_catalog_play_requests.sql
 run -f "$root/tests/catalog_play_requests.sql"
 echo "catalog play requests ok"
+
+# supabase/migrations/20261211200000_house_player_referral.sql
+run -f "$root/tests/house_player_referral.sql"
+echo "house player referral ok"

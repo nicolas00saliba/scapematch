@@ -305,6 +305,17 @@ Future<VenueSignupResult> submitVenue(
         'accept_terms',
         params: {'p_audience': 'partner', 'p_venue_id': venueId},
       );
+      final playerCode = draft.playerReferralCode.trim();
+      if (playerCode.isNotEmpty) {
+        try {
+          await scapeSupabase.rpc(
+            'note_player_house_referral',
+            params: {'p_venue_id': venueId, 'p_code': playerCode},
+          );
+        } on Object {
+          // Código inválido ou autoindicação não desfaz a casa.
+        }
+      }
       final referral = draft.referralCode.trim();
       if (referral.isNotEmpty) {
         try {

@@ -60,6 +60,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
   final _income = TextEditingController();
   final _invite = TextEditingController();
   final _referral = TextEditingController();
+  final _playerReferral = TextEditingController();
   String _kind = 'cnpj';
   String _companyType = 'LIMITED';
   String _category = 'escape-room';
@@ -154,6 +155,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
     _income.dispose();
     _invite.dispose();
     _referral.dispose();
+    _playerReferral.dispose();
     super.dispose();
   }
 
@@ -173,6 +175,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
       incomeReais: _income.text,
       inviteCode: _invite.text,
       referralCode: _referral.text,
+      playerReferralCode: _playerReferral.text,
     );
     if (!_accepted) {
       setState(() {
@@ -504,6 +507,16 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
             decoration: const InputDecoration(
               labelText: 'Código de convite (opcional)',
               hintText: 'Cole o código que você recebeu',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('partner-player-referral'),
+            controller: _playerReferral,
+            decoration: const InputDecoration(
+              labelText: 'Alguém indicou a EscapeMatch para você?',
+              hintText: 'Código, se você recebeu um',
               border: OutlineInputBorder(),
             ),
           ),

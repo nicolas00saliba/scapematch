@@ -25,6 +25,7 @@ class _CasasPageState extends ConsumerState<CasasPage> {
   VenueBoard? _board;
   List<VenueClaimRow> _claims = const [];
   List<CatalogPlayRequestRow> _playRequests = const [];
+  List<ReferralPayoutRow> _payouts = const [];
   String? _error;
 
   @override
@@ -48,11 +49,13 @@ class _CasasPageState extends ConsumerState<CasasPage> {
       );
       final claims = await api.venueClaims();
       final playRequests = await api.catalogPlayRequests();
+      final payouts = await api.referralPayouts();
       if (!mounted) return;
       setState(() {
         _board = board;
         _claims = claims;
         _playRequests = playRequests;
+        _payouts = payouts;
         _error = null;
       });
     } on Object catch (error) {
@@ -141,6 +144,33 @@ class _CasasPageState extends ConsumerState<CasasPage> {
               Text(
                 '${request.name} · ${request.cityName} · ${request.interestCount} pessoas',
                 key: Key('admin-pedido-${request.id}'),
+              ),
+          ],
+          if (_payouts.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Indicações para pagar',
+              key: const Key('admin-indicacoes-pagar'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            for (final payout in _payouts)
+              ListTile(
+                key: Key('admin-indicacao-${payout.id}'),
+                title: Text(payout.venueName),
+                subtitle: Text(
+                  'R\$ ${(payout.amountCents / 100).toStringAsFixed(2)} · aprovado só depois da conferência',
+                ),
+                trailing: FilledButton(
+                  key: Key('admin-aprovar-indicacao-${payout.id}'),
+                  onPressed: () async {
+                    await ref
+                        .read(adminApiProvider)
+                        .approveReferralPayout(payout.id);
+                    await _load();
+                  },
+                  child: const Text('Aprovar para pagar'),
+                ),
               ),
           ],
         ],

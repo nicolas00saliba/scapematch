@@ -38,6 +38,8 @@ import 'package:scapematch/features/payments/data/fake_payment_methods_repositor
 import 'package:scapematch/features/payments/data/payment_methods_repository.dart';
 import 'package:scapematch/features/payments/data/player_payments_repository.dart';
 import 'package:scapematch/features/payments/data/supabase_payment_methods_repository.dart';
+import 'package:scapematch/features/referral/data/house_referral_repository.dart';
+import 'package:scapematch/features/referral/data/supabase_house_referral_repository.dart';
 import 'package:scapematch/features/reviews/data/room_review_gateway.dart';
 import 'package:scapematch/features/reviews/data/venue_staff_gateway.dart';
 import 'package:scapematch/features/wallet/data/fake_wallet_repository.dart';
@@ -254,6 +256,15 @@ final venueStaffGatewayProvider = Provider<VenueStaffGateway>((ref) {
 final venueInvitesProvider = FutureProvider<List<VenueInvite>>((ref) async {
   if (!ref.watch(backendPlanProvider).connectsSupabase) return const [];
   return ref.watch(venueStaffGatewayProvider).mine();
+});
+
+final houseReferralRepositoryProvider = Provider<HouseReferralRepository>((
+  ref,
+) {
+  if (!ref.watch(backendPlanProvider).connectsSupabase) {
+    return FakeHouseReferralRepository();
+  }
+  return SupabaseHouseReferralRepository(ref.watch(supabaseClientProvider));
 });
 
 final newsRepositoryProvider = Provider<NewsRepository>((ref) {
