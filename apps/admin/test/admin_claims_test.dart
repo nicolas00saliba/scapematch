@@ -29,7 +29,10 @@ void main() {
     await _shot(tester, 'indicacao-admin-390.png');
     expect(find.text('Indicações para pagar'), findsOneWidget);
     expect(find.text('Aprovar para pagar'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('admin-aprovar-indicacao-pay-1')));
+    final approve = find.byKey(const Key('admin-aprovar-indicacao-pay-1'));
+    await tester.ensureVisible(approve);
+    await tester.pumpAndSettle();
+    await tester.tap(approve);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(api.referralPayoutsQueue, isEmpty);
