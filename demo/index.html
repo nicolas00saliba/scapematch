@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/scapematch/demo/">
+
+  <meta charset="UTF-8">
+  <!--
+    O GitHub Pages não aplica _headers e não deixa escolher cabeçalhos.
+    CSP e Referrer-Policy valem nesta meta. O navegador ignora
+    frame-ancestors, sandbox e report-uri quando a CSP vem em meta, então
+    eles não entram aqui. HSTS, X-Frame-Options, X-Content-Type-Options e o
+    Access-Control-Allow-Origin: * do Pages não têm equivalente no HTML.
+    O estilo some quando a janela não está num iframe. unsafe-eval e
+    wasm-unsafe-eval são do dart2js e do CanvasKit (gstatic ou a pasta
+    local). O mapa pede o tile do OpenStreetMap. A senha consulta a API
+    do Pwned Passwords. O PagBank fica nas Edge Functions: o navegador só
+    abre o PDF da nota, não chama a API. O CanvasKit baixa a Roboto e as
+    Noto de fallback com fetch em fonts.gstatic.com/s/ — isso é
+    connect-src. font-src continua 'self' e data:. O SDK JS do Sentry
+    sai de sentry/11.0.0/ neste site, antes do Flutter. script-src não
+    ganha origem nova. Quando o build recebe SENTRY_DSN, o envelope
+    segue para *.ingest.sentry.io.
+  -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.gstatic.com/flutter-canvaskit/ blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://eujlhicairvksvmssruz.supabase.co wss://eujlhicairvksvmssruz.supabase.co https://api.pwnedpasswords.com https://www.gstatic.com/flutter-canvaskit/ https://fonts.gstatic.com/s/ https://tile.openstreetmap.org https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; worker-src 'self' blob:; frame-src 'none'; manifest-src 'self'; form-action 'self'">
+  <style id="scape-frame-guard">html{display:none !important}</style>
+  <script>
+    // Flutter já exige script. Enquanto esta janela for a de cima, o
+    // estilo sai. Num iframe o conteúdo continua escondido: frame-ancestors
+    // não funciona em meta, e o Pages não envia X-Frame-Options.
+    (function () {
+      if (window.top !== window.self) {
+        try { window.top.location = window.self.location; } catch (e) {}
+        return;
+      }
+      var guard = document.getElementById('scape-frame-guard');
+      if (guard) guard.remove();
+    })();
+  </script>
+  <script id="sentry-cdn-rewrite" src="sentry/sentry-cdn-rewrite.js"></script>
+  <script id="sentry-sdk-local" src="sentry/11.0.0/bundle.tracing.min.js" integrity="sha384-TcpSGbL8WtdpR8lXDGGaurUtinn44aaUcN/5iratedpnLQZYJpnJlzK4pdS8sBn5" crossorigin="anonymous"></script>
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- O Pages não envia X-Robots-Tag. O noindex fica nesta meta. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="EscapeMatch ajuda a montar grupos para escape rooms. Esta versão usa dados de exemplo.">
+  <meta name="scapematch-release" content="home-feed">
+  <meta name="theme-color" content="#0F4C4A">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="EscapeMatch Demo">
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>EscapeMatch Demo</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    /* O arraste do mapa no Chrome do Android não recarrega a página.
+       O branco é a cortina da splash. O letreiro usa a Poppins 500. */
+    @font-face {
+      font-family: "Scape Splash";
+      src: url("data:font/woff2;base64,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") format("woff2");
+      font-weight: 500;
+      font-style: normal;
+      font-display: block;
+    }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      overscroll-behavior: none;
+      background: #FFFFFF;
+    }
+    #scape-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+    }
+    /* Pin 200/260, vão 0,18 da altura, letreiro a 0,52. Os 16px são a
+       folga do lockup; os 64px são a margem da splash. A partir de
+       960px o site não mostra o logo. */
+    .scape-splash-column {
+      --pin: min(calc((100vw - 80px) / 4.4508), calc(100vh - 64px));
+    }
+    .scape-lockup {
+      display: flex;
+      align-items: center;
+      padding-right: 16px;
+    }
+    .scape-pin {
+      height: var(--pin);
+      width: calc(var(--pin) * 200 / 260);
+      display: block;
+      flex: none;
+    }
+    .scape-word {
+      margin-left: calc(var(--pin) * 0.18);
+      padding-bottom: calc(var(--pin) * 0.08);
+      font-family: "Scape Splash", Poppins, sans-serif;
+      font-weight: 500;
+      font-size: calc(var(--pin) * 0.52);
+      letter-spacing: calc(var(--pin) * -0.0040625);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .scape { color: #0F4C4A; }
+    .match { color: #D2642A; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (min-width: 960px) {
+      .scape-splash-column { display: none; }
+    }
+  </style>
+  <script>
+    // O Flutter 3.47 reescreve o viewport e tira o viewport-fit.
+    // Sem cover, o iOS não informa a safe area do notch.
+    (function () {
+      function cover() {
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.setAttribute('name', 'viewport');
+          meta.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+          document.head.appendChild(meta);
+          return;
+        }
+        var content = meta.getAttribute('content') || '';
+        if (content.indexOf('viewport-fit=cover') !== -1) return;
+        var next = content.replace(/,?\s*viewport-fit=[^,]+/gi, '').replace(/,\s*$/, '');
+        meta.setAttribute('content', next + ', viewport-fit=cover');
+      }
+      cover();
+      new MutationObserver(cover).observe(document.head, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['content']
+      });
+    })();
+  </script>
+  <!-- scape-ios-zoom:start -->
+  <!--
+    O Safari no iPhone amplia a página ao focar um input com fonte
+    abaixo de 16px. O Flutter 3.47 trocou o maximum-scale de 1 para 5,
+    então esse zoom voltou a acontecer, e o body com touch-action: none
+    não deixa o pinça desfazer. O input invisível copia a fonte do
+    campo (no Admin o código MFA usa 1px; com semântica, a fonte cai na
+    padrão do Safari, cerca de 11px). No iPhone e no iPad a fonte desse
+    input vai a 16px — o canvas não muda, o texto é transparente — e,
+    se a escala passar de 1, ela volta ao soltar o campo. Enquanto
+    estiver ampliado, o pinça funciona.
+  -->
+  <style>
+    html.scape-ios input,
+    html.scape-ios textarea,
+    html.scape-ios select {
+      font-size: 16px !important;
+    }
+  </style>
+  <script id="scape-ios-zoom">
+    (function () {
+      var ua = navigator.userAgent || '';
+      var ios = /iP(hone|ad|od)/.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!ios) return;
+      document.documentElement.classList.add('scape-ios');
+
+      var zoomCss = 'input,textarea,select{font-size:16px !important}';
+      function paint(root) {
+        if (!root || !root.insertBefore || root.querySelector('style[data-scape-ios-zoom]')) return;
+        var style = document.createElement('style');
+        style.setAttribute('data-scape-ios-zoom', '');
+        style.textContent = zoomCss;
+        root.insertBefore(style, root.firstChild);
+      }
+      if (Element.prototype.attachShadow) {
+        var origAttach = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function (init) {
+          var shadow = origAttach.apply(this, arguments);
+          try { paint(shadow); } catch (err) {}
+          return shadow;
+        };
+      }
+
+      function lockViewport(content) {
+        var locked = String(content || '')
+          .replace(/initial-scale\s*=\s*[^,]+/gi, 'initial-scale=1')
+          .replace(/maximum-scale\s*=\s*[^,]+/gi, 'maximum-scale=1');
+        if (!/maximum-scale\s*=/i.test(locked)) locked += ', maximum-scale=1';
+        if (!/initial-scale\s*=/i.test(locked)) locked += ', initial-scale=1';
+        return locked;
+      }
+
+      function scale() {
+        var vv = window.visualViewport;
+        return vv && typeof vv.scale === 'number' ? vv.scale : 1;
+      }
+
+      function allowPinch(on) {
+        var body = document.body;
+        if (!body) return;
+        if (on) {
+          body.style.setProperty('touch-action', 'manipulation', 'important');
+          return;
+        }
+        if (body.style.getPropertyPriority('touch-action') === 'important') {
+          body.style.setProperty('touch-action', 'none');
+        }
+      }
+
+      function snap() {
+        if (scale() <= 1.01) {
+          allowPinch(false);
+          return;
+        }
+        allowPinch(true);
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) return;
+        var saved = meta.getAttribute('content') || '';
+        var locked = lockViewport(saved);
+        if (locked === saved) return;
+        meta.setAttribute('content', locked);
+        window.scrollTo(0, 0);
+        setTimeout(function () {
+          if (meta.getAttribute('content') === locked) meta.setAttribute('content', saved);
+          setTimeout(function () {
+            if (scale() <= 1.01) allowPinch(false);
+          }, 400);
+        }, 300);
+      }
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () {
+          allowPinch(scale() > 1.01);
+        });
+      }
+
+      function editing(node) {
+        if (!node || !node.tagName) return false;
+        return node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || node.tagName === 'SELECT';
+      }
+
+      document.addEventListener('focusout', function () {
+        setTimeout(function () {
+          if (editing(document.activeElement)) return;
+          snap();
+        }, 50);
+      }, true);
+    })();
+  </script>
+  <!-- scape-ios-zoom:end -->
+
+  <script>
+    // O Chrome dispara beforeinstallprompt uma vez. O app real guarda
+    // o evento para o aviso "Instalar o app". A demonstração não leva
+    // a meta scapematch-install e deixa o navegador mostrar o seu.
+    (function () {
+      window.scapeInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (event) {
+        var meta = document.querySelector('meta[name="scapematch-install"]');
+        if (!meta || meta.getAttribute('content') !== 'real') return;
+        event.preventDefault();
+        window.scapeInstallPrompt = event;
+        window.dispatchEvent(new Event('scape-install-prompt'));
+      });
+      window.scapeLaunchInstall = function () {
+        var event = window.scapeInstallPrompt;
+        if (!event || typeof event.prompt !== 'function') {
+          return Promise.resolve('missing');
+        }
+        window.scapeInstallPrompt = null;
+        return event.prompt().then(function () {
+          return event.userChoice;
+        }).then(function (choice) {
+          return choice && choice.outcome ? choice.outcome : 'dismissed';
+        });
+      };
+    })();
+  </script>
+</head>
+<body>
+  <div id="scape-splash">
+    <div class="scape-splash-column" aria-hidden="true">
+      <div class="scape-lockup">
+        <svg class="scape-pin" viewBox="0 0 200 260"><path d="M100 250 L28 154 A90 90 0 1 1 172 154 Z" fill="#0F4C4A"/><circle cx="100" cy="100" r="64" fill="#FFFFFF"/><circle cx="64" cy="78" r="11" fill="#D2642A"/><path d="M50.0 115 L50.0 107.0 A14.0 14.0 0 0 1 78.0 107.0 L78.0 115 Z" fill="#D2642A"/><circle cx="136" cy="78" r="11" fill="#D2642A"/><path d="M122.0 115 L122.0 107.0 A14.0 14.0 0 0 1 150.0 107.0 L150.0 115 Z" fill="#D2642A"/><circle cx="100" cy="66" r="14" fill="#D2642A"/><path d="M81.0 114 L81.0 103.0 A19.0 19.0 0 0 1 119.0 103.0 L119.0 114 Z" fill="#D2642A"/><circle cx="100" cy="134" r="10" fill="#0F4C4A"/><path d="M94.5 139 L90 158 L110 158 L105.5 139 Z" fill="#0F4C4A"/></svg>
+        <span class="scape-word"><span class="scape">Escape</span><span class="match">Match</span></span>
+      </div>
+    </div>
+    <div id="scape-official">
+      <a class="sr-only" href="https://escapematch.com.br/">Site oficial do EscapeMatch</a>
+    </div>
+  </div>
+  <script>
+    // O link sai no primeiro frame. Continua no DOM até lá, recortado,
+    // para o rastreador achar o site oficial sem aparecer na abertura.
+    window.addEventListener('flutter-first-frame', function () {
+      var oficial = document.getElementById('scape-official');
+      if (oficial) oficial.remove();
+    });
+  </script>
+  <script>
+    // O logo estático é o primeiro quadro da splash. Sai quando o Flutter
+    // chega na mesma pose (scape-splash-hold). No site largo não há
+    // splash: a cortina sai no primeiro frame. No celular, o prazo de 2s
+    // só vale depois do aviso scape-splash-keep. Sem ele, a cortina sai
+    // logo: uma rota sem SplashGate não fica coberta.
+    (function () {
+      var keep = false;
+      function drop() {
+        var splash = document.getElementById('scape-splash');
+        if (splash) splash.remove();
+      }
+      window.addEventListener('scape-splash-keep', function () { keep = true; });
+      window.addEventListener('scape-splash-hold', drop);
+      window.addEventListener('flutter-first-frame', function () {
+        if (window.matchMedia('(min-width: 960px)').matches) {
+          drop();
+          return;
+        }
+        setTimeout(function () {
+          if (!keep) drop();
+        }, 150);
+        setTimeout(function () {
+          if (keep) drop();
+        }, 2000);
+      });
+    })();
+  </script>
+  <script>
+    // Um service worker antigo do jogador cobria /scapematch/ inteiro.
+    // No Pages antigo, se este shell abrir num caminho do Parceiro,
+    // solta esse worker e volta para o app da casa. Na demo, /parceiro/
+    // não é mais o app: manda para o host próprio e não sobe o Flutter.
+    // A conta do destino é a mesma de tool/parceiro_demo_redirect/redirect.js.
+    (function () {
+      var path = location.pathname;
+      var marker = '/parceiro';
+      var at = path.indexOf(marker);
+      if (at < 0) return;
+      var tail = path.slice(at + marker.length);
+      if (tail !== '' && tail.charAt(0) !== '/') return;
+      if (location.host === 'demo.escapematch.com.br') {
+        window.scapeHoldFlutter = true;
+        var rest = (tail === '' || tail === '/' ||
+            tail === '/index.html' || tail === '/404.html') ? '/' : tail;
+        var dest = 'https://parceiro-demo.escapematch.com.br' + rest +
+            location.search + location.hash;
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (reg) {
+              if (reg.scope.indexOf(marker + '/') !== -1) return reg.unregister();
+            }));
+          });
+        }
+        location.replace(dest);
+        return;
+      }
+      if (!('serviceWorker' in navigator)) return;
+      if (sessionStorage.getItem('scape-partner-shell') === '1') return;
+      sessionStorage.setItem('scape-partner-shell', '1');
+      var home = path.slice(0, at + marker.length) + '/';
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (reg) {
+          if (reg.scope.indexOf(marker + '/') === -1) return reg.unregister();
+        }));
+      }).then(function () {
+        location.replace(home);
+      });
+    })();
+  </script>
+  <script>
+    // Não registra um worker novo. Se ainda houver um, pede a atualização
+    // na hora: o arquivo publicado se desregistra e limpa o cache. No
+    // caminho do Parceiro o script acima é quem solta o worker do jogador.
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var path = location.pathname;
+      var marker = '/parceiro';
+      var at = path.indexOf(marker);
+      if (at >= 0) {
+        var tail = path.slice(at + marker.length);
+        if (tail === '' || tail.charAt(0) === '/') return;
+      }
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (reg) reg.update();
+      });
+    })();
+  </script>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script>
+    if (!window.scapeHoldFlutter) {
+      var boot = document.createElement('script');
+      boot.src = 'flutter_bootstrap.js';
+      boot.async = true;
+      document.body.appendChild(boot);
+    }
+  </script>
+</body>
+</html>
