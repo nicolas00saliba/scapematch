@@ -104,6 +104,118 @@
       });
     })();
   </script>
+  <!-- scape-ios-zoom:start -->
+  <!--
+    O Safari no iPhone amplia a página ao focar um input com fonte
+    abaixo de 16px. O Flutter 3.47 trocou o maximum-scale de 1 para 5,
+    então esse zoom voltou a acontecer, e o body com touch-action: none
+    não deixa o pinça desfazer. O input invisível copia a fonte do
+    campo (no Admin o código MFA usa 1px; com semântica, a fonte cai na
+    padrão do Safari, cerca de 11px). No iPhone e no iPad a fonte desse
+    input vai a 16px — o canvas não muda, o texto é transparente — e,
+    se a escala passar de 1, ela volta ao soltar o campo. Enquanto
+    estiver ampliado, o pinça funciona.
+  -->
+  <style>
+    html.scape-ios input,
+    html.scape-ios textarea,
+    html.scape-ios select {
+      font-size: 16px !important;
+    }
+  </style>
+  <script id="scape-ios-zoom">
+    (function () {
+      var ua = navigator.userAgent || '';
+      var ios = /iP(hone|ad|od)/.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!ios) return;
+      document.documentElement.classList.add('scape-ios');
+
+      var zoomCss = 'input,textarea,select{font-size:16px !important}';
+      function paint(root) {
+        if (!root || !root.insertBefore || root.querySelector('style[data-scape-ios-zoom]')) return;
+        var style = document.createElement('style');
+        style.setAttribute('data-scape-ios-zoom', '');
+        style.textContent = zoomCss;
+        root.insertBefore(style, root.firstChild);
+      }
+      if (Element.prototype.attachShadow) {
+        var origAttach = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function (init) {
+          var shadow = origAttach.apply(this, arguments);
+          try { paint(shadow); } catch (err) {}
+          return shadow;
+        };
+      }
+
+      function lockViewport(content) {
+        var locked = String(content || '')
+          .replace(/initial-scale\s*=\s*[^,]+/gi, 'initial-scale=1')
+          .replace(/maximum-scale\s*=\s*[^,]+/gi, 'maximum-scale=1');
+        if (!/maximum-scale\s*=/i.test(locked)) locked += ', maximum-scale=1';
+        if (!/initial-scale\s*=/i.test(locked)) locked += ', initial-scale=1';
+        return locked;
+      }
+
+      function scale() {
+        var vv = window.visualViewport;
+        return vv && typeof vv.scale === 'number' ? vv.scale : 1;
+      }
+
+      function allowPinch(on) {
+        var body = document.body;
+        if (!body) return;
+        if (on) {
+          body.style.setProperty('touch-action', 'manipulation', 'important');
+          return;
+        }
+        if (body.style.getPropertyPriority('touch-action') === 'important') {
+          body.style.setProperty('touch-action', 'none');
+        }
+      }
+
+      function snap() {
+        if (scale() <= 1.01) {
+          allowPinch(false);
+          return;
+        }
+        allowPinch(true);
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) return;
+        var saved = meta.getAttribute('content') || '';
+        var locked = lockViewport(saved);
+        if (locked === saved) return;
+        meta.setAttribute('content', locked);
+        window.scrollTo(0, 0);
+        setTimeout(function () {
+          if (meta.getAttribute('content') === locked) meta.setAttribute('content', saved);
+          setTimeout(function () {
+            if (scale() <= 1.01) allowPinch(false);
+          }, 400);
+        }, 300);
+      }
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () {
+          allowPinch(scale() > 1.01);
+        });
+      }
+
+      function editing(node) {
+        if (!node || !node.tagName) return false;
+        return node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || node.tagName === 'SELECT';
+      }
+
+      document.addEventListener('focusout', function () {
+        setTimeout(function () {
+          if (editing(document.activeElement)) return;
+          snap();
+        }, 50);
+      }, true);
+    })();
+  </script>
+  <!-- scape-ios-zoom:end -->
+
   <script>
     // O Chrome dispara beforeinstallprompt uma vez. O app real guarda
     // o evento para o aviso "Instalar o app". A demonstração não leva

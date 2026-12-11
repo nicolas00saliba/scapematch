@@ -29,6 +29,9 @@ jobs:
       - name: Check web build version stamp
         run: bash tool/test_stamp_web_build.sh
 
+      - name: Check iOS text zoom guard
+        run: bash tool/test_ios_text_zoom.sh
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
