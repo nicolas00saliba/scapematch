@@ -11,6 +11,7 @@ import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_phase.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
+import 'package:scapematch/features/groups/domain/guest_photo.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
@@ -433,6 +434,7 @@ class FakeGroupRepository implements GroupRepository {
     int installments = 1,
     int? expectedAmountCents,
     int points = 0,
+    String? memberId,
   }) {
     if (card.number.isEmpty) {
       return Future.value(
@@ -446,6 +448,7 @@ class FakeGroupRepository implements GroupRepository {
       installments: installments,
       expectedAmountCents: expectedAmountCents,
       points: points,
+      memberId: memberId,
     );
   }
 
@@ -458,6 +461,7 @@ class FakeGroupRepository implements GroupRepository {
     int points = 0,
     int installments = 1,
     int? expectedAmountCents,
+    String? memberId,
   }) async {
     assert(installments >= 1);
     assert(expectedAmountCents == null || expectedAmountCents >= 0);
@@ -470,8 +474,8 @@ class FakeGroupRepository implements GroupRepository {
     if (current.isCancelled) {
       return const PayShareFailure(PayShareFailureReason.groupCancelled);
     }
-    final member = current.participantForUser(userId);
-    if (member == null || !member.occupiesSeat) {
+    final member = _seatToPay(current, userId, memberId);
+    if (member == null) {
       return const PayShareFailure(PayShareFailureReason.notSeated);
     }
     if (member.payment == PaymentStatus.paid ||
@@ -1018,6 +1022,138 @@ class FakeGroupRepository implements GroupRepository {
   }
 
   @override
+  Future<AddGuestResult> addGuest(
+    String groupId, {
+    required String actorUserId,
+    required String name,
+    GuestPhoto? photo,
+  }) async {
+    await _pause();
+    final index = _indexOf(groupId);
+    if (index < 0) {
+      return const AddGuestFailure(AddGuestFailureReason.notFound);
+    }
+    final current = _database.groups[index];
+    final now = clock.now();
+    if (current.isCancelled) {
+      return const AddGuestFailure(AddGuestFailureReason.groupCancelled);
+    }
+    if (GroupRules.hasEnded(endsAt: current.endsAt, now: now)) {
+      return const AddGuestFailure(AddGuestFailureReason.sessionEnded);
+    }
+    if (GroupRules.hasStarted(startsAt: current.startsAt, now: now)) {
+      return const AddGuestFailure(AddGuestFailureReason.sessionStarted);
+    }
+    if (current.confirmedAt == null &&
+        !now.isBefore(current.closesAtResolved)) {
+      return const AddGuestFailure(AddGuestFailureReason.deadlinePassed);
+    }
+    final host = current.participantForUser(actorUserId);
+    if (host == null || !host.occupiesSeat) {
+      return const AddGuestFailure(AddGuestFailureReason.notMember);
+    }
+    final clean = GroupRules.guestName(name);
+    if (clean == null) {
+      return const AddGuestFailure(AddGuestFailureReason.invalidName);
+    }
+    if (photo != null && photo.extension.isEmpty) {
+      return const AddGuestFailure(AddGuestFailureReason.photoRejected);
+    }
+    final offers = board.openOfferCount(groupId, now);
+    if (!GroupRules.guestSeatOpen(
+      totalSpots: current.totalSpots,
+      people: current.participants,
+      waitlistOffers: offers,
+    )) {
+      return const AddGuestFailure(AddGuestFailureReason.full);
+    }
+    final people = [
+      ...current.participants,
+      Participant(
+        id: _database.nextParticipantId(),
+        displayName: clean,
+        isCreator: false,
+        isLocalUser: false,
+        invitedBy: actorUserId,
+        avatarBytes: photo?.bytes,
+      ),
+    ];
+    final updated = current.copyWith(
+      participants: people,
+      filledSpots: _occupied(people),
+    );
+    _database.groups[index] = updated;
+    return AddGuestSuccess(updated);
+  }
+
+  @override
+  Future<RemoveMemberResult> removeGuest(
+    String groupId, {
+    required String actorUserId,
+    required String memberId,
+  }) async {
+    await _pause();
+    final index = _indexOf(groupId);
+    if (index < 0) {
+      return const RemoveMemberFailure(RemoveMemberFailureReason.notFound);
+    }
+    final current = _database.groups[index];
+    final now = clock.now();
+    if (current.isCancelled) {
+      return const RemoveMemberFailure(
+        RemoveMemberFailureReason.groupCancelled,
+      );
+    }
+    if (GroupRules.hasEnded(endsAt: current.endsAt, now: now)) {
+      return const RemoveMemberFailure(RemoveMemberFailureReason.sessionEnded);
+    }
+    if (GroupRules.hasStarted(startsAt: current.startsAt, now: now)) {
+      return const RemoveMemberFailure(
+        RemoveMemberFailureReason.sessionStarted,
+      );
+    }
+    final host = current.participantForUser(actorUserId);
+    if (host == null || !host.occupiesSeat) {
+      return const RemoveMemberFailure(RemoveMemberFailureReason.notCreator);
+    }
+    Participant? target;
+    for (final person in current.participants) {
+      if (person.id == memberId) {
+        target = person;
+        break;
+      }
+    }
+    if (target == null ||
+        !target.occupiesSeat ||
+        !target.isGuest ||
+        target.invitedBy != actorUserId) {
+      return const RemoveMemberFailure(
+        RemoveMemberFailureReason.memberNotFound,
+      );
+    }
+    final outcome = GroupRules.refundForOrganizer(
+      RefundReason.organizerRemovedMember,
+    );
+    final updatedPeople = <Participant>[];
+    for (final person in current.participants) {
+      if (person.id == target.id) {
+        updatedPeople.add(
+          await _closeSeat(group: current, person: person, outcome: outcome),
+        );
+      } else {
+        updatedPeople.add(person);
+      }
+    }
+    final updated = current.copyWith(
+      participants: updatedPeople,
+      filledSpots: _occupied(updatedPeople),
+    );
+    _database.groups[index] = updated;
+    _syncWaitlist(updated, now);
+    return RemoveMemberSuccess(updated);
+  }
+
+  @override
   Future<EditGroupResult> edit(
     String groupId, {
     required String actorUserId,
@@ -1240,6 +1376,23 @@ class FakeGroupRepository implements GroupRepository {
         );
       }
     }
+  }
+
+  /// Cadeira que [userId] vai pagar. Sem [memberId], é a própria.
+  Participant? _seatToPay(Group group, String userId, String? memberId) {
+    final host = group.participantForUser(userId);
+    if (host == null || !host.occupiesSeat) return null;
+    if (memberId == null) return host;
+    for (final person in group.participants) {
+      if (person.id != memberId) continue;
+      if (!person.isGuest ||
+          person.invitedBy != userId ||
+          !person.occupiesSeat) {
+        return null;
+      }
+      return person;
+    }
+    return null;
   }
 
   String _payerId(Participant person) {

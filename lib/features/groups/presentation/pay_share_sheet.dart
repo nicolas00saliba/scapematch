@@ -110,6 +110,7 @@ Future<PaySheetOutcome> showPayShareSheet({
   Future<bool> Function()? isShareSettled,
   void Function(int chargedCents)? onPixIssued,
   Duration pixCheckInterval = const Duration(seconds: 4),
+  String title = 'Pagar minha parte',
 }) async {
   final outcome = await showModalBottomSheet<PaySheetOutcome>(
     context: context,
@@ -138,6 +139,7 @@ Future<PaySheetOutcome> showPayShareSheet({
         isShareSettled: isShareSettled,
         onPixIssued: onPixIssued,
         pixCheckInterval: pixCheckInterval,
+        title: title,
       );
     },
   );
@@ -164,6 +166,7 @@ class PayShareSheet extends ConsumerStatefulWidget {
     this.isShareSettled,
     this.onPixIssued,
     this.pixCheckInterval = const Duration(seconds: 4),
+    this.title = 'Pagar minha parte',
   });
 
   final int amountCents;
@@ -182,6 +185,7 @@ class PayShareSheet extends ConsumerStatefulWidget {
   /// Avisa a tela do grupo que um Pix foi gerado, com o valor cobrado.
   final void Function(int chargedCents)? onPixIssued;
   final Duration pixCheckInterval;
+  final String title;
   final PointSpendChoice? points;
   final Future<PointSpendChoice?> Function(int points)? requotePoints;
   final int discountCents;
@@ -615,7 +619,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                   children: [
                     Text(
-                      'Pagar minha parte',
+                      widget.title,
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3,
