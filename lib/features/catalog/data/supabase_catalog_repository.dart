@@ -19,7 +19,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const venueVitrineColumns =
     'id, city_id, name, neighborhood, street_address, address_number, '
     'postal_code, latitude, longitude, category, badge, status, created_at, '
-    'receives_payments, featured_rank, finance_ready';
+    'receives_payments, featured_rank, finance_ready, is_partner, '
+    'logo_asset, logo_on_dark';
 
 const roomColumns =
     'id, venue_id, name, theme, category, game_type, capacity, '
@@ -200,7 +201,14 @@ class SupabaseCatalogRepository implements CatalogRepository {
         for (final row in rooms)
           row['id'] as String: roomFromRow(
             row,
-            photoUrls: photoUrls[row['id'] as String] ?? const [],
+            photoUrls: [
+              for (final url in photoUrls[row['id'] as String] ?? const <String>[])
+                if (!url.startsWith('assets/')) url,
+            ],
+            photoAssets: [
+              for (final url in photoUrls[row['id'] as String] ?? const <String>[])
+                if (url.startsWith('assets/')) url,
+            ],
           ),
       },
       slots: [
@@ -242,6 +250,7 @@ class _CatalogSnap {
       cityId: house.cityId,
       cityName: city?.name ?? house.cityId,
       houseFeaturedRank: house.featuredRank,
+      acceptsBookings: house.receivesPayments,
     );
   }
 }
@@ -255,16 +264,16 @@ City cityFromRow(Map<String, dynamic> row) {
   );
 }
 
-/// Casas da vitrine que o app mostra no mapa e na Home.
+/// Casas da vitrine que o app mostra no mapa, na Home e na busca.
 ///
-/// `receives_payments` falso fica de fora, no mesmo critério de
-/// [venueReceivesGroups]. Sem a coluna, a casa continua visível.
+/// Parceira aprovada entra mesmo com `receives_payments` falso. Nesse
+/// caso o cartão mostra [reservasEmBreveLabel] e a reserva fica desligada.
 List<Map<String, dynamic>> venuesOpenForCatalog(
   Iterable<Map<String, dynamic>> rows,
 ) {
   return [
     for (final row in rows)
-      if (venueReceivesGroups(row)) Map<String, dynamic>.from(row),
+      if (venueListedForPlayers(row)) Map<String, dynamic>.from(row),
   ];
 }
 
@@ -283,12 +292,15 @@ EscapeHouse houseFromRow(Map<String, dynamic> row) {
     receivesPayments: venueReceivesGroups(row),
     financeReady: venueFinanceReady(row),
     featuredRank: optionalRank(row['featured_rank']),
+    logoAsset: textOf(row['logo_asset']),
+    logoOnDark: row['logo_on_dark'] == true,
   );
 }
 
 EscapeRoom roomFromRow(
   Map<String, dynamic> row, {
   List<String> photoUrls = const [],
+  List<String> photoAssets = const [],
 }) {
   return EscapeRoom(
     id: row['id'] as String,
@@ -302,6 +314,7 @@ EscapeRoom roomFromRow(
     durationMinutes: intOf(row['duration_minutes'], fallback: 60),
     difficulty: difficultyOf(textOf(row['difficulty'])),
     priceCents: intOf(row['price_cents']),
+    pricePublished: row['price_cents'] != null,
     gameType: textOf(row['game_type']).isEmpty
         ? 'escape-room'
         : textOf(row['game_type']),
@@ -311,6 +324,7 @@ EscapeRoom roomFromRow(
     accent: roomAccentFromColumn(intOf(row['accent'])),
     featuredRank: optionalRank(row['featured_rank']),
     photoUrls: photoUrls,
+    photoAssets: photoAssets,
   );
 }
 

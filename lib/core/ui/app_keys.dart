@@ -256,6 +256,7 @@ abstract final class AppKeys {
   static const housesSection = Key('houses-section');
   static const housesRetry = Key('houses-retry');
   static Key houseCard(String id) => Key('house-card-$id');
+  static Key houseBookingsClosed(String id) => Key('house-bookings-closed-$id');
   static Key carouselItem(String id, int index) =>
       Key('carousel-item-$id-$index');
   static Key carouselFrame(String id) => Key('carousel-frame-$id');

@@ -12,6 +12,8 @@ void main() {
     await pumpParceiro(tester);
     await tester.tap(find.byKey(PartnerKeys.partnerSignup));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(PartnerKeys.partnerNewHouse));
+    await tester.pumpAndSettle();
 
     expect(find.text(PartnerMessages.venueCity), findsWidgets);
     expect(find.text(PartnerMessages.venueState), findsWidgets);

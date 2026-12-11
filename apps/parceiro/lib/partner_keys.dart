@@ -9,6 +9,12 @@ abstract final class PartnerKeys {
   static const partnerLoginError = Key('partner-login-error');
   static const partnerQuickDemo = Key('partner-quick-demo');
   static const partnerSignup = Key('partner-signup');
+  static const catalogSearch = Key('catalog-search');
+  static const partnerNewHouse = Key('partner-new-house');
+  static const catalogClaim = Key('catalog-claim');
+  static const catalogClaimSent = Key('catalog-claim-sent');
+  static const catalogDuplicate = Key('catalog-duplicate');
+  static Key catalogHit(String id) => Key('catalog-hit-$id');
   static const partnerTermsDemo = Key('partner-terms-demo');
   static const partnerAdminDemo = Key('partner-admin-demo');
   static const partnerSignUp = Key('partner-sign-up');

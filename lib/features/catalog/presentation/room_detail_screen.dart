@@ -11,6 +11,7 @@ import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
@@ -410,13 +411,22 @@ class _RoomDetailState extends State<_RoomDetail> {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              '${formatPrice(room.priceCents)} por pessoa',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w800,
+            if (listing.acceptsBookings && room.pricePublished)
+              Text(
+                '${formatPrice(room.priceCents)} por pessoa',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
+            if (!listing.acceptsBookings)
+              Text(
+                reservasEmBreveLabel,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             const SizedBox(height: 16),
             _actions(context),
           ],
@@ -427,6 +437,13 @@ class _RoomDetailState extends State<_RoomDetail> {
 
   Widget _actions(BuildContext context) {
     final room = listing.room;
+    if (!listing.acceptsBookings) {
+      return FilledButton(
+        key: AppKeys.roomCreateGroup(room.id),
+        onPressed: null,
+        child: const Text(reservasEmBreveLabel),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

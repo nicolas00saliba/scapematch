@@ -25,6 +25,7 @@ class EscapeRoom {
     this.pictures = const [],
     this.photoAssets = const [],
     this.photoUrls = const [],
+    this.pricePublished = true,
     this.logoAsset = '',
     this.logoOnDark = false,
     this.featuredRank,
@@ -49,8 +50,11 @@ class EscapeRoom {
   final int durationMinutes;
   final Difficulty difficulty;
 
-  /// Fictional price per person, in cents. Nothing is charged.
+  /// Preço por pessoa, em centavos. Nada é cobrado na demonstração.
   final int priceCents;
+
+  /// Falso quando o banco não tem preço publicado. A tela esconde o valor.
+  final bool pricePublished;
 
   /// Mesmo id de [GameTypes]. Uma sala antiga sem o campo conta como escape.
   final String gameType;
@@ -112,6 +116,7 @@ class EscapeRoom {
       pictures: pictures ?? this.pictures,
       photoAssets: photoAssets,
       photoUrls: photoUrls ?? this.photoUrls,
+      pricePublished: pricePublished,
       logoAsset: logoAsset,
       logoOnDark: logoOnDark,
       featuredRank: featuredRank,

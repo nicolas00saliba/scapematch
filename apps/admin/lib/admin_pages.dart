@@ -124,36 +124,84 @@ class _CasasPageState extends ConsumerState<CasasPage> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            for (final claim in _claims)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
+            ..._claimGroups(context),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _claimGroups(BuildContext context) {
+    final seen = <String>{};
+    final widgets = <Widget>[];
+    for (final claim in _claims) {
+      if (!seen.add(claim.venueId)) continue;
+      final group = [
+        for (final item in _claims)
+          if (item.venueId == claim.venueId) item,
+      ];
+      final conflict = group.length > 1 || claim.pendingCount > 1;
+      widgets.add(
+        Card(
+          key: Key('admin-fila-${claim.venueId}'),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(conflict ? 'Conflito' : _claimKind(claim)),
+                Text(claim.venueName),
+                const SizedBox(height: 8),
+                if (conflict)
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(claim.venueName),
-                      Text(claim.claimantLabel),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          FilledButton(
-                            key: Key('admin-aprovar-claim-${claim.id}'),
-                            onPressed: () => _reviewClaim(claim.id, 'approved'),
-                            child: const Text('Aprovar'),
-                          ),
-                          OutlinedButton(
-                            key: Key('admin-recusar-claim-${claim.id}'),
-                            onPressed: () => _reviewClaim(claim.id, 'rejected'),
-                            child: const Text('Recusar'),
-                          ),
-                        ],
-                      ),
+                      for (final item in group)
+                        Expanded(child: _claimCard(item)),
                     ],
-                  ),
-                ),
+                  )
+                else
+                  _claimCard(claim),
+                if (claim.duplicateName.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text('Possível duplicata: ${claim.duplicateName}'),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return widgets;
+  }
+
+  String _claimKind(VenueClaimRow claim) {
+    return claim.kind == 'nova' ? 'Casa nova' : 'Reivindicação';
+  }
+
+  Widget _claimCard(VenueClaimRow claim) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(claim.claimantLabel),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilledButton(
+                key: Key('admin-aprovar-claim-${claim.id}'),
+                onPressed: () => _reviewClaim(claim.id, 'approved'),
+                child: const Text('Aprovar'),
               ),
-          ],
+              OutlinedButton(
+                key: Key('admin-recusar-claim-${claim.id}'),
+                onPressed: () => _reviewClaim(claim.id, 'rejected'),
+                child: const Text('Recusar'),
+              ),
+            ],
+          ),
         ],
       ),
     );

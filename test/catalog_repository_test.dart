@@ -137,14 +137,16 @@ void main() {
     },
   );
 
-  test('vitrine drops a house that does not receive groups and keeps one with no rooms', () {
+  test('vitrine keeps a partner without PagBank and drops a non-partner', () {
     final open = venuesOpenForCatalog([
       _venue(id: 'com', name: 'Casa Com Sala'),
       _venue(id: 'sem', name: 'Casa Sem Sala', neighborhood: ''),
-      _venue(id: 'fora', name: 'Casa Sem Repasse', receivesPayments: false),
+      _venue(id: 'breve', name: 'Casa Sem Repasse', receivesPayments: false),
       _venue(id: 'legado', name: 'Casa Legada', includePayments: false),
+      _venue(id: 'oculta', name: 'Só catálogo', isPartner: false),
+      _venue(id: 'pendente', name: 'Pendente', status: 'pending'),
     ]);
-    expect(open.map((row) => row['id']), ['com', 'sem', 'legado']);
+    expect(open.map((row) => row['id']), ['com', 'sem', 'breve', 'legado']);
 
     final houses = [for (final row in open) houseFromRow(row)];
     final rooms = [
@@ -178,14 +180,22 @@ void main() {
       rooms: rooms,
     );
 
-    expect(listings.map((item) => item.house.id), ['com', 'legado', 'sem']);
+    expect(listings.map((item) => item.house.id), [
+      'com',
+      'legado',
+      'breve',
+      'sem',
+    ]);
     expect(listings.singleWhere((item) => item.house.id == 'sem').roomCount, 0);
     expect(listings.singleWhere((item) => item.house.id == 'com').roomCount, 1);
     expect(
       listings.singleWhere((item) => item.house.id == 'legado').roomCount,
       0,
     );
-    expect(listings.every((item) => item.house.receivesPayments), isTrue);
+    expect(
+      listings.singleWhere((item) => item.house.id == 'breve').house.receivesPayments,
+      isFalse,
+    );
   });
 }
 
@@ -195,6 +205,8 @@ Map<String, dynamic> _venue({
   String neighborhood = 'Centro',
   bool receivesPayments = true,
   bool includePayments = true,
+  bool? isPartner,
+  String status = 'approved',
 }) {
   return {
     'id': id,
@@ -205,7 +217,9 @@ Map<String, dynamic> _venue({
     'address_number': '10',
     'latitude': -25.43,
     'longitude': -49.27,
+    'status': status,
     if (includePayments) 'receives_payments': receivesPayments,
     'finance_ready': receivesPayments,
+    'is_partner': ?isPartner,
   };
 }

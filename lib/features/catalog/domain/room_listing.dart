@@ -9,6 +9,7 @@ class RoomListing {
     required this.cityId,
     required this.cityName,
     this.houseFeaturedRank,
+    this.acceptsBookings = true,
   });
 
   final EscapeRoom room;
@@ -19,4 +20,7 @@ class RoomListing {
 
   /// Destaque da casa, quando o Admin marcou uma. Nulo fica de fora.
   final int? houseFeaturedRank;
+
+  /// Falso na parceira sem PagBank. O botão mostra "Reservas em breve".
+  final bool acceptsBookings;
 }

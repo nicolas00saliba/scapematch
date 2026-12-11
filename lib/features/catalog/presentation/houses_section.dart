@@ -9,6 +9,7 @@ import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
+import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/providers/repositories.dart';
 
 /// Casas visíveis da cidade, inclusive as que ainda não publicaram sala.
@@ -29,8 +30,9 @@ const houseCardImageHeight = 112.0;
 String houseCardLabel(HouseListing listing) {
   final place = housePlaceLabel(listing);
   final rooms = houseRoomCountLabel(listing.roomCount);
-  if (place.isEmpty) return '${listing.house.name}. $rooms';
-  return '${listing.house.name}. $place. $rooms';
+  final closed = listing.house.receivesPayments ? '' : ' $reservasEmBreveLabel.';
+  if (place.isEmpty) return '${listing.house.name}. $rooms.$closed';
+  return '${listing.house.name}. $place. $rooms.$closed';
 }
 
 /// Altura do cartão para o carrossel acompanhar o texto e o textScale.
@@ -60,7 +62,17 @@ double houseCardHeight(
     contentWidth,
     1,
   );
-  return (houseCardImageHeight + 12 + title + placeHeight + 4 + count + 12)
+  final closed = listing.house.receivesPayments
+      ? 0.0
+      : 4 +
+            _lineHeight(
+              reservasEmBreveLabel,
+              _countStyle(theme),
+              scaler,
+              contentWidth,
+              1,
+            );
+  return (houseCardImageHeight + 12 + title + placeHeight + 4 + count + closed + 12)
       .ceilToDouble();
 }
 
@@ -134,23 +146,29 @@ class HousesSection extends ConsumerWidget {
             onAction: () => ref.invalidate(homeHousesProvider),
           ),
           data: (listings) {
-            if (listings.isEmpty) {
+            final query = ref.watch(groupSearchQueryProvider);
+            final visible = [
+              for (final listing in listings)
+                if (_matchesHouseQuery(listing, query)) listing,
+            ];
+            if (visible.isEmpty) {
               final ofExample =
                   ref.watch(backendPlanProvider).loadsSampleDatabase
                   ? ' de exemplo'
                   : '';
-              return InlineNotice(
-                message: 'Ainda não há casas$ofExample nesta cidade.',
-              );
+              final message = query.trim().isEmpty
+                  ? 'Ainda não há casas$ofExample nesta cidade.'
+                  : 'Nenhuma casa com "$query" nesta cidade.';
+              return InlineNotice(message: message);
             }
             return LayoutBuilder(
               builder: (context, constraints) {
                 final layout = CarouselLayout.fit(
                   viewport: constraints.maxWidth,
-                  itemCount: listings.length,
+                  itemCount: visible.length,
                   preferredItemWidth: carouselPreferredItemWidth,
                 );
-                final height = listings
+                final height = visible
                     .map(
                       (listing) => houseCardHeight(
                         context,
@@ -163,10 +181,10 @@ class HousesSection extends ConsumerWidget {
                 return ArrowCarousel(
                   id: 'houses',
                   height: height,
-                  itemCount: listings.length,
+                  itemCount: visible.length,
                   preferredItemWidth: carouselPreferredItemWidth,
                   itemBuilder: (context, index) {
-                    return HouseCard(listing: listings[index]);
+                    return HouseCard(listing: visible[index]);
                   },
                 );
               },
@@ -176,6 +194,15 @@ class HousesSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+bool _matchesHouseQuery(HouseListing listing, String query) {
+  final text = query.trim().toLowerCase();
+  if (text.isEmpty) return true;
+  final haystack =
+      '${listing.house.name} ${listing.house.neighborhood} ${listing.cityName}'
+          .toLowerCase();
+  return haystack.contains(text);
 }
 
 /// Cartão da casa: marca, nome, bairro ou cidade, e quantas salas tem.
@@ -228,6 +255,18 @@ class HouseCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: _countStyle(Theme.of(context)),
                     ),
+                    if (!house.receivesPayments) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        reservasEmBreveLabel,
+                        key: AppKeys.houseBookingsClosed(house.id),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _countStyle(Theme.of(context)).copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

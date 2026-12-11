@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
@@ -175,6 +176,7 @@ class _RoomFooter extends StatelessWidget {
           findKey: AppKeys.roomFindGroup(room.id),
           createKey: AppKeys.roomCreateGroup(room.id),
           stacked: plan.stackButtons,
+          acceptsBookings: listing.acceptsBookings,
           onFind: () => context.push('/rooms/${room.id}/groups'),
           onCreate: () => context.push('/groups/new?roomId=${room.id}'),
           findLabel: 'Achar grupo na sala ${room.name}',
@@ -233,6 +235,7 @@ class _RoomActions extends StatelessWidget {
     required this.findKey,
     required this.createKey,
     required this.stacked,
+    required this.acceptsBookings,
     required this.onFind,
     required this.onCreate,
     required this.findLabel,
@@ -242,6 +245,7 @@ class _RoomActions extends StatelessWidget {
   final Key findKey;
   final Key createKey;
   final bool stacked;
+  final bool acceptsBookings;
   final VoidCallback onFind;
   final VoidCallback onCreate;
   final String findLabel;
@@ -249,6 +253,15 @@ class _RoomActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!acceptsBookings) {
+      return _RoomAction(
+        actionKey: createKey,
+        label: reservasEmBreveLabel,
+        semanticsLabel: reservasEmBreveLabel,
+        filled: true,
+        onPressed: null,
+      );
+    }
     final find = _RoomAction(
       actionKey: findKey,
       label: 'Achar grupo',
@@ -299,7 +312,7 @@ class _RoomAction extends StatelessWidget {
   final String label;
   final String semanticsLabel;
   final bool filled;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -349,9 +362,16 @@ _FooterPlan _footerPlan({
 }) {
   final cityWidth =
       _pinSize + 4 + _textWidth(listing.cityName, cityStyle, scaler);
-  final findWidth = _buttonWidth('Achar grupo', buttonStyle, scaler);
-  final createWidth = _buttonWidth('Criar grupo', buttonStyle, scaler);
-  final pairWidth = findWidth + _buttonGap + createWidth;
+  final closed = !listing.acceptsBookings;
+  final findWidth = _buttonWidth(
+    closed ? reservasEmBreveLabel : 'Achar grupo',
+    buttonStyle,
+    scaler,
+  );
+  final createWidth = closed
+      ? 0.0
+      : _buttonWidth('Criar grupo', buttonStyle, scaler);
+  final pairWidth = closed ? findWidth : findWidth + _buttonGap + createWidth;
   final fitsWithCity = cityWidth + _buttonGap + pairWidth <= maxWidth - 8;
   final stackButtons = !fitsWithCity && pairWidth > maxWidth - 8;
   final buttonLine = _buttonLineHeight(

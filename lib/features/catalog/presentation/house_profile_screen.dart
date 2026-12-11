@@ -226,6 +226,17 @@ class _HouseInfo extends StatelessWidget {
               size: 56,
             ),
           if (house.logoAsset.isNotEmpty) const SizedBox(height: 12),
+          if (!house.receivesPayments) ...[
+            Text(
+              reservasEmBreveLabel,
+              key: AppKeys.houseBookingsClosed(house.id),
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Text(
             house.name,
             style: theme.textTheme.headlineSmall?.copyWith(
@@ -318,7 +329,10 @@ class _HouseLists extends ConsumerWidget {
             const Text('Esta casa ainda não publicou salas.')
           else
             for (final room in page.catalog.rooms) ...[
-              _RoomTile(room: room),
+              _RoomTile(
+                room: room,
+                acceptsBookings: page.house.receivesPayments,
+              ),
               const SizedBox(height: 8),
             ],
           const SizedBox(height: 16),
@@ -347,9 +361,10 @@ class _HouseLists extends ConsumerWidget {
 }
 
 class _RoomTile extends StatelessWidget {
-  const _RoomTile({required this.room});
+  const _RoomTile({required this.room, required this.acceptsBookings});
 
   final EscapeRoom room;
+  final bool acceptsBookings;
 
   @override
   Widget build(BuildContext context) {
@@ -399,13 +414,22 @@ class _RoomTile extends StatelessWidget {
                       Text(
                         '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)}',
                       ),
-                      Text(
-                        '${formatPrice(room.priceCents)} por pessoa',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
+                      if (acceptsBookings && room.pricePublished)
+                        Text(
+                          '${formatPrice(room.priceCents)} por pessoa',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      else if (!acceptsBookings)
+                        Text(
+                          reservasEmBreveLabel,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

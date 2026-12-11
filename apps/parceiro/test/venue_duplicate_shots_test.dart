@@ -42,6 +42,7 @@ Future<void> _warning(
 ) async {
   await pumpParceiro(tester, size: size);
   await _tap(tester, find.byKey(PartnerKeys.partnerSignup));
+  await _tap(tester, find.byKey(PartnerKeys.partnerNewHouse));
   await tester.enterText(find.byKey(PartnerKeys.venueName), 'Ninja Centro');
   await tester.enterText(find.byKey(PartnerKeys.venuePostalCode), '80010-000');
   await tester.enterText(find.byKey(PartnerKeys.venueNumber), '120');
@@ -64,6 +65,7 @@ Future<void> _claim(
 ) async {
   await pumpParceiro(tester, size: size);
   await _tap(tester, find.byKey(PartnerKeys.partnerSignup));
+  await _tap(tester, find.byKey(PartnerKeys.partnerNewHouse));
   await tester.enterText(find.byKey(PartnerKeys.venueName), 'Ninja Centro');
   await tester.enterText(find.byKey(PartnerKeys.venuePostalCode), '80010-000');
   await tester.enterText(find.byKey(PartnerKeys.venueNumber), '120');

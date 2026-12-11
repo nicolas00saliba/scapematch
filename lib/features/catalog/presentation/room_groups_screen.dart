@@ -9,6 +9,7 @@ import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
@@ -102,11 +103,17 @@ class RoomGroupsScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   key: AppKeys.roomGroupsCreate(roomId),
-                  onPressed: room == null
+                  onPressed: room == null || !room.acceptsBookings
                       ? null
                       : () => context.push('/groups/new?roomId=$roomId'),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Criar grupo'),
+                  icon: Icon(room != null && !room.acceptsBookings
+                      ? Icons.schedule
+                      : Icons.add),
+                  label: Text(
+                    room != null && !room.acceptsBookings
+                        ? reservasEmBreveLabel
+                        : 'Criar grupo',
+                  ),
                 ),
               ],
             ),

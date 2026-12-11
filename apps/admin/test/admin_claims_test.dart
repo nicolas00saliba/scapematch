@@ -1,4 +1,10 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/app/retry.dart';
@@ -25,6 +31,47 @@ void main() {
     expect(api.claims, isEmpty);
     expect(find.text('Ninja Escape Room'), findsNothing);
     expect(find.text('Ninja Escape'), findsOneWidget);
+  });
+
+  testWidgets('conflito e casa nova ficam lado a lado', (tester) async {
+    final api = MemoryAdminApi();
+    api.claims.addAll([
+      VenueClaimRow(
+        id: 'claim-puzzle-a',
+        venueId: 'casa-puzzle',
+        venueName: 'Puzzle Room',
+        claimantLabel: 'Ana',
+        createdAt: DateTime.utc(2026, 12, 1),
+        pendingCount: 2,
+      ),
+      VenueClaimRow(
+        id: 'claim-puzzle-b',
+        venueId: 'casa-puzzle',
+        venueName: 'Puzzle Room',
+        claimantLabel: 'Bruno',
+        createdAt: DateTime.utc(2026, 12, 2),
+        pendingCount: 2,
+      ),
+      VenueClaimRow(
+        id: 'claim-nova',
+        venueId: 'casa-nova',
+        venueName: 'Casa da Esquina',
+        claimantLabel: 'Carla',
+        createdAt: DateTime.utc(2026, 12, 3),
+        kind: 'nova',
+        duplicateName: 'Puzzle Room',
+      ),
+    ]);
+    await _pump(tester, api);
+    expect(find.text('Conflito'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('Bruno'), findsOneWidget);
+    expect(find.text('Casa nova'), findsOneWidget);
+    expect(find.text('Possível duplicata: Puzzle Room'), findsOneWidget);
+    if (Platform.environment['SCAPEMATCH_PARTNER_SHOTS'] == '1') {
+      await tester.runAsync(_loadAdminFonts);
+      await _shot(tester, 'admin-fila-390.png');
+    }
   });
 
   testWidgets('o admin recusa a reivindicação pendente', (tester) async {
@@ -81,6 +128,41 @@ void main() {
     expect(find.text('Contato oficial gravado.'), findsOneWidget);
     expect(api.audits.any((row) => row.action == 'set_venue_contacts'), isTrue);
   });
+}
+
+Future<void> _loadAdminFonts() async {
+  const dir = '/home/ubuntu/sdk/flutter/bin/cache/artifacts/material_fonts';
+  if (!File('$dir/Roboto-Regular.ttf').existsSync()) return;
+  Future<ByteData> bytes(String file) async {
+    final data = File('$dir/$file').readAsBytesSync();
+    return ByteData.view(Uint8List.fromList(data).buffer);
+  }
+
+  // O Admin pede Poppins. No teste a família recebe o Roboto do SDK
+  // só para o print ficar legível.
+  final poppins = FontLoader('Poppins')
+    ..addFont(bytes('Roboto-Regular.ttf'))
+    ..addFont(bytes('Roboto-Medium.ttf'))
+    ..addFont(bytes('Roboto-Bold.ttf'));
+  await poppins.load();
+}
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  final dir = Directory('/opt/cursor/artifacts')..createSync(recursive: true);
+  tester.view.physicalSize = const Size(390, 844);
+  await tester.pumpAndSettle();
+  final view = tester.binding.renderViews.first;
+  // ignore: invalid_use_of_protected_member
+  final layer = view.layer;
+  final image = await tester.runAsync(
+    () =>
+        (layer! as OffsetLayer).toImage(Offset.zero & view.size, pixelRatio: 1),
+  );
+  final bytes = await tester.runAsync(
+    () => image!.toByteData(format: ui.ImageByteFormat.png),
+  );
+  File('${dir.path}/$name').writeAsBytesSync(bytes!.buffer.asUint8List());
+  image!.dispose();
 }
 
 Future<void> _pump(WidgetTester tester, AdminApi api) async {

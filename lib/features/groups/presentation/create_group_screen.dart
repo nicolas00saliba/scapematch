@@ -54,6 +54,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
     final capacityMessage = _capacityMessage(state);
     final started = state.slotHasStarted(now);
     final joining = state.selectedOpening?.openGroupId != null;
+    final closed = state.house != null && !state.house!.receivesPayments;
 
     return AppScaffold(
       desktopMaxWidth: 720,
@@ -279,14 +280,20 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
       ),
       bottomBar: FilledButton(
         key: AppKeys.createSubmit,
-        onPressed: state.canSubmitAt(now) ? _submit : null,
+        onPressed: closed || !state.canSubmitAt(now) ? null : _submit,
         child: state.submitting
             ? const SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.4),
               )
-            : Text(joining ? 'Pagar e entrar' : 'Criar grupo'),
+            : Text(
+                closed
+                    ? reservasEmBreveLabel
+                    : joining
+                    ? 'Pagar e entrar'
+                    : 'Criar grupo',
+              ),
       ),
     );
   }

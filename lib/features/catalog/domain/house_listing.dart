@@ -52,8 +52,8 @@ String houseInitials(String name) {
 
 /// Casas de uma cidade, na ordem de destaque, inclusive as sem sala.
 ///
-/// [houses] já é o conjunto visível (aprovada, pagamento ligado). Uma sala
-/// de casa fora dessa lista não cria cartão.
+/// [houses] já é o conjunto visível (parceira aprovada). Uma sala de casa
+/// fora dessa lista não cria cartão. Sem PagBank, a casa continua aqui.
 List<HouseListing> assembleHouseListings({
   required String cityId,
   required Map<String, City> cities,
