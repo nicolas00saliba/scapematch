@@ -38,43 +38,57 @@ class _PopularCarousel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final height = rooms
-        .map((listing) => roomCardHeight(context, listing))
-        .reduce(math.max)
-        .ceilToDouble();
-    return Column(
-      key: AppKeys.popularRooms,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minItemWidth = roomCardMinWidth(context);
+        final layout = CarouselLayout.fit(
+          viewport: constraints.maxWidth,
+          itemCount: rooms.length,
+          minItemWidth: minItemWidth,
+        );
+        final height = rooms
+            .map(
+              (listing) =>
+                  roomCardHeight(context, listing, width: layout.itemWidth),
+            )
+            .reduce(math.max)
+            .ceilToDouble();
+        return Column(
+          key: AppKeys.popularRooms,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Text(
-                'Salas mais procuradas',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Salas mais procuradas',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
+                TextButton(
+                  key: AppKeys.popularSeeAll,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    minimumSize: const Size(40, 40),
+                  ),
+                  onPressed: () => context.push('/rooms/popular'),
+                  child: const Text('Ver tudo'),
+                ),
+              ],
             ),
-            TextButton(
-              key: AppKeys.popularSeeAll,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                minimumSize: const Size(40, 40),
-              ),
-              onPressed: () => context.push('/rooms/popular'),
-              child: const Text('Ver tudo'),
+            ArrowCarousel(
+              id: 'popular',
+              height: height,
+              itemCount: rooms.length,
+              minItemWidth: minItemWidth,
+              itemBuilder: (context, index) => RoomCard(listing: rooms[index]),
             ),
           ],
-        ),
-        ArrowCarousel(
-          id: 'popular',
-          height: height,
-          itemCount: rooms.length,
-          itemBuilder: (context, index) => RoomCard(listing: rooms[index]),
-        ),
-      ],
+        );
+      },
     );
   }
 }
