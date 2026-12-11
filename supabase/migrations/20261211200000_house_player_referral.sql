@@ -1,5 +1,6 @@
--- Indicação de casa por uma pessoa. 5% é a sugestão gravada no Admin.
--- Os textos públicos não tratam a origem nem o prazo como regra fixa.
+-- Indicação de casa por uma pessoa.
+-- Padrão definitivo: 5% da parte da EscapeMatch, por 12 meses.
+-- O Admin pode mudar. O texto público diz que valores e prazos podem mudar.
 
 create table public.house_referral_settings (
   id integer primary key default 1 check (id = 1),
@@ -11,7 +12,7 @@ create table public.house_referral_settings (
 );
 
 comment on table public.house_referral_settings is
-  'Sugestão inicial: 5%, sai da parte da EscapeMatch, por 12 meses. O Admin pode mudar. Não é texto público.';
+  'Padrão definitivo: 5% (500 bps) da parte da EscapeMatch (source platform), por 12 meses. O Admin pode mudar.';
 
 insert into public.house_referral_settings (id) values (1)
 on conflict (id) do nothing;
@@ -427,7 +428,7 @@ $$;
 revoke all on function private.confirm_house_referral(uuid)
   from public, anon, authenticated;
 
--- 5% sugerido sobre o valor pago e concluído. Estorno gera desconto.
+-- 5% da parte da EscapeMatch sobre o valor pago e concluído, no prazo padrão de 12 meses. Estorno gera desconto.
 create or replace function public.accrue_house_referral(
   p_venue_id uuid,
   p_basis_cents integer,
@@ -691,9 +692,7 @@ begin
     'rate_bps', v_row.rate_bps,
     'source', v_row.source,
     'term_mode', v_row.term_mode,
-    'term_months', v_row.term_months,
-    'source_is_suggestion', true,
-    'term_is_suggestion', true
+    'term_months', v_row.term_months
   );
 end;
 $$;
@@ -716,7 +715,7 @@ begin
   perform private.admin_require();
   if p_source not in ('platform', 'venue')
     or p_term_mode not in ('months', 'while_active') then
-    raise exception 'sugestao invalida' using errcode = '22023';
+    raise exception 'configuracao invalida' using errcode = '22023';
   end if;
   update public.house_referral_settings
   set rate_bps = p_rate_bps,

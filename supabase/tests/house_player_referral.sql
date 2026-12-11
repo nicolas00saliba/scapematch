@@ -1,4 +1,4 @@
--- Autoindicação não vale. A comissão sugerida é 5% e o estorno desconta.
+-- Autoindicação não vale. O padrão é 5% da parte da EscapeMatch, por 12 meses. O estorno desconta.
 -- A fila de dinheiro não devolve e-mail nem chave Pix.
 
 \set ON_ERROR_STOP on
