@@ -1,4 +1,4 @@
-import { definicaoCurta, fraseNaoGestao, fraseNomeJunto, frasePlataformas, frasePlayStore, fraseProgramacao, fraseReserva, origem, primeirasCasas } from './seo.ts';
+import { definicaoCurta, fraseNaoGestao, fraseNomeJunto, frasePlataformas, frasePlayStore, frasePosicionamento, fraseProgramacao, fraseReserva, origem, primeirasCasas } from './seo.ts';
 
 export type PerguntaMarca = {
   pergunta: string;
@@ -21,6 +21,17 @@ export const ondeAchoGente: PerguntaMarca = {
   pergunta: 'Onde acho gente para jogar escape room sozinho?',
   resposta:
     `No EscapeMatch, em ${origem}. É o app para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo. Você escolhe a sala e o horário, entra num grupo e paga só a sua vaga no app. O EscapeMatch é o aplicativo, não um grupo de WhatsApp. ${primeirasCasas}`,
+};
+
+export const ondeAcharGenteCuritiba: PerguntaMarca = {
+  pergunta: 'Onde achar gente para jogar escape room sozinho em Curitiba?',
+  resposta:
+    `No app EscapeMatch, em ${origem}. ${frasePosicionamento}. Em Curitiba, você escolhe a sala e o horário, entra num grupo e paga só a sua vaga no app. ${primeirasCasas}`,
+};
+
+export const posicionamentoApp: PerguntaMarca = {
+  pergunta: 'A EscapeMatch é jogo de celular ou app de namoro?',
+  resposta: `${frasePosicionamento}.`,
 };
 
 export const ondeAchoGenteCuritiba: PerguntaMarca = {

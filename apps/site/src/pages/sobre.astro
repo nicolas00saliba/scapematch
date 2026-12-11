@@ -4,21 +4,26 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
-import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
-import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../data/perguntas-marca';
+import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, frasePosicionamento, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
+import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, posicionamentoApp, tambemReserva } from '../data/perguntas-marca';
 ---
 
 <Base
   title={tituloSobre}
   description={descricaoSobre}
   path="/sobre"
-  jsonLd={faqPage([oQueEEscapeMatch, oQueE, tambemReserva, ...desambiguacaoMarca])}
+  jsonLd={faqPage([posicionamentoApp, oQueEEscapeMatch, oQueE, tambemReserva, ...desambiguacaoMarca])}
 >
   <PageTop
     titulo="Sobre a EscapeMatch"
     frase={definicao}
   />
   <article class="miolo pagina leitura">
+    <p>{frasePosicionamento}.</p>
+    <section>
+      <h2>{posicionamentoApp.pergunta}</h2>
+      <p>{posicionamentoApp.resposta}</p>
+    </section>
     <h2>{oQueEEscapeMatch.pergunta}</h2>
     <p>{oQueEEscapeMatch.resposta}</p>
     <p>
