@@ -10,6 +10,7 @@ import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/room_card.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
+import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/selected_game_type_controller.dart';
 import 'package:scapematch/providers/repositories.dart';
 
@@ -25,6 +26,14 @@ List<RoomListing> filterRoomsByGameType(
     for (final listing in listings)
       if (listing.room.gameType == gameTypeId) listing,
   ];
+}
+
+bool _matchesRoomQuery(RoomListing listing, String query) {
+  final text = query.trim().toLowerCase();
+  if (text.isEmpty) return true;
+  return '${listing.room.name} ${listing.houseName}'.toLowerCase().contains(
+    text,
+  );
 }
 
 /// Um único carrossel de salas. Cada cartão cria grupo ou acha um já aberto.
@@ -59,7 +68,11 @@ class RoomsCarousel extends ConsumerWidget {
             onAction: () => ref.invalidate(roomCatalogViewModelProvider),
           ),
           data: (listings) {
-            final filtered = filterRoomsByGameType(listings, gameTypeId);
+            final query = ref.watch(groupSearchQueryProvider);
+            final filtered = [
+              for (final listing in filterRoomsByGameType(listings, gameTypeId))
+                if (_matchesRoomQuery(listing, query)) listing,
+            ];
             if (filtered.isEmpty) {
               final kind = gameTypeId == GameTypes.all
                   ? ''
@@ -68,9 +81,10 @@ class RoomsCarousel extends ConsumerWidget {
                   ref.watch(backendPlanProvider).loadsSampleDatabase
                   ? ' de exemplo'
                   : '';
-              return InlineNotice(
-                message: 'Ainda não há salas$ofExample$kind nesta cidade.',
-              );
+              final message = query.trim().isEmpty
+                  ? 'Ainda não há salas$ofExample$kind nesta cidade.'
+                  : 'Nenhuma sala com "$query" nesta cidade.';
+              return InlineNotice(message: message);
             }
             return LayoutBuilder(
               builder: (context, constraints) {

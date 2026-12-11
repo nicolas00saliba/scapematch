@@ -4,6 +4,7 @@ import 'package:scapematch/app/theme.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/municipality_picker.dart';
 import 'package:scapematch_parceiro/features/partner/data/venue_registry.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_board.dart';
+import 'package:scapematch_parceiro/features/partner/domain/venue_catalog.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_duplicate.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_claim_screen.dart';
@@ -25,6 +26,7 @@ class _PartnerVenueSignupScreenState
   final _document = TextEditingController();
   String _cityId = 'curitiba';
   List<VenueConflict> _conflicts = const [];
+  CatalogHouse? _catalogMatch;
   String? _error;
   var _checked = false;
   var _sent = false;
@@ -81,9 +83,15 @@ class _PartnerVenueSignupScreenState
       return;
     }
     final conflicts = ref.read(venueRegistryProvider.notifier).check(draft);
+    final catalogMatch = suggestCatalogHouse(
+      houses: ref.read(venueCatalogProvider),
+      name: draft.name,
+      cityId: draft.cityId,
+    );
     setState(() {
       _checked = true;
       _conflicts = conflicts;
+      _catalogMatch = catalogMatch;
       _error = null;
     });
   }
@@ -146,6 +154,32 @@ class _PartnerVenueSignupScreenState
                   const SizedBox(height: 16),
                   _Sent(marked: _marked),
                 ] else ...[
+                  if (_catalogMatch != null) ...[
+                    const SizedBox(height: 16),
+                    Material(
+                      key: PartnerKeys.catalogDuplicate,
+                      color: ScapeStatusColors.of(context).alertContainer,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              PartnerMessages.isThisHouse,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${_catalogMatch!.name} · ${_catalogMatch!.place}',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   if (_checked && _conflicts.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     _DuplicateBanner(

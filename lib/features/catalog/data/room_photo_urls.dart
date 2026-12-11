@@ -94,6 +94,10 @@ class RoomPhotoUrls {
     final fresh = <String, String>{};
     final missing = <String>[];
     for (final path in paths) {
+      if (path.startsWith('assets/')) {
+        fresh[path] = path;
+        continue;
+      }
       final known = _signed[path];
       if (known != null &&
           known.expiresAt.difference(now) > roomPhotoUrlRenewMargin) {

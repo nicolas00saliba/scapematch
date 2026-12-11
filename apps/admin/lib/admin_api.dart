@@ -253,6 +253,9 @@ class VenueClaimRow {
     required this.venueName,
     required this.claimantLabel,
     required this.createdAt,
+    this.kind = 'reivindicacao',
+    this.pendingCount = 1,
+    this.duplicateName = '',
   });
 
   final String id;
@@ -260,6 +263,15 @@ class VenueClaimRow {
   final String venueName;
   final String claimantLabel;
   final DateTime? createdAt;
+
+  /// `reivindicacao` de uma casa que já existe, ou `nova`.
+  final String kind;
+
+  /// Pedidos pendentes na mesma casa. Mais de um é conflito.
+  final int pendingCount;
+
+  /// Casa parecida, quando o cadastro novo avisou duplicata.
+  final String duplicateName;
 }
 
 class ReviewResult {
@@ -1169,6 +1181,11 @@ class SupabaseAdminApi implements AdminApi {
           venueName: _text(item['venue_name']),
           claimantLabel: _text(item['claimant_label']),
           createdAt: DateTime.tryParse(_text(item['created_at'])),
+          kind: _text(item['kind']).isEmpty ? 'reivindicacao' : _text(item['kind']),
+          pendingCount: item['pending_count'] is num
+              ? (item['pending_count'] as num).toInt()
+              : 1,
+          duplicateName: _text(item['duplicate_name']),
         ),
     ];
   }

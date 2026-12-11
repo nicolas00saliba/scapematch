@@ -18,6 +18,7 @@ import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/motion.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/fiscal/presentation/service_invoice_card.dart';
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
@@ -487,7 +488,11 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                                           _busy || !group.houseAcceptsPayment
                                           ? null
                                           : () => _payGuest(group, person),
-                                      child: const Text('Pagar vaga'),
+                                      child: Text(
+                                        group.houseAcceptsPayment
+                                            ? 'Pagar vaga'
+                                            : reservasEmBreveLabel,
+                                      ),
                                     ),
                                   if (_canRemoveGuest(
                                     group,
@@ -891,7 +896,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
             child: Text(
               group.houseAcceptsPayment
                   ? GroupMessages.payMyShare(formatPrice(group.priceCents))
-                  : GroupMessages.houseCannotReceive,
+                  : reservasEmBreveLabel,
             ),
           ),
         );

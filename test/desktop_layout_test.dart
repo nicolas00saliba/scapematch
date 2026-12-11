@@ -33,7 +33,15 @@ void main() {
 
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byKey(AppKeys.groupWindow), findsOneWidget);
-    expect(find.byType(ScapeLogo), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ScapeLogo &&
+            widget.variant == ScapeLogoVariant.mark &&
+            widget.height > 16,
+      ),
+      findsOneWidget,
+    );
     expect(
       tester.getSize(find.byKey(AppKeys.groupSearch)).width,
       lessThan(520),
@@ -67,7 +75,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsNothing);
-    expect(find.byType(ScapeLogo), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ScapeLogo && widget.variant == ScapeLogoVariant.full,
+      ),
+      findsOneWidget,
+    );
     expect(tester.getTopLeft(find.byKey(AppKeys.homeTab)).dy, lessThan(72));
     expect(
       tester.getCenter(find.byKey(AppKeys.homeTab)).dx,
@@ -210,10 +224,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: webCard,
-        matching: find.textContaining('Confirmado'),
-      ),
+      find.descendant(of: webCard, matching: find.textContaining('Confirmado')),
       findsWidgets,
     );
     expect(

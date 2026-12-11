@@ -47,12 +47,49 @@ class EscapeHouse {
 
   /// Ordem de destaque escolhida no Admin. Nulo fica na ordem comum.
   final int? featuredRank;
+
+  EscapeHouse copyWith({bool? receivesPayments, bool? financeReady}) {
+    return EscapeHouse(
+      id: id,
+      cityId: cityId,
+      name: name,
+      neighborhood: neighborhood,
+      latitude: latitude,
+      longitude: longitude,
+      streetAddress: streetAddress,
+      logoAsset: logoAsset,
+      logoOnDark: logoOnDark,
+      website: website,
+      receivesPayments: receivesPayments ?? this.receivesPayments,
+      financeReady: financeReady ?? this.financeReady,
+      featuredRank: featuredRank,
+    );
+  }
 }
 
-/// A vitrine sem a coluna continua visível. `false` tira a casa da criação.
+/// Texto do cartão e do botão enquanto não dá para reservar.
+/// Vale para a parceira sem PagBank e para a sala sem preço.
+const reservasEmBreveLabel = 'Reservas em breve';
+
+/// A vitrine sem a coluna continua visível. `false` tira a casa da criação
+/// de grupo e da cobrança. A casa parceira continua no catálogo.
 bool venueReceivesGroups(Map<dynamic, dynamic> row) {
   if (!row.containsKey('receives_payments')) return true;
   return row['receives_payments'] != false;
+}
+
+/// Casa que o jogador vê na Home e na busca.
+///
+/// Entra a parceira aprovada, mesmo sem PagBank. Ficam de fora a suspensa,
+/// a pendente, a de teste e a que o catálogo nacional ainda não marcou
+/// como parceira. Sem a coluna `is_partner`, a linha antiga continua visível.
+bool venueListedForPlayers(Map<dynamic, dynamic> row) {
+  if (row['is_partner'] == false) return false;
+  if (row['is_test'] == true) return false;
+  final status = row['status'];
+  if (status != null && status != 'approved') return false;
+  if (row['suspended_at'] != null) return false;
+  return true;
 }
 
 /// Sem a coluna, a demonstração segue podendo pagar. No banco, basta a

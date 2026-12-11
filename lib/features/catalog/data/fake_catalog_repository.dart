@@ -192,7 +192,9 @@ class FakeCatalogRepository implements CatalogRepository {
       houseName: house.name,
       cityId: house.cityId,
       cityName: cityName,
+      houseNeighborhood: house.neighborhood,
       houseFeaturedRank: house.featuredRank,
+      acceptsBookings: house.receivesPayments,
     );
   }
 

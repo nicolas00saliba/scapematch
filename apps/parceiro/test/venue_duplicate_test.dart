@@ -242,6 +242,7 @@ void main() {
   testWidgets('o aviso deixa enviar e abre Esta casa é minha', (tester) async {
     await pumpParceiro(tester, size: const Size(1440, 900));
     await _tap(tester, find.byKey(PartnerKeys.partnerSignup));
+    await _tap(tester, find.byKey(PartnerKeys.partnerNewHouse));
     await tester.enterText(find.byKey(PartnerKeys.venueName), 'Ninja Centro');
     await tester.enterText(
       find.byKey(PartnerKeys.venuePostalCode),
@@ -275,6 +276,7 @@ void main() {
   testWidgets('documento repetido não tem envio', (tester) async {
     await pumpParceiro(tester, size: const Size(390, 844));
     await _tap(tester, find.byKey(PartnerKeys.partnerSignup));
+    await _tap(tester, find.byKey(PartnerKeys.partnerNewHouse));
     await tester.enterText(find.byKey(PartnerKeys.venueName), 'Outra casa');
     await tester.enterText(find.byKey(PartnerKeys.venuePostalCode), '01310000');
     await tester.enterText(find.byKey(PartnerKeys.venueNumber), '9');

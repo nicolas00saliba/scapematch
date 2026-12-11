@@ -17,7 +17,7 @@ import 'package:scapematch_parceiro/features/partner/data/partner_password_reset
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_signup_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_terms_screen.dart';
-import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_signup_screen.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_house_picker_screen.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 import 'package:scapematch_parceiro/partner_mark.dart';
 
@@ -284,7 +284,7 @@ class _PartnerDemoActions extends ConsumerWidget {
           onPressed: () {
             Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (context) => const PartnerVenueSignupScreen(),
+                builder: (context) => const PartnerHousePickerScreen(),
               ),
             );
           },

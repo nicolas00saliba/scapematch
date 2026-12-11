@@ -10,7 +10,9 @@ import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
-import 'package:scapematch/features/catalog/presentation/scape_pin_icon.dart';
+import 'package:scapematch/core/ui/scape_logo.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
+import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 
 /// Largura fixa do cartão no carrossel.
 const roomCardWidth = 300.0;
@@ -167,14 +169,16 @@ class _RoomFooter extends StatelessWidget {
           scaler: scaler,
           maxWidth: constraints.maxWidth,
         );
-        final city = _CityLabel(
-          name: listing.cityName,
-          style: _cityStyle(theme),
+        final city = HousePlaceLine(
+          city: listing.cityName,
+          neighborhood: listing.houseNeighborhood,
         );
         final actions = _RoomActions(
           findKey: AppKeys.roomFindGroup(room.id),
           createKey: AppKeys.roomCreateGroup(room.id),
           stacked: plan.stackButtons,
+          acceptsBookings: listing.bookingsOpen,
+          closedLabel: listing.bookingsClosedLabel,
           onFind: () => context.push('/rooms/${room.id}/groups'),
           onCreate: () => context.push('/groups/new?roomId=${room.id}'),
           findLabel: 'Achar grupo na sala ${room.name}',
@@ -203,36 +207,13 @@ class _RoomFooter extends StatelessWidget {
   }
 }
 
-class _CityLabel extends StatelessWidget {
-  const _CityLabel({required this.name, required this.style});
-
-  final String name;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const ScapePinIcon(size: _pinSize),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _RoomActions extends StatelessWidget {
   const _RoomActions({
     required this.findKey,
     required this.createKey,
     required this.stacked,
+    required this.acceptsBookings,
+    required this.closedLabel,
     required this.onFind,
     required this.onCreate,
     required this.findLabel,
@@ -242,6 +223,8 @@ class _RoomActions extends StatelessWidget {
   final Key findKey;
   final Key createKey;
   final bool stacked;
+  final bool acceptsBookings;
+  final String closedLabel;
   final VoidCallback onFind;
   final VoidCallback onCreate;
   final String findLabel;
@@ -249,6 +232,15 @@ class _RoomActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!acceptsBookings) {
+      return _RoomAction(
+        actionKey: createKey,
+        label: closedLabel,
+        semanticsLabel: closedLabel,
+        filled: true,
+        onPressed: null,
+      );
+    }
     final find = _RoomAction(
       actionKey: findKey,
       label: 'Achar grupo',
@@ -299,7 +291,7 @@ class _RoomAction extends StatelessWidget {
   final String label;
   final String semanticsLabel;
   final bool filled;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -347,11 +339,24 @@ _FooterPlan _footerPlan({
   required TextScaler scaler,
   required double maxWidth,
 }) {
+  final place = housePlaceText(
+    city: listing.cityName,
+    neighborhood: listing.houseNeighborhood,
+  );
   final cityWidth =
-      _pinSize + 4 + _textWidth(listing.cityName, cityStyle, scaler);
-  final findWidth = _buttonWidth('Achar grupo', buttonStyle, scaler);
-  final createWidth = _buttonWidth('Criar grupo', buttonStyle, scaler);
-  final pairWidth = findWidth + _buttonGap + createWidth;
+      ScapeLogo.pinWidthFor(housePlaceLogoSize) +
+      4 +
+      _textWidth(place, cityStyle, scaler);
+  final closed = !listing.bookingsOpen;
+  final findWidth = _buttonWidth(
+    closed ? listing.bookingsClosedLabel : 'Achar grupo',
+    buttonStyle,
+    scaler,
+  );
+  final createWidth = closed
+      ? 0.0
+      : _buttonWidth('Criar grupo', buttonStyle, scaler);
+  final pairWidth = closed ? findWidth : findWidth + _buttonGap + createWidth;
   final fitsWithCity = cityWidth + _buttonGap + pairWidth <= maxWidth - 8;
   final stackButtons = !fitsWithCity && pairWidth > maxWidth - 8;
   final buttonLine = _buttonLineHeight(

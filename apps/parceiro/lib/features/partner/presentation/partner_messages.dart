@@ -229,6 +229,17 @@ abstract final class PartnerMessages {
       'O pedido vai para o admin. Documento, telefone e casas pendentes de outras pessoas não aparecem aqui.';
   static const claimNote = 'Por que a casa é sua?';
   static const claimNoteHint = 'Sem documento e sem telefone.';
+  static const whichHouse = 'Qual é a sua casa?';
+  static const whichHouseBody =
+      'Busque pelo nome ou pela cidade. Se a casa já está no catálogo, o pedido vai para o Admin e as salas ficam com você. Se não está, cadastre uma nova.';
+  static const catalogSearch = 'Nome ou cidade';
+  static const houseNotListed =
+      'Minha casa não está na lista / estou abrindo agora';
+  static const catalogClaimBody =
+      'Complete o CNPJ e o restante no pedido. Nada é cobrado agora. O Admin aprova antes de a casa vender.';
+  static const catalogClaimSent =
+      'Pedido enviado. O Admin aprova antes de a casa vender no app.';
+  static const isThisHouse = 'É esta?';
   static const claimOfferTitle = 'Esta é a sua casa?';
   static String claimOfferBody(String documentKind) {
     final label = switch (documentKind) {

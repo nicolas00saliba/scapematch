@@ -27,7 +27,7 @@ abstract class CatalogRepository {
   /// Casas visíveis da cidade, com a contagem de salas.
   ///
   /// Inclui casa aprovada que ainda não publicou sala. A visibilidade é a
-  /// mesma de [listHousesByCity]: no banco, a vitrine e `receives_payments`.
+  /// mesma de [listHousesByCity]: parceira aprovada, mesmo sem PagBank.
   Future<List<HouseListing>> listHouseListings(String cityId);
 
   /// Uma sala pelo id, em qualquer cidade. Nulo se o id não existe.

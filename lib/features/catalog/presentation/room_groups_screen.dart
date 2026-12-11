@@ -102,11 +102,19 @@ class RoomGroupsScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   key: AppKeys.roomGroupsCreate(roomId),
-                  onPressed: room == null
+                  onPressed: room == null || !room.bookingsOpen
                       ? null
                       : () => context.push('/groups/new?roomId=$roomId'),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Criar grupo'),
+                  icon: Icon(
+                    room != null && !room.bookingsOpen
+                        ? Icons.schedule
+                        : Icons.add,
+                  ),
+                  label: Text(
+                    room != null && !room.bookingsOpen
+                        ? room.bookingsClosedLabel
+                        : 'Criar grupo',
+                  ),
                 ),
               ],
             ),

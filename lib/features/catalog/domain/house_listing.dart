@@ -26,11 +26,24 @@ class HouseListing {
   final String coverUrl;
 }
 
-/// Bairro quando existe. Senão, o nome da cidade. Os dois vazios somem.
+/// Cidade e, se houver, o bairro. A cidade vem primeiro.
+///
+/// Sem bairro fica só a cidade. Sem cidade fica o bairro. Os dois vazios
+/// somem.
 String housePlaceLabel(HouseListing listing) {
-  final neighborhood = listing.house.neighborhood.trim();
-  if (neighborhood.isNotEmpty) return neighborhood;
-  return listing.cityName.trim();
+  return housePlaceText(
+    city: listing.cityName,
+    neighborhood: listing.house.neighborhood,
+  );
+}
+
+/// 'Curitiba · Rebouças', ou só um dos dois quando o outro falta.
+String housePlaceText({required String city, required String neighborhood}) {
+  final place = city.trim();
+  final area = neighborhood.trim();
+  if (place.isEmpty) return area;
+  if (area.isEmpty) return place;
+  return '$place · $area';
 }
 
 /// "Sem salas ainda", "1 sala" ou "N salas".
@@ -52,8 +65,8 @@ String houseInitials(String name) {
 
 /// Casas de uma cidade, na ordem de destaque, inclusive as sem sala.
 ///
-/// [houses] já é o conjunto visível (aprovada, pagamento ligado). Uma sala
-/// de casa fora dessa lista não cria cartão.
+/// [houses] já é o conjunto visível (parceira aprovada). Uma sala de casa
+/// fora dessa lista não cria cartão. Sem PagBank, a casa continua aqui.
 List<HouseListing> assembleHouseListings({
   required String cityId,
   required Map<String, City> cities,

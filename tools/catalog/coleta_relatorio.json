@@ -1,0 +1,56 @@
+{
+  "raw_rows": 96,
+  "catalog_rows": 88,
+  "duplicates_removed": 8,
+  "by_source": {
+    "escapersbr": 88
+  },
+  "by_uf": {
+    "AM": 1,
+    "BA": 3,
+    "DF": 3,
+    "ES": 2,
+    "GO": 2,
+    "MG": 4,
+    "MS": 1,
+    "MT": 1,
+    "PA": 1,
+    "PE": 2,
+    "PR": 7,
+    "RJ": 5,
+    "RN": 1,
+    "RR": 1,
+    "RS": 10,
+    "SC": 9,
+    "SP": 35
+  },
+  "without_address": 4,
+  "without_website_and_instagram": 0,
+  "google_maps": {
+    "collected": false,
+    "reason": "Não coletamos o Google Maps. robots.txt barra /search e /local, que são a listagem. O endereço vem da página do Escapers BR. Leitura de www.google.com: robots permite a listagem. maps.google.com: robots permite a listagem."
+  },
+  "escapersbr": {
+    "source": "escapersbr",
+    "robots": "robots.txt HTTP 404",
+    "allowed": true,
+    "states": 17,
+    "cities": 58,
+    "rows": 96,
+    "errors": []
+  },
+  "escapenavigator": {
+    "source": "escapenavigator",
+    "robots": "robots permite a listagem",
+    "allowed": true,
+    "rows": 0,
+    "errors": []
+  },
+  "not_invented": [
+    "CEP",
+    "CNPJ",
+    "telefone",
+    "renda mensal",
+    "preço"
+  ]
+}
