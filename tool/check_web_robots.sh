@@ -3,6 +3,9 @@
 # O deploy (deploy-web.yml) publica no GitHub Pages, que ignora _headers
 # e não envia X-Robots-Tag. A meta robots é o sinal que o Google lê.
 # Não pode haver Disallow: o rastreador precisa baixar o HTML.
+# O link do site oficial fica no DOM, com texto, fora de noscript e sem
+# display:none. Na abertura ele usa a classe sr-only (recorte): o
+# rastreador ainda lê, e a pessoa não vê o link antes da splash.
 set -euo pipefail
 
 raiz=$(cd "$(dirname "$0")/.." && pwd)
@@ -119,10 +122,11 @@ def conferir_html(path):
         )
     links = [item for item in pagina.links if eh_oficial(item["href"])]
     if not links:
-        raise SystemExit(f"{path}: falta o link visível para {oficial}/")
+        raise SystemExit(f"{path}: falta o link para {oficial}/")
     if not any(item["texto"] and not item["escondido"] for item in links):
         raise SystemExit(
-            f"{path}: o link para {oficial}/ está escondido ou sem texto"
+            f"{path}: o link para {oficial}/ está fora do DOM "
+            "(display:none, hidden ou noscript) ou sem texto"
         )
     if "flutter_bootstrap.js" in texto:
         removidos = ids_no_primeiro_frame(texto)
