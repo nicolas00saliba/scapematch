@@ -7,6 +7,17 @@ const groupId = "11111111-1111-1111-1111-111111111111";
 const userId = "22222222-2222-2222-2222-222222222222";
 const venueId = "33333333-3333-3333-3333-333333333333";
 const cardId = "55555555-5555-5555-5555-555555555555";
+const guestMemberId = "77777777-7777-4777-8777-777777777777";
+const guestReserveKeys = [
+  "p_amount_cents",
+  "p_commission_bps",
+  "p_group_id",
+  "p_idempotency_key",
+  "p_member_id",
+  "p_user_id",
+  "p_venue_id",
+  "p_wallet_id",
+];
 const leaseMs = 2 * 60 * 1000;
 
 type Charge = {
@@ -26,6 +37,7 @@ type Charge = {
   qr_code: string | null;
   qr_code_base64: string | null;
   guest_seat?: boolean;
+  member_id?: string;
   posted_idempotency_key?: string | null;
   pix_expires_at?: string | null;
   created_at?: string | null;
@@ -49,6 +61,7 @@ type Store = {
   orphans: { provider_ref: string; reason: string }[];
   payments: Payment[];
   calls: string[];
+  rpcArgs: { name: string; args: Record<string, unknown> }[];
   money: number[];
   member: string;
   closed: boolean;
@@ -83,6 +96,7 @@ function makeStore(seed?: Partial<Charge>): Store {
     orphans: [],
     payments: [],
     calls: [],
+    rpcArgs: [],
     money: [],
     member: "pending",
     closed: false,
@@ -140,8 +154,14 @@ function adminFor(store: Store) {
   ) => {
     const group = String(args.p_group_id);
     const user = String(args.p_user_id);
+    const memberId = typeof args.p_member_id === "string"
+      ? args.p_member_id
+      : "";
     let row = store.charges.find((item) =>
-      item.group_id === group && item.user_id === user
+      memberId
+        ? item.member_id === memberId
+        : item.group_id === group && item.user_id === user &&
+          item.guest_seat !== true
     );
     let inserted = false;
     if (!row) {
@@ -155,7 +175,8 @@ function adminFor(store: Store) {
         status: "creating",
         provider_ref: null,
         idempotency_key: String(args.p_idempotency_key),
-        guest_seat: false,
+        guest_seat: Boolean(memberId),
+        member_id: memberId || undefined,
         wallet_id: String(args.p_wallet_id),
         commission_bps: Number(args.p_commission_bps),
         reserved_at: freshAt(),
@@ -212,6 +233,13 @@ function adminFor(store: Store) {
             user_id: userId,
             attendance: "confirmed",
             payment_status: store.member,
+          }, {
+            id: guestMemberId,
+            group_id: groupId,
+            user_id: null,
+            invited_by: userId,
+            attendance: "joined",
+            payment_status: "pending",
           }];
         }
         return store.charges;
@@ -282,6 +310,7 @@ function adminFor(store: Store) {
     },
     rpc(name: string, args: Record<string, unknown>) {
       return lock(() => {
+        store.rpcArgs.push({ name, args });
         if (name === "claim_installment_quote") {
           return { data: store.quoteOk !== false, error: null };
         }
@@ -375,6 +404,22 @@ function adminFor(store: Store) {
               ...(typeof store.reserveAmountCents === "number"
                 ? { amount_cents: store.reserveAmountCents }
                 : {}),
+            },
+            error: null,
+          };
+        }
+        if (
+          name === "reserve_guest_pix_charge" ||
+          name === "reserve_guest_card_charge"
+        ) {
+          const billing = name === "reserve_guest_pix_charge"
+            ? "PIX"
+            : "CREDIT_CARD";
+          return {
+            data: {
+              ...reserve(billing, args),
+              amount_cents: Number(args.p_amount_cents),
+              house_fixed_cents: 9000,
             },
             error: null,
           };
@@ -1807,4 +1852,160 @@ Deno.test("troca para cartão sem provider_ref espera o QR vencer", async () => 
     false,
   );
   assertEquals(store.calls.includes("release_pix_reservation"), false);
+});
+
+const discountRpcs = [
+  "cap_point_redemption",
+  "hold_point_redemption",
+  "player_payable_cents",
+  "points_reserve_split_cents",
+  "cashback_reserve_split_cents",
+];
+
+function guestRequest(
+  billing: string,
+  key: string,
+  extra: Record<string, unknown> = {},
+): Request {
+  return new Request("https://example.test/create-charge", {
+    method: "POST",
+    body: JSON.stringify({
+      group_id: groupId,
+      member_id: guestMemberId,
+      billing_type: billing,
+      idempotency_key: key,
+      saved_card_id: cardId,
+      points: 10000,
+      ...extra,
+    }),
+  });
+}
+
+function assertFullGuestReserve(
+  call: { name: string; args: Record<string, unknown> },
+  name: string,
+) {
+  assertEquals(call.name, name);
+  assertEquals(Object.keys(call.args).sort(), guestReserveKeys);
+  assertEquals(call.args.p_amount_cents, 10000);
+  assertEquals(call.args.p_member_id, guestMemberId);
+  assertEquals(call.args.p_user_id, userId);
+}
+
+Deno.test("vaga de convidado ignora o desconto orgânico de 10%", async () => {
+  const store = makeStore();
+  store.playerPayableCents = 9000;
+  const response = await createCharge(
+    guestRequest("PIX", "guest-pix-organico"),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.amount_cents, 10000);
+  const reserves = store.rpcArgs.filter((call) =>
+    call.name === "reserve_guest_pix_charge"
+  );
+  assertEquals(reserves.length, 1);
+  assertFullGuestReserve(reserves[0], "reserve_guest_pix_charge");
+  assertEquals(
+    store.rpcArgs.some((call) => discountRpcs.includes(call.name)),
+    false,
+  );
+});
+
+Deno.test("vaga de convidado ignora a primeira reserva elegível", async () => {
+  const store = makeStore();
+  store.playerPayableCents = 8000;
+  const response = await createCharge(
+    guestRequest("PIX", "guest-pix-primeira", {
+      expected_amount_cents: 8000,
+    }),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.amount_cents, 10000);
+  const reserves = store.rpcArgs.filter((call) =>
+    call.name === "reserve_guest_pix_charge"
+  );
+  assertEquals(reserves.length, 1);
+  assertFullGuestReserve(reserves[0], "reserve_guest_pix_charge");
+  assertEquals(
+    store.rpcArgs.some((call) => discountRpcs.includes(call.name)),
+    false,
+  );
+});
+
+Deno.test("cartão salvo do convidado também vai sem subsídio", async () => {
+  const store = makeStore();
+  store.playerPayableCents = 9000;
+  const response = await createCharge(
+    guestRequest("CREDIT_CARD", "guest-card-organico", {
+      expected_amount_cents: 10000,
+      installments: 1,
+    }),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.amount_cents, 10000);
+  const reserves = store.rpcArgs.filter((call) =>
+    call.name === "reserve_guest_card_charge"
+  );
+  assertEquals(reserves.length, 1);
+  assertFullGuestReserve(reserves[0], "reserve_guest_card_charge");
+  assertEquals(
+    store.rpcArgs.some((call) => discountRpcs.includes(call.name)),
+    false,
+  );
+});
+
+Deno.test("repetir o Pix do convidado continua com os 8 parâmetros e o preço cheio", async () => {
+  const store = makeStore();
+  store.playerPayableCents = 9000;
+  const runtime = chargeRuntime(store, providerFor(store, {}));
+  const first = await createCharge(
+    guestRequest("PIX", "guest-pix-idem"),
+    runtime,
+  );
+  assertEquals(first.status, 200);
+  const second = await createCharge(
+    guestRequest("PIX", "guest-pix-idem-2"),
+    runtime,
+  );
+  assert(second.status === 200 || second.status === 409);
+  const reserves = store.rpcArgs.filter((call) =>
+    call.name === "reserve_guest_pix_charge"
+  );
+  assert(reserves.length >= 1);
+  for (const call of reserves) {
+    assertFullGuestReserve(call, "reserve_guest_pix_charge");
+  }
+});
+
+Deno.test("cobrança de cartão do convidado já aberta não manda subsídio", async () => {
+  const store = makeStore({
+    billing_type: "CREDIT_CARD",
+    status: "authorized",
+    provider_ref: "CHAR_GUEST",
+    guest_seat: true,
+    member_id: guestMemberId,
+    amount_cents: 10000,
+  });
+  store.playerPayableCents = 9000;
+  const response = await createCharge(
+    guestRequest("CREDIT_CARD", "guest-card-existente"),
+    chargeRuntime(store, providerFor(store, {})),
+  );
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.amount_cents, 10000);
+  assertEquals(
+    store.rpcArgs.some((call) => call.name === "reserve_guest_card_charge"),
+    false,
+  );
+  assertEquals(
+    store.rpcArgs.some((call) => discountRpcs.includes(call.name)),
+    false,
+  );
 });
