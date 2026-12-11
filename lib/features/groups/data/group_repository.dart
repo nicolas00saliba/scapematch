@@ -4,7 +4,6 @@ import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
-import 'package:scapematch/features/groups/domain/guest_photo.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 
 /// Reads and changes groups.
@@ -88,7 +87,6 @@ abstract class GroupRepository {
     String groupId, {
     required String actorUserId,
     required String name,
-    GuestPhoto? photo,
   });
 
   /// Tira o convidado que este integrante adicionou.

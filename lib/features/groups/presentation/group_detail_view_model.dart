@@ -4,7 +4,6 @@ import 'package:scapematch/features/account/presentation/current_user_provider.d
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
-import 'package:scapematch/features/groups/domain/guest_photo.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
@@ -216,14 +215,11 @@ class GroupDetailViewModel extends AsyncNotifier<Group> {
     }
   }
 
-  Future<AddGuestFailureReason?> addGuest({
-    required String name,
-    GuestPhoto? photo,
-  }) async {
+  Future<AddGuestFailureReason?> addGuest({required String name}) async {
     final user = ref.read(currentUserProvider);
     final result = await ref
         .read(groupRepositoryProvider)
-        .addGuest(groupId, actorUserId: user.id, name: name, photo: photo);
+        .addGuest(groupId, actorUserId: user.id, name: name);
     if (!ref.mounted) return null;
     switch (result) {
       case AddGuestSuccess(:final group):

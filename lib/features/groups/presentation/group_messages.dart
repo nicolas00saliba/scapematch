@@ -119,16 +119,12 @@ abstract final class GroupMessages {
   static const addGuest = 'Adicionar convidado';
   static const addGuestTitle = 'Convidado extra';
   static const addGuestHelp =
-      'A pessoa não precisa criar conta. Ela entra no grupo com o nome e, se quiser, uma foto. Você paga a vaga dela.';
+      'A pessoa não precisa criar conta. Ela entra no grupo com o nome. Você paga a vaga dela.';
   static const guestNameLabel = 'Nome';
   static const guestNameHint = 'Como a pessoa aparece no grupo';
-  static const guestPhoto = 'Adicionar foto';
-  static const guestPhotoChange = 'Trocar foto';
-  static const guestPhotoRemove = 'Tirar foto';
   static const guestSubmit = 'Adicionar ao grupo';
   static const guestNameInvalid =
       'Escreva o nome com até 80 caracteres, sem quebra de linha.';
-  static const guestPhotoInvalid = 'Use uma foto JPG, PNG ou WebP de até 2 MB.';
   static const guestAdded = 'Convidado adicionado';
   static const guestFull = 'Não há vaga para mais um convidado.';
   static const guestRemoved = 'Convidado removido';

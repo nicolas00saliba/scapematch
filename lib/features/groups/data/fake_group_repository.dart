@@ -11,7 +11,6 @@ import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_phase.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
-import 'package:scapematch/features/groups/domain/guest_photo.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
@@ -1026,7 +1025,6 @@ class FakeGroupRepository implements GroupRepository {
     String groupId, {
     required String actorUserId,
     required String name,
-    GuestPhoto? photo,
   }) async {
     await _pause();
     final index = _indexOf(groupId);
@@ -1056,9 +1054,6 @@ class FakeGroupRepository implements GroupRepository {
     if (clean == null) {
       return const AddGuestFailure(AddGuestFailureReason.invalidName);
     }
-    if (photo != null && photo.extension.isEmpty) {
-      return const AddGuestFailure(AddGuestFailureReason.photoRejected);
-    }
     final offers = board.openOfferCount(groupId, now);
     if (!GroupRules.guestSeatOpen(
       totalSpots: current.totalSpots,
@@ -1075,7 +1070,6 @@ class FakeGroupRepository implements GroupRepository {
         isCreator: false,
         isLocalUser: false,
         invitedBy: actorUserId,
-        avatarBytes: photo?.bytes,
       ),
     ];
     final updated = current.copyWith(

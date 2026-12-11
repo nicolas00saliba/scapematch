@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,11 +6,10 @@ import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/groups/data/fake_group_repository.dart';
-import 'package:scapematch/features/groups/data/guest_photo_picker.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
-import 'package:scapematch/features/groups/domain/guest_photo.dart';
+import 'package:scapematch/features/groups/presentation/add_guest_sheet.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_screen.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
@@ -31,20 +28,37 @@ void main() {
     expect(GroupRules.guestName('a' * 81), isNull);
   });
 
-  test('foto aceita jpeg png e webp até 2 MB', () {
-    expect(
-      guestPhotoFromBytes(Uint8List.fromList([0xff, 0xd8, 0xff, 0x00]))
-          ?.contentType,
-      'image/jpeg',
+  testWidgets('a folha do convidado pede só o nome', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => showAddGuestSheet(context),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(GroupMessages.addGuestTitle), findsOneWidget);
+    expect(find.text(GroupMessages.addGuestHelp), findsOneWidget);
     expect(
-      guestPhotoFromBytes(
-        Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      )?.extension,
-      'png',
+      find.descendant(
+        of: find.byType(AddGuestSheet),
+        matching: find.textContaining('foto'),
+      ),
+      findsNothing,
     );
-    expect(guestPhotoFromBytes(Uint8List.fromList([1, 2, 3, 4])), isNull);
-    expect(guestPhotoFromBytes(Uint8List(guestPhotoMaxBytes + 1)), isNull);
+    expect(find.byKey(AppKeys.guestName), findsOneWidget);
+    expect(find.byKey(AppKeys.guestSubmit), findsOneWidget);
   });
 
   test('convidado aparece, a vaga entra no split e o limite segura', () async {
@@ -143,13 +157,11 @@ void main() {
   testWidgets('integrante adiciona o convidado e paga a vaga', (tester) async {
     final now = sampleNow;
     final database = buildSampleDatabase(now: now);
-    final png = _png();
     await pumpScapeMatch(
       tester,
       overrides: [
         clockProvider.overrideWithValue(FixedClock(now)),
         fakeDatabaseProvider.overrideWithValue(database),
-        guestPhotoPickerProvider.overrideWithValue(_FixedPhoto(png)),
       ],
     );
 
@@ -166,9 +178,14 @@ void main() {
 
     await tester.tap(find.byKey(AppKeys.addGuest));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(AppKeys.guestPhoto));
-    await tester.pumpAndSettle();
-    expect(find.byKey(AppKeys.guestFace('draft')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AddGuestSheet),
+        matching: find.textContaining('foto'),
+      ),
+      findsNothing,
+    );
+    expect(find.byKey(AppKeys.guestName), findsOneWidget);
     await tester.enterText(find.byKey(AppKeys.guestName), 'Prima Luna');
     await tester.tap(find.byKey(AppKeys.guestSubmit));
     await tester.pumpAndSettle();
@@ -224,7 +241,13 @@ void main() {
         .firstWhere((person) => person.isGuest);
     expect(paid.displayName, 'Prima Luna');
     expect(paid.payment, PaymentStatus.paid);
-    expect(paid.avatarBytes, png);
+    expect(
+      find.descendant(
+        of: find.byKey(AppKeys.guestFace(paid.id)),
+        matching: find.text('P'),
+      ),
+      findsOneWidget,
+    );
   });
 }
 
@@ -234,27 +257,4 @@ FakeGroupRepository _groups() {
     clock: FixedClock(sampleNow),
     latency: Duration.zero,
   );
-}
-
-Uint8List _png() {
-  return Uint8List.fromList(const [
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, //
-    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, //
-    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, //
-    0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, //
-    0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, //
-    0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00, //
-    0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, //
-    0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, //
-    0x42, 0x60, 0x82,
-  ]);
-}
-
-class _FixedPhoto implements GuestPhotoPicker {
-  const _FixedPhoto(this.bytes);
-
-  final Uint8List bytes;
-
-  @override
-  Future<GuestPhoto?> pick() async => guestPhotoFromBytes(bytes);
 }
