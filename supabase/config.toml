@@ -41,6 +41,10 @@ verify_jwt = true
 [functions.reconcile-payments]
 verify_jwt = false
 
+# O cron manda x-house-referral-mail-secret, não um JWT.
+[functions.house-referral-mail]
+verify_jwt = false
+
 # O cron manda x-ledger-reconcile-secret, não um JWT. A função só faz GET.
 [functions.ledger-reconcile]
 verify_jwt = false
