@@ -1,19 +1,13 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
-import 'package:scapematch/features/groups/data/guest_photo_picker.dart';
-import 'package:scapematch/features/groups/domain/guest_photo.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 
-/// Nome e foto opcional antes de sentar o convidado.
+/// Nome antes de sentar o convidado.
 class GuestDraft {
-  const GuestDraft({required this.name, this.photo});
+  const GuestDraft({required this.name});
 
   final String name;
-  final GuestPhoto? photo;
 }
 
 Future<GuestDraft?> showAddGuestSheet(BuildContext context) {
@@ -28,44 +22,21 @@ Future<GuestDraft?> showAddGuestSheet(BuildContext context) {
   );
 }
 
-class AddGuestSheet extends ConsumerStatefulWidget {
+class AddGuestSheet extends StatefulWidget {
   const AddGuestSheet({super.key});
 
   @override
-  ConsumerState<AddGuestSheet> createState() => _AddGuestSheetState();
+  State<AddGuestSheet> createState() => _AddGuestSheetState();
 }
 
-class _AddGuestSheetState extends ConsumerState<AddGuestSheet> {
+class _AddGuestSheetState extends State<AddGuestSheet> {
   final _name = TextEditingController();
-  GuestPhoto? _photo;
   String? _error;
-  var _picking = false;
 
   @override
   void dispose() {
     _name.dispose();
     super.dispose();
-  }
-
-  Future<void> _pick() async {
-    setState(() {
-      _picking = true;
-      _error = null;
-    });
-    GuestPhoto? photo;
-    try {
-      photo = await ref.read(guestPhotoPickerProvider).pick();
-    } on Object {
-      photo = null;
-      if (mounted) {
-        setState(() => _error = GroupMessages.guestPhotoInvalid);
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _picking = false;
-      if (photo != null) _photo = photo;
-    });
   }
 
   void _submit() {
@@ -74,14 +45,13 @@ class _AddGuestSheetState extends ConsumerState<AddGuestSheet> {
       setState(() => _error = GroupMessages.guestNameInvalid);
       return;
     }
-    Navigator.pop(context, GuestDraft(name: name, photo: _photo));
+    Navigator.pop(context, GuestDraft(name: name));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final photo = _photo;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -112,32 +82,6 @@ class _AddGuestSheetState extends ConsumerState<AddGuestSheet> {
               ),
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                _PhotoPreview(bytes: photo?.bytes),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton(
-                    key: AppKeys.guestPhoto,
-                    onPressed: _picking ? null : _pick,
-                    child: Text(
-                      photo == null
-                          ? GroupMessages.guestPhoto
-                          : GroupMessages.guestPhotoChange,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (photo != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => setState(() => _photo = null),
-                  child: const Text(GroupMessages.guestPhotoRemove),
-                ),
-              ),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -156,26 +100,6 @@ class _AddGuestSheetState extends ConsumerState<AddGuestSheet> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _PhotoPreview extends StatelessWidget {
-  const _PhotoPreview({required this.bytes});
-
-  final Uint8List? bytes;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final data = bytes;
-    return CircleAvatar(
-      key: AppKeys.guestFace('draft'),
-      radius: 28,
-      backgroundColor: scheme.primaryContainer,
-      foregroundColor: scheme.onPrimaryContainer,
-      backgroundImage: data == null ? null : MemoryImage(data),
-      child: data == null ? const Icon(Icons.person_outline) : null,
     );
   }
 }
