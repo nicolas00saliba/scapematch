@@ -2675,8 +2675,12 @@ main {
     display: none;
   }
 
-  .hero-mock {
+  .hero-apoio {
     order: 3;
+  }
+
+  .hero-mock {
+    order: 4;
     width: 240px;
     margin: 16px auto 0;
   }
@@ -2688,11 +2692,11 @@ main {
   }
 
   .hero-ganho {
-    order: 4;
+    order: 5;
   }
 
   .hero .selos-lojas {
-    order: 5;
+    order: 6;
   }
 }
 

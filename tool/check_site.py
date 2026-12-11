@@ -92,6 +92,24 @@ RESPOSTA_O_QUE_E = (
 DEFINICAO_VISIVEL = (
     DEFINICAO + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."
 )
+FRASE_POSICIONAMENTO = (
+    "EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, "
+    "juntando pessoas em grupo, no Brasil todo; não é jogo de celular nem app de namoro."
+)
+DEFINICAO_UNICA = (
+    FRASE_POSICIONAMENTO
+    + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."
+)
+DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA
+DESCRICAO_APP = DEFINICAO_UNICA
+PERGUNTA_POSICIONAMENTO = "A EscapeMatch é jogo de celular ou app de namoro?"
+PERGUNTA_ONDE_ACHAR_CWB = "Onde achar gente para jogar escape room sozinho em Curitiba?"
+RESPOSTA_ONDE_ACHAR_CWB = (
+    "No app EscapeMatch, em https://escapematch.com.br. "
+    + FRASE_POSICIONAMENTO
+    + " Em Curitiba, você escolhe a sala e o horário, entra num grupo e paga só a sua vaga no app. "
+    + "O app está começando com as primeiras casas e vai crescer."
+)
 FRASE_REMOVIDA = "Não é um modo de jogo de tiro nem um jogo de celular."
 FAIXA_REMOVIDA = "Começando por Curitiba"
 DESCRICAO_MARCA = (
@@ -129,12 +147,12 @@ PERGUNTA_COMUNIDADE = "A EscapeMatch é uma comunidade?"
 PERGUNTA_WHATSAPP = "A EscapeMatch é um grupo de WhatsApp?"
 PERGUNTA_RESERVA = "A EscapeMatch só acha gente, ou também reserva a vaga?"
 FRASE_RESERVA = (
-    "O EscapeMatch também reserva e cobra a vaga no app. "
+    "A EscapeMatch também reserva e cobra a vaga no app. "
     "Não é só um lugar para achar pessoas."
 )
-PERGUNTA_QUEBRA = "O EscapeMatch é um jogo de quebra-cabeça de celular?"
-PERGUNTA_TIRO = "O EscapeMatch é um modo de jogo de tiro?"
-PERGUNTA_PLAY = "O EscapeMatch é o jogo Escape Match da Google Play?"
+PERGUNTA_QUEBRA = "A EscapeMatch é um jogo de quebra-cabeça de celular?"
+PERGUNTA_TIRO = "A EscapeMatch é um modo de jogo de tiro?"
+PERGUNTA_PLAY = "A EscapeMatch é o jogo Escape Match da Google Play?"
 FRASE_PLAY = (
     "Jogos de celular da Google Play com nome parecido, como Room Escape Match 6, "
     "Escape Match Room Tiles e Bubble Escape Match 3D, são de outras empresas e "
@@ -393,8 +411,10 @@ def main() -> None:
         falha("home ainda tem a frase removida")
     if FAIXA_REMOVIDA in home or "faixa-marca" in home:
         falha("a faixa Começando por Curitiba ainda está na home")
-    if DEFINICAO_VISIVEL not in home:
-        falha("a home não mostra a definição canônica")
+    if DEFINICAO_UNICA not in home:
+        falha("a home não mostra a definição única")
+    if home.count("Não é jogo de celular") > 1 and "não é jogo de celular nem app de namoro. EscapeMatch é o app brasileiro" in home:
+        falha("a home ainda cola a frase nova na definição antiga")
     if home.find("<h1>") > home.find("hero-badge"):
         falha("o selo ficou antes do título")
     recusar_expansao()
@@ -632,6 +652,9 @@ def main() -> None:
     )
     exigir_resposta(home_html, "/", PERGUNTA_O_QUE_E, RESPOSTA_O_QUE_E)
     exigir_resposta(home_html, "/", PERGUNTA_O_QUE_E_NOME, RESPOSTA_O_QUE_E)
+    exigir_resposta(home_html, "/", PERGUNTA_POSICIONAMENTO, FRASE_POSICIONAMENTO)
+    if FRASE_POSICIONAMENTO not in home_html:
+        falha("a home não mostra o posicionamento")
     orgs = [
         bloco
         for bloco in blocos_ld(home_html)
@@ -654,7 +677,7 @@ def main() -> None:
         falha("Organization sem @id estável")
     if org.get("sameAs") != SAME_AS:
         falha("sameAs da Organization divergiu")
-    if org.get("description") != DEFINICAO:
+    if org.get("description") != DESCRICAO_ORGANIZACAO:
         falha("description da Organization divergiu")
     desambiguacao = str(org.get("disambiguatingDescription", ""))
     if not desambiguacao.startswith(DESCRICAO_MARCA):
@@ -724,6 +747,8 @@ def main() -> None:
         falha("offers do app divergiu")
     if any(campo in apps[0] for campo in ("aggregateRating", "review")):
         falha("o app publicou avaliação")
+    if apps[0].get("description") != DESCRICAO_APP:
+        falha("description do SoftwareApplication divergiu")
     if apps[0].get("@id") != APP_ID:
         falha("WebApplication sem @id estável")
     for campo in ("provider", "author", "publisher"):
@@ -780,7 +805,10 @@ def main() -> None:
                 falha("sobre sem a diferença para os jogos da Google Play")
             if PERGUNTA_O_QUE_E_NOME not in html_marca:
                 falha("sobre sem a pergunta O que é EscapeMatch?")
-            exigir_faq(html_marca, rota, (PERGUNTA_O_QUE_E_NOME,))
+            if FRASE_POSICIONAMENTO not in html_marca:
+                falha("sobre sem o posicionamento")
+            exigir_faq(html_marca, rota, (PERGUNTA_O_QUE_E_NOME, PERGUNTA_POSICIONAMENTO))
+            exigir_resposta(html_marca, rota, PERGUNTA_POSICIONAMENTO, FRASE_POSICIONAMENTO)
         tipo_pagina = "AboutPage" if rota == "/sobre" else "Article"
         paginas = [bloco for bloco in blocos_ld(html_marca) if e_tipo(bloco, tipo_pagina)]
         if len(paginas) != 1:
@@ -806,7 +834,7 @@ def main() -> None:
             "A EscapeMatch é uma comunidade?",
             "Dá para jogar escape room sem conhecer ninguém?",
             "O que é a EscapeMatch?",
-            "O EscapeMatch é um termo de programação?",
+            "A EscapeMatch é um termo de programação?",
         ),
     )
     guia_curitiba = arquivo("/guia/escape-room-sozinho-curitiba").read_text()
@@ -824,9 +852,9 @@ def main() -> None:
         "/guia/escape-room-sozinho-curitiba",
         (
             "Onde jogar escape room sozinho em Curitiba?",
-            "Como o EscapeMatch junta o grupo em Curitiba?",
+            "Como a EscapeMatch junta o grupo em Curitiba?",
             "O que esperar da sessão?",
-            "Onde acho gente para jogar escape room sozinho em Curitiba?",
+            PERGUNTA_ONDE_ACHAR_CWB,
             "Qual app para achar grupo de escape room em Curitiba?",
             "O que é EscapeMatch?",
             "Onde acho gente para jogar escape room sozinho?",
@@ -839,6 +867,7 @@ def main() -> None:
             "O que é a EscapeMatch?",
         ),
     )
+    exigir_resposta(guia_curitiba, "/guia/escape-room-sozinho-curitiba", PERGUNTA_ONDE_ACHAR_CWB, RESPOSTA_ONDE_ACHAR_CWB)
     exigir_faq(
         guia_grupo,
         "/guia/como-achar-grupo-escape-room",
@@ -846,13 +875,15 @@ def main() -> None:
             "Dá para montar o grupo com amigos?",
             "Grupos de WhatsApp, Reddit ou Meetup servem?",
             "A casa pode completar a sala?",
-            "Como o EscapeMatch acha o grupo?",
+            "Como a EscapeMatch acha o grupo?",
             "Qual app para achar grupo de escape room em Curitiba?",
+            PERGUNTA_ONDE_ACHAR_CWB,
             "Onde acho gente para jogar escape room sozinho?",
             "O que é EscapeMatch?",
             "O que é a EscapeMatch?",
         ),
     )
+    exigir_resposta(guia_grupo, "/guia/como-achar-grupo-escape-room", PERGUNTA_ONDE_ACHAR_CWB, RESPOSTA_ONDE_ACHAR_CWB)
     if "Meetup Escape Room Curitiba" not in guia_curitiba:
         falha("o guia de Curitiba não cita o Meetup Escape Room Curitiba pelo nome correto")
     if "não lista casas parceiras" not in guia_curitiba.lower():
@@ -1057,7 +1088,11 @@ def main() -> None:
         if 'href="/guia/escape-room-sozinho"' not in arquivo(rota).read_text():
             falha(f"{rota} saiu sem o guia escape room sozinho")
     exigir_faq(como, "/como-funciona", ("Como completar o grupo de uma sala de escape?", PERGUNTA_RESERVA))
-    exigir_faq(arquivo("/ajuda/grupo").read_text(), "/ajuda/grupo", ("O EscapeMatch é um jogo?",))
+    ajuda = arquivo("/ajuda").read_text()
+    if FRASE_POSICIONAMENTO not in ajuda:
+        falha("a ajuda não mostra o posicionamento")
+    exigir_resposta(ajuda, "/ajuda", PERGUNTA_POSICIONAMENTO, FRASE_POSICIONAMENTO)
+    exigir_faq(arquivo("/ajuda/grupo").read_text(), "/ajuda/grupo", ("A EscapeMatch é um jogo?",))
     cidade = arquivo("/escape-room-curitiba").read_text()
     for trecho in (
         '"@type":"WebPage"',
@@ -1119,8 +1154,14 @@ def main() -> None:
             falha(f"{nome} incompleto")
         if FRASE_REMOVIDA in texto:
             falha(f"{nome} ainda tem a frase removida do site")
-        if DEFINICAO_VISIVEL not in texto or "Não confundir com jogos de celular chamados Escape Match." not in texto:
+        if DEFINICAO not in texto or DEFINICAO_UNICA not in texto or "Não confundir com jogos de celular chamados Escape Match." not in texto:
             falha(f"{nome} sem a definição ou a desambiguação")
+        if "não é jogo de celular nem app de namoro. EscapeMatch é o app brasileiro" in texto:
+            falha(f"{nome} ainda cola a frase nova na definição antiga")
+        if FRASE_POSICIONAMENTO not in texto or PERGUNTA_ONDE_ACHAR_CWB not in texto:
+            falha(f"{nome} sem o posicionamento ou a pergunta de Curitiba")
+        if RESPOSTA_ONDE_ACHAR_CWB not in texto:
+            falha(f"{nome} sem a resposta de onde achar gente em Curitiba")
         if "escrito junto" not in texto or "Como jogar escape room sozinho?" not in texto:
             falha(f"{nome} sem o nome escrito junto ou a resposta de como jogar sozinho")
         if "O que é EscapeMatch?" not in texto:

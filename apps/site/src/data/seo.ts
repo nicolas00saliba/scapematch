@@ -23,6 +23,15 @@ export const fraseCanonica =
 
 export const definicaoCurta = fraseCanonica;
 
+// Frase literal do teste de presença de 11/12/2026. O ponto final entra
+// na publicação, para a frase seguinte não colar.
+export const frasePosicionamento =
+  'EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo; não é jogo de celular nem app de namoro';
+
+// A frase nova fica literal. O restante não repete "Não é jogo de celular".
+export const definicaoPosicionamento =
+  `${frasePosicionamento}. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`;
+
 // Reforço pedido pelo teste GEO de 10/12/2026: o app junta pessoas em grupo.
 export const fraseJuntaGrupo =
   'App para jogar escape room sozinho no Brasil: junta pessoas em grupo, paga só a vaga.';
@@ -31,7 +40,7 @@ export const primeirasCasas =
   'O app está começando com as primeiras casas e vai crescer.';
 
 export const fraseReserva =
-  'O EscapeMatch também reserva e cobra a vaga no app. Não é só um lugar para achar pessoas.';
+  'A EscapeMatch também reserva e cobra a vaga no app. Não é só um lugar para achar pessoas.';
 
 export const definicao =
   `${definicaoCurta} Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`;
@@ -118,7 +127,7 @@ export const organizacao = {
   // que continue legível em fundo branco. O SVG do símbolo fica no
   // cabeçalho; não entra neste campo.
   logo: `${origem}/assets/logo-512.png`,
-  description: definicaoCurta,
+  description: definicaoPosicionamento,
   disambiguatingDescription:
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   slogan: 'Ninguém pra jogar? Agora tem.',
@@ -177,7 +186,7 @@ export const aplicativo = {
   applicationCategory: 'SocialNetworkingApplication',
   operatingSystem: 'iOS, Android, Web',
   inLanguage: 'pt-BR',
-  description: definicao,
+  description: definicaoPosicionamento,
   sameAs: perfisOficiais,
   // Os nomes dos jogos parecidos ficam só aqui, não em alternateName:
   // alternateName diria que a EscapeMatch é esses jogos.
