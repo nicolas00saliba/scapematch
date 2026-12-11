@@ -76,6 +76,8 @@ abstract class AdminApi {
   Future<String?> provisionWallet(String venueId);
   Future<List<VenueClaimRow>> venueClaims();
   Future<List<CatalogPlayRequestRow>> catalogPlayRequests();
+  Future<List<ReferralPayoutRow>> referralPayouts();
+  Future<void> approveReferralPayout(String id);
   Future<void> reviewVenueClaim(String id, String decision);
   Future<void> setVenueContacts(String venueId, String email, String phone);
   Future<PaymentsBoard> payments();
@@ -245,6 +247,18 @@ class NamedRank {
   final String name;
   final String subtitle;
   final int? rank;
+}
+
+class ReferralPayoutRow {
+  const ReferralPayoutRow({
+    required this.id,
+    required this.venueName,
+    required this.amountCents,
+  });
+
+  final String id;
+  final String venueName;
+  final int amountCents;
 }
 
 class CatalogPlayRequestRow {
@@ -1220,6 +1234,25 @@ class SupabaseAdminApi implements AdminApi {
               : 0,
         ),
     ];
+  }
+
+  @override
+  Future<List<ReferralPayoutRow>> referralPayouts() async {
+    return [
+      for (final item in _list(await _rpc('admin_house_referral_payouts')))
+        ReferralPayoutRow(
+          id: _text(item['id']),
+          venueName: _text(item['venue_name']),
+          amountCents: item['amount_cents'] is num
+              ? (item['amount_cents'] as num).toInt()
+              : 0,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> approveReferralPayout(String id) async {
+    await _rpc('admin_approve_house_referral_payout', {'p_id': id});
   }
 
   @override
@@ -2218,10 +2251,21 @@ class MemoryAdminApi implements AdminApi {
   Future<List<VenueClaimRow>> venueClaims() async => List.of(claims);
 
   final List<CatalogPlayRequestRow> playRequests = [];
+  final List<ReferralPayoutRow> referralPayoutsQueue = [];
 
   @override
   Future<List<CatalogPlayRequestRow>> catalogPlayRequests() async {
     return List.of(playRequests);
+  }
+
+  @override
+  Future<List<ReferralPayoutRow>> referralPayouts() async {
+    return List.of(referralPayoutsQueue);
+  }
+
+  @override
+  Future<void> approveReferralPayout(String id) async {
+    referralPayoutsQueue.removeWhere((row) => row.id == id);
   }
 
   @override

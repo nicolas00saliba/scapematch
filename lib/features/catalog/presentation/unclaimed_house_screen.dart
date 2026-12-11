@@ -10,6 +10,7 @@ import 'package:scapematch/features/auth/presentation/auth_return.dart';
 import 'package:scapematch/features/catalog/domain/unclaimed_house.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/catalog/presentation/other_houses_section.dart';
+import 'package:scapematch/features/referral/domain/house_referral.dart';
 import 'package:scapematch/providers/repositories.dart';
 import 'package:go_router/go_router.dart';
 
@@ -110,6 +111,11 @@ class _UnclaimedBodyState extends ConsumerState<_UnclaimedBody> {
           key: AppKeys.unclaimedPlay(house.id),
           onPressed: house.requestedByMe || _sending ? null : _request,
           child: const Text(queroJogarAquiLabel),
+        ),
+        TextButton(
+          key: const Key('unclaimed-refer'),
+          onPressed: () => context.push('/indicar'),
+          child: const Text(referHouseLinkLabel),
         ),
         if (visit != null) ...[
           const SizedBox(height: 8),

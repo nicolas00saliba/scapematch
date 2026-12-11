@@ -15,6 +15,7 @@ import 'package:scapematch/features/catalog/presentation/popular_rooms_screen.da
 import 'package:scapematch/features/catalog/presentation/room_category_screen.dart';
 import 'package:scapematch/features/catalog/presentation/house_profile_screen.dart';
 import 'package:scapematch/features/catalog/presentation/unclaimed_house_screen.dart';
+import 'package:scapematch/features/referral/presentation/refer_house_screen.dart';
 import 'package:scapematch/features/catalog/presentation/room_detail_screen.dart';
 import 'package:scapematch/features/catalog/presentation/room_groups_screen.dart';
 import 'package:scapematch/features/groups/presentation/create_group_screen.dart';
@@ -262,6 +263,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           return AccountDestinationScreen(
             destinationName: state.pathParameters['destination']!,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/indicar',
+        name: 'refer-house',
+        pageBuilder: (context, state) {
+          return scapePage(
+            key: state.pageKey,
+            child: ReferHouseScreen(
+              initialCode: state.uri.queryParameters['codigo'] ?? '',
+            ),
           );
         },
       ),

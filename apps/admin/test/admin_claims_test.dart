@@ -14,6 +14,30 @@ import 'package:scapematch_admin/admin_session.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('a fila de dinheiro pede aprovação manual', (tester) async {
+    final api = MemoryAdminApi();
+    api.referralPayoutsQueue.add(
+      const ReferralPayoutRow(
+        id: 'pay-1',
+        venueName: 'Escape 60',
+        amountCents: 1500,
+      ),
+    );
+    await _loadAdminFonts();
+    await _pump(tester, api);
+    await tester.ensureVisible(find.text('Indicações para pagar'));
+    await _shot(tester, 'indicacao-admin-390.png');
+    expect(find.text('Indicações para pagar'), findsOneWidget);
+    expect(find.text('Aprovar para pagar'), findsOneWidget);
+    final approve = find.byKey(const Key('admin-aprovar-indicacao-pay-1'));
+    await tester.ensureVisible(approve);
+    await tester.pumpAndSettle();
+    await tester.tap(approve);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(api.referralPayoutsQueue, isEmpty);
+  });
+
   testWidgets('a fila mostra só o total de pedidos para jogar', (tester) async {
     final api = MemoryAdminApi();
     api.playRequests.add(

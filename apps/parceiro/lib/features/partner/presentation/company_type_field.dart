@@ -27,6 +27,7 @@ class CompanyTypeField extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<String>(
         key: fieldKey,
+        isExpanded: true,
         initialValue: selected,
         decoration: const InputDecoration(
           labelText: 'Tipo de empresa',
@@ -35,7 +36,10 @@ class CompanyTypeField extends StatelessWidget {
         ),
         items: [
           for (final entry in VenueDraft.companyTypes.entries)
-            DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+            DropdownMenuItem(
+              value: entry.key,
+              child: Text(entry.value, overflow: TextOverflow.ellipsis),
+            ),
         ],
         onChanged: (next) {
           if (next != null) onChanged(next);

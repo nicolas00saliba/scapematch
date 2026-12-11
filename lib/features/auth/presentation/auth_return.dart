@@ -10,6 +10,11 @@ String afterAuthLocation(String? next) {
   if (uri == null || uri.hasScheme || uri.hasAuthority || uri.hasFragment) {
     return '/';
   }
+  if (uri.path == '/indicar') {
+    final extra = uri.queryParameters.keys.where((key) => key != 'codigo');
+    if (extra.isNotEmpty) return '/';
+    return uri.toString();
+  }
   if (uri.path == '/account' || uri.path == '/groups/mine') {
     if (uri.hasQuery) {
       return '/';
