@@ -13,6 +13,7 @@ import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/mode/app_mode.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/auth/data/fake_auth_repository.dart';
+import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
@@ -73,6 +74,122 @@ void main() {
     expect(other.isSeen('ch-1'), isFalse);
   });
 
+  test('troca de conta não leva sala nem casa da conta anterior', () async {
+    final ledger = PaymentConfirmationLedger(userId: 'conta-a');
+    await ledger.load();
+    ledger.track(_notice());
+    await ledger.flush();
+
+    await ledger.bindUser('conta-b');
+    expect(ledger.userId, 'conta-b');
+    expect(ledger.uncovered, isEmpty);
+    await ledger.flush();
+
+    final intruder = PaymentConfirmationLedger(userId: 'conta-b');
+    await intruder.load();
+    expect(intruder.uncovered, isEmpty);
+
+    final owner = PaymentConfirmationLedger(userId: 'conta-a');
+    await owner.load();
+    expect(owner.uncovered.single.roomName, 'Sala Iluminati');
+    expect(owner.uncovered.single.houseName, 'Casa Mistério');
+  });
+
+  test('logout zera a fila e não grava cobrança sem conta', () async {
+    final ledger = PaymentConfirmationLedger(userId: 'conta-a');
+    await ledger.load();
+    ledger.track(_notice());
+    await ledger.flush();
+
+    await ledger.bindUser('');
+    expect(ledger.userId, isEmpty);
+    expect(ledger.uncovered, isEmpty);
+    ledger.track(_notice(id: 'ch-solta'));
+    expect(ledger.uncovered, isEmpty);
+    await ledger.flush();
+
+    final owner = PaymentConfirmationLedger(userId: 'conta-a');
+    await owner.load();
+    expect(owner.uncovered.single.chargeId, 'ch-1');
+    expect(owner.uncovered.any((item) => item.chargeId == 'ch-solta'), isFalse);
+  });
+
+  test('cobrança sumida, cancelada ou velha sai da consulta', () {
+    final start = DateTime(2026, 12, 1, 12);
+    final now = DateTime(2026, 12, 11, 12);
+
+    expect(
+      paymentWatchAction(
+        status: null,
+        misses: missingChargeReads,
+        authorized: false,
+        trackedAt: now,
+        now: now,
+      ),
+      PaymentWatchAction.drop,
+    );
+    expect(
+      paymentWatchAction(
+        status: null,
+        misses: 1,
+        authorized: false,
+        trackedAt: now,
+        now: now,
+      ),
+      PaymentWatchAction.wait,
+    );
+    expect(
+      paymentWatchAction(
+        status: 'cancelled',
+        misses: 0,
+        authorized: false,
+        trackedAt: now,
+        now: now,
+      ),
+      PaymentWatchAction.drop,
+    );
+    expect(
+      paymentWatchAction(
+        status: 'pending',
+        misses: 0,
+        authorized: false,
+        trackedAt: start,
+        now: now,
+      ),
+      PaymentWatchAction.drop,
+    );
+    expect(
+      paymentWatchAction(
+        status: 'authorized',
+        misses: 0,
+        authorized: true,
+        trackedAt: now.subtract(const Duration(hours: 49)),
+        now: now,
+      ),
+      PaymentWatchAction.drop,
+    );
+    expect(
+      paymentWatchAction(
+        status: 'authorized',
+        misses: 0,
+        authorized: true,
+        trackedAt: now.subtract(const Duration(hours: 2)),
+        now: now,
+      ),
+      PaymentWatchAction.wait,
+    );
+    expect(
+      paymentWatchAction(
+        status: 'paid',
+        misses: 0,
+        authorized: false,
+        trackedAt: start,
+        now: now,
+      ),
+      PaymentWatchAction.show,
+    );
+  });
+
   test('folha aberta cobre a cobrança e falha some da fila', () async {
     final ledger = PaymentConfirmationLedger(userId: 'conta-a');
     await ledger.load();
@@ -104,9 +221,11 @@ void main() {
         refunded: false,
       ),
     ]);
-    expect(await readChargeStatus(repo, 'a'), 'refunded');
-    expect(await readChargeStatus(repo, 'b'), 'paid');
-    expect(await readChargeStatus(repo, 'c'), isNull);
+    final found = await repo.statusesOf({'a', 'b', 'c'});
+    expect(found['a'], 'refunded');
+    expect(found['b'], 'paid');
+    expect(found.containsKey('c'), isFalse);
+    expect(found.length, 2);
   });
 
   testWidgets('o aviso aparece quando o status vira pago com a folha fechada', (
@@ -189,6 +308,128 @@ void main() {
     await tester.pump(_interval);
     expect(find.text('Pagamento confirmado!'), findsNothing);
     expect(ledger.uncovered, isEmpty);
+  });
+
+  testWidgets('sem cobrança na fila não consulta', (tester) async {
+    var reads = 0;
+    final ledger = PaymentConfirmationLedger(userId: 'user-local');
+    await ledger.load();
+    await _pumpListener(
+      tester,
+      ledger,
+      status: (_) async {
+        reads++;
+        return 'pending';
+      },
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(reads, 0);
+    expect(find.text('Pagamento confirmado!'), findsNothing);
+  });
+
+  testWidgets('a consulta espaça e para fora do primeiro plano', (
+    tester,
+  ) async {
+    var reads = 0;
+    final ledger = PaymentConfirmationLedger(userId: 'user-local');
+    await ledger.load();
+    ledger.track(_notice());
+    await _pumpListener(
+      tester,
+      ledger,
+      backoff: const [
+        Duration(milliseconds: 50),
+        Duration(milliseconds: 120),
+        Duration(milliseconds: 200),
+      ],
+      status: (_) async {
+        reads++;
+        return 'pending';
+      },
+    );
+    expect(reads, 1);
+
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(reads, 1);
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump();
+    expect(reads, 2);
+
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(reads, 2);
+    await tester.pump(const Duration(milliseconds: 30));
+    await tester.pump();
+    expect(reads, 3);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(reads, 3);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump();
+    expect(reads, 4);
+  });
+
+  testWidgets('logout para a consulta da conta anterior', (tester) async {
+    var reads = 0;
+    final ledger = PaymentConfirmationLedger(userId: 'user-local');
+    await ledger.load();
+    ledger.track(_notice());
+    await _pumpListener(
+      tester,
+      ledger,
+      status: (_) async {
+        reads++;
+        return 'pending';
+      },
+    );
+    expect(reads, 1);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('grupo')),
+    );
+    await container.read(authSessionProvider.notifier).signOut();
+    await tester.pump();
+    await tester.pump();
+
+    expect(ledger.userId, isEmpty);
+    expect(ledger.uncovered, isEmpty);
+    final frozen = reads;
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(reads, frozen);
+    expect(find.text('Pagamento confirmado!'), findsNothing);
+  });
+
+  testWidgets('cobrança que não aparece sai depois de três leituras', (
+    tester,
+  ) async {
+    var reads = 0;
+    final ledger = PaymentConfirmationLedger(userId: 'user-local');
+    await ledger.load();
+    ledger.track(_notice());
+    await _pumpListener(
+      tester,
+      ledger,
+      status: (_) async {
+        reads++;
+        return null;
+      },
+    );
+    expect(reads, 1);
+    expect(ledger.uncovered, hasLength(1));
+
+    await tester.pump(_interval);
+    await tester.pump();
+    expect(reads, 2);
+
+    await tester.pump(_interval);
+    await tester.pump();
+    expect(reads, 3);
+    expect(ledger.uncovered, isEmpty);
+
+    await tester.pump(_interval * 5);
+    expect(reads, 3);
   });
 
   testWidgets('a vaga do convidado reabre o mesmo aviso', (tester) async {
@@ -394,10 +635,23 @@ class _GroupPaidShotState extends State<_GroupPaidShot> {
   }
 }
 
+Future<Map<String, String>> _statusMap(
+  Set<String> ids,
+  Future<String?> Function(String chargeId) status,
+) async {
+  final found = <String, String>{};
+  for (final id in ids) {
+    final value = await status(id);
+    if (value != null) found[id] = value;
+  }
+  return found;
+}
+
 Future<void> _pumpListener(
   WidgetTester tester,
   PaymentConfirmationLedger ledger, {
   required Future<String?> Function(String chargeId) status,
+  List<Duration>? backoff,
 }) async {
   final key = GlobalKey<NavigatorState>();
   await tester.pumpWidget(const SizedBox.shrink());
@@ -406,19 +660,23 @@ Future<void> _pumpListener(
       retry: noAutomaticRetry,
       overrides: [
         paymentConfirmationLedgerProvider.overrideWithValue(ledger),
-        paymentChargeStatusProvider.overrideWithValue(status),
+        paymentChargeStatusProvider.overrideWithValue(
+          (ids) => _statusMap(ids, status),
+        ),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
       ],
       child: MaterialApp(
         navigatorKey: key,
         home: PaymentConfirmationListener(
           navigatorKey: key,
-          interval: _interval,
+          backoff:
+              backoff ?? const [_interval, _interval, _interval, _interval],
           child: const Scaffold(body: Text('grupo')),
         ),
       ),
     ),
   );
+  await tester.pump();
   await tester.pump();
 }
 
@@ -448,7 +706,9 @@ Future<void> _pumpPay(
       overrides: [
         backendPlanProvider.overrideWithValue(planFor(AppMode.real)),
         paymentConfirmationLedgerProvider.overrideWithValue(ledger),
-        paymentChargeStatusProvider.overrideWithValue(status),
+        paymentChargeStatusProvider.overrideWithValue(
+          (ids) => _statusMap(ids, status),
+        ),
         paymentMethodsProvider.overrideWith((ref) async => cards),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
       ],
@@ -456,7 +716,7 @@ Future<void> _pumpPay(
         navigatorKey: key,
         home: PaymentConfirmationListener(
           navigatorKey: key,
-          interval: _interval,
+          backoff: const [_interval, _interval, _interval, _interval],
           child: Scaffold(
             body: Builder(
               builder: (context) {

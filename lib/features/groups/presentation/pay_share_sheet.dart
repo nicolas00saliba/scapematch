@@ -402,7 +402,11 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
     }
   }
 
-  void _rememberCharge(String? chargeId, {required bool paid}) {
+  void _rememberCharge(
+    String? chargeId, {
+    required bool paid,
+    bool authorized = false,
+  }) {
     final id = chargeId?.trim() ?? '';
     if (id.isEmpty) return;
     _trackedId = id;
@@ -423,6 +427,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
         startsAt: widget.startsAt,
         groupId: widget.groupId,
         guestMemberId: widget.guestMemberId,
+        authorized: authorized,
       ),
     );
     ledger.cover(id);
@@ -611,6 +616,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
       _rememberCharge(
         view.chargeId,
         paid: view.outcome == PaySheetOutcome.paid,
+        authorized: view.outcome == PaySheetOutcome.reserved,
       );
       setState(() {
         _busy = false;

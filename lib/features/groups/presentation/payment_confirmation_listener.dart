@@ -7,53 +7,32 @@ import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
 import 'package:scapematch/features/payments/data/payment_confirmation_ledger.dart';
-import 'package:scapematch/features/payments/data/player_payments_repository.dart';
 import 'package:scapematch/providers/repositories.dart';
 
-/// Status da cobrança na conta logada. Nulo quando a leitura falha ou a
-/// cobrança ainda não aparece. `my_payments` já devolve a vaga do convidado
-/// paga por quem convidou, porque o `user_id` é de quem pagou.
+/// Status só das cobranças acompanhadas. Não lê o histórico inteiro.
 final paymentChargeStatusProvider =
-    Provider<Future<String?> Function(String chargeId)>((ref) {
+    Provider<Future<Map<String, String>> Function(Set<String> ids)>((ref) {
       final payments = ref.watch(playerPaymentsRepositoryProvider);
-      return (chargeId) => readChargeStatus(payments, chargeId);
+      return payments.statusesOf;
     });
-
-Future<String?> readChargeStatus(
-  PlayerPaymentsRepository payments,
-  String chargeId,
-) async {
-  try {
-    final rows = await payments.list();
-    for (final row in rows) {
-      if (row.id != chargeId) continue;
-      if (row.refunded) return 'refunded';
-      return row.status;
-    }
-  } on Object {
-    return null;
-  }
-  return null;
-}
-
-const _terminalChargeStatus = {'failed', 'cancelled', 'refunded'};
 
 /// Abre o aviso de pagamento quando a cobrança fica paga fora da folha.
 ///
 /// A folha do Pix e a do cartão cobrem a cobrança enquanto estão abertas e
 /// marcam como vista se o aviso aparecer ali. Com a folha fechada, este
-/// ouvinte confere de tempos em tempos e também na próxima abertura.
+/// ouvinte confere só em primeiro plano, com intervalo crescente, e para
+/// quando não há cobrança na fila.
 class PaymentConfirmationListener extends ConsumerStatefulWidget {
   const PaymentConfirmationListener({
     super.key,
     required this.child,
     this.navigatorKey,
-    this.interval = const Duration(seconds: 4),
+    this.backoff = paymentConfirmationBackoff,
   });
 
   final Widget child;
   final GlobalKey<NavigatorState>? navigatorKey;
-  final Duration interval;
+  final List<Duration> backoff;
 
   @override
   ConsumerState<PaymentConfirmationListener> createState() =>
@@ -68,6 +47,8 @@ class _PaymentConfirmationListenerState
   var _busy = false;
   var _again = false;
   var _showing = false;
+  var _foreground = true;
+  var _step = 0;
   String? _boundUser;
 
   @override
@@ -90,19 +71,25 @@ class _PaymentConfirmationListenerState
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(_check());
-    }
+    final foreground = state == AppLifecycleState.resumed;
+    if (foreground == _foreground) return;
+    _foreground = foreground;
+    _timer?.cancel();
+    _timer = null;
+    if (!foreground) return;
+    _step = 0;
+    unawaited(_checkThenSchedule());
   }
 
   void _onLedger() {
+    _timer?.cancel();
+    _timer = null;
     if (_ledger?.uncovered.isEmpty ?? true) {
-      _timer?.cancel();
-      _timer = null;
+      _step = 0;
       return;
     }
-    _schedule();
-    unawaited(_check());
+    _step = 0;
+    unawaited(_checkThenSchedule());
   }
 
   Future<void> _boot() async {
@@ -110,27 +97,37 @@ class _PaymentConfirmationListenerState
     _boundUser = userId;
     await _ledger?.bindUser(userId);
     if (!mounted) return;
+    await _checkThenSchedule();
+  }
+
+  Future<void> _checkThenSchedule() async {
     await _check();
+    if (!mounted || !_foreground || _showing) return;
+    if (_ledger?.uncovered.isEmpty ?? true) {
+      _step = 0;
+      return;
+    }
     _schedule();
   }
 
   void _schedule() {
-    if (_timer != null || _showing) return;
+    _timer?.cancel();
+    _timer = null;
+    final steps = widget.backoff;
+    if (steps.isEmpty || !_foreground || _showing) return;
     if (_ledger?.uncovered.isEmpty ?? true) return;
-    _timer = Timer(widget.interval, () {
+    final index = _step.clamp(0, steps.length - 1);
+    final delay = steps[index];
+    if (_step < steps.length - 1) _step++;
+    _timer = Timer(delay, () {
       _timer = null;
-      unawaited(_tick());
+      unawaited(_checkThenSchedule());
     });
-  }
-
-  Future<void> _tick() async {
-    await _check();
-    if (mounted) _schedule();
   }
 
   Future<void> _check() async {
     final ledger = _ledger;
-    if (ledger == null || !mounted) return;
+    if (ledger == null || !mounted || !_foreground) return;
     if (_busy) {
       _again = true;
       return;
@@ -140,18 +137,47 @@ class _PaymentConfirmationListenerState
       do {
         _again = false;
         await ledger.load();
-        if (!mounted) return;
+        if (!mounted || !_foreground) return;
+        final now = DateTime.now();
         final waiting = List<AwaitingPayment>.of(ledger.uncovered);
+        final fresh = <AwaitingPayment>[];
         for (final notice in waiting) {
+          if (chargeWatchExpired(
+            authorized: notice.authorized,
+            trackedAt: notice.trackedAt,
+            now: now,
+          )) {
+            ledger.drop(notice.chargeId);
+          } else {
+            fresh.add(notice);
+          }
+        }
+        if (fresh.isEmpty || !mounted || !_foreground) return;
+        final statuses = await _statusesOf({
+          for (final notice in fresh) notice.chargeId,
+        });
+        if (!mounted || !_foreground) return;
+        for (final notice in fresh) {
           if (!mounted || _showing) return;
-          final status = await _statusOf(notice.chargeId);
-          if (!mounted || ledger.isCovered(notice.chargeId)) continue;
-          if (status == null) continue;
-          if (_terminalChargeStatus.contains(status)) {
+          if (ledger.isCovered(notice.chargeId)) continue;
+          final status = statuses[notice.chargeId];
+          if (status == null) {
+            ledger.noteMiss(notice.chargeId);
+          } else {
+            ledger.clearMiss(notice.chargeId);
+          }
+          final action = paymentWatchAction(
+            status: status,
+            misses: ledger.misses(notice.chargeId),
+            authorized: notice.authorized,
+            trackedAt: notice.trackedAt,
+            now: now,
+          );
+          if (action == PaymentWatchAction.drop) {
             ledger.drop(notice.chargeId);
             continue;
           }
-          if (status != 'paid') continue;
+          if (action != PaymentWatchAction.show) continue;
           final context = _sheetContext();
           if (context == null) {
             _again = true;
@@ -174,17 +200,18 @@ class _PaymentConfirmationListenerState
           _again = true;
           break;
         }
-      } while (_again && mounted && !_showing);
+      } while (_again && mounted && !_showing && _foreground);
     } finally {
       _busy = false;
     }
   }
 
-  Future<String?> _statusOf(String chargeId) async {
+  Future<Map<String, String>> _statusesOf(Set<String> ids) async {
+    if (ids.isEmpty) return const {};
     try {
-      return await ref.read(paymentChargeStatusProvider)(chargeId);
+      return await ref.read(paymentChargeStatusProvider)(ids);
     } on Object {
-      return null;
+      return const {};
     }
   }
 
@@ -215,9 +242,12 @@ class _PaymentConfirmationListenerState
       final userId = next?.id ?? '';
       if (userId == _boundUser) return;
       _boundUser = userId;
+      _timer?.cancel();
+      _timer = null;
+      _step = 0;
       unawaited(() async {
         await _ledger?.bindUser(userId);
-        if (mounted) await _check();
+        if (mounted) await _checkThenSchedule();
       }());
     });
     return widget.child;
