@@ -293,7 +293,10 @@ export async function createCharge(
         .maybeSingle()
       : await chargeLookup.eq("user_id", user.id).eq("guest_seat", false)
         .maybeSingle();
-    if (existing?.provider === "points" && existing.status === "paid") {
+    if (
+      !payingGuest && existing?.provider === "points" &&
+      existing.status === "paid"
+    ) {
       return json({
         charge_id: existing.id,
         status: "paid",
@@ -357,14 +360,6 @@ export async function createCharge(
       venue.id as string,
     );
     const grossCents = group.price_cents as number;
-    const requested = payingGuest ? 0 : requestedPoints(body.points);
-    const capped = await admin.rpc("cap_point_redemption", {
-      p_group_id: groupId,
-      p_user_id: user.id,
-      p_points: requested,
-    });
-    if (capped.error) throw new Error("pontos");
-    const points = typeof capped.data === "number" ? capped.data : 0;
     const openExisting = Boolean(
       existing &&
         !["failed", "cancelled", "refunded"].includes(existing.status),
@@ -375,40 +370,53 @@ export async function createCharge(
     let grossForReserve: number | null = null;
     let splitPercent: number | null = null;
     let pointsOnly = false;
-    if (openExisting && typeof existing?.amount_cents === "number") {
-      amountCents = existing.amount_cents;
-      const storedSplit = numberOrNull(existing.split_percent);
-      if (storedSplit != null) splitPercent = storedSplit;
-    } else if (points > 0) {
-      const held = await holdPointRedemption(admin, {
-        userId: user.id,
-        idempotencyKey,
-        grossCents,
-        commissionBps,
-        points,
+    // Convidado: preço cheio. Sem pontos, desconto, crédito ou subsídio.
+    if (payingGuest) {
+      amountCents = grossCents;
+    } else {
+      const requested = requestedPoints(body.points);
+      const capped = await admin.rpc("cap_point_redemption", {
+        p_group_id: groupId,
+        p_user_id: user.id,
+        p_points: requested,
       });
-      if (held.points > 0 && (held.chargedCents > 0 || held.pointsOnly)) {
-        if (
-          !held.pointsOnly &&
-          held.houseNetCents != null &&
-          held.splitPercent != null &&
-          !splitMatchesSubsidy(
-            held.splitPercent,
-            held.houseNetCents,
-            held.chargedCents,
-          )
-        ) {
-          throw new Error("split");
+      if (capped.error) throw new Error("pontos");
+      const points = typeof capped.data === "number" ? capped.data : 0;
+      if (openExisting && typeof existing?.amount_cents === "number") {
+        amountCents = existing.amount_cents;
+        const storedSplit = numberOrNull(existing.split_percent);
+        if (storedSplit != null) splitPercent = storedSplit;
+      } else if (points > 0) {
+        const held = await holdPointRedemption(admin, {
+          userId: user.id,
+          idempotencyKey,
+          grossCents,
+          commissionBps,
+          points,
+        });
+        if (held.points > 0 && (held.chargedCents > 0 || held.pointsOnly)) {
+          if (
+            !held.pointsOnly &&
+            held.houseNetCents != null &&
+            held.splitPercent != null &&
+            !splitMatchesSubsidy(
+              held.splitPercent,
+              held.houseNetCents,
+              held.chargedCents,
+            )
+          ) {
+            throw new Error("split");
+          }
+          holdOpen = true;
+          holdKey = idempotencyKey;
+          holdAdmin = admin;
+          amountCents = held.chargedCents;
+          subsidyCents = held.subsidyCents;
+          pointsRedeemed = held.points;
+          grossForReserve = held.grossCents;
+          splitPercent = held.splitPercent;
+          pointsOnly = held.pointsOnly;
         }
-        holdOpen = true;
-        holdKey = idempotencyKey;
-        holdAdmin = admin;
-        amountCents = held.chargedCents;
-        subsidyCents = held.subsidyCents;
-        pointsRedeemed = held.points;
-        grossForReserve = held.grossCents;
-        splitPercent = held.splitPercent;
-        pointsOnly = held.pointsOnly;
       }
     }
     const split = {
@@ -1398,17 +1406,16 @@ async function reservePixCharge(
     const guest = Boolean(input.memberId);
     const { data, error } = await admin.rpc(
       guest ? "reserve_guest_pix_charge" : "reserve_pix_charge",
-      {
-      p_group_id: input.groupId,
-      p_user_id: input.userId,
-      p_venue_id: input.venueId,
-      p_amount_cents: input.amountCents,
-      p_idempotency_key: input.idempotencyKey,
-      p_wallet_id: input.walletId,
-      p_commission_bps: input.commissionBps,
-      ...(guest ? { p_member_id: input.memberId } : {}),
-      ...subsidyArgs(input),
-    },
+      guest ? guestSeatReserveArgs(input) : {
+        p_group_id: input.groupId,
+        p_user_id: input.userId,
+        p_venue_id: input.venueId,
+        p_amount_cents: input.amountCents,
+        p_idempotency_key: input.idempotencyKey,
+        p_wallet_id: input.walletId,
+        p_commission_bps: input.commissionBps,
+        ...subsidyArgs(input),
+      },
     );
     if (isSplitExceeded(error)) throw new SplitExceedsNetError();
     if (error) throw new DbRpcError(error.code ?? "");
@@ -1456,17 +1463,16 @@ async function reserveCardCharge(
     const guest = Boolean(input.memberId);
     const { data, error } = await admin.rpc(
       guest ? "reserve_guest_card_charge" : "reserve_card_charge",
-      {
-      p_group_id: input.groupId,
-      p_user_id: input.userId,
-      p_venue_id: input.venueId,
-      p_amount_cents: input.amountCents,
-      p_idempotency_key: input.idempotencyKey,
-      p_wallet_id: input.walletId,
-      p_commission_bps: input.commissionBps,
-      ...(guest ? { p_member_id: input.memberId } : {}),
-      ...subsidyArgs(input),
-    },
+      guest ? guestSeatReserveArgs(input) : {
+        p_group_id: input.groupId,
+        p_user_id: input.userId,
+        p_venue_id: input.venueId,
+        p_amount_cents: input.amountCents,
+        p_idempotency_key: input.idempotencyKey,
+        p_wallet_id: input.walletId,
+        p_commission_bps: input.commissionBps,
+        ...subsidyArgs(input),
+      },
     );
     if (isSplitExceeded(error)) throw new SplitExceedsNetError();
     if (error) throw new DbRpcError(error.code ?? "");
@@ -1846,6 +1852,28 @@ function numberOrNull(value: unknown): number | null {
     return Number.isFinite(parsed) ? parsed : null;
   }
   return null;
+}
+
+function guestSeatReserveArgs(input: {
+  groupId: string;
+  userId: string;
+  memberId?: string;
+  venueId: string;
+  amountCents: number;
+  idempotencyKey: string;
+  walletId: string;
+  commissionBps: number;
+}): Record<string, unknown> {
+  return {
+    p_group_id: input.groupId,
+    p_user_id: input.userId,
+    p_member_id: input.memberId,
+    p_venue_id: input.venueId,
+    p_amount_cents: input.amountCents,
+    p_idempotency_key: input.idempotencyKey,
+    p_wallet_id: input.walletId,
+    p_commission_bps: input.commissionBps,
+  };
 }
 
 function subsidyArgs(input: SubsidyFields): Record<string, unknown> {
