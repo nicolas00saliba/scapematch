@@ -314,7 +314,6 @@ enum AddGuestFailureReason {
   sessionStarted,
   sessionEnded,
   deadlinePassed,
-  photoRejected,
   unavailable,
 }
 

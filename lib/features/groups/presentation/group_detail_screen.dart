@@ -539,7 +539,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     setState(() => _busy = true);
     final reason = await ref
         .read(groupDetailViewModelProvider(widget.groupId).notifier)
-        .addGuest(name: draft.name, photo: draft.photo);
+        .addGuest(name: draft.name);
     if (!mounted) return;
     setState(() => _busy = false);
     if (reason == null) {
@@ -549,7 +549,6 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     _snack(switch (reason) {
       AddGuestFailureReason.full => GroupMessages.guestFull,
       AddGuestFailureReason.invalidName => GroupMessages.guestNameInvalid,
-      AddGuestFailureReason.photoRejected => GroupMessages.guestPhotoInvalid,
       _ => 'Não foi possível adicionar o convidado.',
     });
   }

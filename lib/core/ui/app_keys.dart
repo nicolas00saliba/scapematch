@@ -127,7 +127,6 @@ abstract final class AppKeys {
   static const payMyShare = Key('pay-my-share');
   static const addGuest = Key('add-guest');
   static const guestName = Key('guest-name');
-  static const guestPhoto = Key('guest-photo');
   static const guestSubmit = Key('guest-submit');
   static Key payGuest(String memberId) => Key('pay-guest-$memberId');
   static Key removeGuest(String memberId) => Key('remove-guest-$memberId');
