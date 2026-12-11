@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:scapematch/app/splash_shell.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
@@ -276,6 +277,8 @@ class _SplashGateState extends State<SplashGate>
   var _loadingPin = false;
   var _motionStarted = false;
   var _pinSettled = false;
+  var _handoffListening = false;
+  var _handedOff = false;
   Timer? _pinTimer;
   ScapePinArt? _pinArt;
 
@@ -315,6 +318,8 @@ class _SplashGateState extends State<SplashGate>
       _decided = true;
       _reduced = !scapeAnimationsEnabled(context);
       if (desktop) {
+        // O site largo não anima. A cortina do HTML sai junto.
+        splashHoldReached();
         return;
       }
       _show = true;
@@ -328,6 +333,7 @@ class _SplashGateState extends State<SplashGate>
     if (_show && desktop) {
       _controller.stop();
       _show = false;
+      splashHoldReached();
     }
   }
 
@@ -400,13 +406,43 @@ class _SplashGateState extends State<SplashGate>
       return;
     }
     _motionStarted = true;
+    // Menos movimento já entra com o logo pronto. O HTML sai na hora
+    // para o fade curto da cortina aparecer.
+    if (_reduced) {
+      splashHoldReached();
+    } else {
+      _handoffListening = true;
+      _controller.addListener(_maybeHandoff);
+    }
     _controller.forward();
+  }
+
+  /// O logo do HTML está na pose de repouso. Quando o Flutter chega nela,
+  /// a página troca um pelo outro sem o logo sumir e voltar.
+  void _maybeHandoff() {
+    if (_handedOff || !mounted) {
+      return;
+    }
+    final shown = splashMotion(
+      _controller.value,
+      reduced: _reduced,
+    ).logoOpacity;
+    if (shown < 0.98) {
+      return;
+    }
+    _handedOff = true;
+    _controller.removeListener(_maybeHandoff);
+    _handoffListening = false;
+    splashHoldReached();
   }
 
   @override
   void dispose() {
     _pinTimer?.cancel();
     _pinArt?.dispose();
+    if (_handoffListening) {
+      _controller.removeListener(_maybeHandoff);
+    }
     _controller.removeStatusListener(_onStatus);
     _controller.dispose();
     super.dispose();

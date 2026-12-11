@@ -107,4 +107,59 @@ pagina '<meta name="robots" content="noindex, nofollow">' \
    <script src="flutter_bootstrap.js"></script>'
 bash "$check" "$tmp/index.html"
 
+pagina '<meta name="robots" content="noindex, nofollow">' \
+  '<div id="scape-splash"><a class="sr-only" href="https://escapematch.com.br/">Site oficial do EscapeMatch</a></div>
+   <script>
+     window.addEventListener("flutter-first-frame", function () {
+       var splash = document.getElementById("scape-splash");
+       if (splash) splash.remove();
+     });
+   </script>
+   <script src="flutter_bootstrap.js"></script>'
+bash "$check" "$tmp/index.html"
+
+python3 - "$raiz" <<'PY'
+import json, pathlib, sys
+raiz = pathlib.Path(sys.argv[1])
+shells = (
+    raiz / "web/index.html",
+    raiz / "apps/parceiro/web/index.html",
+    raiz / "apps/admin/web/index.html",
+)
+for path in shells:
+    text = path.read_text()
+    if 'class="sr-only" href="https://escapematch.com.br/"' not in text:
+        raise SystemExit(f"{path}: o link da abertura voltou a ficar visível")
+    if "Site oficial do EscapeMatch" not in text:
+        raise SystemExit(f"{path}: sumiu o texto do link oficial")
+
+player = (raiz / "web/index.html").read_text()
+partner = (raiz / "apps/parceiro/web/index.html").read_text()
+admin = (raiz / "apps/admin/web/index.html").read_text()
+if "scape-splash-column" not in player or "scape-splash-column" not in partner:
+    raise SystemExit("a abertura do jogador ou do Parceiro perdeu o logo")
+if 'src="icons/logo.svg"' not in admin:
+    raise SystemExit("a abertura do admin perdeu o logo")
+
+def manifesto(path):
+    return json.loads(path.read_text())
+
+# O fundo do manifesto é a cor da splash. O jogador abre no branco da
+# cortina; o petróleo fica no theme_color, que pinta a barra de status.
+player_m = manifesto(raiz / "web/manifest.json")
+partner_m = manifesto(raiz / "apps/parceiro/web/manifest.json")
+admin_m = manifesto(raiz / "apps/admin/web/manifest.json")
+if player_m["background_color"] != "#FFFFFF" or "background: #FFFFFF" not in player:
+    raise SystemExit("a splash do jogador deixou de ser branca")
+if player_m["theme_color"] != "#0F4C4A" or 'content="#0F4C4A"' not in player:
+    raise SystemExit("o theme_color do jogador mudou")
+if partner_m["background_color"] != "#111111" or partner_m["theme_color"] != "#111111":
+    raise SystemExit("o manifesto do Parceiro não está no preto da splash")
+if "background: #111111" not in partner or 'content="#111111"' not in partner:
+    raise SystemExit("a splash do Parceiro deixou de ser #111111")
+if admin_m["background_color"] != "#000000" or "background: #000000" not in admin:
+    raise SystemExit("a splash do admin deixou de ser preta")
+print("abertura e manifesto ok")
+PY
+
 echo "checagem de noindex ok"
