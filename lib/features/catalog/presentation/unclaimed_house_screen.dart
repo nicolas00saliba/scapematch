@@ -44,13 +44,21 @@ class UnclaimedHouseScreen extends ConsumerWidget {
   }
 }
 
-class _UnclaimedBody extends ConsumerWidget {
+class _UnclaimedBody extends ConsumerStatefulWidget {
   const _UnclaimedBody({required this.house});
 
   final UnclaimedHouse house;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_UnclaimedBody> createState() => _UnclaimedBodyState();
+}
+
+class _UnclaimedBodyState extends ConsumerState<_UnclaimedBody> {
+  var _sending = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final house = widget.house;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final visit = house.visitUrl;
@@ -100,7 +108,7 @@ class _UnclaimedBody extends ConsumerWidget {
         const SizedBox(height: 16),
         FilledButton(
           key: AppKeys.unclaimedPlay(house.id),
-          onPressed: house.requestedByMe ? null : () => _request(context, ref),
+          onPressed: house.requestedByMe || _sending ? null : _request,
           child: const Text(queroJogarAquiLabel),
         ),
         if (visit != null) ...[
@@ -115,20 +123,33 @@ class _UnclaimedBody extends ConsumerWidget {
     );
   }
 
-  Future<void> _request(BuildContext context, WidgetRef ref) async {
+  Future<void> _request() async {
+    final house = widget.house;
     final session = ref.read(authSessionProvider);
     if (session == null) {
       context.push(loginLocation('/catalogo/${house.id}'));
       return;
     }
-    final updated = await ref
-        .read(catalogRepositoryProvider)
-        .requestCatalogPlay(house.id);
-    ref.invalidate(unclaimedHouseProvider(house.id));
-    ref.invalidate(otherHousesProvider);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(pessoasQueremJogar(updated.interestCount))),
-    );
+    setState(() => _sending = true);
+    try {
+      final updated = await ref
+          .read(catalogRepositoryProvider)
+          .requestCatalogPlay(house.id);
+      ref.invalidate(unclaimedHouseProvider(house.id));
+      ref.invalidate(otherHousesProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(pessoasQueremJogar(updated.interestCount))),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não deu para registrar agora. Tente de novo.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 }

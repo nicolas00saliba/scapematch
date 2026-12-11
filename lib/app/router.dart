@@ -265,8 +265,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
-      // A sala da Home (`/sala/:id`) vive dentro da aba. Aberta de um grupo,
-      // ela ficaria por baixo. Este caminho é a mesma tela, por cima do grupo.
       GoRoute(
         path: '/catalogo/:catalogId',
         name: 'unclaimed-house',
@@ -279,6 +277,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      // A sala da Home (`/sala/:id`) vive dentro da aba. Aberta de um grupo,
+      // ela ficaria por baixo. Este caminho é a mesma tela, por cima do grupo.
       GoRoute(
         path: '/casa/:houseId',
         name: 'house-profile',

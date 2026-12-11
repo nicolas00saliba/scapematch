@@ -11,10 +11,9 @@ import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/cities/data/selected_city_store.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
-import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
+import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/unclaimed_house.dart';
-import 'package:scapematch/features/catalog/presentation/other_houses_section.dart';
 
 import 'support/pump_app.dart';
 import 'support/sample_clock.dart';
@@ -143,6 +142,33 @@ void main() {
     await _shot(tester, dir, 'outras-sao-paulo-390.png', const Size(390, 844));
   });
 
+  testWidgets('falha ao registrar o pedido mostra o aviso', (tester) async {
+    final catalog = _ThrowingCatalog(loadSampleDatabase());
+    await pumpScapeMatch(
+      tester,
+      viewport: const Size(390, 844),
+      overrides: [
+        clockProvider.overrideWithValue(FixedClock(sampleNow)),
+        catalogRepositoryProvider.overrideWithValue(catalog),
+      ],
+    );
+    final card = find.byKey(AppKeys.unclaimedCard('cat-escape-60-cwb'));
+    await revealCarouselItem(tester, 'other-houses', card);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(AppKeys.unclaimedPlay('cat-escape-60-cwb')));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Não deu para registrar agora. Tente de novo.'),
+      findsOneWidget,
+    );
+    final button = tester.widget<FilledButton>(
+      find.byKey(AppKeys.unclaimedPlay('cat-escape-60-cwb')),
+    );
+    expect(button.onPressed, isNotNull);
+  });
+
   test('a casa sem site nem Instagram não inventa visita', () {
     const house = UnclaimedHouse(
       id: 'x',
@@ -152,6 +178,15 @@ void main() {
     );
     expect(house.visitUrl, isNull);
   });
+}
+
+class _ThrowingCatalog extends FakeCatalogRepository {
+  _ThrowingCatalog(super.database) : super(latency: Duration.zero);
+
+  @override
+  Future<UnclaimedHouse> requestCatalogPlay(String id) async {
+    throw Exception('rede');
+  }
 }
 
 Future<void> _loadFonts() async {
