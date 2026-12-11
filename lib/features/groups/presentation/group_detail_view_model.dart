@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/domain/participant.dart';
+import 'package:scapematch/features/groups/domain/guest_photo.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
@@ -63,14 +65,16 @@ class GroupDetailViewModel extends AsyncNotifier<Group> {
     int points = 0,
   }) async {
     final user = ref.read(currentUserProvider);
-    final result = await ref.read(groupRepositoryProvider).payWithNewCard(
-      groupId,
-      userId: user.id,
-      card: card,
-      installments: installments,
-      expectedAmountCents: expectedAmountCents,
-      points: points,
-    );
+    final result = await ref
+        .read(groupRepositoryProvider)
+        .payWithNewCard(
+          groupId,
+          userId: user.id,
+          card: card,
+          installments: installments,
+          expectedAmountCents: expectedAmountCents,
+          points: points,
+        );
     if (ref.mounted && result is PayShareSuccess) {
       _publish(result.group);
     }
@@ -210,6 +214,108 @@ class GroupDetailViewModel extends AsyncNotifier<Group> {
       case DeleteGroupFailure(:final reason):
         return reason;
     }
+  }
+
+  Future<AddGuestFailureReason?> addGuest({
+    required String name,
+    GuestPhoto? photo,
+  }) async {
+    final user = ref.read(currentUserProvider);
+    final result = await ref
+        .read(groupRepositoryProvider)
+        .addGuest(groupId, actorUserId: user.id, name: name, photo: photo);
+    if (!ref.mounted) return null;
+    switch (result) {
+      case AddGuestSuccess(:final group):
+        _publish(group);
+        return null;
+      case AddGuestFailure(:final reason):
+        return reason;
+    }
+  }
+
+  Future<RemoveMemberFailureReason?> removeGuest(String memberId) async {
+    final user = ref.read(currentUserProvider);
+    final result = await ref
+        .read(groupRepositoryProvider)
+        .removeGuest(groupId, actorUserId: user.id, memberId: memberId);
+    if (!ref.mounted) return null;
+    switch (result) {
+      case RemoveMemberSuccess(:final group):
+        _publish(group);
+        return null;
+      case RemoveMemberFailure(:final reason):
+        return reason;
+    }
+  }
+
+  Future<PayShareResult> payGuestShare(
+    String memberId,
+    PaymentMethodKind kind, {
+    String? savedCardId,
+    int installments = 1,
+    int? expectedAmountCents,
+  }) async {
+    final user = ref.read(currentUserProvider);
+    final result = await ref
+        .read(groupRepositoryProvider)
+        .payShare(
+          groupId,
+          userId: user.id,
+          kind: kind,
+          savedCardId: savedCardId,
+          installments: installments,
+          expectedAmountCents: expectedAmountCents,
+          memberId: memberId,
+        );
+    if (ref.mounted && result is PayShareSuccess) {
+      _publish(result.group);
+    }
+    return result;
+  }
+
+  Future<PayShareResult> payGuestWithNewCard(
+    String memberId,
+    CardDraft card, {
+    int installments = 1,
+    int? expectedAmountCents,
+  }) async {
+    final user = ref.read(currentUserProvider);
+    final result = await ref
+        .read(groupRepositoryProvider)
+        .payWithNewCard(
+          groupId,
+          userId: user.id,
+          card: card,
+          installments: installments,
+          expectedAmountCents: expectedAmountCents,
+          memberId: memberId,
+        );
+    if (ref.mounted && result is PayShareSuccess) {
+      _publish(result.group);
+    }
+    return result;
+  }
+
+  Future<bool> isGuestShareSettled(String memberId) async {
+    final group = await ref.read(groupRepositoryProvider).getById(groupId);
+    if (group == null || !ref.mounted) return false;
+    final before = state.asData?.value;
+    Participant? seat;
+    for (final person in group.participants) {
+      if (person.id == memberId) seat = person;
+    }
+    final now = seat?.payment;
+    PaymentStatus? previous;
+    if (before != null) {
+      for (final person in before.participants) {
+        if (person.id == memberId) previous = person.payment;
+      }
+    }
+    if (before == null || previous != now) {
+      _publish(group);
+    }
+    return now == PaymentStatus.paid;
   }
 
   Future<RemoveMemberFailureReason?> removeMember(String memberId) async {

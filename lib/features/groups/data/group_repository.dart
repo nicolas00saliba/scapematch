@@ -4,6 +4,7 @@ import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
+import 'package:scapematch/features/groups/domain/guest_photo.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 
 /// Reads and changes groups.
@@ -53,6 +54,9 @@ abstract class GroupRepository {
     int points = 0,
     int installments = 1,
     int? expectedAmountCents,
+
+    /// Cadeira de um convidado. Quem paga é [userId], a vaga é desta cadeira.
+    String? memberId,
   });
 
   /// Cotação de 1x a 3x. A demonstração devolve a grade local, sem juro inventado.
@@ -71,11 +75,28 @@ abstract class GroupRepository {
     int installments = 1,
     int? expectedAmountCents,
     int points = 0,
+    String? memberId,
   }) {
     return Future.value(
       const PayShareFailure(PayShareFailureReason.unavailable),
     );
   }
+
+  /// Senta um convidado sem conta. Só um integrante do grupo chama isto.
+  /// A vaga só conta como ocupada no público depois do pagamento.
+  Future<AddGuestResult> addGuest(
+    String groupId, {
+    required String actorUserId,
+    required String name,
+    GuestPhoto? photo,
+  });
+
+  /// Tira o convidado que este integrante adicionou.
+  Future<RemoveMemberResult> removeGuest(
+    String groupId, {
+    required String actorUserId,
+    required String memberId,
+  });
 
   Future<JoinResult> join(
     String groupId, {

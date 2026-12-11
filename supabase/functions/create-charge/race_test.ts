@@ -25,6 +25,7 @@ type Charge = {
   attempt_id: string | null;
   qr_code: string | null;
   qr_code_base64: string | null;
+  guest_seat?: boolean;
   posted_idempotency_key?: string | null;
   pix_expires_at?: string | null;
   created_at?: string | null;
@@ -103,6 +104,7 @@ function makeStore(seed?: Partial<Charge>): Store {
       attempt_id: crypto.randomUUID(),
       qr_code: null,
       qr_code_base64: null,
+      guest_seat: false,
       ...seed,
     });
   }
@@ -153,6 +155,7 @@ function adminFor(store: Store) {
         status: "creating",
         provider_ref: null,
         idempotency_key: String(args.p_idempotency_key),
+        guest_seat: false,
         wallet_id: String(args.p_wallet_id),
         commission_bps: Number(args.p_commission_bps),
         reserved_at: freshAt(),

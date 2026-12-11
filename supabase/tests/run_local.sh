@@ -208,3 +208,7 @@ echo "account data rights ok"
 # supabase/migrations/20261209120000_news_source_url_http_check.sql
 run -f "$root/tests/news_source_url_http_check.sql"
 echo "news source url http check ok"
+
+# supabase/migrations/20261211143000_guest_charge_is_not_host_seat.sql
+run -f "$root/tests/guest_charge_seat.sql"
+echo "guest charge seat ok"

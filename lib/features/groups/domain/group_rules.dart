@@ -1,5 +1,6 @@
 import 'package:dominio/dominio.dart' as dominio;
 import 'package:scapematch/features/groups/domain/attendance.dart';
+import 'package:scapematch/features/groups/domain/participant.dart';
 
 /// Product rules that do not depend on Flutter or on where data is stored.
 ///
@@ -41,6 +42,40 @@ class GroupRules {
 
   static bool canJoin({required int filledSpots, required int totalSpots}) {
     return filledSpots < totalSpots;
+  }
+
+  /// Nome do convidado, já sem espaços sobrando. Nulo quando não serve.
+  static const maxGuestNameLength = 80;
+
+  static String? guestName(String raw) {
+    final name = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.isEmpty || name.runes.length > maxGuestNameLength) {
+      return null;
+    }
+    if (name.runes.any((rune) => rune < 0x20 || rune == 0x7f)) {
+      return null;
+    }
+    return name;
+  }
+
+  /// Cabe mais um convidado. Vaga paga ou reservada ocupa lugar, e o
+  /// convidado também ocupa assim que entra, mesmo antes do pagamento.
+  /// Quem tem conta e ainda não pagou não entra nesta conta: é a mesma
+  /// regra de [canJoin] para integrantes.
+  static bool guestSeatOpen({
+    required int totalSpots,
+    required Iterable<Participant> people,
+    int waitlistOffers = 0,
+  }) {
+    var holding = 0;
+    for (final person in people) {
+      if (!person.occupiesSeat) continue;
+      final paid =
+          person.payment == PaymentStatus.paid ||
+          person.payment == PaymentStatus.reserved;
+      if (paid || person.isGuest) holding++;
+    }
+    return holding + waitlistOffers < totalSpots;
   }
 
   static bool isAlmostFull({

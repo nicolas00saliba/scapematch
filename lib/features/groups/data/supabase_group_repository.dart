@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/core/time/clock.dart';
@@ -15,6 +17,7 @@ import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
+import 'package:scapematch/features/groups/domain/guest_photo.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
@@ -29,7 +32,7 @@ const groupColumns =
 
 const memberColumns =
     'id, group_id, user_id, display_name, is_creator, attendance, '
-    'payment_status, refund_status, refund_reason';
+    'payment_status, refund_status, refund_reason, invited_by, avatar_path';
 
 /// Grupos lidos de `groups_with_counts`. Escrita só pelas funções.
 class SupabaseGroupRepository implements GroupRepository {
@@ -209,6 +212,7 @@ class SupabaseGroupRepository implements GroupRepository {
     int points = 0,
     int installments = 1,
     int? expectedAmountCents,
+    String? memberId,
   }) {
     if (kind == PaymentMethodKind.card &&
         (savedCardId == null || savedCardId.isEmpty)) {
@@ -219,15 +223,17 @@ class SupabaseGroupRepository implements GroupRepository {
         ),
       );
     }
+    final seatKey = memberId ?? userId;
     return _charge(groupId, userId, () {
       return CardPaymentFlow(_invoke).charge(
         groupId: groupId,
-        idempotencyKey: _chargeKey(groupId, userId),
+        idempotencyKey: _chargeKey(groupId, seatKey),
         kind: kind,
         savedCardId: savedCardId,
-        points: points,
+        points: memberId == null ? points : 0,
         installments: installments,
         expectedAmountCents: expectedAmountCents,
+        memberId: memberId,
       );
     });
   }
@@ -240,17 +246,153 @@ class SupabaseGroupRepository implements GroupRepository {
     int installments = 1,
     int? expectedAmountCents,
     int points = 0,
+    String? memberId,
   }) {
+    final seatKey = memberId ?? userId;
     return _charge(groupId, userId, () {
       return CardPaymentFlow(_invoke).payWithNewCard(
         card: card,
         groupId: groupId,
-        idempotencyKey: _chargeKey(groupId, userId),
+        idempotencyKey: _chargeKey(groupId, seatKey),
         installments: installments,
         expectedAmountCents: expectedAmountCents,
-        points: points,
+        points: memberId == null ? points : 0,
+        memberId: memberId,
       );
     });
+  }
+
+  @override
+  Future<AddGuestResult> addGuest(
+    String groupId, {
+    required String actorUserId,
+    required String name,
+    GuestPhoto? photo,
+  }) async {
+    if (_userId == null || _userId != actorUserId) {
+      return const AddGuestFailure(AddGuestFailureReason.notMember);
+    }
+    final clean = GroupRules.guestName(name);
+    if (clean == null) {
+      return const AddGuestFailure(AddGuestFailureReason.invalidName);
+    }
+    String? path;
+    try {
+      if (photo != null) {
+        path = await _uploadGuestPhoto(groupId, photo);
+        if (path == null) {
+          return const AddGuestFailure(AddGuestFailureReason.photoRejected);
+        }
+      }
+      await client.rpc(
+        'add_group_guest',
+        params: {'p_group_id': groupId, 'p_name': clean, 'p_avatar_path': path},
+      );
+    } on PostgrestException catch (error) {
+      await _dropGuestPhoto(path);
+      return AddGuestFailure(_guestFailure(error));
+    } on StorageException {
+      return const AddGuestFailure(AddGuestFailureReason.photoRejected);
+    } on Object {
+      await _dropGuestPhoto(path);
+      return const AddGuestFailure(AddGuestFailureReason.unavailable);
+    }
+    final group = await getById(groupId);
+    if (group == null) {
+      return const AddGuestFailure(AddGuestFailureReason.notFound);
+    }
+    return AddGuestSuccess(group);
+  }
+
+  @override
+  Future<RemoveMemberResult> removeGuest(
+    String groupId, {
+    required String actorUserId,
+    required String memberId,
+  }) async {
+    if (_userId == null || _userId != actorUserId) {
+      return const RemoveMemberFailure(RemoveMemberFailureReason.notCreator);
+    }
+    try {
+      await client.rpc(
+        'remove_own_guest',
+        params: {'p_group_id': groupId, 'p_member_id': memberId},
+      );
+    } on PostgrestException {
+      return const RemoveMemberFailure(
+        RemoveMemberFailureReason.memberNotFound,
+      );
+    }
+    final group = await getById(groupId);
+    if (group == null) {
+      return const RemoveMemberFailure(RemoveMemberFailureReason.notFound);
+    }
+    return RemoveMemberSuccess(group);
+  }
+
+  Future<String?> _uploadGuestPhoto(String groupId, GuestPhoto photo) async {
+    final uid = _userId;
+    final ext = photo.extension;
+    if (uid == null || ext.isEmpty) return null;
+    final path = '$uid/$groupId/${_photoId()}.$ext';
+    await client.storage
+        .from('guest-avatars')
+        .uploadBinary(
+          path,
+          photo.bytes,
+          fileOptions: FileOptions(contentType: photo.contentType),
+        );
+    return path;
+  }
+
+  Future<void> _dropGuestPhoto(String? path) async {
+    if (path == null || path.isEmpty) return;
+    try {
+      await client.storage.from('guest-avatars').remove([path]);
+    } on Object {
+      // A cadeira não foi criada. O arquivo órfão fica no prefixo de quem enviou.
+    }
+  }
+
+  String _photoId() {
+    final bytes = List<int>.generate(16, (_) => _photoRandom.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  static final _photoRandom = Random.secure();
+
+  AddGuestFailureReason _guestFailure(PostgrestException error) {
+    final text = rpcText(code: error.code, message: error.message);
+    if (text.contains('group full') || text.contains('seat reserved')) {
+      return AddGuestFailureReason.full;
+    }
+    if (text.contains('invalid name')) return AddGuestFailureReason.invalidName;
+    if (text.contains('invalid avatar')) {
+      return AddGuestFailureReason.photoRejected;
+    }
+    if (text.contains('not member') || text.contains('42501')) {
+      return AddGuestFailureReason.notMember;
+    }
+    if (text.contains('group cancelled')) {
+      return AddGuestFailureReason.groupCancelled;
+    }
+    if (text.contains('session ended')) {
+      return AddGuestFailureReason.sessionEnded;
+    }
+    if (text.contains('session started')) {
+      return AddGuestFailureReason.sessionStarted;
+    }
+    if (text.contains('prazo') || text.contains('deadline')) {
+      return AddGuestFailureReason.deadlinePassed;
+    }
+    if (text.contains('not found') || text.contains('P0002')) {
+      return AddGuestFailureReason.notFound;
+    }
+    return AddGuestFailureReason.unavailable;
   }
 
   /// Lê o corpo de `create-charge`. Pix sem copia-e-cola não vira sucesso.
@@ -618,7 +760,18 @@ class SupabaseGroupRepository implements GroupRepository {
       for (final row in cities) row['id'] as String: cityFromRow(row),
     };
     final byGroup = <String, List<Map<String, dynamic>>>{};
-    for (final row in members) {
+    for (final raw in members) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      final path = textOf(row['avatar_path']);
+      if (path.isNotEmpty) {
+        try {
+          row['avatar_url'] = await client.storage
+              .from('guest-avatars')
+              .createSignedUrl(path, 3600);
+        } on Object {
+          // Sem URL a cadeira mostra as iniciais.
+        }
+      }
       byGroup.putIfAbsent(row['group_id'] as String, () => []).add(row);
     }
     return [
@@ -693,13 +846,18 @@ Participant participantFromRow(
   Map<String, dynamic> row, {
   required String? localUserId,
 }) {
-  final userId = textOf(row['user_id']);
+  final rawUser = textOf(row['user_id']);
+  final userId = rawUser.isEmpty ? null : rawUser;
+  final invited = textOf(row['invited_by']);
+  final avatar = textOf(row['avatar_url']);
   return Participant(
     id: row['id'] as String,
     userId: userId,
     displayName: textOf(row['display_name']),
     isCreator: row['is_creator'] == true,
     isLocalUser: localUserId != null && userId == localUserId,
+    invitedBy: invited.isEmpty ? null : invited,
+    avatarUrl: avatar.isEmpty ? null : avatar,
     attendance: attendanceOf(textOf(row['attendance'])),
     payment: paymentOf(textOf(row['payment_status'])),
     refund: refundOf(textOf(row['refund_status'])),
