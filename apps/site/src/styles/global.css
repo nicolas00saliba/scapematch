@@ -441,32 +441,13 @@ html.js .menu-abre {
   --selo-respiro: calc(var(--selo-altura) / 4);
 }
 
-.selos-chip {
-  display: inline-flex;
-  align-items: center;
-  margin: 0 0 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #e3f1ee;
-  color: #0f4f4a;
-  font-size: 14px;
-  line-height: 20px;
+.selos-lojas-frase {
+  margin: 0 0 var(--selo-respiro);
+  color: var(--petroleo);
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-size: 0.95rem;
   font-weight: 700;
-}
-
-.selo-loja {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--selo-respiro);
-  min-height: 2.75rem;
-  opacity: 0.55;
-  pointer-events: none;
-  cursor: default;
-}
-
-.selo-loja:hover {
-  opacity: 0.55;
+  letter-spacing: -0.02em;
 }
 
 .selos-lojas-lista {
@@ -479,8 +460,12 @@ html.js .menu-abre {
   padding: 0;
 }
 
-.selos-lojas-lista a,
-.menu-selos a {
+.selos-lojas-lista a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--selo-respiro);
+  min-height: 2.75rem;
   color: inherit;
   text-decoration: none;
 }
@@ -742,7 +727,7 @@ main {
 
 .hero-badge {
   margin-top: 8px;
-  color: var(--cobre);
+  color: var(--cobre-texto);
   font-size: clamp(1.7rem, 3.3vw, 2.7rem);
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -959,11 +944,13 @@ main {
   min-width: 0;
 }
 
-.passo-legenda {
+.passos-tela h3 {
   margin: 12px 0 0;
+  max-width: none;
   font-size: 15px;
   line-height: 22px;
   font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--petroleo);
 }
 
@@ -1039,12 +1026,10 @@ main {
 .faq summary {
   cursor: pointer;
   list-style: none;
-  min-height: 48px;
-  padding: 12px 0;
-  font-size: 1.05rem;
+  padding: 1rem 0;
+  font-size: 1.15rem;
   color: var(--petroleo);
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
@@ -1425,14 +1410,19 @@ main {
 
 .beneficio {
   font-family: "Bricolage Grotesque", Inter, sans-serif;
-  font-size: 28px;
+  font-size: clamp(1.55rem, 2vw, 1.9rem);
   font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 32px;
+  line-height: 1.1;
   color: var(--petroleo);
 }
 
-.programa .passos {
+.programas-home .beneficio {
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.programas-home .passos {
   display: none;
 }
 
@@ -1474,7 +1464,6 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 44px;
 }
 
 .regras summary::-webkit-details-marker {
@@ -1667,13 +1656,7 @@ main {
 }
 
 .rodape li + li {
-  margin-top: 12px;
-}
-
-.rodape li a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+  margin-top: 0.4rem;
 }
 
 .rodape-selos {

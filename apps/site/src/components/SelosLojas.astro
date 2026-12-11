@@ -1,6 +1,8 @@
 ---
 import {
   ariaSeloLoja,
+  dataLancamentoLojas,
+  hrefDaLoja,
   nomeSeloAppStore,
   nomeSeloGooglePlay,
   urlAppStore,
@@ -14,15 +16,36 @@ interface Props {
 
 const { compacto = false, placa = false } = Astro.props;
 
-const apple = ariaSeloLoja(nomeSeloAppStore, urlAppStore);
-const play = ariaSeloLoja(nomeSeloGooglePlay, urlGooglePlay);
+const lojasNoAr = Boolean(urlAppStore.trim() && urlGooglePlay.trim());
+
+function loja(url: string, nome: string) {
+  return {
+    href: hrefDaLoja(url),
+    aria: ariaSeloLoja(nome, url),
+    externo: Boolean(url.trim()),
+  };
+}
+
+const apple = loja(urlAppStore, nomeSeloAppStore);
+const play = loja(urlGooglePlay, nomeSeloGooglePlay);
 ---
 
 <div class:list={['selos-lojas', compacto && 'selos-lojas-compacto', placa && 'selos-lojas-placa']}>
-  <p class="selos-chip">Em breve · 1º/fev/2027</p>
+  {
+    !lojasNoAr && (
+      <p class="selos-lojas-frase">
+        {compacto ? 'em breve' : `em breve, ${dataLancamentoLojas}`}
+      </p>
+    )
+  }
   <ul class="selos-lojas-lista">
     <li>
-      <span class="selo-loja" role="img" aria-disabled="true" aria-label={apple}>
+      <a
+        href={apple.href}
+        aria-label={apple.aria}
+        target={apple.externo ? '_blank' : undefined}
+        rel={apple.externo ? 'noopener noreferrer' : undefined}
+      >
         <img
           class="selo-app-store"
           src="/assets/lojas/baixar-na-app-store-pt-br.svg"
@@ -30,10 +53,15 @@ const play = ariaSeloLoja(nomeSeloGooglePlay, urlGooglePlay);
           width="120"
           height="40"
         />
-      </span>
+      </a>
     </li>
     <li>
-      <span class="selo-loja" role="img" aria-disabled="true" aria-label={play}>
+      <a
+        href={play.href}
+        aria-label={play.aria}
+        target={play.externo ? '_blank' : undefined}
+        rel={play.externo ? 'noopener noreferrer' : undefined}
+      >
         <img
           class="selo-google-play"
           src="/assets/lojas/disponivel-no-google-play-pt-br.png"
@@ -41,7 +69,7 @@ const play = ariaSeloLoja(nomeSeloGooglePlay, urlGooglePlay);
           width="646"
           height="250"
         />
-      </span>
+      </a>
     </li>
   </ul>
 </div>

@@ -24,14 +24,15 @@ test('Escape room sozinho abre o guia', async ({ page }) => {
   });
 });
 
-test('os selos das lojas avisam que o app ainda não lançou', async ({ page }) => {
+test('os selos das lojas abrem o app enquanto a loja não tem ficha', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Em breve · 1º/fev/2027').first()).toBeVisible();
-  await expect(page.getByRole('img', { name: /App Store/ }).first()).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  );
-  await expect(page.getByRole('link', { name: /Baixar na App Store/ })).toHaveCount(0);
+  await expect(page.getByText('em breve, 1º de fevereiro de 2027').first()).toBeVisible();
+  const apple = page.getByRole('link', { name: /Baixar na App Store/ }).first();
+  await expect(apple).toHaveAttribute('href', '/app');
+  await cronometrar('Selo da App Store', async () => {
+    await apple.click();
+    await page.waitForURL(/\/app$/);
+  });
 });
 
 test('Como funciona abre a explicação', async ({ page }) => {
