@@ -137,6 +137,8 @@ echo "test account duplicate exception ok"
 # supabase/migrations/20261124230000_first_session_discount.sql
 run -f "$root/tests/first_session_discount.sql"
 echo "first session discount ok"
+run -f "$root/tests/first_session_rounding_points.sql"
+echo "first session rounding points ok"
 # supabase/migrations/20261125120937_reward_audit_20261125.sql
 run -f "$root/tests/reward_audit_20261125.sql"
 echo "reward audit 20261125 ok"
