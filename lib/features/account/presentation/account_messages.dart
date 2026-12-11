@@ -6,8 +6,10 @@ abstract final class AccountMessages {
       'A sessão de exemplo termina neste aparelho. Dá para entrar de novo com o mesmo e-mail.';
   static const signOutConfirm = 'Sair';
   static const signOutStay = 'Ficar';
-  static const signedOutTitle = 'Você saiu da conta';
+  static const signedOutTitle = 'Entre para ver sua conta';
+  static const signedOutGain = 'Crie a conta e ganhe 10% na primeira reserva.';
   static const signedOutBody =
       'A carteira e os dados de exemplo ficam para quando você entrar de novo.';
   static const signInAgain = 'Entrar';
+  static const createAccount = 'Criar conta';
 }

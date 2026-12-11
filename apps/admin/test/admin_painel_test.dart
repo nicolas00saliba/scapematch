@@ -119,7 +119,7 @@ void main() {
     await _shot(tester, 'admin-jogadores');
     await tester.tap(find.text('Ana Jogadora'));
     await _frames(tester);
-    expect(find.textContaining('Scape Points'), findsWidgets);
+    expect(find.textContaining('Escape Points'), findsWidgets);
     await _shot(tester, 'admin-jogador');
 
     await tester.tap(find.text('Regras'));

@@ -6,8 +6,6 @@ import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
-import 'package:scapematch/core/sharing/external_places.dart';
-import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
@@ -24,6 +22,7 @@ import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/catalog/presentation/map_directions_buttons.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/account/presentation/cpf_screen.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
@@ -1686,24 +1685,7 @@ class _RoomProfile extends StatelessWidget {
               valueKey: AppKeys.roomAddress,
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  key: AppKeys.openMaps,
-                  onPressed: () => openExternalUrl(googleMapsUri(addressQuery)),
-                  icon: const Icon(Icons.map_outlined),
-                  label: const Text(GroupMessages.openMaps),
-                ),
-                OutlinedButton.icon(
-                  key: AppKeys.openWaze,
-                  onPressed: () => openExternalUrl(wazeUri(addressQuery)),
-                  icon: const Icon(Icons.navigation_outlined),
-                  label: const Text(GroupMessages.openWaze),
-                ),
-              ],
-            ),
+            MapDirectionsButtons(query: addressQuery),
           ],
           const SizedBox(height: 4),
           TextButton.icon(

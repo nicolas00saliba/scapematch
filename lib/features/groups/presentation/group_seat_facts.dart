@@ -37,32 +37,45 @@ class GroupSeatFacts extends StatelessWidget {
       maximum: group.totalSpots,
       confirmed: group.isConfirmed,
     );
+    final forming = status.startsWith('Falta');
     final bar = ClipRRect(
-      borderRadius: BorderRadius.circular(99),
+      borderRadius: BorderRadius.circular(dense ? 3 : 99),
       child: LinearProgressIndicator(
         value: progress,
-        minHeight: dense ? 3 : (compact ? 6 : 8),
+        minHeight: dense ? 6 : (compact ? 6 : 8),
         backgroundColor: scheme.primaryContainer,
         color: group.isFull ? scheme.onSurfaceVariant : scheme.primary,
       ),
     );
     if (dense) {
-      final line = theme.textTheme.bodySmall?.copyWith(
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.2,
-        height: 1.05,
+      const line = TextStyle(
+        fontSize: 13,
+        height: 18 / 13,
+        fontWeight: FontWeight.w600,
       );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(count, maxLines: 1, overflow: TextOverflow.ellipsis, style: line),
+          Text(
+            count,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: line.copyWith(
+              fontSize: 15,
+              height: 20 / 15,
+              fontWeight: FontWeight.w700,
+              color: scheme.primary,
+            ),
+          ),
           Text(
             status,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: line?.copyWith(color: scheme.secondary),
+            style: line.copyWith(
+              color: forming ? const Color(0xFFA8481A) : scheme.onSurface,
+            ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           bar,
         ],
       );

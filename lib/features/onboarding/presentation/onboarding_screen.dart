@@ -159,7 +159,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         key: AppKeys.onboardingSkip,
                         onPressed: _finish,
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
+                          foregroundColor: Colors.white.withValues(alpha: 0.9),
+                          minimumSize: const Size(48, 48),
+                          textStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                         child: const Text(OnboardingMessages.skip),
                       ),
@@ -204,12 +209,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var index = 0; index < _pages.length; index++) ...[
-            if (index > 0) const SizedBox(width: 6),
+            if (index > 0) const SizedBox(width: 8),
             AnimatedContainer(
               duration: _pageTurn,
               curve: Curves.easeOutCubic,
-              width: index == _index ? 18 : 7,
-              height: 7,
+              width: 6,
+              height: 6,
               decoration: BoxDecoration(
                 color: index == _index ? on : off,
                 borderRadius: BorderRadius.circular(8),
@@ -305,7 +310,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 onPressed: _finish,
                 style: TextButton.styleFrom(
                   foregroundColor: scheme.onSurface,
-                  minimumSize: const Size(64, 52),
+                  minimumSize: const Size(48, 48),
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 child: const Text(OnboardingMessages.skip),
               ),
@@ -655,16 +664,17 @@ class _IntroBackLink extends StatelessWidget {
       key: AppKeys.onboardingBack,
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: foreground,
-        minimumSize: Size(0, minHeight),
+        foregroundColor: foreground.withValues(alpha: 0.9),
+        minimumSize: Size(48, math.max(48, minHeight)),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
       ),
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(
-            child: Text('←', style: TextStyle(fontSize: 13, height: 1)),
+            child: Text('←', style: TextStyle(fontSize: 15, height: 1)),
           ),
           SizedBox(width: 4),
           Text(OnboardingMessages.back),

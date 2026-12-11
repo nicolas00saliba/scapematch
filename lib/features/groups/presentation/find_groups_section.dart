@@ -106,7 +106,13 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
     final withLabel =
         fieldChrome + hintWidth + gap + labeledChrome + labelWidth;
     final withIcon = fieldChrome + hintWidth + gap + iconButton;
-    final field = _searchField();
+    final field = Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: _searchField(),
+      ),
+    );
     if (withLabel <= width) {
       return Row(
         children: [
@@ -284,8 +290,10 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
         bool hasFriend(Group group) =>
             SocialRules.groupHasFriend(group, friendIds);
         if (desktop) {
+          final messages = shown.isEmpty && text.isEmpty;
           return HomeGroupGrid(
-            gap: 12,
+            gap: 16,
+            minRows: messages ? 0 : 1,
             placeholderBuilder: (index) => StaggerIn(
               index: shown.length + index,
               child: homeGridSlotIsMessage(index)
@@ -295,21 +303,33 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
                       cityName: cityName,
                       gameTypeId: gameTypeId,
                     )
-                  : HomeGridSkeletonCard(key: AppKeys.homeGridSlot(index)),
+                  : const SizedBox.shrink(),
             ),
             children: [
-              for (var index = 0; index < shown.length; index++)
-                StaggerIn(
-                  index: index,
-                  child: GroupCard(
-                    now: now,
-                    group: shown[index],
-                    dense: true,
-                    friendInside: hasFriend(shown[index]),
-                    onTap: () => open(shown[index]),
-                    onInvite: () => invite(shown[index]),
+              if (messages)
+                for (var index = 0; index < 4; index++)
+                  StaggerIn(
+                    index: index,
+                    child: HomeGridSlotCard(
+                      key: AppKeys.homeGridSlot(index),
+                      kind: homeGridSlotKind(index),
+                      cityName: cityName,
+                      gameTypeId: gameTypeId,
+                    ),
+                  )
+              else
+                for (var index = 0; index < shown.length; index++)
+                  StaggerIn(
+                    index: index,
+                    child: GroupCard(
+                      now: now,
+                      group: shown[index],
+                      dense: true,
+                      friendInside: hasFriend(shown[index]),
+                      onTap: () => open(shown[index]),
+                      onInvite: () => invite(shown[index]),
+                    ),
                   ),
-                ),
             ],
           );
         }

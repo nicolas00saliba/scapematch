@@ -1,6 +1,6 @@
 import 'package:dominio/dominio.dart';
 
-/// Carteira de Scape Points. 1 ponto vale [pointValueCents] centavos.
+/// Carteira de Escape Points. 1 ponto vale [pointValueCents] centavos.
 class ScapeWallet {
   const ScapeWallet({
     required this.referralCode,

@@ -149,59 +149,39 @@ class NewsSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final news = ref.watch(homeNewsProvider);
     final now = ref.watch(clockProvider).now();
-    final gameTypeId = ref.watch(selectedGameTypeIdProvider);
 
-    return Column(
-      key: AppKeys.newsFeed,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Novidades',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            TextButton(
-              key: AppKeys.newsSeeAll,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                minimumSize: const Size(40, 40),
-              ),
-              onPressed: () => context.push('/news'),
-              child: const Text('Ver tudo'),
-            ),
-          ],
-        ),
-        news.when(
-          skipError: true,
-          skipLoadingOnReload: true,
-          loading: () => const InlineNotice(
-            message: 'Carregando novidades...',
-            loading: true,
-          ),
-          error: (error, stackTrace) => InlineNotice(
+    return news.when(
+      skipError: true,
+      skipLoadingOnReload: true,
+      loading: () => Column(
+        key: AppKeys.newsFeed,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _NewsHeading(theme: theme, onSeeAll: () => context.push('/news')),
+          const InlineNotice(message: 'Carregando novidades...', loading: true),
+        ],
+      ),
+      error: (error, stackTrace) => Column(
+        key: AppKeys.newsFeed,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _NewsHeading(theme: theme, onSeeAll: () => context.push('/news')),
+          InlineNotice(
             message: 'Não foi possível carregar as novidades.',
             actionKey: AppKeys.newsRetry,
             actionLabel: 'Tentar de novo',
             onAction: () => ref.invalidate(homeNewsProvider),
           ),
-          data: (items) {
-            if (items.isEmpty) {
-              final kind = gameTypeId == GameTypes.all
-                  ? ''
-                  : ' de ${GameTypes.labelOf(gameTypeId)}';
-              final sample = ref.watch(backendPlanProvider).loadsSampleDatabase;
-              final ofExample = sample ? ' de exemplo' : '';
-              return InlineNotice(
-                message: 'Ainda não há novidades$ofExample$kind nesta cidade.',
-              );
-            }
-            return LayoutBuilder(
+        ],
+      ),
+      data: (items) {
+        if (items.isEmpty) return const SizedBox.shrink();
+        return Column(
+          key: AppKeys.newsFeed,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _NewsHeading(theme: theme, onSeeAll: () => context.push('/news')),
+            LayoutBuilder(
               builder: (context, constraints) {
                 final desktop = isScapeDesktop(context);
                 final preferred = newsCarouselPreferredWidth(
@@ -236,8 +216,41 @@ class NewsSection extends ConsumerWidget {
                   },
                 );
               },
-            );
-          },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _NewsHeading extends StatelessWidget {
+  const _NewsHeading({required this.theme, required this.onSeeAll});
+
+  final ThemeData theme;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Novidades',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        TextButton(
+          key: AppKeys.newsSeeAll,
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size(48, 48),
+          ),
+          onPressed: onSeeAll,
+          child: const Text('Ver tudo'),
         ),
       ],
     );

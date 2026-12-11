@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
@@ -16,11 +17,13 @@ import 'package:scapematch/features/catalog/presentation/scape_pin_icon.dart';
 const roomCardWidth = 300.0;
 
 const _photoHeight = 168.0; // RoomFrame.card.height
-const _pad = 12.0;
-const _textTop = 10.0;
+const _pad = 16.0;
+const _lineGap = 8.0;
 const _pinSize = 16.0;
 const _buttonHeight = 48.0;
 const _buttonGap = 8.0;
+const _priceInk = Color(0xFF1F2A27);
+const _metaInk = Color(0xFF4B5752);
 
 /// Largura em que os dois rótulos ainda cabem numa linha, com o recuo
 /// do cartão. A fresta do carrossel não passa disto.
@@ -56,18 +59,21 @@ double roomCardHeight(
     maximum: listing.room.capacity,
   );
   return _photoHeight +
-      _textTop +
+      _pad +
       _textHeight(listing.room.name, titleStyle, scaler, contentWidth, 2) +
-      2 +
+      _lineGap +
       math.max(
         48,
         _textHeight(listing.houseName, houseStyle, scaler, contentWidth, 1),
       ) +
-      2 +
+      _lineGap +
       _textHeight(range, _rangeStyle(theme), scaler, contentWidth, 1) +
-      8 +
+      _lineGap +
+      24 +
+      _lineGap +
       footer +
-      _pad;
+      _pad +
+      24;
 }
 
 /// Cartão de sala: foto, nomes, cidade e os dois atalhos.
@@ -109,7 +115,7 @@ class RoomCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(_pad, _textTop, _pad, _pad),
+              padding: const EdgeInsets.all(_pad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -119,14 +125,14 @@ class RoomCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: _titleStyle(theme),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: _lineGap),
                   HouseLink(
                     houseId: listing.houseId,
                     scope: 'sala-${listing.room.id}',
                     label: listing.houseName,
                     style: _houseStyle(theme),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: _lineGap),
                   Text(
                     playerRangeLabel(
                       minimum: room.minimumPlayers,
@@ -136,7 +142,14 @@ class RoomCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: _rangeStyle(theme),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: _lineGap),
+                  Text(
+                    formatPricePerPerson(room.priceCents),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _priceStyle(),
+                  ),
+                  const SizedBox(height: _lineGap),
                   _RoomFooter(listing: listing),
                 ],
               ),
@@ -410,21 +423,36 @@ const _buttonTextStyle = TextStyle(
 
 TextStyle _titleStyle(ThemeData theme) {
   return theme.textTheme.titleMedium!.copyWith(
-    fontWeight: FontWeight.w800,
-    height: 1.15,
+    fontSize: 18,
+    height: 24 / 18,
+    fontWeight: FontWeight.w600,
+    color: _priceInk,
+  );
+}
+
+TextStyle _priceStyle() {
+  return const TextStyle(
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w700,
+    color: _priceInk,
   );
 }
 
 TextStyle _houseStyle(ThemeData theme) {
   return theme.textTheme.bodySmall!.copyWith(
-    color: theme.colorScheme.onSurfaceVariant,
+    fontSize: 13,
+    height: 18 / 13,
+    color: _metaInk,
   );
 }
 
 TextStyle _rangeStyle(ThemeData theme) {
   return theme.textTheme.labelLarge!.copyWith(
-    color: theme.colorScheme.onSurfaceVariant,
-    fontWeight: FontWeight.w700,
+    fontSize: 13,
+    height: 18 / 13,
+    color: _metaInk,
+    fontWeight: FontWeight.w500,
   );
 }
 

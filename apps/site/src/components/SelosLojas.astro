@@ -1,7 +1,7 @@
 ---
 import {
   ariaSeloLoja,
-  fraseSelosEmBreve,
+  dataLancamentoLojas,
   hrefDaLoja,
   nomeSeloAppStore,
   nomeSeloGooglePlay,
@@ -16,20 +16,28 @@ interface Props {
 
 const { compacto = false, placa = false } = Astro.props;
 
-const apple = {
-  href: hrefDaLoja(urlAppStore),
-  aria: ariaSeloLoja(nomeSeloAppStore, urlAppStore),
-  externo: Boolean(urlAppStore.trim()),
-};
-const play = {
-  href: hrefDaLoja(urlGooglePlay),
-  aria: ariaSeloLoja(nomeSeloGooglePlay, urlGooglePlay),
-  externo: Boolean(urlGooglePlay.trim()),
-};
+const lojasNoAr = Boolean(urlAppStore.trim() && urlGooglePlay.trim());
+
+function loja(url: string, nome: string) {
+  return {
+    href: hrefDaLoja(url),
+    aria: ariaSeloLoja(nome, url),
+    externo: Boolean(url.trim()),
+  };
+}
+
+const apple = loja(urlAppStore, nomeSeloAppStore);
+const play = loja(urlGooglePlay, nomeSeloGooglePlay);
 ---
 
 <div class:list={['selos-lojas', compacto && 'selos-lojas-compacto', placa && 'selos-lojas-placa']}>
-  <p class="selos-lojas-frase">{compacto ? 'em breve' : fraseSelosEmBreve}</p>
+  {
+    !lojasNoAr && (
+      <p class="selos-lojas-frase">
+        {compacto ? 'em breve' : `em breve, ${dataLancamentoLojas}`}
+      </p>
+    )
+  }
   <ul class="selos-lojas-lista">
     <li>
       <a

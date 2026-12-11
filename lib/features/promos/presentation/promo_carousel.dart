@@ -31,7 +31,7 @@ class PromoCarousel extends ConsumerWidget {
   /// Um cartão por faixa no celular. No site, dois cabem na coluna.
   static const preferredItemWidth = 300.0;
 
-  /// Folga da borda colorida e do recuo das setas. A altura usa a mesma conta.
+  /// Borda de 8 px e o respiro de 56 px de cada lado, fora da seta.
   static const contentInset = 120.0;
 
   @override
@@ -61,7 +61,6 @@ class PromoCarousel extends ConsumerWidget {
               gap: gap,
               preferredItemWidth: preferredItemWidth,
               showDots: true,
-              loop: true,
               autoAdvance: true,
               itemBuilder: (context, index) {
                 return _PromoCard(promo: flyers[index], tone: index);
@@ -144,11 +143,11 @@ double promoCardHeight(
     );
     final detail = _lineHeight(
       promo.detail,
-      theme.textTheme.bodyMedium?.copyWith(height: 1.25),
+      theme.textTheme.bodyMedium?.copyWith(fontSize: 14, height: 20 / 14),
       scaler,
       direction,
       inner,
-      null,
+      3,
     );
     final action = _lineHeight(
       promo.action,
@@ -162,7 +161,7 @@ double promoCardHeight(
         16 + kicker + 6 + title + 8 + detail + 8 + math.max(action, 18) + 14;
     if (height > tallest) tallest = height;
   }
-  return tallest.ceilToDouble() + 2;
+  return tallest.ceilToDouble() + 16;
 }
 
 double _lineHeight(
@@ -235,9 +234,12 @@ class _PromoCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     promo.detail,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: ink.foreground,
-                      height: 1.25,
+                      fontSize: 14,
+                      height: 20 / 14,
                     ),
                   ),
                   const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:scapematch/core/ui/motion.dart';
 
 /// Foto local. Enquanto o arquivo não entra, fica um bloco de cor.
 class ScapePhoto extends StatelessWidget {
@@ -34,7 +35,6 @@ class ScapePhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final memory = bytes;
     final Widget image;
     if (memory != null && memory.isNotEmpty) {
@@ -46,10 +46,10 @@ class ScapePhoto extends StatelessWidget {
         gaplessPlayback: true,
         semanticLabel: semanticLabel,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          return _framed(scheme, child, frame, wasSynchronouslyLoaded);
+          return _framed(child, frame, wasSynchronouslyLoaded);
         },
         errorBuilder: (context, error, stackTrace) {
-          return _PhotoPlaceholder(color: scheme.primaryContainer);
+          return const _PhotoPlaceholder();
         },
       );
     } else if (url.startsWith('https://')) {
@@ -61,9 +61,9 @@ class ScapePhoto extends StatelessWidget {
         gaplessPlayback: true,
         semanticLabel: semanticLabel,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          return _framed(scheme, child, frame, wasSynchronouslyLoaded);
+          return _framed(child, frame, wasSynchronouslyLoaded);
         },
-        errorBuilder: (context, error, stackTrace) => _fallback(scheme),
+        errorBuilder: (context, error, stackTrace) => _fallback(),
       );
     } else {
       image = Image.asset(
@@ -74,10 +74,10 @@ class ScapePhoto extends StatelessWidget {
         gaplessPlayback: true,
         semanticLabel: semanticLabel,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          return _framed(scheme, child, frame, wasSynchronouslyLoaded);
+          return _framed(child, frame, wasSynchronouslyLoaded);
         },
         errorBuilder: (context, error, stackTrace) {
-          return _PhotoPlaceholder(color: scheme.primaryContainer);
+          return const _PhotoPlaceholder();
         },
       );
     }
@@ -85,8 +85,8 @@ class ScapePhoto extends StatelessWidget {
   }
 
   /// Foto de reserva quando a URL falha: o arquivo do app, se houver.
-  Widget _fallback(ColorScheme scheme) {
-    if (asset.isEmpty) return _PhotoPlaceholder(color: scheme.primaryContainer);
+  Widget _fallback() {
+    if (asset.isEmpty) return const _PhotoPlaceholder();
     return Image.asset(
       asset,
       fit: fit,
@@ -94,43 +94,78 @@ class ScapePhoto extends StatelessWidget {
       filterQuality: filterQuality,
       semanticLabel: semanticLabel,
       errorBuilder: (context, error, stackTrace) {
-        return _PhotoPlaceholder(color: scheme.primaryContainer);
+        return const _PhotoPlaceholder();
       },
     );
   }
 
-  Widget _framed(
-    ColorScheme scheme,
-    Widget child,
-    int? frame,
-    bool wasSynchronouslyLoaded,
-  ) {
+  Widget _framed(Widget child, int? frame, bool wasSynchronouslyLoaded) {
     final ready = wasSynchronouslyLoaded || frame != null;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        _PhotoPlaceholder(color: scheme.primaryContainer),
-        if (ready) child,
-      ],
-    );
+    if (ready) return child;
+    return const _PhotoPlaceholder();
   }
 }
 
-class _PhotoPlaceholder extends StatelessWidget {
-  const _PhotoPlaceholder({required this.color});
+class _PhotoPlaceholder extends StatefulWidget {
+  const _PhotoPlaceholder();
 
-  final Color color;
+  @override
+  State<_PhotoPlaceholder> createState() => _PhotoPlaceholderState();
+}
+
+class _PhotoPlaceholderState extends State<_PhotoPlaceholder>
+    with SingleTickerProviderStateMixin {
+  static const _base = Color(0xFFE3F1EE);
+  static const _door = Color(0xFF0F4F4A);
+
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!scapeAnimationsEnabled(context)) {
+      _controller.value = 1;
+      return;
+    }
+    if (_controller.status == AnimationStatus.dismissed) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color, scheme.secondaryContainer],
-        ),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final slide = _controller.value * 2 - 1;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(slide - 1, 0),
+              end: Alignment(slide + 1, 0),
+              colors: const [_base, Color(0xFFF7FBFA), _base],
+            ),
+          ),
+          child: child,
+        );
+      },
+      child: const Center(
+        child: Icon(Icons.meeting_room_outlined, size: 24, color: _door),
       ),
     );
   }

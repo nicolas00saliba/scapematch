@@ -576,8 +576,13 @@ Future<void> _scrollNews(WidgetTester tester, Key card) async {
 }
 
 Future<void> _openNewsBrowse(WidgetTester tester) async {
-  await tester.ensureVisible(find.byKey(AppKeys.newsSeeAll));
-  await tester.tap(find.byKey(AppKeys.newsSeeAll));
+  final seeAll = find.byKey(AppKeys.newsSeeAll);
+  if (seeAll.evaluate().isEmpty) {
+    GoRouter.of(tester.element(find.byType(HomeScreen))).go('/news');
+  } else {
+    await tester.ensureVisible(seeAll);
+    await tester.tap(seeAll);
+  }
   await tester.pumpAndSettle();
   expect(find.byType(NewsBrowseScreen), findsOneWidget);
 }

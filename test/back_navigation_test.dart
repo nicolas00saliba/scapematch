@@ -97,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('O Colecionador'), findsWidgets);
-    expect(find.text('Sala: mín. 3 · máx. 10'), findsOneWidget);
+    expect(find.text('3–10 jogadores'), findsOneWidget);
     final back = find.byKey(AppKeys.scapeBack);
     expect(back, findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);

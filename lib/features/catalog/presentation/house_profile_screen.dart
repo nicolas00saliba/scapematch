@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
-import 'package:scapematch/core/sharing/external_places.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/sharing/safe_external_url.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
@@ -18,10 +17,10 @@ import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/catalog/presentation/map_directions_buttons.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
-import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
 
 /// Casa, salas e as vagas que ainda não começaram.
@@ -252,30 +251,7 @@ class _HouseInfo extends StatelessWidget {
           ],
           if (query != null) ...[
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  key: AppKeys.openMaps,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
-                  onPressed: () => openExternalUrl(googleMapsUri(query)),
-                  icon: const Icon(Icons.map_outlined),
-                  label: const Text(GroupMessages.openMaps),
-                ),
-                OutlinedButton.icon(
-                  key: AppKeys.openWaze,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
-                  onPressed: () => openExternalUrl(wazeUri(query)),
-                  icon: const Icon(Icons.navigation_outlined),
-                  label: const Text(GroupMessages.openWaze),
-                ),
-              ],
-            ),
+            MapDirectionsButtons(query: query),
           ],
           if (siteOk) ...[
             const SizedBox(height: 4),
@@ -376,7 +352,16 @@ class _RoomTile extends StatelessWidget {
                     width: 96,
                     height: 72,
                     child: thumb.isEmpty && thumbUrl.isEmpty
-                        ? ColoredBox(color: scheme.primaryContainer)
+                        ? const ColoredBox(
+                            color: Color(0xFFE3F1EE),
+                            child: Center(
+                              child: Icon(
+                                Icons.meeting_room_outlined,
+                                size: 24,
+                                color: Color(0xFF0F4F4A),
+                              ),
+                            ),
+                          )
                         : ScapePhoto(
                             asset: thumb,
                             url: thumbUrl,

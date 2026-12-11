@@ -198,6 +198,15 @@ class _SignedOutAccount extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
+            AccountMessages.signedOutGain,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 14,
+              height: 20 / 14,
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
             scapeUsesLiveBackend
                 ? 'Entre de novo para ver a conta.'
                 : AccountMessages.signedOutBody,
@@ -208,8 +217,16 @@ class _SignedOutAccount extends StatelessWidget {
           const SizedBox(height: 16),
           FilledButton(
             key: AppKeys.accountSignIn,
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => context.push(loginLocation('/account')),
             child: const Text(AccountMessages.signInAgain),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: AppKeys.accountCreate,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => context.push('/cadastro'),
+            child: const Text(AccountMessages.createAccount),
           ),
           const SizedBox(height: 16),
           for (final item in _signedOutItems) ...[

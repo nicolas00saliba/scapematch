@@ -568,7 +568,7 @@ class _JogadorPageState extends ConsumerState<JogadorPage> {
                 const Text('Reservas'),
                 for (final line in player.reservations) Text(line),
                 const SizedBox(height: 12),
-                const Text('Extrato de Scape Points'),
+                const Text('Extrato de Escape Points'),
                 for (final line in player.entries) Text(line),
                 for (final line in _ledger?.lines ?? const <String>[])
                   Text(line),
