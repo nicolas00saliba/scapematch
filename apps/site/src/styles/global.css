@@ -33,6 +33,7 @@
 :root {
   --petroleo: #0f4c4a;
   --cobre: #d2642a;
+  --cobre-texto: #b04a1b;
   --creme: #f4f1ea;
   --creme-2: #e7e1d6;
   --linha: #d5cfc3;
@@ -440,13 +441,32 @@ html.js .menu-abre {
   --selo-respiro: calc(var(--selo-altura) / 4);
 }
 
-.selos-lojas-frase {
-  margin: 0 0 var(--selo-respiro);
-  color: var(--petroleo);
-  font-family: "Bricolage Grotesque", Inter, sans-serif;
-  font-size: 0.95rem;
+.selos-chip {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e3f1ee;
+  color: #0f4f4a;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+}
+
+.selo-loja {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--selo-respiro);
+  min-height: 2.75rem;
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: default;
+}
+
+.selo-loja:hover {
+  opacity: 0.55;
 }
 
 .selos-lojas-lista {
@@ -459,12 +479,8 @@ html.js .menu-abre {
   padding: 0;
 }
 
-.selos-lojas-lista a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--selo-respiro);
-  min-height: 2.75rem;
+.selos-lojas-lista a,
+.menu-selos a {
   color: inherit;
   text-decoration: none;
 }
@@ -720,14 +736,26 @@ main {
   align-items: center;
 }
 
+.hero h1 {
+  margin-bottom: 0;
+}
+
 .hero-badge {
-  margin-top: 0.85rem;
+  margin-top: 8px;
   color: var(--cobre);
   font-size: clamp(1.7rem, 3.3vw, 2.7rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.12;
   max-width: 16ch;
+}
+
+.hero-resumo {
+  margin: 16px 0 0;
+  max-width: 520px;
+  color: #3a3f3c;
+  font-size: 18px;
+  line-height: 28px;
 }
 
 .hero-apoio {
@@ -749,16 +777,16 @@ main {
 }
 
 .hero-ganho {
-  margin: 0.85rem 0 0;
-  max-width: 28rem;
-  font-size: 1.2rem;
+  margin: 24px 0 0;
+  max-width: 36rem;
+  font-size: 16px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 24px;
   color: var(--petroleo);
 }
 
 .destaque-gratis {
-  color: var(--cobre);
+  color: var(--cobre-texto);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -821,16 +849,33 @@ main {
 
 .destinos {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  flex-direction: column;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .destinos a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 8px 4px;
   font-weight: 600;
   text-decoration: none;
+  border-bottom: 1px solid var(--linha);
+}
+
+.destinos a::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 12px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  flex: none;
 }
 
 .secao {
@@ -850,17 +895,76 @@ main {
   white-space: nowrap;
 }
 
-.passos-tela {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
+.passos-ui {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
-.passos-tela h3 {
-  margin-bottom: 1rem;
-  max-width: 22ch;
-  font-size: 1.2rem;
-  line-height: 1.25;
+.passos-contador {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--petroleo);
+}
+
+.passos-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.passos-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #c9c2b6;
+}
+
+.passos-dots span.is-on {
+  background: var(--petroleo);
+}
+
+.passos-seta {
+  display: none;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--petroleo);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.passos-tela {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  padding: 0 16px 8px;
+  scrollbar-width: none;
+}
+
+.passos-tela::-webkit-scrollbar {
+  display: none;
+}
+
+.passos-tela article {
+  flex: 0 0 82%;
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+.passo-legenda {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--petroleo);
 }
 
 .grade-3 {
@@ -913,6 +1017,17 @@ main {
   margin-top: 0.8rem;
 }
 
+.faq-temas {
+  display: grid;
+  gap: 1.5rem 2rem;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.faq-temas h3 {
+  margin-bottom: 0.35rem;
+}
+
 .faq {
   border-top: 1px solid var(--linha);
 }
@@ -924,10 +1039,12 @@ main {
 .faq summary {
   cursor: pointer;
   list-style: none;
-  padding: 1rem 0;
-  font-size: 1.15rem;
+  min-height: 48px;
+  padding: 12px 0;
+  font-size: 1.05rem;
   color: var(--petroleo);
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
@@ -1182,7 +1299,7 @@ main {
 
 .telefone .estado {
   margin: 0.15rem 0 0;
-  color: #9a4f24;
+  color: var(--cobre-texto);
   font-size: 1.05rem;
   font-weight: 800;
   line-height: 1.3;
@@ -1308,11 +1425,15 @@ main {
 
 .beneficio {
   font-family: "Bricolage Grotesque", Inter, sans-serif;
-  font-size: clamp(1.55rem, 2vw, 1.9rem);
+  font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 1.1;
+  line-height: 32px;
   color: var(--petroleo);
+}
+
+.programa .passos {
+  display: none;
 }
 
 .apoio {
@@ -1345,10 +1466,6 @@ main {
   font-weight: 400;
 }
 
-.regras {
-  margin-top: auto;
-}
-
 .regras summary {
   cursor: pointer;
   color: var(--petroleo);
@@ -1357,6 +1474,7 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  min-height: 44px;
 }
 
 .regras summary::-webkit-details-marker {
@@ -1549,7 +1667,13 @@ main {
 }
 
 .rodape li + li {
-  margin-top: 0.4rem;
+  margin-top: 12px;
+}
+
+.rodape li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .rodape-selos {
@@ -1892,7 +2016,7 @@ main {
   display: flex;
   flex: none;
   align-items: center;
-  margin: 0 var(--parceiras-gap) 0 0;
+  margin: 0;
   padding: 0;
 }
 
@@ -1914,18 +2038,16 @@ main {
 .parceira img {
   display: block;
   width: auto;
-  height: calc(var(--parceiras-h) * var(--parceira-escala, 1));
+  height: 40px;
   max-width: none;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+  opacity: 0.8;
 }
 
-/* Ajuste óptico: logos de proporções diferentes pesam o mesmo no olho. */
-.parceira-ninja { --parceira-escala: 1.05; }
-.parceira-puzzle { --parceira-escala: 1.15; }
-.parceira-synapse { --parceira-escala: 0.85; }
-.parceira-fabrica { --parceira-escala: 1.3; }
-.parceira-minos { --parceira-escala: 1.35; }
-.parceira-escapemaster { --parceira-escala: 0.75; }
-.parceira-elementar { --parceira-escala: 1; }
+.parceiras-grupo {
+  gap: 48px;
+}
 
 @keyframes parceiras-correr {
   from { transform: translate3d(0, 0, 0); }
@@ -2529,6 +2651,99 @@ main {
 @media (max-width: 720px) {
   .palmilha-folha {
     --mm: 0.16rem;
+  }
+}
+
+.sobre-marca {
+  max-width: 42rem;
+}
+
+.sobre-marca p {
+  margin-top: 12px;
+  max-width: 42rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: #3a3f3c;
+}
+
+@media (max-width: 1079px) {
+  .hero-grade {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero-texto {
+    display: contents;
+  }
+
+  .hero-grade h1 {
+    order: 1;
+  }
+
+  .hero-badge {
+    order: 2;
+    max-width: none;
+    font-size: 18px;
+    line-height: 24px;
+    white-space: nowrap;
+  }
+
+  .hero-resumo {
+    display: none;
+  }
+
+  .hero-mock {
+    order: 3;
+    width: 240px;
+    margin: 16px auto 0;
+  }
+
+  .hero-mock .telefone {
+    width: 240px;
+    border-radius: 28px;
+    box-shadow: 0 8px 24px rgb(15 79 74 / 12%);
+  }
+
+  .hero-ganho {
+    order: 4;
+  }
+
+  .hero .selos-lojas {
+    order: 5;
+  }
+}
+
+@media (min-width: 768px) {
+  .passos-seta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .faq-temas {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .faq-temas section:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1080px) {
+  .passos-tela {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    overflow: visible;
+    padding: 0;
+    gap: 1.5rem;
+  }
+
+  .passos-tela article {
+    flex-basis: auto;
+  }
+
+  .passos-ui {
+    display: none;
   }
 }
 

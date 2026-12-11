@@ -16,12 +16,22 @@ async function cronometrar(nome: string, acao: () => Promise<void>) {
   expect(ms, texto).toBeLessThan(LIMITE_MS);
 }
 
-test('O selo da App Store abre a página do app', async ({ page }) => {
+test('Escape room sozinho abre o guia', async ({ page }) => {
   await page.goto('/');
-  await cronometrar('Selo da App Store', async () => {
-    await page.getByRole('link', { name: /Baixar na App Store, em breve/ }).first().click();
-    await page.waitForURL(/\/app$/);
+  await cronometrar('Escape room sozinho', async () => {
+    await page.getByRole('link', { name: 'Escape room sozinho' }).first().click();
+    await page.waitForURL(/\/guia\/escape-room-sozinho$/);
   });
+});
+
+test('os selos das lojas avisam que o app ainda não lançou', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Em breve · 1º/fev/2027').first()).toBeVisible();
+  await expect(page.getByRole('img', { name: /App Store/ }).first()).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await expect(page.getByRole('link', { name: /Baixar na App Store/ })).toHaveCount(0);
 });
 
 test('Como funciona abre a explicação', async ({ page }) => {

@@ -8,41 +8,46 @@ import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
 import { definicao, descricaoHome, faqPage, fraseJuntaGrupo, grupoWhatsapp, tituloHome } from '../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, ehComunidade, ehGrupoWhatsapp, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, tambemReserva } from '../data/perguntas-marca';
-import FaixaApp from '../components/FaixaApp.astro';
 import SelosLojas from '../components/SelosLojas.astro';
 
 const cartoes = ['boas-vindas', 'pontos-de-volta', 'indique-amigos'].map(programaPorId);
 
-const perguntas = [
+const pagoInteira = {
+  pergunta: 'Eu pago a reserva inteira?',
+  resposta: 'Não. O preço é por pessoa. Você paga só a sua vaga.',
+};
+const quandoCobra = {
+  pergunta: 'Quando a cobrança acontece?',
+  resposta: 'Quando o grupo bate o mínimo e o jogo confirma. Quem entra depois paga a própria vaga na hora, até lotar. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.',
+};
+const semConfirmar = {
+  pergunta: 'E se o grupo não confirmar?',
+  resposta: 'O Pix é estornado e o cartão não é capturado.',
+};
+const semConhecer = {
+  pergunta: 'Dá para jogar sem conhecer ninguém?',
+  resposta: 'Dá. O app te coloca num grupo. O guia de escape room sozinho descreve o caminho. As regras de convivência estão em Segurança.',
+};
+const soEscape = {
+  pergunta: 'Só tem escape room?',
+  resposta: 'Sim. O EscapeMatch forma grupos de escape room.',
+};
+
+const comecar = [
   oQueEEscapeMatch,
   oQueE,
   ondeAchoGente,
   ondeAchoGenteCuritiba,
   appAcharGrupoCuritiba,
   comoJogarSozinho,
-  ehComunidade,
-  ehGrupoWhatsapp,
-  tambemReserva,
-  {
-    pergunta: 'Eu pago a reserva inteira?',
-    resposta: 'Não. O preço é por pessoa. Você paga só a sua vaga.',
-  },
-  {
-    pergunta: 'Quando a cobrança acontece?',
-    resposta: 'Quando o grupo bate o mínimo e o jogo confirma. Quem entra depois paga a própria vaga na hora, até lotar. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.',
-  },
-  {
-    pergunta: 'E se o grupo não confirmar?',
-    resposta: 'O Pix é estornado e o cartão não é capturado.',
-  },
-  {
-    pergunta: 'Dá para jogar sem conhecer ninguém?',
-    resposta: 'Dá. O app te coloca num grupo. O guia de escape room sozinho descreve o caminho. As regras de convivência estão em Segurança.',
-  },
-  {
-    pergunta: 'Só tem escape room?',
-    resposta: 'Sim. O EscapeMatch forma grupos de escape room.',
-  },
+];
+const pagar = [tambemReserva, pagoInteira, quandoCobra, semConfirmar];
+const jogar = [ehComunidade, ehGrupoWhatsapp, semConhecer, soEscape];
+const perguntas = [...comecar, ...pagar, ...jogar];
+const temasFaq = [
+  { titulo: 'Começar', itens: comecar },
+  { titulo: 'Pagar', itens: pagar },
+  { titulo: 'Jogar', itens: jogar },
 ];
 ---
 
@@ -54,18 +59,20 @@ const perguntas = [
   jsonLd={faqPage(perguntas)}
   publico
   hash
+  scripts={['/scripts/passos.js']}
 >
-  <FaixaApp />
   <section class="hero">
     <div class="miolo hero-grade">
-      <div>
+      <div class="hero-texto">
         <h1>Ninguém pra jogar?<br>Agora tem.</h1>
         <p class="hero-badge">Escape room no Brasil.</p>
-        <p class="hero-apoio definicao-marca">{definicao} {fraseJuntaGrupo}</p>
-        <p class="hero-ganho">Crie a conta e ganhe 10% de desconto na primeira reserva.<br>Os pontos de indicação se acumulam para dar desconto e até para <strong class="destaque-gratis">jogar de graça</strong>.</p>
+        <p class="hero-resumo">Jogue escape room sozinho. O app junta o grupo e você paga só a sua vaga.</p>
+        <p class="hero-ganho">Crie a conta e ganhe 10% de desconto na primeira reserva. Os pontos se acumulam até <strong class="destaque-gratis">jogar de graça</strong>.</p>
         <SelosLojas />
       </div>
-      <PhoneShot cena="grupo" />
+      <div class="hero-mock">
+        <PhoneShot cena="grupo" />
+      </div>
     </div>
   </section>
 
@@ -88,9 +95,6 @@ const perguntas = [
           <li><a href="/vantagens">Ganhe 10% de desconto na primeira reserva</a></li>
           <li><a href="/seguranca">Jogar com segurança</a></li>
         </ul>
-        <div class="painel-acoes">
-          <SelosLojas />
-        </div>
       </div>
 
       <div class="painel" role="tabpanel" id="painel-cliente" aria-labelledby="tab-cliente">
@@ -131,23 +135,36 @@ const perguntas = [
         <h2>Como o time se forma</h2>
         <a href="/como-funciona">Como funciona</a>
       </div>
-      <div class="passos-tela">
+      <div class="passos-ui">
+        <button class="passos-seta" type="button" data-passos-prev aria-label="Passo anterior">‹</button>
+        <p class="passos-contador" data-passos-contador>1 de 3</p>
+        <div class="passos-dots" data-passos-dots></div>
+        <button class="passos-seta" type="button" data-passos-next aria-label="Próximo passo">›</button>
+      </div>
+      <div class="passos-tela" data-passos>
         <article>
-          <h3>Você chega sozinho e escolhe a sala e o horário</h3>
           <PhoneShot cena="escolhe" />
+          <p class="passo-legenda">Você chega sozinho e escolhe a sala e o horário.</p>
         </article>
         <article>
-          <h3>O app te coloca num grupo e você paga a sua vaga</h3>
           <PhoneShot cena="grupo" />
+          <p class="passo-legenda">Você paga só a sua vaga.</p>
         </article>
         <article>
-          <h3>O grupo bate o mínimo e o jogo está confirmado</h3>
           <PhoneShot cena="confirmado" />
+          <p class="passo-legenda">O grupo bate o mínimo e o jogo está confirmado.</p>
         </article>
       </div>
     </div>
   </section>
 
+
+  <section class="secao" id="sobre">
+    <div class="miolo sobre-marca">
+      <h2>Sobre o EscapeMatch</h2>
+      <p class="definicao-marca">{definicao} {fraseJuntaGrupo}</p>
+    </div>
+  </section>
 
   <section class="secao">
     <div class="miolo encontros-grade">
@@ -227,18 +244,25 @@ const perguntas = [
         <h2>Perguntas frequentes</h2>
         <a href="/ajuda">Central de ajuda</a>
       </div>
-      <div class="faq leitura">
-        {perguntas.map((item) => (
-          <details>
-            <summary>{item.pergunta}</summary>
-            <p>{item.resposta}</p>
-            {item.pergunta === 'Dá para jogar sem conhecer ninguém?' && (
-              <p>
-                As respostas diretas estão em <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
-                A sessão com gente nova está em <a href="/guia/escape-room-com-desconhecidos">escape room com desconhecidos</a>.
-              </p>
-            )}
-          </details>
+      <div class="faq-temas">
+        {temasFaq.map((tema) => (
+          <section>
+            <h3>{tema.titulo}</h3>
+            <div class="faq">
+              {tema.itens.map((item) => (
+                <details>
+                  <summary>{item.pergunta}</summary>
+                  <p>{item.resposta}</p>
+                  {item.pergunta === 'Dá para jogar sem conhecer ninguém?' && (
+                    <p>
+                      As respostas diretas estão em <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
+                      A sessão com gente nova está em <a href="/guia/escape-room-com-desconhecidos">escape room com desconhecidos</a>.
+                    </p>
+                  )}
+                </details>
+              ))}
+            </div>
+          </section>
         ))}
       </div>
     </div>
