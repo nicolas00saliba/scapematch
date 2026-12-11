@@ -183,14 +183,16 @@ class NewsSection extends ConsumerWidget {
             _NewsHeading(theme: theme, onSeeAll: () => context.push('/news')),
             LayoutBuilder(
               builder: (context, constraints) {
+                final desktop = isScapeDesktop(context);
                 final preferred = newsCarouselPreferredWidth(
-                  desktop: isScapeDesktop(context),
+                  desktop: desktop,
                   viewport: constraints.maxWidth,
                 );
                 final layout = CarouselLayout.fit(
                   viewport: constraints.maxWidth,
                   itemCount: items.length,
                   preferredItemWidth: preferred,
+                  peekNext: !desktop,
                 );
                 final height = math.max(
                   160.0,
@@ -201,6 +203,7 @@ class NewsSection extends ConsumerWidget {
                   height: height,
                   itemCount: items.length,
                   preferredItemWidth: preferred,
+                  peekNext: !desktop,
                   loop: true,
                   autoAdvance: true,
                   itemBuilder: (context, index) {

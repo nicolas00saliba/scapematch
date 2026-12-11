@@ -42,6 +42,7 @@ import 'package:scapematch/features/groups/presentation/group_detail_view_model.
 import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
+import 'package:scapematch/features/payments/data/payment_confirmation_ledger.dart';
 import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
 import 'package:scapematch/features/groups/presentation/invite_sheet.dart';
 import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
@@ -66,6 +67,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   /// Espera do Pix depois que a folha fecha. Só leitura do grupo.
   PixPaidWatcher? _pixWatch;
   int? _pixChargedCents;
+  String? _openChargeId;
   var _shownNotice = false;
 
   /// Refund the leave dialog promised. Compared with the repository result
@@ -94,6 +96,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
 
   void _waitForPix(Group group) {
     final cents = _pixChargedCents;
+    final chargeId = _openChargeId;
     if (cents == null || !mounted) return;
     _pixWatch?.stop();
     final model = groupDetailViewModelProvider(widget.groupId);
@@ -101,7 +104,14 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       isPaid: () => ref.read(model.notifier).isMyShareSettled(),
       onPaid: () {
         _pixChargedCents = null;
+        if (chargeId != null && _openChargeId == chargeId) {
+          _openChargeId = null;
+        }
         if (!mounted) return;
+        if (chargeId != null &&
+            !ref.read(paymentConfirmationLedgerProvider).claim(chargeId)) {
+          return;
+        }
         showPaymentConfirmed(
           context,
           amountLabel: formatPrice(cents),
@@ -538,7 +548,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     setState(() => _busy = true);
     final reason = await ref
         .read(groupDetailViewModelProvider(widget.groupId).notifier)
-        .addGuest(name: draft.name, photo: draft.photo);
+        .addGuest(name: draft.name);
     if (!mounted) return;
     setState(() => _busy = false);
     if (reason == null) {
@@ -548,7 +558,6 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     _snack(switch (reason) {
       AddGuestFailureReason.full => GroupMessages.guestFull,
       AddGuestFailureReason.invalidName => GroupMessages.guestNameInvalid,
-      AddGuestFailureReason.photoRejected => GroupMessages.guestPhotoInvalid,
       _ => 'Não foi possível adicionar o convidado.',
     });
   }
@@ -575,6 +584,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       isShareSettled: scapeUsesLiveBackend
           ? () => ref.read(model.notifier).isGuestShareSettled(person.id)
           : null,
+      onChargeWatch: (id) => _openChargeId = id,
+      groupId: group.id,
+      guestMemberId: person.id,
       amountCents: group.priceCents,
       reference: person.id,
       coverAsset: group.coverAsset,
@@ -625,6 +637,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     if (!mounted) return;
     _pixWatch?.stop();
     _pixChargedCents = null;
+    _openChargeId = null;
     final model = groupDetailViewModelProvider(widget.groupId);
     final outcome = await showPayShareSheet(
       context: context,
@@ -633,6 +646,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
           ? () => ref.read(model.notifier).isMyShareSettled()
           : null,
       onPixIssued: (cents) => _pixChargedCents = cents,
+      onChargeWatch: (id) => _openChargeId = id,
+      groupId: group.id,
       amountCents: group.priceCents,
       reference: group.id,
       coverAsset: group.coverAsset,

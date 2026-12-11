@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 
-/// Rosto da cadeira. Convidado usa a foto, se houver, ou as iniciais.
+/// Rosto da cadeira. Convidado aparece sempre com as iniciais.
 class SeatFace extends StatelessWidget {
   const SeatFace({
     super.key,
@@ -25,31 +25,16 @@ class SeatFace extends StatelessWidget {
       );
     }
     final scheme = Theme.of(context).colorScheme;
-    final bytes = person.avatarBytes;
-    final url = person.avatarUrl;
-    ImageProvider<Object>? image;
-    if (bytes != null && bytes.isNotEmpty) {
-      image = MemoryImage(bytes);
-    } else if (url != null && url.isNotEmpty) {
-      image = NetworkImage(url);
-    }
-    final letter = person.displayName.trim().isEmpty
-        ? '?'
-        : person.displayName.trim()[0].toUpperCase();
+    final trimmed = person.displayName.trim();
+    final letter = trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
     return CircleAvatar(
       radius: radius,
       backgroundColor: scheme.primaryContainer,
       foregroundColor: scheme.onPrimaryContainer,
-      backgroundImage: image,
-      child: image == null
-          ? Text(
-              letter,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: radius * 0.8,
-              ),
-            )
-          : null,
+      child: Text(
+        letter,
+        style: TextStyle(fontWeight: FontWeight.w800, fontSize: radius * 0.8),
+      ),
     );
   }
 }

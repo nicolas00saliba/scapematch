@@ -169,6 +169,7 @@ CarouselLayout _layout(WidgetTester tester, String id, double viewport) {
     viewport: viewport,
     itemCount: 12,
     preferredItemWidth: preferred,
+    peekNext: !(id == 'news' && desktop),
   );
 }
 
