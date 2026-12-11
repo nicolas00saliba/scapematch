@@ -10,7 +10,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
-# Merge do #84, "Scape Points a partir da comissão da reserva".
+# Merge do #84, "Escape Points a partir da comissão da reserva".
 base_sha=45039751ccc91e3827c238aad7c022e8c5679fb3
 # Primeira migration do #85. O que vem antes é o schema do #84.
 upgrade_from=supabase/migrations/20261109120000_rewards_rules.sql

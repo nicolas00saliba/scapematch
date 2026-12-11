@@ -48,7 +48,7 @@ List<EscapeMatchPromo> escapeMatchPromos(PublicRewardRules rules) {
     EscapeMatchPromo(
       id: 'pontos',
       title: '100 pontos = $hundred',
-      kicker: 'Scape Points',
+      kicker: 'Escape Points',
       detail: 'Use para pagar sua vaga.',
       action: 'Ver pontos',
       route: '/account/referral',

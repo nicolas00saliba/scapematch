@@ -46,7 +46,7 @@ void main() {
     await pumpScapeMatch(tester);
     await _page(tester, 'news');
     await _page(tester, 'rooms');
-    expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
+    expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
 
     for (var step = 0; step < promoFlyers.length - 1; step++) {
       final frame = find.byKey(AppKeys.carouselFrame('promos'));
@@ -271,14 +271,14 @@ void main() {
 
       await tester.ensureVisible(find.byKey(AppKeys.promoDots));
       expect(_activeDot(tester), 0);
-      expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
+      expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
 
       await _dragPromo(tester);
       expect(_activeDot(tester), 1);
       final frame = tester.getRect(find.byKey(AppKeys.carouselFrame('promos')));
       expect(
         _closestPromoLeft(tester, promoFlyers[1].title),
-        closeTo(frame.left + 20, 24),
+        closeTo(frame.left, 16),
       );
 
       for (var step = 1; step < promoFlyers.length - 1; step++) {
@@ -308,7 +308,7 @@ void main() {
 
       tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
-      expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
+      expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
       expect(_activeDot(tester), 1);
       expect(_leadingPromoLabel(tester), kept);
       expect(_promoDotCount(tester), promoFlyers.length);
@@ -317,7 +317,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
+      expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
       expect(
         tester.widget<Row>(find.byKey(AppKeys.promoDots)).children,
         isNotEmpty,

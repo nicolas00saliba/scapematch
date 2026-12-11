@@ -75,14 +75,14 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
         _passport = book;
         _loading = false;
         _error = _wallet == null
-            ? 'Não foi possível ler os Scape Points.'
+            ? 'Não foi possível ler os Escape Points.'
             : null;
       });
     } on Object {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Não foi possível ler os Scape Points.';
+        _error = 'Não foi possível ler os Escape Points.';
       });
     }
   }
@@ -154,7 +154,7 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
     }
     final wallet = _wallet;
     if (wallet == null) {
-      return Text(_error ?? 'Não foi possível ler os Scape Points.');
+      return Text(_error ?? 'Não foi possível ler os Escape Points.');
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -256,7 +256,7 @@ class ScapePointsView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Scape Points',
+                  'Escape Points',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),

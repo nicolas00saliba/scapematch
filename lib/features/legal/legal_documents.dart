@@ -18,7 +18,7 @@ Você paga só a sua parte. A cobrança é confirmada quando o grupo atinge o m�
 
 A nota fiscal do serviço, quando a casa emite, é da casa para você. A comissão da intermediação é uma nota à parte, da EscapeMatch para a casa, e não aparece como nota sua.
 
-Scape Points. 100 pontos valem R\$ 1. Não há saque. Dá para pagar a sua parte em dinheiro, em pontos ou nos dois. Não há mínimo de pontos nem teto de 30%. O servidor calcula quanto do saldo cabe na reserva. Se os pontos cobrem o valor inteiro e a reserva de pontos cobre a parte da casa, não há cobrança no PagBank. Se não cobrem, o restante sai em dinheiro. Pontos de boas-vindas e de promoção não têm lastro na reserva: eles abatem até a comissão. Pontos de indicação e de cashback podem cobrir a vaga quando a reserva tem saldo.
+Escape Points. 100 pontos valem R\$ 1. Não há saque. Dá para pagar a sua parte em dinheiro, em pontos ou nos dois. Não há mínimo de pontos nem teto de 30%. O servidor calcula quanto do saldo cabe na reserva. Se os pontos cobrem o valor inteiro e a reserva de pontos cobre a parte da casa, não há cobrança no PagBank. Se não cobrem, o restante sai em dinheiro. Pontos de boas-vindas e de promoção não têm lastro na reserva: eles abatem até a comissão. Pontos de indicação e de cashback podem cobrir a vaga quando a reserva tem saldo.
 
 Boas-vindas. Quando o cadastro fica com um CPF válido, a conta recebe 100 pontos uma única vez. Esses pontos entram no saldo e podem abater uma reserva até o limite da comissão.
 

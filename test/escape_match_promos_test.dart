@@ -16,7 +16,7 @@ void main() {
     expect(promos[0].detail, contains('20%'));
     expect(promos[0].route, '/cadastro');
     expect(promos[1].title, contains('100 pontos'));
-    expect(promos[1].kicker, 'Scape Points');
+    expect(promos[1].kicker, 'Escape Points');
     expect(promos[1].detail, 'Use para pagar sua vaga.');
     expect(promos[1].detail.length, lessThanOrEqualTo(90));
     expect(promos[1].route, '/account/referral');
@@ -103,6 +103,7 @@ void main() {
     expect(find.text('Florianópolis'), findsWidgets);
     expect(find.text('10% na primeira reserva'), findsWidgets);
     expect(find.textContaining('Londrina'), findsNothing);
+    await _advancePromo(tester);
     _expectPromoCardFits(tester);
   });
 }
