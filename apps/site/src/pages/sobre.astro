@@ -5,20 +5,24 @@ import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
 import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
-import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../data/perguntas-marca';
+import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, posicionamentoApp, tambemReserva } from '../data/perguntas-marca';
 ---
 
 <Base
   title={tituloSobre}
   description={descricaoSobre}
   path="/sobre"
-  jsonLd={faqPage([oQueEEscapeMatch, oQueE, tambemReserva, ...desambiguacaoMarca])}
+  jsonLd={faqPage([posicionamentoApp, oQueEEscapeMatch, oQueE, tambemReserva, ...desambiguacaoMarca])}
 >
   <PageTop
     titulo="Sobre a EscapeMatch"
     frase={definicao}
   />
   <article class="miolo pagina leitura">
+    <section>
+      <h2>{posicionamentoApp.pergunta}</h2>
+      <p>{posicionamentoApp.resposta}</p>
+    </section>
     <h2>{oQueEEscapeMatch.pergunta}</h2>
     <p>{oQueEEscapeMatch.resposta}</p>
     <p>
@@ -36,7 +40,7 @@ import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../d
     <h2>Para quem não tem com quem ir</h2>
     <p>
       Tem gente que quer jogar escape room e acaba sem ir, porque a turma não fecha.
-      O EscapeMatch existe para essa pessoa. Você escolhe a sala e o horário, entra com outras pessoas que também chegaram sem grupo, reserva e paga só a sua vaga no app.
+      A EscapeMatch existe para essa pessoa. Você escolhe a sala e o horário, entra com outras pessoas que também chegaram sem grupo, reserva e paga só a sua vaga no app.
       O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
       O app está começando com as primeiras casas e vai crescer.
     </p>
@@ -45,7 +49,7 @@ import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../d
     <p>
       {frasePlayStore}{' '}
       Modos de jogo de tiro com nome parecido, escritos Escape Match ou Escapematch, são outra coisa.
-      A sessão do EscapeMatch acontece numa casa de escape room. O app forma o grupo, reserva e cobra a vaga quando o grupo confirma.
+      A sessão da EscapeMatch acontece numa casa de escape room. O app forma o grupo, reserva e cobra a vaga quando o grupo confirma.
     </p>
     <p>
       Não é um jogo de celular nem um jogo de quebra-cabeça ou match-3.
