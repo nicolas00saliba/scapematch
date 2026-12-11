@@ -74,10 +74,12 @@ class RoomsCarousel extends ConsumerWidget {
             }
             return LayoutBuilder(
               builder: (context, constraints) {
+                final minItemWidth = roomCardMinWidth(context);
                 final layout = CarouselLayout.fit(
                   viewport: constraints.maxWidth,
                   itemCount: filtered.length,
                   preferredItemWidth: carouselPreferredItemWidth,
+                  minItemWidth: minItemWidth,
                 );
                 final height = filtered
                     .map(
@@ -94,6 +96,7 @@ class RoomsCarousel extends ConsumerWidget {
                   height: height,
                   itemCount: filtered.length,
                   preferredItemWidth: carouselPreferredItemWidth,
+                  minItemWidth: minItemWidth,
                   itemBuilder: (context, index) {
                     return StaggerIn(
                       index: index,

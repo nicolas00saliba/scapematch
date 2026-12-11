@@ -22,6 +22,15 @@ const _pinSize = 16.0;
 const _buttonHeight = 48.0;
 const _buttonGap = 8.0;
 
+/// Largura em que os dois rótulos ainda cabem numa linha, com o recuo
+/// do cartão. A fresta do carrossel não passa disto.
+double roomCardMinWidth(BuildContext context) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final find = _buttonWidth('Achar grupo', _buttonTextStyle, scaler);
+  final create = _buttonWidth('Criar grupo', _buttonTextStyle, scaler);
+  return math.max(find, create) + _pad * 2;
+}
+
 /// Altura do cartão para o carrossel acompanhar o conteúdo, inclusive o
 /// textScale. [width] é a largura do quadro. O rodapé quebra os botões
 /// quando pino, cidade e os dois rótulos não cabem na mesma linha.
@@ -343,6 +352,13 @@ _FooterPlan _footerPlan({
   final findWidth = _buttonWidth('Achar grupo', buttonStyle, scaler);
   final createWidth = _buttonWidth('Criar grupo', buttonStyle, scaler);
   final pairWidth = findWidth + _buttonGap + createWidth;
+  final fitsWithCity = cityWidth + _buttonGap + pairWidth <= maxWidth - 8;
+  final stackButtons = !fitsWithCity && pairWidth > maxWidth - 8;
+  final buttonLine = _buttonLineHeight(
+    style: buttonStyle,
+    scaler: scaler,
+    maxWidth: stackButtons ? maxWidth : double.infinity,
+  );
   final cityLine = math.max(
     _pinSize,
     _textHeight(
@@ -353,13 +369,6 @@ _FooterPlan _footerPlan({
       1,
     ),
   );
-  final buttonLine = math.max(
-    _buttonHeight,
-    _textHeight('Achar grupo', buttonStyle, scaler, double.infinity, 1),
-  );
-  // Folga para o botão não estourar a linha por causa do padding do tema.
-  final limit = maxWidth - 8;
-  final fitsWithCity = cityWidth + _buttonGap + pairWidth <= limit;
   if (fitsWithCity) {
     return _FooterPlan(
       buttonsOnOwnLine: false,
@@ -367,7 +376,6 @@ _FooterPlan _footerPlan({
       height: math.max(cityLine, buttonLine),
     );
   }
-  final stackButtons = pairWidth > limit;
   final buttonsHeight = stackButtons
       ? buttonLine + _buttonGap + buttonLine
       : buttonLine;
@@ -453,4 +461,20 @@ double _textWidth(String text, TextStyle style, TextScaler scaler) {
 
 double _buttonWidth(String label, TextStyle style, TextScaler scaler) {
   return math.max(48, _textWidth(label, style, scaler) + 24);
+}
+
+/// Altura do botão na largura que ele realmente tem. Com texto grande
+/// o rótulo quebra, e a faixa do carrossel precisa acompanhar.
+double _buttonLineHeight({
+  required TextStyle style,
+  required TextScaler scaler,
+  required double maxWidth,
+}) {
+  final inner = maxWidth.isFinite
+      ? math.max(1.0, maxWidth - 24)
+      : double.infinity;
+  return math.max(
+    _buttonHeight,
+    _textHeight('Achar grupo', style, scaler, inner, 3),
+  );
 }

@@ -10,23 +10,39 @@ import 'package:scapematch/core/ui/app_keys.dart';
 /// inteiros, o que essa largura permitir na tela.
 const carouselPreferredItemWidth = 250.0;
 
-/// Quanto da faixa um carrossel ocupa, em quadros inteiros.
+/// Fresta do cartão seguinte quando a faixa só mostra um quadro.
+/// Fica entre 40 e 56 px: a pessoa vê que dá para rolar, e o cartão
+/// alinhado continua com o nome inteiro dentro da própria largura.
+const carouselPeekWidth = 48.0;
+
+/// A coluna do celular vai até 560 px, com 16 px de cada lado na Home.
+/// Acima disso a faixa já é coluna de site: a seta basta, e uma fresta
+/// deixaria o texto mais alto do que a primeira tela aguenta.
+const carouselPeekViewportMax = 540.0;
+
+/// Quanto da faixa um carrossel ocupa.
 ///
-/// Um quadro só preenche a largura visível: o vão fica depois da borda, e o
-/// próximo quadro não aparece cortado. Dois ou mais dividem a largura e o
-/// vão, sem sobra. Cada parada anda um quadro.
+/// No celular, um quadro alinha à esquerda e deixa [peek] do próximo
+/// aparecendo. Dois ou mais dividem a largura, sem sobra. Quem pede a
+/// coluna inteira (a novidade no site) passa `peekNext: false`. Cada
+/// parada anda um quadro. O último quadro alinha à esquerda.
 class CarouselLayout {
   const CarouselLayout({
     required this.itemWidth,
     required this.gap,
     required this.perView,
     required this.stops,
+    this.peek = 0,
   });
 
   final double itemWidth;
   final double gap;
   final int perView;
   final int stops;
+
+  /// Pedaço visível do cartão seguinte. Zero quando a faixa já mostra
+  /// quadros inteiros, ou quando só existe um cartão.
+  final double peek;
 
   double get stride => itemWidth + gap;
 
@@ -35,6 +51,8 @@ class CarouselLayout {
     required int itemCount,
     double gap = 12,
     double preferredItemWidth = carouselPreferredItemWidth,
+    bool peekNext = true,
+    double minItemWidth = 168,
   }) {
     final count = math.max(1, itemCount);
     final safeGap = math.max(0.0, gap);
@@ -55,6 +73,21 @@ class CarouselLayout {
     if (perView > count) {
       perView = count;
     }
+    if (perView == 1 &&
+        count > 1 &&
+        peekNext &&
+        viewport <= carouselPeekViewportMax) {
+      final peek = _peekWidth(viewport, safeGap, minItemWidth);
+      if (peek > 0) {
+        return CarouselLayout(
+          itemWidth: viewport - safeGap - peek,
+          gap: safeGap,
+          perView: 1,
+          stops: count,
+          peek: peek,
+        );
+      }
+    }
     final itemWidth = perView == 1
         ? viewport
         : (viewport - ((perView - 1) * safeGap)) / perView;
@@ -67,11 +100,31 @@ class CarouselLayout {
   }
 }
 
-/// Faixa horizontal que descansa sempre em quadros inteiros.
+/// 48 px, desde que o cartão ainda caiba título, casa, jogadores e os
+/// dois botões. Abaixo de 40 px a fresta some: a tela não comporta as duas.
+double _peekWidth(double viewport, double gap, double minItem) {
+  final floor = minItem > 1 ? minItem : 168.0;
+  var peek = carouselPeekWidth;
+  final room = viewport - gap - floor;
+  if (peek > room) {
+    peek = room;
+  }
+  if (peek > 56) {
+    peek = 56;
+  }
+  if (peek < 40) {
+    return 0;
+  }
+  return peek;
+}
+
+/// Faixa horizontal que descansa sempre num quadro alinhado à esquerda.
 ///
-/// A seta anda um quadro, com animação, e some na ponta. Soltar o dedo
-/// alinha no quadro mais próximo. Os pontos, quando aparecem, são essas
-/// paradas — contadas pela largura, não pela estimativa da lista.
+/// No celular, um pedaço do quadro seguinte fica à mostra. A seta anda um
+/// quadro, com animação, e some na ponta; no site ela continua, e no
+/// celular não é o único sinal de que a faixa segue. Soltar o dedo alinha
+/// no quadro mais próximo. Os pontos, quando aparecem, são essas paradas
+/// — contadas pela largura, não pela estimativa da lista.
 ///
 /// Com [loop], o quadro depois do último segue em frente: a lista repete
 /// os primeiros itens e um salto invisível devolve o offset ao ciclo
@@ -88,6 +141,8 @@ class ArrowCarousel extends StatefulWidget {
     this.gap = 12,
     this.showDots = false,
     this.preferredItemWidth = carouselPreferredItemWidth,
+    this.peekNext = true,
+    this.minItemWidth = 168,
     this.loop = false,
     this.autoAdvance = false,
   });
@@ -107,6 +162,14 @@ class ArrowCarousel extends StatefulWidget {
   final double gap;
   final bool showDots;
   final double preferredItemWidth;
+
+  /// No celular, mostra um pedaço do cartão seguinte. No site, a novidade
+  /// ocupa a coluna inteira e desliga isso.
+  final bool peekNext;
+
+  /// Largura mínima do quadro. A fresta encolhe, e some, se o cartão
+  /// ficaria menor que isto.
+  final double minItemWidth;
 
   /// Repete os itens para a frente, sem rebobinar.
   final bool loop;
@@ -437,6 +500,8 @@ class _ArrowCarouselState extends State<ArrowCarousel> {
       itemCount: widget.itemCount,
       gap: widget.gap,
       preferredItemWidth: widget.preferredItemWidth,
+      peekNext: widget.peekNext,
+      minItemWidth: widget.minItemWidth,
     );
     final index = _index.clamp(0, _maxIndex(layout));
     final target = (index * layout.stride).clamp(0.0, _travelLimit(layout));
@@ -485,6 +550,8 @@ class _ArrowCarouselState extends State<ArrowCarousel> {
           itemCount: widget.itemCount,
           gap: widget.gap,
           preferredItemWidth: widget.preferredItemWidth,
+          peekNext: widget.peekNext,
+          minItemWidth: widget.minItemWidth,
         );
         _layout = layout;
         // A Scrollable só troca a física se o tipo mudar. O passo vive
@@ -534,7 +601,10 @@ class _ArrowCarouselState extends State<ArrowCarousel> {
                             stride: _stride,
                             parent: const ClampingScrollPhysics(),
                           ),
-                          padding: EdgeInsets.zero,
+                          // O respiro final deixa o último quadro alinhar à esquerda,
+                          // com a mesma folga da fresta. No ciclo o respiro fica
+                          // depois das cópias, e o salto de volta continua no passo.
+                          padding: EdgeInsets.only(right: layout.peek),
                           scrollCacheExtent: ScrollCacheExtent.pixels(
                             _repeats(layout) ? layout.stride : 800,
                           ),
@@ -572,7 +642,7 @@ class _ArrowCarouselState extends State<ArrowCarousel> {
                       ),
                     if (canForward)
                       Positioned(
-                        right: 0,
+                        right: layout.peek,
                         top: 0,
                         height: _arrowBand(widget.height),
                         child: Center(
