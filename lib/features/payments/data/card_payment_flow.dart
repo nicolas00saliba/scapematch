@@ -84,6 +84,7 @@ Map<String, dynamic> createChargeBody({
   int points = 0,
   int installments = 1,
   int? expectedAmountCents,
+  String? memberId,
 }) {
   return {
     'group_id': groupId,
@@ -94,6 +95,7 @@ Map<String, dynamic> createChargeBody({
     if (kind == PaymentMethodKind.card && expectedAmountCents != null)
       'expected_amount_cents': expectedAmountCents,
     if (points > 0) 'points': points,
+    if (memberId != null && memberId.isNotEmpty) 'member_id': memberId,
   };
 }
 
@@ -132,6 +134,7 @@ class CardPaymentFlow {
     int points = 0,
     int installments = 1,
     int? expectedAmountCents,
+    String? memberId,
   }) {
     final body = createChargeBody(
       groupId: groupId,
@@ -141,6 +144,7 @@ class CardPaymentFlow {
       points: points,
       installments: installments,
       expectedAmountCents: expectedAmountCents,
+      memberId: memberId,
     );
     if (chargeBodyHasRawCard(body)) {
       throw StateError('create-charge não recebe dados do cartão');
@@ -155,6 +159,7 @@ class CardPaymentFlow {
     int installments = 1,
     int? expectedAmountCents,
     int points = 0,
+    String? memberId,
   }) async {
     final saved = await tokenize(card);
     return charge(
@@ -165,10 +170,13 @@ class CardPaymentFlow {
       installments: installments,
       expectedAmountCents: expectedAmountCents,
       points: points,
+      memberId: memberId,
     );
   }
 
-  Future<List<CardInstallmentOption>> quoteInstallments(int principalCents) async {
+  Future<List<CardInstallmentOption>> quoteInstallments(
+    int principalCents,
+  ) async {
     final body = await invoke('create-charge', {
       'action': 'quote_installments',
       'amount_cents': principalCents,

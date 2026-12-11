@@ -8,6 +8,7 @@ import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_seat_facts.dart';
+import 'package:scapematch/features/groups/presentation/seat_face.dart';
 
 /// Voo da capa: do cartão do grupo até a tela do grupo.
 ///
@@ -277,7 +278,7 @@ class _AvatarRow extends StatelessWidget {
                     child: StaggerIn(
                       index: index,
                       child: _Avatar(
-                        name: shown[index].displayName,
+                        person: shown[index],
                         portrait: index,
                         radius: radius,
                       ),
@@ -315,18 +316,25 @@ class _AvatarRow extends StatelessWidget {
 
 class _Avatar extends StatelessWidget {
   const _Avatar({
-    required this.name,
+    required this.person,
     required this.portrait,
     required this.radius,
   });
 
-  final String name;
+  final Participant person;
   final int portrait;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
-    return PersonAvatar(name: name, radius: radius, portrait: portrait);
+    if (person.isGuest) {
+      return SeatFace(person: person, radius: radius);
+    }
+    return PersonAvatar(
+      name: person.displayName,
+      radius: radius,
+      portrait: portrait,
+    );
   }
 }
 

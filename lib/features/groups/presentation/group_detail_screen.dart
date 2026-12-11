@@ -18,7 +18,6 @@ import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/motion.dart';
-import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/features/fiscal/presentation/service_invoice_card.dart';
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
@@ -35,7 +34,9 @@ import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
+import 'package:scapematch/features/groups/presentation/add_guest_sheet.dart';
 import 'package:scapematch/features/groups/presentation/edit_group_sheet.dart';
+import 'package:scapematch/features/groups/presentation/seat_face.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
@@ -443,51 +444,58 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                   child: Column(
                     children: [
                       for (final person in roster)
-                        if (_visible(person))
+                        if (_visible(person)) ...[
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: CircleAvatar(
-                              backgroundColor: scheme.primaryContainer,
-                              foregroundColor: scheme.onPrimaryContainer,
-                              child: Text(_initial(person.displayName)),
+                            leading: SeatFace(
+                              key: person.isGuest
+                                  ? AppKeys.guestFace(person.id)
+                                  : null,
+                              person: person,
+                              radius: 20,
                             ),
                             title: Text(person.displayName),
                             subtitle: Text(_personSubtitle(person)),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (_canModerate(person))
-                                  PopupMenuButton<String>(
-                                    key: AppKeys.memberMenu(person.id),
-                                    onSelected: (value) {
-                                      if (value == 'block') {
-                                        _block(person);
-                                      } else {
-                                        _report(person);
-                                      }
-                                    },
-                                    itemBuilder: (context) => const [
-                                      PopupMenuItem(
-                                        value: 'report',
-                                        child: Text(GroupMessages.report),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'block',
-                                        child: Text(GroupMessages.block),
-                                      ),
-                                    ],
-                                  ),
-                                if (_canRemove(group, userId, now, person))
-                                  TextButton(
-                                    key: AppKeys.removeMember(person.id),
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _remove(person),
-                                    child: const Text('Remover'),
-                                  ),
-                              ],
+                            trailing: _rosterTrailing(
+                              group,
+                              userId,
+                              now,
+                              person,
                             ),
                           ),
+                          if (_canPayGuest(group, userId, person) ||
+                              _canRemoveGuest(group, userId, now, person))
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Wrap(
+                                spacing: 8,
+                                children: [
+                                  if (_canPayGuest(group, userId, person))
+                                    TextButton(
+                                      key: AppKeys.payGuest(person.id),
+                                      onPressed:
+                                          _busy || !group.houseAcceptsPayment
+                                          ? null
+                                          : () => _payGuest(group, person),
+                                      child: const Text('Pagar vaga'),
+                                    ),
+                                  if (_canRemoveGuest(
+                                    group,
+                                    userId,
+                                    now,
+                                    person,
+                                  ))
+                                    TextButton(
+                                      key: AppKeys.removeGuest(person.id),
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _removeGuest(person),
+                                      child: const Text('Remover'),
+                                    ),
+                                ],
+                              ),
+                            ),
+                        ],
                     ],
                   ),
                 ),
@@ -522,6 +530,93 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       return PointSpendChoice.fromQuote(Map<String, dynamic>.from(data));
     } on Object {
       return null;
+    }
+  }
+
+  Future<void> _addGuest(Group group) async {
+    final draft = await showAddGuestSheet(context);
+    if (draft == null || !mounted) return;
+    setState(() => _busy = true);
+    final reason = await ref
+        .read(groupDetailViewModelProvider(widget.groupId).notifier)
+        .addGuest(name: draft.name, photo: draft.photo);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (reason == null) {
+      _snack(GroupMessages.guestAdded);
+      return;
+    }
+    _snack(switch (reason) {
+      AddGuestFailureReason.full => GroupMessages.guestFull,
+      AddGuestFailureReason.invalidName => GroupMessages.guestNameInvalid,
+      AddGuestFailureReason.photoRejected => GroupMessages.guestPhotoInvalid,
+      _ => 'Não foi possível adicionar o convidado.',
+    });
+  }
+
+  Future<void> _removeGuest(Participant person) async {
+    final accepted = await showRemoveDialog(context, name: person.displayName);
+    if (!accepted || !mounted) return;
+    setState(() => _busy = true);
+    final reason = await ref
+        .read(groupDetailViewModelProvider(widget.groupId).notifier)
+        .removeGuest(person.id);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (reason == null) _snack(GroupMessages.guestRemoved);
+  }
+
+  Future<void> _payGuest(Group group, Participant person) async {
+    if (!await ensurePlayerCpf(context, ref) || !mounted) return;
+    final model = groupDetailViewModelProvider(widget.groupId);
+    final outcome = await showPayShareSheet(
+      context: context,
+      title: GroupMessages.payGuestTitle(person.displayName),
+      startsAt: group.startsAt,
+      isShareSettled: scapeUsesLiveBackend
+          ? () => ref.read(model.notifier).isGuestShareSettled(person.id)
+          : null,
+      amountCents: group.priceCents,
+      reference: person.id,
+      coverAsset: group.coverAsset,
+      coverUrl: group.coverUrl,
+      houseName: group.houseName,
+      houseId: group.houseId,
+      roomName: group.roomName,
+      quoteInstallments: (cents) {
+        return ref.read(groupRepositoryProvider).quoteCardInstallments(cents);
+      },
+      onPay:
+          (kind, {savedCardId, installments = 1, expectedAmountCents}) async {
+            final result = await ref
+                .read(model.notifier)
+                .payGuestShare(
+                  person.id,
+                  kind,
+                  savedCardId: savedCardId,
+                  installments: installments,
+                  expectedAmountCents: expectedAmountCents,
+                );
+            return ShareChargeView.fromResult(result);
+          },
+      onPayNewCard: (card, {installments = 1, expectedAmountCents}) async {
+        final result = await ref
+            .read(model.notifier)
+            .payGuestWithNewCard(
+              person.id,
+              card,
+              installments: installments,
+              expectedAmountCents: expectedAmountCents,
+            );
+        return ShareChargeView.fromResult(result);
+      },
+    );
+    if (!mounted) return;
+    switch (outcome) {
+      case PaySheetOutcome.reserved || PaySheetOutcome.paid:
+        break;
+      case PaySheetOutcome.dismissed:
+        break;
     }
   }
 
@@ -600,9 +695,41 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     return !ref.read(communityBoardProvider).isBlocked(viewer.id, key);
   }
 
+  Widget? _rosterTrailing(
+    Group group,
+    String userId,
+    DateTime now,
+    Participant person,
+  ) {
+    if (_canModerate(person)) {
+      return PopupMenuButton<String>(
+        key: AppKeys.memberMenu(person.id),
+        onSelected: (value) {
+          if (value == 'block') {
+            _block(person);
+          } else {
+            _report(person);
+          }
+        },
+        itemBuilder: (context) => const [
+          PopupMenuItem(value: 'report', child: Text(GroupMessages.report)),
+          PopupMenuItem(value: 'block', child: Text(GroupMessages.block)),
+        ],
+      );
+    }
+    if (_canRemove(group, userId, now, person)) {
+      return TextButton(
+        key: AppKeys.removeMember(person.id),
+        onPressed: _busy ? null : () => _remove(person),
+        child: const Text('Remover'),
+      );
+    }
+    return null;
+  }
+
   bool _canModerate(Participant person) {
     final viewer = ref.read(authSessionProvider);
-    if (viewer == null) {
+    if (viewer == null || person.isGuest) {
       return false;
     }
     return person.userId != viewer.id;
@@ -672,6 +799,28 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     };
   }
 
+  bool _canPayGuest(Group group, String userId, Participant person) {
+    return person.isGuest &&
+        person.invitedBy == userId &&
+        person.occupiesSeat &&
+        person.payment == PaymentStatus.pending &&
+        !group.isCancelled;
+  }
+
+  bool _canRemoveGuest(
+    Group group,
+    String userId,
+    DateTime now,
+    Participant person,
+  ) {
+    return person.isGuest &&
+        person.invitedBy == userId &&
+        person.occupiesSeat &&
+        !group.isCancelled &&
+        !GroupRules.hasStarted(startsAt: group.startsAt, now: now) &&
+        !GroupRules.hasEnded(endsAt: group.endsAt, now: now);
+  }
+
   bool _canRemove(
     Group group,
     String userId,
@@ -687,11 +836,28 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
 
   Widget? _bar(Group group, DateTime now) {
     final me = _local(group);
+    final userId = ref.read(currentUserProvider).id;
     final ended = GroupRules.hasEnded(endsAt: group.endsAt, now: now);
     final started = GroupRules.hasStarted(startsAt: group.startsAt, now: now);
     final buttons = <Widget>[];
 
     if (me != null && me.occupiesSeat && !group.isCancelled && !ended) {
+      if (!started &&
+          GroupRules.guestSeatOpen(
+            totalSpots: group.totalSpots,
+            people: group.participants,
+            waitlistOffers: ref
+                .read(communityBoardProvider)
+                .openOfferCount(group.id, now, exceptUserId: userId),
+          )) {
+        buttons.add(
+          OutlinedButton(
+            key: AppKeys.addGuest,
+            onPressed: _busy ? null : () => _addGuest(group),
+            child: const Text(GroupMessages.addGuest),
+          ),
+        );
+      }
       if (me.payment == PaymentStatus.pending) {
         buttons.add(
           Text(
@@ -1146,14 +1312,6 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         content: Text(message, textAlign: TextAlign.center),
       ),
     );
-  }
-
-  String _initial(String name) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) {
-      return '?';
-    }
-    return trimmed[0].toUpperCase();
   }
 }
 
@@ -1725,11 +1883,7 @@ class _PayerRow extends StatelessWidget {
       children: [
         person.isLocalUser
             ? _AccountAvatar(name: person.displayName)
-            : PersonAvatar(
-                name: person.displayName,
-                radius: 18,
-                portrait: portrait,
-              ),
+            : SeatFace(person: person, radius: 18, portrait: portrait),
         const SizedBox(width: 10),
         Expanded(
           child: Text(

@@ -90,6 +90,7 @@ import {
 type ChargeBody = {
   action?: string;
   group_id?: string;
+  member_id?: string;
   billing_type?: string;
   idempotency_key?: string;
   saved_card_id?: string;
@@ -255,14 +256,43 @@ export async function createCharge(
       return json({ error: "not member" }, 403);
     }
 
-    const { data: existing } = await admin
+    let payingGuest = false;
+    let seatMemberId = member.id as string;
+    const requestedSeat = typeof body.member_id === "string"
+      ? body.member_id.trim()
+      : "";
+    if (requestedSeat) {
+      const { data: guest } = await admin
+        .from("group_members")
+        .select("id, attendance, user_id, invited_by")
+        .eq("id", requestedSeat)
+        .eq("group_id", groupId)
+        .maybeSingle();
+      if (
+        !guest ||
+        guest.user_id ||
+        guest.invited_by !== user.id ||
+        guest.attendance === "cancelled"
+      ) {
+        return json({ error: "not member" }, 403);
+      }
+      payingGuest = true;
+      seatMemberId = guest.id as string;
+    }
+
+    const chargeLookup = admin
       .from("payment_charges")
       .select(
         "id, status, provider, qr_code, qr_code_base64, provider_ref, billing_type, amount_cents, subsidy_cents, split_percent, house_fixed_cents, points_redeemed, reserved_at, attempt_id, idempotency_key, created_at, pix_expires_at, posted_idempotency_key",
       )
-      .eq("group_id", groupId)
-      .eq("user_id", user.id)
-      .maybeSingle();
+      .eq("group_id", groupId);
+    const { data: existing } = payingGuest
+      ? await chargeLookup
+        .eq("member_id", seatMemberId)
+        .eq("guest_seat", true)
+        .maybeSingle()
+      : await chargeLookup.eq("user_id", user.id).eq("guest_seat", false)
+        .maybeSingle();
     if (existing?.provider === "points" && existing.status === "paid") {
       return json({
         charge_id: existing.id,
@@ -327,7 +357,7 @@ export async function createCharge(
       venue.id as string,
     );
     const grossCents = group.price_cents as number;
-    const requested = requestedPoints(body.points);
+    const requested = payingGuest ? 0 : requestedPoints(body.points);
     const capped = await admin.rpc("cap_point_redemption", {
       p_group_id: groupId,
       p_user_id: user.id,
@@ -512,6 +542,7 @@ export async function createCharge(
         subsidyCents,
         pointsRedeemed,
         splitPercent,
+        memberId: payingGuest ? seatMemberId : undefined,
       });
       } catch (error) {
         if (isSerializationConflict(error)) {
@@ -817,6 +848,7 @@ export async function createCharge(
               subsidyCents,
               pointsRedeemed,
               splitPercent,
+              memberId: payingGuest ? seatMemberId : undefined,
             });
           } catch (error) {
             if (isSerializationConflict(error)) {
@@ -1006,6 +1038,7 @@ export async function createCharge(
           subsidyCents,
           pointsRedeemed,
           splitPercent,
+          memberId: payingGuest ? seatMemberId : undefined,
         });
         } catch (error) {
           if (isSerializationConflict(error)) {
@@ -1099,6 +1132,7 @@ export async function createCharge(
             subsidyCents,
             pointsRedeemed,
             splitPercent,
+            memberId: payingGuest ? seatMemberId : undefined,
           });
           } catch (error) {
             if (isSerializationConflict(error)) {
@@ -1357,10 +1391,14 @@ async function reservePixCharge(
     idempotencyKey: string;
     walletId: string;
     commissionBps: number;
+    memberId?: string;
   } & SubsidyFields,
 ): Promise<ReservedPix> {
   return retrySerialization(async () => {
-    const { data, error } = await admin.rpc("reserve_pix_charge", {
+    const guest = Boolean(input.memberId);
+    const { data, error } = await admin.rpc(
+      guest ? "reserve_guest_pix_charge" : "reserve_pix_charge",
+      {
       p_group_id: input.groupId,
       p_user_id: input.userId,
       p_venue_id: input.venueId,
@@ -1368,8 +1406,10 @@ async function reservePixCharge(
       p_idempotency_key: input.idempotencyKey,
       p_wallet_id: input.walletId,
       p_commission_bps: input.commissionBps,
+      ...(guest ? { p_member_id: input.memberId } : {}),
       ...subsidyArgs(input),
-    });
+    },
+    );
     if (isSplitExceeded(error)) throw new SplitExceedsNetError();
     if (error) throw new DbRpcError(error.code ?? "");
     if (!data || typeof data !== "object") throw new Error("erro");
@@ -1409,10 +1449,14 @@ async function reserveCardCharge(
     idempotencyKey: string;
     walletId: string;
     commissionBps: number;
+    memberId?: string;
   } & SubsidyFields,
 ): Promise<ReservedPix> {
   return retrySerialization(async () => {
-    const { data, error } = await admin.rpc("reserve_card_charge", {
+    const guest = Boolean(input.memberId);
+    const { data, error } = await admin.rpc(
+      guest ? "reserve_guest_card_charge" : "reserve_card_charge",
+      {
       p_group_id: input.groupId,
       p_user_id: input.userId,
       p_venue_id: input.venueId,
@@ -1420,8 +1464,10 @@ async function reserveCardCharge(
       p_idempotency_key: input.idempotencyKey,
       p_wallet_id: input.walletId,
       p_commission_bps: input.commissionBps,
+      ...(guest ? { p_member_id: input.memberId } : {}),
       ...subsidyArgs(input),
-    });
+    },
+    );
     if (isSplitExceeded(error)) throw new SplitExceedsNetError();
     if (error) throw new DbRpcError(error.code ?? "");
     if (!data || typeof data !== "object") throw new Error("erro");

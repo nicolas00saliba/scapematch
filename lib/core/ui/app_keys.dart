@@ -125,6 +125,13 @@ abstract final class AppKeys {
   static const countdown = Key('countdown');
   static const priceLabel = Key('price-label');
   static const payMyShare = Key('pay-my-share');
+  static const addGuest = Key('add-guest');
+  static const guestName = Key('guest-name');
+  static const guestPhoto = Key('guest-photo');
+  static const guestSubmit = Key('guest-submit');
+  static Key payGuest(String memberId) => Key('pay-guest-$memberId');
+  static Key removeGuest(String memberId) => Key('remove-guest-$memberId');
+  static Key guestFace(String memberId) => Key('guest-face-$memberId');
   static const paySheet = Key('pay-sheet');
   static const payReservation = Key('pay-reservation');
   static const payInstallments = Key('pay-installments');

@@ -289,6 +289,35 @@ enum PayShareFailureReason {
   unavailable,
 }
 
+sealed class AddGuestResult {
+  const AddGuestResult();
+}
+
+final class AddGuestSuccess extends AddGuestResult {
+  const AddGuestSuccess(this.group);
+
+  final Group group;
+}
+
+final class AddGuestFailure extends AddGuestResult {
+  const AddGuestFailure(this.reason);
+
+  final AddGuestFailureReason reason;
+}
+
+enum AddGuestFailureReason {
+  notFound,
+  notMember,
+  full,
+  invalidName,
+  groupCancelled,
+  sessionStarted,
+  sessionEnded,
+  deadlinePassed,
+  photoRejected,
+  unavailable,
+}
+
 class GroupNotFoundException implements Exception {
   GroupNotFoundException(this.groupId);
 
