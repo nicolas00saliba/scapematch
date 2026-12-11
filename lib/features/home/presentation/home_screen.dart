@@ -6,6 +6,7 @@ import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/presentation/houses_section.dart';
+import 'package:scapematch/features/catalog/presentation/other_houses_section.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
 import 'package:scapematch/features/catalog/presentation/rooms_carousel.dart';
 import 'package:scapematch/features/cities/presentation/cities_provider.dart';
@@ -50,6 +51,8 @@ class HomeScreen extends ConsumerWidget {
               if (!desktop) ...const [SizedBox(height: 12), NewsSection()],
               const SizedBox(height: 12),
               const HousesSection(),
+              const SizedBox(height: 16),
+              const OtherHousesSection(),
               const SizedBox(height: 12),
               const RoomsCarousel(),
             ],
@@ -66,6 +69,7 @@ class HomeScreen extends ConsumerWidget {
       findGroupsViewModelProvider.future,
       homeNewsProvider.future,
       homeHousesProvider.future,
+      otherHousesProvider.future,
       roomCatalogViewModelProvider.future,
       citiesProvider.future,
     ]);

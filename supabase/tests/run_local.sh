@@ -216,3 +216,7 @@ echo "guest charge seat ok"
 # supabase/migrations/20261211180300_partner_review_guard.sql
 run -f "$root/tests/partner_review.sql"
 echo "partner review ok"
+
+# supabase/migrations/20261211190000_catalog_play_requests.sql
+run -f "$root/tests/catalog_play_requests.sql"
+echo "catalog play requests ok"

@@ -14,6 +14,22 @@ import 'package:scapematch_admin/admin_session.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('a fila mostra só o total de pedidos para jogar', (tester) async {
+    final api = MemoryAdminApi();
+    api.playRequests.add(
+      const CatalogPlayRequestRow(
+        id: 'cat-escape-60-cwb',
+        name: 'Escape 60',
+        cityName: 'Curitiba',
+        interestCount: 23,
+      ),
+    );
+    await _pump(tester, api);
+    expect(find.text('Pedidos para jogar'), findsOneWidget);
+    expect(find.text('Escape 60 · Curitiba · 23 pessoas'), findsOneWidget);
+    expect(find.textContaining('user'), findsNothing);
+  });
+
   testWidgets('o admin aprova a reivindicação pendente', (tester) async {
     final api = MemoryAdminApi();
     await _pump(tester, api);

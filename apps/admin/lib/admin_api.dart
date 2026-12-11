@@ -75,6 +75,7 @@ abstract class AdminApi {
   Future<List<AuditRow>> audit();
   Future<String?> provisionWallet(String venueId);
   Future<List<VenueClaimRow>> venueClaims();
+  Future<List<CatalogPlayRequestRow>> catalogPlayRequests();
   Future<void> reviewVenueClaim(String id, String decision);
   Future<void> setVenueContacts(String venueId, String email, String phone);
   Future<PaymentsBoard> payments();
@@ -244,6 +245,20 @@ class NamedRank {
   final String name;
   final String subtitle;
   final int? rank;
+}
+
+class CatalogPlayRequestRow {
+  const CatalogPlayRequestRow({
+    required this.id,
+    required this.name,
+    required this.cityName,
+    required this.interestCount,
+  });
+
+  final String id;
+  final String name;
+  final String cityName;
+  final int interestCount;
 }
 
 class VenueClaimRow {
@@ -1181,11 +1196,28 @@ class SupabaseAdminApi implements AdminApi {
           venueName: _text(item['venue_name']),
           claimantLabel: _text(item['claimant_label']),
           createdAt: DateTime.tryParse(_text(item['created_at'])),
-          kind: _text(item['kind']).isEmpty ? 'reivindicacao' : _text(item['kind']),
+          kind: _text(item['kind']).isEmpty
+              ? 'reivindicacao'
+              : _text(item['kind']),
           pendingCount: item['pending_count'] is num
               ? (item['pending_count'] as num).toInt()
               : 1,
           duplicateName: _text(item['duplicate_name']),
+        ),
+    ];
+  }
+
+  @override
+  Future<List<CatalogPlayRequestRow>> catalogPlayRequests() async {
+    return [
+      for (final item in _list(await _rpc('admin_catalog_play_requests')))
+        CatalogPlayRequestRow(
+          id: _text(item['id']),
+          name: _text(item['name']),
+          cityName: _text(item['city_name']),
+          interestCount: item['interest_count'] is num
+              ? (item['interest_count'] as num).toInt()
+              : 0,
         ),
     ];
   }
@@ -2184,6 +2216,13 @@ class MemoryAdminApi implements AdminApi {
 
   @override
   Future<List<VenueClaimRow>> venueClaims() async => List.of(claims);
+
+  final List<CatalogPlayRequestRow> playRequests = [];
+
+  @override
+  Future<List<CatalogPlayRequestRow>> catalogPlayRequests() async {
+    return List.of(playRequests);
+  }
 
   @override
   Future<void> reviewVenueClaim(String id, String decision) async {

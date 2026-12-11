@@ -14,6 +14,7 @@ import 'package:scapematch/features/groups/presentation/invite_screen.dart';
 import 'package:scapematch/features/catalog/presentation/popular_rooms_screen.dart';
 import 'package:scapematch/features/catalog/presentation/room_category_screen.dart';
 import 'package:scapematch/features/catalog/presentation/house_profile_screen.dart';
+import 'package:scapematch/features/catalog/presentation/unclaimed_house_screen.dart';
 import 'package:scapematch/features/catalog/presentation/room_detail_screen.dart';
 import 'package:scapematch/features/catalog/presentation/room_groups_screen.dart';
 import 'package:scapematch/features/groups/presentation/create_group_screen.dart';
@@ -266,6 +267,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // A sala da Home (`/sala/:id`) vive dentro da aba. Aberta de um grupo,
       // ela ficaria por baixo. Este caminho é a mesma tela, por cima do grupo.
+      GoRoute(
+        path: '/catalogo/:catalogId',
+        name: 'unclaimed-house',
+        pageBuilder: (context, state) {
+          return scapePage(
+            key: state.pageKey,
+            child: UnclaimedHouseScreen(
+              catalogId: state.pathParameters['catalogId']!,
+            ),
+          );
+        },
+      ),
       GoRoute(
         path: '/casa/:houseId',
         name: 'house-profile',

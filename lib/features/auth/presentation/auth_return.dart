@@ -16,6 +16,12 @@ String afterAuthLocation(String? next) {
     }
     return uri.path;
   }
+  if (_catalogHousePath.hasMatch(uri.path)) {
+    if (uri.hasQuery) {
+      return '/';
+    }
+    return uri.path;
+  }
   if (_friendInvitePath.hasMatch(uri.path)) {
     if (uri.hasQuery) {
       return '/';
@@ -34,6 +40,9 @@ String afterAuthLocation(String? next) {
 
 /// Um segmento só, como o código do convite. Sem query e sem outro host.
 final _friendInvitePath = RegExp(r'^/amigos/c/[A-Za-z0-9_-]+$');
+
+/// Ficha de uma casa do catálogo que ainda não é parceira.
+final _catalogHousePath = RegExp(r'^/catalogo/[A-Za-z0-9_-]+$');
 
 /// Login que, ao concluir, volta para [next] se ele for um destino seguro.
 String loginLocation(String next) {

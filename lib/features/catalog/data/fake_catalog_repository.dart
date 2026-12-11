@@ -1,4 +1,5 @@
 import 'package:scapematch/core/data/fake_database.dart';
+import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
@@ -8,6 +9,7 @@ import 'package:scapematch/features/catalog/domain/open_schedule.dart';
 import 'package:scapematch/features/catalog/domain/open_slot.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
+import 'package:scapematch/features/catalog/domain/unclaimed_house.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 
@@ -19,6 +21,8 @@ class FakeCatalogRepository implements CatalogRepository {
 
   final FakeDatabase _database;
   final Duration latency;
+  final List<UnclaimedHouse> _unclaimed = List.of(sampleUnclaimedHouses);
+  final Set<String> _requested = {};
 
   @override
   Future<List<EscapeHouse>> listHousesByCity(String cityId) async {
@@ -144,6 +148,46 @@ class FakeCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<List<UnclaimedHouse>> listUnclaimedByCity(String cityId) async {
+    await _pause();
+    return [
+      for (final house in _unclaimed)
+        if (house.cityId == cityId) _withRequest(house),
+    ];
+  }
+
+  @override
+  Future<UnclaimedHouse?> findUnclaimed(String id) async {
+    await _pause();
+    for (final house in _unclaimed) {
+      if (house.id == id) return _withRequest(house);
+    }
+    return null;
+  }
+
+  @override
+  Future<UnclaimedHouse> requestCatalogPlay(String id) async {
+    await _pause();
+    for (var index = 0; index < _unclaimed.length; index++) {
+      final house = _unclaimed[index];
+      if (house.id != id) continue;
+      if (_requested.add(id)) {
+        _unclaimed[index] = house.copyWith(
+          interestCount: house.interestCount + 1,
+          requestedByMe: true,
+        );
+      }
+      return _unclaimed[index];
+    }
+    throw StateError('casa fora do catálogo');
+  }
+
+  UnclaimedHouse _withRequest(UnclaimedHouse house) {
+    if (!_requested.contains(house.id)) return house;
+    return house.copyWith(requestedByMe: true);
+  }
+
+  @override
   Future<RoomListing?> findRoom(String roomId) async {
     await _pause();
     for (final room in _database.rooms) {
@@ -205,6 +249,37 @@ class FakeCatalogRepository implements CatalogRepository {
     return Future<void>.delayed(latency);
   }
 }
+
+/// Fichas públicas usadas na demonstração. Não são parceiras.
+const sampleUnclaimedHouses = <UnclaimedHouse>[
+  UnclaimedHouse(
+    id: 'cat-escape-60-cwb',
+    name: 'Escape 60',
+    cityId: SampleIds.curitiba,
+    cityName: 'Curitiba',
+    address: 'Av. Pres. Getúlio Vargas, 1405 - Rebouças',
+    website: 'https://escape60.com.br/unidades/unidade-parana-curitiba/',
+    instagram: 'https://www.instagram.com/escape60oficial/',
+    interestCount: 23,
+  ),
+  UnclaimedHouse(
+    id: 'cat-charada-sp',
+    name: 'Charada Escapes',
+    cityId: SampleIds.saoPaulo,
+    cityName: 'São Paulo',
+    address: 'Av. São João, 2073 - Santa Cecilia',
+    website: 'http://charadaescapes.com.br/',
+    instagram: 'https://www.instagram.com/charadaescapes/',
+    interestCount: 4,
+  ),
+  UnclaimedHouse(
+    id: 'cat-sem-link-sp',
+    name: 'Casa sem página',
+    cityId: SampleIds.saoPaulo,
+    cityName: 'São Paulo',
+    interestCount: 1,
+  ),
+];
 
 int _paidSeats(Group group) {
   var paid = 0;

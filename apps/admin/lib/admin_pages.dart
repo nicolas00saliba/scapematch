@@ -24,6 +24,7 @@ class _CasasPageState extends ConsumerState<CasasPage> {
   final _query = TextEditingController();
   VenueBoard? _board;
   List<VenueClaimRow> _claims = const [];
+  List<CatalogPlayRequestRow> _playRequests = const [];
   String? _error;
 
   @override
@@ -46,10 +47,12 @@ class _CasasPageState extends ConsumerState<CasasPage> {
         query: _query.text,
       );
       final claims = await api.venueClaims();
+      final playRequests = await api.catalogPlayRequests();
       if (!mounted) return;
       setState(() {
         _board = board;
         _claims = claims;
+        _playRequests = playRequests;
         _error = null;
       });
     } on Object catch (error) {
@@ -125,6 +128,20 @@ class _CasasPageState extends ConsumerState<CasasPage> {
             ),
             const SizedBox(height: 8),
             ..._claimGroups(context),
+          ],
+          if (_playRequests.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Pedidos para jogar',
+              key: const Key('admin-pedidos-jogar'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            for (final request in _playRequests)
+              Text(
+                '${request.name} · ${request.cityName} · ${request.interestCount} pessoas',
+                key: Key('admin-pedido-${request.id}'),
+              ),
           ],
         ],
       ),
@@ -493,19 +510,24 @@ class _JogadorPageState extends ConsumerState<JogadorPage> {
       word: 'PONTOS',
     );
     if (!okWord || !mounted) return;
-    await _run(() async {
-      await ref
-          .read(adminPeopleProvider)
-          .adjustPoints(
-            userId: widget.id,
-            points: points,
-            direction: direction,
-            reason: _reason.text.trim(),
-            confirm: 'PONTOS',
-          );
-      _points.clear();
-      _reason.clear();
-    }, direction == 'credit' ? '$points pontos creditados.' : '$points pontos debitados.');
+    await _run(
+      () async {
+        await ref
+            .read(adminPeopleProvider)
+            .adjustPoints(
+              userId: widget.id,
+              points: points,
+              direction: direction,
+              reason: _reason.text.trim(),
+              confirm: 'PONTOS',
+            );
+        _points.clear();
+        _reason.clear();
+      },
+      direction == 'credit'
+          ? '$points pontos creditados.'
+          : '$points pontos debitados.',
+    );
   }
 
   @override

@@ -254,6 +254,10 @@ abstract final class AppKeys {
   static const promoDots = Key('promo-dots');
   static const roomsCarousel = Key('rooms-carousel');
   static const housesSection = Key('houses-section');
+  static const otherHousesSection = Key('other-houses-section');
+  static Key unclaimedCard(String id) => Key('unclaimed-card-$id');
+  static Key unclaimedPlay(String id) => Key('unclaimed-play-$id');
+  static const unclaimedVisit = Key('unclaimed-visit');
   static const housesRetry = Key('houses-retry');
   static Key houseCard(String id) => Key('house-card-$id');
   static Key houseBookingsClosed(String id) => Key('house-bookings-closed-$id');
