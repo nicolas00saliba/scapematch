@@ -166,14 +166,24 @@ class SupabaseCatalogRepository implements CatalogRepository {
   }
 
   Future<_CatalogSnap> _load() async {
-    final cities = await _client
-        .from('cities')
-        .select('id, name, state_code, state_name');
     final venues = await _client
         .from('venues_vitrine')
         .select(venueVitrineColumns)
         .eq('status', 'approved');
     final openVenues = venuesOpenForCatalog(venues);
+    // A tabela cities tem 5571 municípios. A API corta em 1000 linhas,
+    // então Curitiba vinha e Londrina não. Só pedimos as cidades das casas.
+    final cityIds = <String>{
+      for (final row in openVenues)
+        if (row['city_id'] is String && (row['city_id'] as String).isNotEmpty)
+          row['city_id'] as String,
+    };
+    final cities = cityIds.isEmpty
+        ? const <Map<String, dynamic>>[]
+        : await _client
+              .from('cities')
+              .select('id, name, state_code, state_name')
+              .inFilter('id', cityIds.toList());
     final venueIds = <String>{
       for (final row in openVenues) row['id'] as String,
     };
