@@ -67,6 +67,15 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* O Safari no iPhone amplia a página ao focar um campo com fonte
+   abaixo de 16px. 1em é a fonte do pai. O holerite define 1.25rem
+   por cima desta regra e continua maior. */
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
+}
+
 img {
   max-width: 100%;
   height: auto;
