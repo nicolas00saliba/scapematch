@@ -323,6 +323,8 @@ class _SplashGateState extends State<SplashGate>
         return;
       }
       _show = true;
+      // Sem este aviso, uma rota sem splash tiraria a cortina na hora.
+      splashKeep();
       _controller.duration = _reduced
           ? SplashGate.reducedDuration
           : SplashGate.duration;

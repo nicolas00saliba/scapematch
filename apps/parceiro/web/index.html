@@ -333,20 +333,28 @@
   <script>
     // O logo estático é o primeiro quadro da splash. Sai quando o Flutter
     // chega na mesma pose (scape-splash-hold). No site largo não há
-    // splash: a cortina sai no primeiro frame. O prazo cobre a espera
-    // do pin se o aviso não vier.
+    // splash: a cortina sai no primeiro frame. No celular, o prazo de 2s
+    // só vale depois do aviso scape-splash-keep. Sem ele, a cortina sai
+    // logo: uma rota sem SplashGate não fica coberta.
     (function () {
+      var keep = false;
       function drop() {
         var splash = document.getElementById('scape-splash');
         if (splash) splash.remove();
       }
+      window.addEventListener('scape-splash-keep', function () { keep = true; });
       window.addEventListener('scape-splash-hold', drop);
       window.addEventListener('flutter-first-frame', function () {
         if (window.matchMedia('(min-width: 960px)').matches) {
           drop();
           return;
         }
-        setTimeout(drop, 2000);
+        setTimeout(function () {
+          if (!keep) drop();
+        }, 150);
+        setTimeout(function () {
+          if (keep) drop();
+        }, 2000);
       });
     })();
   </script>

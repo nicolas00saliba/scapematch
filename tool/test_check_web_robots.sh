@@ -138,6 +138,8 @@ partner = (raiz / "apps/parceiro/web/index.html").read_text()
 admin = (raiz / "apps/admin/web/index.html").read_text()
 if "scape-splash-column" not in player or "scape-splash-column" not in partner:
     raise SystemExit("a abertura do jogador ou do Parceiro perdeu o logo")
+if "scape-splash-keep" not in player or "scape-splash-keep" not in partner:
+    raise SystemExit("sem o aviso da splash, a cortina cobre a rota por 2s")
 if 'src="icons/logo.svg"' not in admin:
     raise SystemExit("a abertura do admin perdeu o logo")
 
