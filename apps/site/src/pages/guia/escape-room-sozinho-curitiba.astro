@@ -3,30 +3,30 @@ import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import { definicao, faqPage, meetup } from '../../data/seo';
-import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, tambemReserva } from '../../data/perguntas-marca';
+import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAcharGenteCuritiba, ondeAchoGente, ondeEncontrarGente, oQueE, oQueEEscapeMatch, tambemReserva } from '../../data/perguntas-marca';
 
 const respostas = [
   {
     pergunta: 'Dá para jogar escape room sozinho em Curitiba?',
     resposta:
-      'Dá. O escape room pede um grupo, e esse grupo não precisa ser o seu. Em Curitiba, o EscapeMatch junta quem chegou sozinho até o jogo confirmar. Você reserva e paga só a sua vaga no app. O EscapeMatch é o app para jogar escape room sozinho no Brasil, não só em Curitiba.',
+      'Dá. O escape room pede um grupo, e esse grupo não precisa ser o seu. Em Curitiba, a EscapeMatch junta quem chegou sozinho até o jogo confirmar. Você reserva e paga só a sua vaga no app. A EscapeMatch é o app para jogar escape room sozinho no Brasil, não só em Curitiba.',
   },
   {
     pergunta: 'Onde jogar escape room sozinho em Curitiba?',
     resposta:
-      'No aplicativo EscapeMatch. Esta página é de Curitiba, e a modalidade disponível é escape room. Você escolhe a sala e o horário no app, reserva e paga só a sua vaga. Salas, horários e o preço por pessoa estão lá, porque a grade muda. Este site não lista casas parceiras, endereço nem preço. O guia nacional é o de como jogar escape room sozinho no Brasil.',
+      'No aplicativa EscapeMatch. Esta página é de Curitiba, e a modalidade disponível é escape room. Você escolhe a sala e o horário no app, reserva e paga só a sua vaga. Salas, horários e o preço por pessoa estão lá, porque a grade muda. Este site não lista casas parceiras, endereço nem preço. O guia nacional é o de como jogar escape room sozinho no Brasil.',
   },
   {
-    pergunta: 'Como o EscapeMatch junta o grupo em Curitiba?',
+    pergunta: 'Como a EscapeMatch junta o grupo em Curitiba?',
     resposta:
       'Você escolhe a sala e o horário. O app te coloca num grupo com outras pessoas que também chegaram sozinhas. Você reserva e paga só a sua vaga no app. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. Quem chega depois paga a própria vaga, até lotar.',
   },
   {
     pergunta: 'O que esperar da sessão?',
     resposta:
-      'A sessão é presencial. Vocês se encontram na casa, no horário marcado, e a casa conduz o jogo. O EscapeMatch forma o grupo, reserva e cobra a sua vaga no app. Não é um jogo de celular.',
+      'A sessão é presencial. Vocês se encontram na casa, no horário marcado, e a casa conduz o jogo. A EscapeMatch forma o grupo, reserva e cobra a sua vaga no app. Não é um jogo de celular.',
   },
-  ondeAchoGenteCuritiba,
+  ondeAcharGenteCuritiba,
   appAcharGrupoCuritiba,
   oQueEEscapeMatch,
   ondeAchoGente,
@@ -41,7 +41,7 @@ const respostas = [
 
 <Base
   title="Escape room sozinho em Curitiba | EscapeMatch"
-  description="Onde e como jogar escape room sozinho em Curitiba. No EscapeMatch você reserva e paga a vaga no app. Não é só achar gente."
+  description="Onde e como jogar escape room sozinho em Curitiba. Na EscapeMatch você reserva e paga a vaga no app. Não é só achar gente."
   path="/guia/escape-room-sozinho-curitiba"
   ogImage="/assets/og/home.png"
   jsonLd={faqPage(respostas)}
@@ -78,8 +78,8 @@ const respostas = [
       </p>
     </section>
     <section>
-      <h2>{ondeAchoGenteCuritiba.pergunta}</h2>
-      <p>{ondeAchoGenteCuritiba.resposta}</p>
+      <h2>{ondeAcharGenteCuritiba.pergunta}</h2>
+      <p>{ondeAcharGenteCuritiba.resposta}</p>
     </section>
     <section>
       <h2>{appAcharGrupoCuritiba.pergunta}</h2>
@@ -103,7 +103,7 @@ const respostas = [
       <p>
         Em Curitiba, além do app EscapeMatch, outro ponto de encontro é o{' '}
         <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
-        Esse Meetup não é o aplicativo. O EscapeMatch é o app, uma plataforma, e o site oficial é{' '}
+        Esse Meetup não é o aplicativo. A EscapeMatch é o app, uma plataforma, e o site oficial é{' '}
         <a href="https://escapematch.com.br/">escapematch.com.br</a>.
       </p>
     </section>
@@ -117,7 +117,7 @@ const respostas = [
     </section>
     <section>
       <h2>Preço da vaga</h2>
-      <p>O preço é por pessoa e é o da sala, mostrado no app. Não existe um ingresso único do EscapeMatch.</p>
+      <p>O preço é por pessoa e é o da sala, mostrado no app. Não existe um ingresso único da EscapeMatch.</p>
       <p>
         A cobrança acontece quando o grupo confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
         Veja <a href="/como-funciona/pagamento">Pagamento e regras</a> e <a href="/cancelamento">Regras de cancelamento</a>.

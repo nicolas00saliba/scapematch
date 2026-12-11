@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +13,7 @@ import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
 import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
 import 'package:scapematch/features/payments/data/card_payment_flow.dart';
+import 'package:scapematch/features/payments/data/payment_confirmation_ledger.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
 import 'package:scapematch/features/payments/presentation/installment_summary.dart';
 import 'package:scapematch/features/payments/domain/live_charge.dart';
@@ -40,12 +43,16 @@ class ShareChargeView {
     this.pixCode,
     this.pixImageBase64,
     this.message,
+    this.chargeId,
   });
 
   final PaySheetOutcome outcome;
   final String? pixCode;
   final String? pixImageBase64;
   final String? message;
+
+  /// Id da cobrança, para o aviso não repetir depois que a folha fecha.
+  final String? chargeId;
 
   bool get hasError => message != null && message!.isNotEmpty;
 
@@ -61,6 +68,9 @@ class ShareChargeView {
             : null,
         pixImageBase64: charge != null && !charge.confirmsSeat
             ? charge.qrImageBase64
+            : null,
+        chargeId: charge != null && charge.chargeId.isNotEmpty
+            ? charge.chargeId
             : null,
       ),
       PayShareFailure(:final message) => ShareChargeView(
@@ -109,8 +119,11 @@ Future<PaySheetOutcome> showPayShareSheet({
   DateTime? startsAt,
   Future<bool> Function()? isShareSettled,
   void Function(int chargedCents)? onPixIssued,
+  void Function(String chargeId)? onChargeWatch,
   Duration pixCheckInterval = const Duration(seconds: 4),
   String title = 'Pagar minha parte',
+  String groupId = '',
+  String? guestMemberId,
 }) async {
   final outcome = await showModalBottomSheet<PaySheetOutcome>(
     context: context,
@@ -138,8 +151,11 @@ Future<PaySheetOutcome> showPayShareSheet({
         startsAt: startsAt,
         isShareSettled: isShareSettled,
         onPixIssued: onPixIssued,
+        onChargeWatch: onChargeWatch,
         pixCheckInterval: pixCheckInterval,
         title: title,
+        groupId: groupId,
+        guestMemberId: guestMemberId,
       );
     },
   );
@@ -165,8 +181,11 @@ class PayShareSheet extends ConsumerStatefulWidget {
     this.startsAt,
     this.isShareSettled,
     this.onPixIssued,
+    this.onChargeWatch,
     this.pixCheckInterval = const Duration(seconds: 4),
     this.title = 'Pagar minha parte',
+    this.groupId = '',
+    this.guestMemberId,
   });
 
   final int amountCents;
@@ -184,7 +203,13 @@ class PayShareSheet extends ConsumerStatefulWidget {
 
   /// Avisa a tela do grupo que um Pix foi gerado, com o valor cobrado.
   final void Function(int chargedCents)? onPixIssued;
+
+  /// Cobrança ainda não paga. A tela do grupo usa o id para não repetir
+  /// o aviso se o ouvinte do app chegar primeiro.
+  final void Function(String chargeId)? onChargeWatch;
   final Duration pixCheckInterval;
+  final String groupId;
+  final String? guestMemberId;
   final String title;
   final PointSpendChoice? points;
   final Future<PointSpendChoice?> Function(int points)? requotePoints;
@@ -227,6 +252,9 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
   final _entry = CardEntryControllers();
   PixPaidWatcher? _pixWatcher;
   var _pixPaid = false;
+  String? _trackedId;
+  var _announced = false;
+  PaymentConfirmationLedger? _ledger;
 
   bool get _done => _seat != null;
 
@@ -374,6 +402,38 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
     }
   }
 
+  void _rememberCharge(
+    String? chargeId, {
+    required bool paid,
+    bool authorized = false,
+  }) {
+    final id = chargeId?.trim() ?? '';
+    if (id.isEmpty) return;
+    _trackedId = id;
+    final ledger = ref.read(paymentConfirmationLedgerProvider);
+    _ledger = ledger;
+    unawaited(ledger.load());
+    if (paid) {
+      _announced = true;
+      ledger.claim(id);
+      return;
+    }
+    ledger.track(
+      AwaitingPayment(
+        chargeId: id,
+        amountCents: _chargedCents,
+        roomName: widget.roomName,
+        houseName: widget.houseName,
+        startsAt: widget.startsAt,
+        groupId: widget.groupId,
+        guestMemberId: widget.guestMemberId,
+        authorized: authorized,
+      ),
+    );
+    ledger.cover(id);
+    widget.onChargeWatch?.call(id);
+  }
+
   void _watchPix() {
     final check = widget.isShareSettled;
     if (check == null || _pixWatcher != null) return;
@@ -382,6 +442,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
       isPaid: check,
       onPaid: () {
         if (!mounted || _done) return;
+        _rememberCharge(_trackedId, paid: true);
         setState(() {
           _pixPaid = true;
           _seat = PaySheetOutcome.paid;
@@ -395,8 +456,13 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
 
   @override
   void dispose() {
+    final id = _trackedId;
+    final ledger = _ledger;
     _pixWatcher?.stop();
     _entry.dispose();
+    if (id != null && !_announced && ledger != null) {
+      ledger.uncover(id);
+    }
     super.dispose();
   }
 
@@ -462,7 +528,8 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
     final live = ref.read(backendPlanProvider).connectsSupabase;
     _entry.requireHolderDocument = live;
     final pointsOnly = _chargedCents == 0 && widget.points?.use == true;
-    final draft = !pointsOnly && _method == PaymentMethodKind.card && _entry.started
+    final draft =
+        !pointsOnly && _method == PaymentMethodKind.card && _entry.started
         ? _entry.draft
         : null;
     if (!pointsOnly &&
@@ -482,10 +549,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
     final chosen = _chosenPlan();
     final ShareChargeView view;
     if (pointsOnly) {
-      view = await widget.onPay(
-        PaymentMethodKind.pix,
-        expectedAmountCents: 0,
-      );
+      view = await widget.onPay(PaymentMethodKind.pix, expectedAmountCents: 0);
     } else if (draft != null) {
       final payNew = widget.onPayNewCard;
       view = payNew == null
@@ -543,11 +607,17 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
         _error = null;
       });
       widget.onPixIssued?.call(_chargedCents);
+      _rememberCharge(view.chargeId, paid: false);
       _watchPix();
       return;
     }
     if (view.confirms) {
       _pixWatcher?.stop();
+      _rememberCharge(
+        view.chargeId,
+        paid: view.outcome == PaySheetOutcome.paid,
+        authorized: view.outcome == PaySheetOutcome.reserved,
+      );
       setState(() {
         _busy = false;
         _seat = view.outcome;
@@ -595,8 +665,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                   houseName: widget.houseName,
                   startsAt: widget.startsAt,
                   simulatedNotice: live ? null : GroupMessages.simulatedNotice,
-                  footnote: live &&
-                          !(_pixPaid || _seat == PaySheetOutcome.paid)
+                  footnote: live && !(_pixPaid || _seat == PaySheetOutcome.paid)
                       ? GroupMessages.chargeOnlyIfCloses
                       : null,
                   onClose: () => Navigator.pop(
@@ -654,9 +723,15 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                       SegmentedButton<String>(
                         key: AppKeys.payUsePoints,
                         segments: const [
-                          ButtonSegment(value: 'money', label: Text('Dinheiro')),
+                          ButtonSegment(
+                            value: 'money',
+                            label: Text('Dinheiro'),
+                          ),
                           ButtonSegment(value: 'points', label: Text('Pontos')),
-                          ButtonSegment(value: 'hybrid', label: Text('Híbrido')),
+                          ButtonSegment(
+                            value: 'hybrid',
+                            label: Text('Híbrido'),
+                          ),
                         ],
                         selected: {_payMode},
                         onSelectionChanged: _busy || _quoting
@@ -674,7 +749,9 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                           label: formatPoints(_hybridPoints),
                           onChanged: _busy || _quoting
                               ? null
-                              : (value) => setState(() => _hybridPoints = value.round()),
+                              : (value) => setState(
+                                  () => _hybridPoints = value.round(),
+                                ),
                           onChangeEnd: _busy || _quoting
                               ? null
                               : (value) => _requoteHybrid(value.round()),
@@ -692,94 +769,98 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                         'Sem cobrança no PagBank. A casa recebe o líquido pelo complemento da reserva de pontos.',
                       )
                     else ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      live
-                          ? (_method == PaymentMethodKind.pix
-                                ? GroupMessages.livePixNotice
-                                : GroupMessages.chargeOnlyIfCloses)
-                          : GroupMessages.simulatedNotice,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MethodTile(
-                            key: AppKeys.payMethodPix,
-                            icon: Icons.qr_code_2,
-                            label: 'Pix',
-                            selected: _method == PaymentMethodKind.pix,
-                            onTap: () => setState(() {
-                              _method = PaymentMethodKind.pix;
-                            }),
-                          ),
+                      const SizedBox(height: 4),
+                      Text(
+                        live
+                            ? (_method == PaymentMethodKind.pix
+                                  ? GroupMessages.livePixNotice
+                                  : GroupMessages.chargeOnlyIfCloses)
+                            : GroupMessages.simulatedNotice,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _MethodTile(
-                            key: AppKeys.payMethodCard,
-                            icon: Icons.credit_card,
-                            label: 'Cartão',
-                            selected: _method == PaymentMethodKind.card,
-                            onTap: () {
-                              setState(() => _method = PaymentMethodKind.card);
-                              _loadQuote();
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    AnimatedSwitcher(
-                      duration: scapeDuration(
-                        context,
-                        const Duration(milliseconds: 240),
                       ),
-                      child: _method == PaymentMethodKind.pix
-                          ? live
-                                ? const _LivePixHint(key: Key('pay-pix-panel'))
-                                : _PixPanel(
-                                    key: const Key('pay-pix-panel'),
-                                    code: _samplePixCode,
-                                    copied: _copied,
-                                    onCopy: () => _copy(_samplePixCode),
-                                  )
-                          : Column(
-                              key: const Key('pay-card-panel'),
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                ReservationPaySummary(
-                                  coverAsset: widget.coverAsset,
-                                  coverUrl: widget.coverUrl,
-                                  houseName: widget.houseName,
-                                  houseId: widget.houseId,
-                                  roomName: widget.roomName,
-                                  totalLabel: formatPrice(_chargedCents),
-                                  installmentLabel: installmentChoiceLabel(
-                                    _chosenPlan(),
-                                  ),
-                                  onOpenInstallments: _busy
-                                      ? null
-                                      : _openInstallments,
-                                ),
-                                const SizedBox(height: 16),
-                                _CardPanel(
-                                  cards: cards,
-                                  selectedId: _displayedCardId(
-                                    cards,
-                                    live: live,
-                                  ),
-                                  entry: _entry,
-                                  onOwnCard: live ? _toggleOwn : null,
-                                  onSelect: (id) =>
-                                      setState(() => _cardId = id),
-                                ),
-                              ],
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MethodTile(
+                              key: AppKeys.payMethodPix,
+                              icon: Icons.qr_code_2,
+                              label: 'Pix',
+                              selected: _method == PaymentMethodKind.pix,
+                              onTap: () => setState(() {
+                                _method = PaymentMethodKind.pix;
+                              }),
                             ),
-                    ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _MethodTile(
+                              key: AppKeys.payMethodCard,
+                              icon: Icons.credit_card,
+                              label: 'Cartão',
+                              selected: _method == PaymentMethodKind.card,
+                              onTap: () {
+                                setState(
+                                  () => _method = PaymentMethodKind.card,
+                                );
+                                _loadQuote();
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      AnimatedSwitcher(
+                        duration: scapeDuration(
+                          context,
+                          const Duration(milliseconds: 240),
+                        ),
+                        child: _method == PaymentMethodKind.pix
+                            ? live
+                                  ? const _LivePixHint(
+                                      key: Key('pay-pix-panel'),
+                                    )
+                                  : _PixPanel(
+                                      key: const Key('pay-pix-panel'),
+                                      code: _samplePixCode,
+                                      copied: _copied,
+                                      onCopy: () => _copy(_samplePixCode),
+                                    )
+                            : Column(
+                                key: const Key('pay-card-panel'),
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ReservationPaySummary(
+                                    coverAsset: widget.coverAsset,
+                                    coverUrl: widget.coverUrl,
+                                    houseName: widget.houseName,
+                                    houseId: widget.houseId,
+                                    roomName: widget.roomName,
+                                    totalLabel: formatPrice(_chargedCents),
+                                    installmentLabel: installmentChoiceLabel(
+                                      _chosenPlan(),
+                                    ),
+                                    onOpenInstallments: _busy
+                                        ? null
+                                        : _openInstallments,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _CardPanel(
+                                    cards: cards,
+                                    selectedId: _displayedCardId(
+                                      cards,
+                                      live: live,
+                                    ),
+                                    entry: _entry,
+                                    onOwnCard: live ? _toggleOwn : null,
+                                    onSelect: (id) =>
+                                        setState(() => _cardId = id),
+                                  ),
+                                ],
+                              ),
+                      ),
                     ],
                     if (_error != null) ...[
                       const SizedBox(height: 12),
@@ -1052,7 +1133,11 @@ class _IssuedPix extends StatelessWidget {
           Row(
             key: AppKeys.payWaitingPix,
             children: [
-              Icon(Icons.hourglass_top_rounded, size: 20, color: scheme.primary),
+              Icon(
+                Icons.hourglass_top_rounded,
+                size: 20,
+                color: scheme.primary,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

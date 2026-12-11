@@ -18,6 +18,7 @@ void main() {
     });
 
     expect(charge.rejectionMessage, isNull);
+    expect(charge.chargeId, 'ch-1');
     expect(charge.hasPixCode, isTrue);
     expect(charge.confirmsSeat, isFalse);
     expect(charge.qrCode, payload);
@@ -28,6 +29,7 @@ void main() {
       PayShareSuccess(_group(), charge: charge),
     );
     expect(view.pixCode, payload);
+    expect(view.chargeId, 'ch-1');
     expect(view.confirms, isFalse);
     expect(view.hasError, isFalse);
   });
@@ -107,7 +109,9 @@ void main() {
 
   test('erros de create-charge viram texto e segredo não volta', () {
     expect(
-      liveChargeErrorMessage({'error': 'A casa ainda não tem subconta PagBank.'}),
+      liveChargeErrorMessage({
+        'error': 'A casa ainda não tem subconta PagBank.',
+      }),
       'A casa ainda não tem subconta PagBank.',
     );
     expect(
