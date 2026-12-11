@@ -55,7 +55,7 @@ void main() {
     final ninja = find.byKey(AppKeys.houseCard(SampleIds.houseCwbRuaXv));
     await revealCarouselItem(tester, 'houses', ninja);
     expect(
-      find.descendant(of: ninja, matching: find.text('Rebouças')),
+      find.descendant(of: ninja, matching: find.text('Curitiba · Rebouças')),
       findsOneWidget,
     );
     expect(
@@ -123,7 +123,7 @@ void main() {
     expect(
       tester.getSemantics(card),
       isSemantics(
-        label: 'Ateliê Portão. Curitiba. Sem salas ainda',
+        label: 'Ateliê Portão. Curitiba. Sem salas ainda.',
         isButton: true,
       ),
     );
@@ -154,7 +154,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(AppKeys.houseCard(SampleIds.houseSpAugusta)),
-        matching: find.text('Trindade'),
+        matching: find.text('Florianópolis · Trindade'),
       ),
       findsOneWidget,
     );
@@ -217,7 +217,10 @@ void main() {
     expect(title.maxLines, 2);
     expect(title.overflow, TextOverflow.ellipsis);
     final place = tester.widget<Text>(
-      find.descendant(of: card, matching: find.text(longHouse.neighborhood)),
+      find.descendant(
+        of: card,
+        matching: find.text('Curitiba · ${longHouse.neighborhood}'),
+      ),
     );
     expect(place.maxLines, 1);
     expect(place.overflow, TextOverflow.ellipsis);

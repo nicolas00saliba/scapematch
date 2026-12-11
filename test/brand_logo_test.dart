@@ -11,12 +11,20 @@ import 'package:scapematch/features/onboarding/presentation/onboarding_screen.da
 
 import 'support/pump_app.dart';
 
+/// O topo. O minilogo da cidade também é [ScapeLogo], com 16 px.
+Finder _headerLogo(ScapeLogoVariant variant) {
+  return find.byWidgetPredicate(
+    (widget) =>
+        widget is ScapeLogo && widget.variant == variant && widget.height > 16,
+  );
+}
+
 void main() {
   testWidgets(
     'the phone header uses the mark and the wide header the full logo',
     (tester) async {
       await pumpScapeMatch(tester);
-      expect(find.byType(ScapeLogo), findsOneWidget);
+      expect(_headerLogo(ScapeLogoVariant.mark), findsOneWidget);
       expect(find.text('EscapeMatch'), findsNothing);
 
       tester.view.physicalSize = const Size(1280, 900);
@@ -24,7 +32,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('EscapeMatch'), findsOneWidget);
-      final logo = tester.widget<ScapeLogo>(find.byType(ScapeLogo));
+      final logo = tester.widget<ScapeLogo>(_headerLogo(ScapeLogoVariant.full));
       expect(logo.variant, ScapeLogoVariant.full);
     },
   );

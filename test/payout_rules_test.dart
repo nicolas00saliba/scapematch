@@ -24,4 +24,10 @@ void main() {
       CreateGroupFailureReason.payoutPending,
     );
   });
+
+  test('sala sem preço vira Reservas em breve', () {
+    final reason = createGroupFailure('P0001 price unavailable');
+    expect(reason, CreateGroupFailureReason.priceUnavailable);
+    expect(GroupMessages.createFailure(reason), reservasEmBreveLabel);
+  });
 }

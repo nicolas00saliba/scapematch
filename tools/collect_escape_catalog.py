@@ -97,21 +97,37 @@ def normalize_city(value: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def _parsed(url: str):
+    raw = (url or "").strip()
+    if not raw:
+        return None
+    if "://" not in raw:
+        raw = "https://" + raw
+    return urlparse(raw)
+
+
 def _host(url: str) -> str:
-    parsed = urlparse(url if "://" in url else f"https://{url}")
-    host = (parsed.netloc or "").casefold()
+    parsed = _parsed(url)
+    if parsed is None:
+        return ""
+    host = (parsed.hostname or "").casefold().rstrip(".")
     if host.startswith("www."):
         host = host[4:]
     return host
 
 
-def is_map_url(url: str) -> bool:
+def _host_is(url: str, name: str) -> bool:
     host = _host(url)
-    path = urlparse(url).path.casefold()
-    if host in {"goo.gl", "maps.app.goo.gl"}:
+    return host == name or host.endswith("." + name)
+
+
+def is_map_url(url: str) -> bool:
+    if _host_is(url, "goo.gl") or _host_is(url, "maps.app.goo.gl"):
         return True
-    if host.endswith("google.com") or host.endswith("google.com.br"):
-        return "maps" in path or "maps" in url.casefold()
+    if _host_is(url, "google.com") or _host_is(url, "google.com.br"):
+        parsed = _parsed(url)
+        path = (parsed.path if parsed else "").casefold()
+        return path == "/maps" or path.startswith("/maps/")
     return False
 
 
@@ -240,19 +256,18 @@ def parse_city_page(html: str, city: str, uf: str, page_url: str) -> list[dict]:
         maps = ""
         for href in links:
             href = href.replace("&amp;", "&")
-            if "instagram.com/" in href or "escapersbr.com" in href:
-                if (
-                    "instagram.com/" in href
-                    and "escapers_br" not in href
-                    and not instagram
-                ):
-                    instagram = href.split("?")[0]
+            if _host_is(href, "instagram.com") or _host_is(href, "escapersbr.com"):
+                if _host_is(href, "instagram.com") and not instagram:
+                    parsed = _parsed(href)
+                    handle = (parsed.path if parsed else "").strip("/").split("/")[0]
+                    if handle and handle.casefold() != "escapers_br":
+                        instagram = f"https://www.instagram.com/{handle}/"
                 continue
             if is_map_url(href):
                 if not maps:
                     maps = href
                 continue
-            if any(token in href for token in ("wa.me", "whatsapp.com", "mailto:", "escapersbr.com")):
+            if _host_is(href, "wa.me") or _host_is(href, "whatsapp.com") or href.startswith("mailto:"):
                 continue
             if href.startswith("http") and not website:
                 website = href.split("?")[0]

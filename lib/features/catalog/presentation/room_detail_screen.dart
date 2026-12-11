@@ -11,7 +11,6 @@ import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
-import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
@@ -411,7 +410,7 @@ class _RoomDetailState extends State<_RoomDetail> {
               ),
             ),
             const SizedBox(height: 4),
-            if (listing.acceptsBookings && room.pricePublished)
+            if (listing.bookingsOpen && room.pricePublished)
               Text(
                 '${formatPrice(room.priceCents)} por pessoa',
                 style: theme.textTheme.titleSmall?.copyWith(
@@ -419,9 +418,9 @@ class _RoomDetailState extends State<_RoomDetail> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-            if (!listing.acceptsBookings)
+            if (!listing.bookingsOpen)
               Text(
-                reservasEmBreveLabel,
+                listing.bookingsClosedLabel,
                 style: theme.textTheme.titleSmall?.copyWith(
                   color: theme.colorScheme.primary,
                   fontWeight: FontWeight.w800,
@@ -437,11 +436,11 @@ class _RoomDetailState extends State<_RoomDetail> {
 
   Widget _actions(BuildContext context) {
     final room = listing.room;
-    if (!listing.acceptsBookings) {
+    if (!listing.bookingsOpen) {
       return FilledButton(
         key: AppKeys.roomCreateGroup(room.id),
         onPressed: null,
-        child: const Text(reservasEmBreveLabel),
+        child: Text(listing.bookingsClosedLabel),
       );
     }
     return Column(

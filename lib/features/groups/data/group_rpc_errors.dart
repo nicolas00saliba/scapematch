@@ -14,6 +14,9 @@ CreateGroupFailureReason createGroupFailure(String text) {
   if (text.contains('conta de recebimento pendente')) {
     return CreateGroupFailureReason.payoutPending;
   }
+  if (text.contains('price unavailable')) {
+    return CreateGroupFailureReason.priceUnavailable;
+  }
   if (text.contains('below room minimum')) {
     return CreateGroupFailureReason.belowRoomMinimum;
   }

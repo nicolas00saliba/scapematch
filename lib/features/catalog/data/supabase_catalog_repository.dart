@@ -202,11 +202,13 @@ class SupabaseCatalogRepository implements CatalogRepository {
           row['id'] as String: roomFromRow(
             row,
             photoUrls: [
-              for (final url in photoUrls[row['id'] as String] ?? const <String>[])
+              for (final url
+                  in photoUrls[row['id'] as String] ?? const <String>[])
                 if (!url.startsWith('assets/')) url,
             ],
             photoAssets: [
-              for (final url in photoUrls[row['id'] as String] ?? const <String>[])
+              for (final url
+                  in photoUrls[row['id'] as String] ?? const <String>[])
                 if (url.startsWith('assets/')) url,
             ],
           ),
@@ -249,6 +251,7 @@ class _CatalogSnap {
       houseName: house.name,
       cityId: house.cityId,
       cityName: city?.name ?? house.cityId,
+      houseNeighborhood: house.neighborhood,
       houseFeaturedRank: house.featuredRank,
       acceptsBookings: house.receivesPayments,
     );

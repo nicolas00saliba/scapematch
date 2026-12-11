@@ -67,7 +67,8 @@ class EscapeHouse {
   }
 }
 
-/// Texto do cartão e do botão enquanto a casa aprovada não cobra.
+/// Texto do cartão e do botão enquanto não dá para reservar.
+/// Vale para a parceira sem PagBank e para a sala sem preço.
 const reservasEmBreveLabel = 'Reservas em breve';
 
 /// A vitrine sem a coluna continua visível. `false` tira a casa da criação

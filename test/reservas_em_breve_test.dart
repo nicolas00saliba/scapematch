@@ -85,6 +85,30 @@ void main() {
     expect(find.text('Achar grupo'), findsNothing);
   });
 
+  test('sala sem preço não abre reserva mesmo com PagBank', () {
+    final listing = RoomListing(
+      room: EscapeRoom(
+        id: 'yakuza',
+        houseId: 'ninja',
+        name: 'Incriminados pela Yakuza',
+        theme: '',
+        category: RoomCategory.mystery,
+        capacity: 8,
+        durationMinutes: 60,
+        difficulty: Difficulty.medium,
+        priceCents: 0,
+        pricePublished: false,
+      ),
+      houseId: 'ninja',
+      houseName: 'Ninja Escape Room',
+      cityId: 'curitiba',
+      cityName: 'Curitiba',
+      acceptsBookings: true,
+    );
+    expect(listing.bookingsOpen, isFalse);
+    expect(listing.bookingsClosedLabel, reservasEmBreveLabel);
+  });
+
   test('a capa da casa ignora a logo quando há foto de sala', () {
     final room = EscapeRoom(
       id: 'sala',

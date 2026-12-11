@@ -88,7 +88,7 @@ void main() {
       expect(listings.map((item) => item.house.id), ['destaque', 'com', 'sem']);
       expect(listings.map((item) => item.roomCount), [0, 1, 0]);
       expect(listings.every((item) => item.cityName == 'Curitiba'), isTrue);
-      expect(housePlaceLabel(listings[1]), 'Centro');
+      expect(housePlaceLabel(listings[1]), 'Curitiba · Centro');
       expect(housePlaceLabel(listings[2]), 'Curitiba');
       expect(houseRoomCountLabel(0), 'Sem salas ainda');
       expect(houseRoomCountLabel(1), '1 sala');
@@ -193,7 +193,10 @@ void main() {
       0,
     );
     expect(
-      listings.singleWhere((item) => item.house.id == 'breve').house.receivesPayments,
+      listings
+          .singleWhere((item) => item.house.id == 'breve')
+          .house
+          .receivesPayments,
       isFalse,
     );
   });

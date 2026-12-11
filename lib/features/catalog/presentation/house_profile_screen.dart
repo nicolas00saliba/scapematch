@@ -18,6 +18,7 @@ import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
@@ -246,11 +247,9 @@ class _HouseInfo extends StatelessWidget {
           ),
           if (place.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(
-              place,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+            HousePlaceLine(
+              city: page.catalog.cityName,
+              neighborhood: house.neighborhood,
             ),
           ],
           if (house.streetAddress.isNotEmpty) ...[
@@ -422,7 +421,7 @@ class _RoomTile extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                         )
-                      else if (!acceptsBookings)
+                      else
                         Text(
                           reservasEmBreveLabel,
                           style: theme.textTheme.titleSmall?.copyWith(

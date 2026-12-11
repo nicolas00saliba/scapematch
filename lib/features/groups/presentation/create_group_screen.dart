@@ -54,7 +54,9 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
     final capacityMessage = _capacityMessage(state);
     final started = state.slotHasStarted(now);
     final joining = state.selectedOpening?.openGroupId != null;
-    final closed = state.house != null && !state.house!.receivesPayments;
+    final houseClosed = state.house != null && !state.house!.receivesPayments;
+    final priceClosed = state.room != null && !state.room!.pricePublished;
+    final closed = houseClosed || priceClosed;
 
     return AppScaffold(
       desktopMaxWidth: 720,

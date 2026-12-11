@@ -88,7 +88,8 @@ end $$;
 
 -- Só aparece a cidade com casa aprovada e não suspensa, e a view respeita a RLS.
 -- Os testes de corrida anteriores deixam linhas gravadas; por isso a conferência
--- é por cidade (londrina-pr e campinas-sp), nunca pela contagem total.
+-- é por cidade (nova-londrina-pr e campinas-sp), nunca pela contagem total.
+-- Londrina já tem a Fábrica aprovada no catálogo de parceiras.
 do $$
 declare
   v_owner uuid := 'c3610000-0000-4000-8000-0000000000b1';
@@ -103,14 +104,14 @@ begin
     postal_code, latitude, longitude, income_value, document_kind,
     document_number, phone, status
   ) values
-    (v_venue, v_owner, 'londrina-pr', 'Casa Aprovada',
+    (v_venue, v_owner, 'nova-londrina-pr', 'Casa Aprovada',
      'Centro', 'Rua A', '1', '86010000', -23.30, -51.17, 5000, 'cnpj',
      '61234567000389', '4330002611', 'approved'),
     ('c3620000-0000-4000-8000-000000000002', v_owner, 'campinas-sp', 'Casa Pendente',
      'Centro', 'Rua B', '2', '13010000', -22.9, -47.06, 5000, 'cnpj',
      '71234567000380', '1930002611', 'pending');
 
-  select exists (select 1 from public.cities_with_active_venues where id = 'londrina-pr')
+  select exists (select 1 from public.cities_with_active_venues where id = 'nova-londrina-pr')
     into v_seen;
   if not v_seen then
     raise exception 'cidade com casa aprovada não apareceu';
@@ -122,7 +123,7 @@ begin
   end if;
 
   update public.venues set suspended_at = pg_catalog.now() where id = v_venue;
-  select exists (select 1 from public.cities_with_active_venues where id = 'londrina-pr')
+  select exists (select 1 from public.cities_with_active_venues where id = 'nova-londrina-pr')
     into v_seen;
   if v_seen then
     raise exception 'casa suspensa não pode abrir a cidade';
@@ -137,7 +138,7 @@ declare
   v_seen boolean;
   v_other integer;
 begin
-  select exists (select 1 from public.cities_with_active_venues where id = 'londrina-pr')
+  select exists (select 1 from public.cities_with_active_venues where id = 'nova-londrina-pr')
     into v_seen;
   if not v_seen then
     raise exception 'anon não viu a cidade com casa aprovada';

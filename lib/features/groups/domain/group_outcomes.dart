@@ -96,6 +96,9 @@ enum CreateGroupFailureReason {
   /// A casa aprovada ainda não tem conta de recebimento.
   payoutPending,
 
+  /// A sala não tem preço publicado.
+  priceUnavailable,
+
   /// O perfil ainda não tem data de nascimento.
   birthDateRequired,
 

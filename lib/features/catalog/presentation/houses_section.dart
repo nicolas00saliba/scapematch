@@ -8,6 +8,7 @@ import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/providers/repositories.dart';
@@ -30,7 +31,9 @@ const houseCardImageHeight = 112.0;
 String houseCardLabel(HouseListing listing) {
   final place = housePlaceLabel(listing);
   final rooms = houseRoomCountLabel(listing.roomCount);
-  final closed = listing.house.receivesPayments ? '' : ' $reservasEmBreveLabel.';
+  final closed = listing.house.receivesPayments
+      ? ''
+      : ' $reservasEmBreveLabel.';
   if (place.isEmpty) return '${listing.house.name}. $rooms.$closed';
   return '${listing.house.name}. $place. $rooms.$closed';
 }
@@ -54,7 +57,17 @@ double houseCardHeight(
   final place = housePlaceLabel(listing);
   final placeHeight = place.isEmpty
       ? 0.0
-      : 4 + _lineHeight(place, _placeStyle(theme), scaler, contentWidth, 1);
+      : 4 +
+            math.max(
+              housePlaceLogoSize,
+              _lineHeight(
+                place,
+                housePlaceCityStyle(theme),
+                scaler,
+                contentWidth - housePlaceLogoSize - 4,
+                1,
+              ),
+            );
   final count = _lineHeight(
     houseRoomCountLabel(listing.roomCount),
     _countStyle(theme),
@@ -72,7 +85,14 @@ double houseCardHeight(
               contentWidth,
               1,
             );
-  return (houseCardImageHeight + 12 + title + placeHeight + 4 + count + closed + 12)
+  return (houseCardImageHeight +
+          12 +
+          title +
+          placeHeight +
+          4 +
+          count +
+          closed +
+          12)
       .ceilToDouble();
 }
 
@@ -97,13 +117,6 @@ TextStyle _titleStyle(ThemeData theme) {
   return theme.textTheme.titleSmall!.copyWith(
     fontWeight: FontWeight.w800,
     height: 1.2,
-  );
-}
-
-TextStyle _placeStyle(ThemeData theme) {
-  return theme.textTheme.bodySmall!.copyWith(
-    color: theme.colorScheme.onSurfaceVariant,
-    height: 1.3,
   );
 }
 
@@ -241,11 +254,9 @@ class HouseCard extends StatelessWidget {
                     ),
                     if (place.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(
-                        place,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _placeStyle(Theme.of(context)),
+                      HousePlaceLine(
+                        city: listing.cityName,
+                        neighborhood: house.neighborhood,
                       ),
                     ],
                     const SizedBox(height: 4),

@@ -1,4 +1,5 @@
 import 'package:scapematch/core/formatting/money_format.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_phase.dart';
@@ -235,6 +236,7 @@ abstract final class GroupMessages {
       CreateGroupFailureReason.companionUnavailable =>
         'Alguém da turma não pode nesse horário.',
       CreateGroupFailureReason.payoutPending => 'Conta de recebimento pendente',
+      CreateGroupFailureReason.priceUnavailable => reservasEmBreveLabel,
       CreateGroupFailureReason.birthDateRequired => birthDateRequiredToCreate,
       CreateGroupFailureReason.under18 => LegalDocuments.under18,
       CreateGroupFailureReason.companionBirthDateRequired =>

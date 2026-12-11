@@ -8,7 +8,6 @@
 --
 -- A Home do jogador só mostra venues.is_partner. Casa sem PagBank
 -- continua aprovada e visível, com a reserva desligada no app.
--- Não aplicar em produção neste PR.
 
 alter table public.venues
   add column if not exists is_partner boolean not null default false;
@@ -210,6 +209,9 @@ create index if not exists venue_catalog_name_trgm
 
 revoke all on table public.venue_catalog from public, anon, authenticated;
 grant select on table public.venue_catalog to service_role;
+
+grant select (is_partner, logo_asset, logo_on_dark)
+  on table public.venues to anon, authenticated;
 
 drop view if exists public.venues_vitrine;
 create view public.venues_vitrine
@@ -433,7 +435,7 @@ declare
   v_elementar uuid;
 begin
   -- Quem já existe (Ninja, Synapse, Fábrica) mantém o dono e o status.
-  -- A Fábrica continua pendente: a aprovação é fora deste PR.
+  -- A Fábrica em produção já está aprovada e reivindicada, sem PagBank.
   v_ninja := private.ensure_partner_venue(
     'Ninja Escape Room', 'curitiba', 'Rebouças', 'Rua 24 de Maio', '1025',
     'assets/demo/parceiros/ninja/logo.png', false, 'approved'
@@ -450,10 +452,29 @@ begin
     'Synapse Escape Room', 'arapoti-pr', 'Jardim Ceres', 'Rua Dolores Barros Dias', '124',
     'assets/demo/parceiros/synapse/logo.png', false, 'approved'
   );
-  v_fabrica := private.ensure_partner_venue(
-    'Fábrica Escape Room', 'londrina-pr', 'Bandeirantes', 'Rua Serra da Canastra', '657',
-    'assets/demo/parceiros/fabrica/logo.png', true, 'pending'
-  );
+  -- Em produção a Fábrica já está aprovada e reivindicada, sem PagBank.
+  -- Só marca parceira e a logo. Não mexe em status, dono nem conta.
+  update public.venues
+  set
+    is_partner = true,
+    logo_asset = case
+      when logo_asset = '' then 'assets/demo/parceiros/fabrica/logo.png'
+      else logo_asset
+    end,
+    logo_on_dark = case
+      when logo_asset = '' then true
+      else logo_on_dark
+    end
+  where id = '7645d3d3-a53b-4564-b044-404f114d19b6';
+  if found then
+    v_fabrica := '7645d3d3-a53b-4564-b044-404f114d19b6';
+  else
+    v_fabrica := private.ensure_partner_venue(
+      'Fábrica Escape Room', 'londrina-pr', 'Bandeirantes',
+      'Rua Serra da Canastra', '657',
+      'assets/demo/parceiros/fabrica/logo.png', true, 'approved'
+    );
+  end if;
   v_floripa := private.ensure_partner_venue(
     'Escape Master', 'florianopolis-sc', 'Trindade', 'Rua Lauro Linhares', '820',
     'assets/demo/parceiros/escapemaster/logo.png', true, 'approved'
@@ -667,10 +688,11 @@ $$;
 revoke all on function public.search_venue_catalog(text) from public;
 grant execute on function public.search_venue_catalog(text) to authenticated, service_role;
 
+-- Só nome e cidade. Documento fica na checagem de cadastro que já existe
+-- e não devolve a casa de outro CPF ou CNPJ por esta função.
 create or replace function public.suggest_catalog_matches(
   p_name text,
-  p_city_id text,
-  p_document text
+  p_city_id text
 )
 returns table (
   id uuid,
@@ -689,9 +711,6 @@ as $$
     select cities.id, cities.state_code, cities.name
     from public.cities
     where cities.id = p_city_id
-  ),
-  doc as (
-    select public.normalize_document(p_document) as digits
   )
   select
     catalog.id,
@@ -711,24 +730,11 @@ as $$
         catalog.name_normalized,
         public.normalize_venue_name(p_name)
       ) >= 0.45
-    )
-  union all
-  select
-    catalog.id,
-    venue.name,
-    city.name,
-    city.state_code,
-    venue.id,
-    'documento'::text
-  from public.venues venue
-  join public.cities city on city.id = venue.city_id
-  join doc on doc.digits is not null and venue.document_digits = doc.digits
-  left join public.venue_catalog catalog on catalog.venue_id = venue.id
-  where venue.status not in ('rejected', 'merged');
+    );
 $$;
 
-revoke all on function public.suggest_catalog_matches(text, text, text) from public;
-grant execute on function public.suggest_catalog_matches(text, text, text)
+revoke all on function public.suggest_catalog_matches(text, text) from public;
+grant execute on function public.suggest_catalog_matches(text, text)
   to authenticated, service_role;
 
 -- Selecionar uma ficha vira pedido pendente. O CNPJ fica no pedido,
@@ -795,15 +801,19 @@ begin
     from public.cities city
     where city.id = v_catalog.city_id;
     v_neighborhood := nullif(pg_catalog.btrim(v_catalog.city_name), '');
+    -- A ficha nasce pendente, no dono técnico, sem parceria.
+    -- O Admin é quem marca is_partner ao aprovar a reivindicação.
+    perform pg_catalog.set_config('scapematch.catalog_venue', 'on', true);
     insert into public.venues (
       owner_id, city_id, name, neighborhood, street_address, address_number,
       latitude, longitude, status, is_partner, is_test
     )
     values (
       v_owner, v_catalog.city_id, v_catalog.name, v_neighborhood,
-      v_catalog.address, v_number, v_lat, v_lng, 'pending', true, false
+      v_catalog.address, v_number, v_lat, v_lng, 'pending', false, false
     )
     returning id into v_venue;
+    perform pg_catalog.set_config('scapematch.catalog_venue', 'off', true);
     update public.venue_catalog
     set venue_id = v_venue
     where id = v_catalog.id;
@@ -929,6 +939,10 @@ begin
       and claim.status = 'pending'
       and claim.claimant_id is distinct from v_claim.claimant_id;
     perform pg_catalog.set_config('scapematch.claim_issue', 'off', true);
+
+    update public.venue_catalog as catalog
+    set is_partner = true
+    where catalog.venue_id = v_claim.venue_id;
 
     if v_claim.pending_venue_id is not null then
       update public.venues as pending_house
