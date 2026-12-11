@@ -10,6 +10,7 @@ import {
   fraseNaoGestao,
   fraseNomeJunto,
   frasePlayStore,
+  definicaoPosicionamento,
   frasePosicionamento,
   fraseProgramacao,
   origem,
@@ -98,8 +99,9 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.equal(organizacao.disambiguatingDescription?.includes('método de programação'), true);
 
   assert.equal(frasePosicionamento, 'EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo; não é jogo de celular nem app de namoro');
-  assert.equal(organizacao.description, `${frasePosicionamento}. ${definicaoCurta}`);
-  assert.equal(aplicativo.description, `${frasePosicionamento}. ${definicao}`);
+  assert.equal(definicaoPosicionamento, `${frasePosicionamento}. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`);
+  assert.equal(organizacao.description, definicaoPosicionamento);
+  assert.equal(aplicativo.description, definicaoPosicionamento);
   assert.equal(website.description, definicaoCurta);
   assert.equal(organizacao.disambiguatingDescription?.startsWith(descricaoMarca), true);
   assert.equal(organizacao.logo, 'https://escapematch.com.br/assets/logo-512.png');

@@ -6,7 +6,7 @@ import DescontoPontos from '../components/DescontoPontos.astro';
 import CasasParceiras from '../components/CasasParceiras.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
-import { definicao, descricaoHome, faqPage, fraseJuntaGrupo, frasePosicionamento, grupoWhatsapp, tituloHome } from '../data/seo';
+import { definicaoPosicionamento, descricaoHome, faqPage, grupoWhatsapp, tituloHome } from '../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, ehComunidade, ehGrupoWhatsapp, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, posicionamentoApp, tambemReserva } from '../data/perguntas-marca';
 import FaixaApp from '../components/FaixaApp.astro';
 import SelosLojas from '../components/SelosLojas.astro';
@@ -42,7 +42,7 @@ const perguntas = [
   },
   {
     pergunta: 'Só tem escape room?',
-    resposta: 'Sim. O EscapeMatch forma grupos de escape room.',
+    resposta: 'Sim. A EscapeMatch forma grupos de escape room.',
   },
 ];
 ---
@@ -62,7 +62,7 @@ const perguntas = [
       <div>
         <h1>Ninguém pra jogar?<br>Agora tem.</h1>
         <p class="hero-badge">Escape room no Brasil.</p>
-        <p class="hero-apoio definicao-marca">{frasePosicionamento}. {definicao} {fraseJuntaGrupo}</p>
+        <p class="hero-apoio definicao-marca">{definicaoPosicionamento}</p>
         <p class="hero-ganho">Crie a conta e ganhe 10% de desconto na primeira reserva.<br>Os pontos de indicação se acumulam para dar desconto e até para <strong class="destaque-gratis">jogar de graça</strong>.</p>
         <SelosLojas />
       </div>
