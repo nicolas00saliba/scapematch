@@ -28,6 +28,13 @@ abstract class AuthRepository {
   /// Reenvia o e-mail de confirmação do cadastro. Nulo quando saiu.
   Future<String?> resendSignupEmail({required String email});
 
+  /// Manda o e-mail para quem ainda não tem conta criar o código.
+  /// Nulo quando o pedido saiu.
+  Future<String?> requestHouseReferralCode({
+    required String name,
+    required String email,
+  });
+
   /// Pede o e-mail de nova senha. Nulo quando o pedido foi aceito.
   Future<String?> requestPasswordReset({required String email});
 

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/features/auth/data/fake_auth_repository.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
+import 'package:scapematch/features/referral/data/house_referral_repository.dart';
 import 'package:scapematch/features/referral/domain/house_referral.dart';
 import 'package:scapematch/providers/repositories.dart';
 
@@ -49,9 +50,32 @@ void main() {
       await _shot(
         tester,
         Directory('/opt/cursor/artifacts'),
-        'indicacao-cadastro-390.png',
+        'indicacao-sem-login-390.png',
       );
     }
+  });
+
+  testWidgets('receber o código envia o e-mail', (tester) async {
+    final auth = FakeAuthRepository(signedIn: null);
+    await pumpScapeMatch(
+      tester,
+      viewport: const Size(390, 844),
+      overrides: [
+        clockProvider.overrideWithValue(FixedClock(sampleNow)),
+        authRepositoryProvider.overrideWithValue(auth),
+      ],
+    );
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/indicar');
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('refer-name')), 'Ana');
+    await tester.enterText(
+      find.byKey(const Key('refer-email')),
+      'ana@example.com',
+    );
+    await tester.tap(find.byKey(const Key('refer-submit')));
+    await tester.pumpAndSettle();
+    expect(auth.referralCodeEmails, ['ana@example.com']);
+    expect(find.text('Confira seu e-mail'), findsOneWidget);
   });
 
   testWidgets('quem já entrou vê o código e a parte acumulada', (tester) async {
@@ -74,9 +98,72 @@ void main() {
       await _shot(
         tester,
         Directory('/opt/cursor/artifacts'),
-        'indicacao-painel-390.png',
+        'indicacao-logado-390.png',
+      );
+      await tester.tap(find.text(referPayoutPoints));
+      await tester.pumpAndSettle();
+      await _shot(
+        tester,
+        Directory('/opt/cursor/artifacts'),
+        'indicacao-pontos-390.png',
+      );
+      await tester.tap(find.text(referPayoutPix));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('refer-pix-key')),
+        'ana@example.com',
+      );
+      await tester.pumpAndSettle();
+      await _shot(
+        tester,
+        Directory('/opt/cursor/artifacts'),
+        'indicacao-pix-390.png',
       );
     }
+  });
+
+  testWidgets('quem já entrou e não tem código recebe um', (tester) async {
+    final referral = FakeHouseReferralRepository(empty: true);
+    await pumpScapeMatch(
+      tester,
+      viewport: const Size(390, 844),
+      overrides: [
+        clockProvider.overrideWithValue(FixedClock(sampleNow)),
+        houseReferralRepositoryProvider.overrideWithValue(referral),
+      ],
+    );
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/indicar');
+    await tester.pumpAndSettle();
+    expect(referral.ensureCalls, 1);
+    expect(find.text('Código CASA7F3A'), findsOneWidget);
+  });
+
+  testWidgets('chave Pix inválida não segue para o pedido', (tester) async {
+    final referral = FakeHouseReferralRepository();
+    await pumpScapeMatch(
+      tester,
+      viewport: const Size(390, 844),
+      overrides: [
+        clockProvider.overrideWithValue(FixedClock(sampleNow)),
+        houseReferralRepositoryProvider.overrideWithValue(referral),
+      ],
+    );
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/indicar');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(referPayoutPix));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('refer-pix-key')), 'abc');
+    await tester.tap(find.byKey(const Key('refer-pix-save')));
+    await tester.pumpAndSettle();
+    expect(find.text(referPixInvalid), findsOneWidget);
+    expect(referral.pixCalls, 0);
+    await tester.enterText(
+      find.byKey(const Key('refer-pix-key')),
+      'ana@example.com',
+    );
+    await tester.tap(find.byKey(const Key('refer-pix-save')));
+    await tester.pumpAndSettle();
+    expect(referral.pixCalls, 1);
   });
 
   testWidgets('a ficha não parceira oferece a indicação', (tester) async {

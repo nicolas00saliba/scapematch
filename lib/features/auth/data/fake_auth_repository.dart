@@ -32,6 +32,12 @@ class FakeAuthRepository implements AuthRepository {
   /// E-mails para os quais a tela pediu outro envio.
   final List<String> resentSignupEmails = [];
 
+  /// E-mails para os quais a indicação pediu o código.
+  final List<String> referralCodeEmails = [];
+
+  /// Quando preenchido, [requestHouseReferralCode] devolve esta frase.
+  String? referralCodeError;
+
   /// Quando preenchido, [resendSignupEmail] devolve esta frase.
   String? resendSignupError;
 
@@ -121,6 +127,18 @@ class FakeAuthRepository implements AuthRepository {
     if (!trimmed.contains('@')) return 'Informe um e-mail válido.';
     resentSignupEmails.add(trimmed);
     return resendSignupError;
+  }
+
+  @override
+  Future<String?> requestHouseReferralCode({
+    required String name,
+    required String email,
+  }) async {
+    final trimmed = _normalize(email);
+    if (name.trim().length < 2) return 'Informe o nome.';
+    if (!trimmed.contains('@')) return 'Informe um e-mail válido.';
+    referralCodeEmails.add(trimmed);
+    return referralCodeError;
   }
 
   @override

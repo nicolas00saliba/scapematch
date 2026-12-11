@@ -152,6 +152,31 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String?> requestHouseReferralCode({
+    required String name,
+    required String email,
+  }) async {
+    final trimmedName = name.trim();
+    final trimmedEmail = email.trim();
+    if (trimmedName.length < 2) return 'Informe o nome.';
+    if (!trimmedEmail.contains('@')) return 'Informe um e-mail válido.';
+    try {
+      await _client.auth.signInWithOtp(
+        email: trimmedEmail,
+        shouldCreateUser: true,
+        emailRedirectTo: webAuthRedirect(),
+        data: {'display_name': trimmedName},
+      );
+      return null;
+    } on Object catch (error) {
+      return authErrorMessage(
+        error,
+        fallback: 'Não deu para enviar o e-mail agora. Tente de novo.',
+      );
+    }
+  }
+
+  @override
   Future<String?> changePassword({required String password}) async {
     if (_client.auth.currentUser == null) {
       return 'Entre para trocar a senha.';

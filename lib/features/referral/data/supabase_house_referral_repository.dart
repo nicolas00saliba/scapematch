@@ -25,8 +25,19 @@ class SupabaseHouseReferralRepository implements HouseReferralRepository {
   }
 
   @override
-  Future<void> setPayout(String kind) async {
-    await _client.rpc('set_house_referrer_payout', params: {'p_kind': kind});
+  Future<void> setPayout(
+    String kind, {
+    String? pixKey,
+    String? holderName,
+  }) async {
+    await _client.rpc(
+      'set_house_referrer_payout',
+      params: {
+        'p_kind': kind,
+        'p_pix_key': ?pixKey,
+        'p_holder_name': ?holderName,
+      },
+    );
   }
 
   HouseReferralPanel _panel(Map raw) {

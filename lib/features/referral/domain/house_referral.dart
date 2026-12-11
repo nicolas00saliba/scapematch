@@ -42,3 +42,23 @@ const referHouseRules =
 const referPayoutPoints = 'Escape Points';
 
 const referPayoutPix = 'Dinheiro';
+
+const referPixInvalid = 'Informe uma chave Pix válida.';
+
+/// E-mail, telefone, CPF, CNPJ ou chave aleatória.
+bool pixKeyLooksValid(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty || value.length > 77) return false;
+  if (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) return true;
+  if (RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  ).hasMatch(value)) {
+    return true;
+  }
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+  if (RegExp(r'^\d{11}$').hasMatch(digits) ||
+      RegExp(r'^\d{14}$').hasMatch(digits)) {
+    return value.length <= 18;
+  }
+  return RegExp(r'^\+\d{12,15}$').hasMatch(value);
+}
