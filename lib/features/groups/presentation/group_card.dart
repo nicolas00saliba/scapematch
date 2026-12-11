@@ -107,14 +107,15 @@ class GroupCard extends StatelessWidget {
                             group.roomName,
                             maxLines: dense ? 1 : 2,
                             overflow: TextOverflow.ellipsis,
-                            style:
-                                (dense
-                                        ? theme.textTheme.titleSmall
-                                        : theme.textTheme.titleMedium)
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      height: dense ? 1.0 : null,
-                                    ),
+                            style: dense
+                                ? const TextStyle(
+                                    fontSize: 15,
+                                    height: 20 / 15,
+                                    fontWeight: FontWeight.w600,
+                                  )
+                                : theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                           ),
                           SizedBox(height: titleGap),
                           if (!dense) ...[
@@ -126,21 +127,22 @@ class GroupCard extends StatelessWidget {
                             scope: 'grupo-${group.id}',
                             label: '${group.houseName} · ${group.neighborhood}',
                             maxLines: dense ? 1 : 2,
-                            style:
-                                (dense
-                                        ? theme.textTheme.bodySmall
-                                        : theme.textTheme.bodyMedium)
-                                    ?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                      height: dense ? 1.2 : null,
-                                    ),
+                            style: dense
+                                ? TextStyle(
+                                    fontSize: 13,
+                                    height: 18 / 13,
+                                    color: scheme.onSurfaceVariant,
+                                  )
+                                : theme.textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
                           ),
                           SizedBox(height: blockGap),
                           Row(
                             children: [
                               Icon(
                                 Icons.schedule,
-                                size: dense ? 12 : 16,
+                                size: 16,
                                 color: scheme.primary,
                               ),
                               const SizedBox(width: 6),
@@ -152,8 +154,9 @@ class GroupCard extends StatelessWidget {
                                       ? TextOverflow.ellipsis
                                       : null,
                                   style: dense
-                                      ? theme.textTheme.bodySmall?.copyWith(
-                                          height: 1,
+                                      ? const TextStyle(
+                                          fontSize: 13,
+                                          height: 18 / 13,
                                         )
                                       : null,
                                 ),
@@ -186,7 +189,7 @@ class GroupCard extends StatelessWidget {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                   minimumSize: dense
-                                      ? const Size(48, 24)
+                                      ? const Size(48, 48)
                                       : null,
                                   padding: dense
                                       ? const EdgeInsets.symmetric(

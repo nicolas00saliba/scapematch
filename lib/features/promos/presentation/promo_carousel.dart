@@ -1,11 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dominio/dominio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
-import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/features/promos/data/escape_match_promos.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
 
@@ -31,8 +32,15 @@ class PromoCarousel extends ConsumerWidget {
   /// Um cartão por faixa no celular. No site, dois cabem na coluna.
   static const preferredItemWidth = 300.0;
 
-  /// Folga da borda colorida e do recuo das setas. A altura usa a mesma conta.
-  static const contentInset = 120.0;
+  /// Borda colorida e o respiro interno do texto. A altura usa a mesma conta.
+  static const contentInset = 40.0;
+
+  /// Setas só a partir daqui, fora do cartão. Abaixo disso a fresta basta.
+  static const arrowBreakpoint = 600.0;
+
+  /// Permite o avanço sozinho sob o binding de teste.
+  @visibleForTesting
+  static bool debugAllowAutoAdvanceInTests = false;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,34 +50,227 @@ class PromoCarousel extends ConsumerWidget {
     return LayoutBuilder(
       key: AppKeys.promoCarousel,
       builder: (context, constraints) {
-        final layout = CarouselLayout.fit(
-          viewport: constraints.maxWidth,
-          itemCount: flyers.length,
-          gap: gap,
-          preferredItemWidth: preferredItemWidth,
-        );
-        final height = promoCardHeight(context, flyers, layout.itemWidth);
+        final wide = constraints.maxWidth >= arrowBreakpoint;
+        final side = wide ? 48.0 * 2 : 0.0;
+        final inset = wide ? 0.0 : 20.0;
+        const fraction = 0.88;
+        final viewport = math.max(1.0, constraints.maxWidth - side - inset);
+        final cardWidth = math.max(1.0, viewport * fraction - gap);
+        final height = promoCardHeight(context, flyers, cardWidth);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _PromoHeading(theme: theme),
             const SizedBox(height: 6),
-            ArrowCarousel(
-              id: 'promos',
-              height: height,
-              itemCount: flyers.length,
-              gap: gap,
-              preferredItemWidth: preferredItemWidth,
-              showDots: true,
-              loop: true,
-              autoAdvance: true,
-              itemBuilder: (context, index) {
-                return _PromoCard(promo: flyers[index], tone: index);
-              },
-            ),
+            _PromoPeek(flyers: flyers, height: height, wide: wide),
           ],
         );
       },
+    );
+  }
+}
+
+/// Faixa com fresta do próximo cartão. Sem setas abaixo de 600 px.
+class _PromoPeek extends StatefulWidget {
+  const _PromoPeek({
+    required this.flyers,
+    required this.height,
+    required this.wide,
+  });
+
+  final List<EscapeMatchPromo> flyers;
+  final double height;
+  final bool wide;
+
+  @override
+  State<_PromoPeek> createState() => _PromoPeekState();
+}
+
+class _PromoPeekState extends State<_PromoPeek> {
+  late final PageController _page;
+  Timer? _timer;
+  var _index = 0;
+  var _hover = false;
+  var _pointers = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _page = PageController(viewportFraction: 0.88);
+    _arm();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _page.dispose();
+    super.dispose();
+  }
+
+  bool get _auto {
+    if (widget.flyers.length <= 1) return false;
+    final tests = WidgetsBinding.instance.runtimeType.toString().contains(
+      'Test',
+    );
+    if (tests && !PromoCarousel.debugAllowAutoAdvanceInTests) return false;
+    return true;
+  }
+
+  void _arm() {
+    _timer?.cancel();
+    _timer = null;
+    if (!_auto || _hover || _pointers > 0 || !mounted) return;
+    _timer = Timer(const Duration(seconds: 5), () {
+      if (!mounted) return;
+      _go(_index + 1);
+      _arm();
+    });
+  }
+
+  void _go(int raw) {
+    final count = widget.flyers.length;
+    if (count <= 1 || !_page.hasClients) return;
+    final next = ((raw % count) + count) % count;
+    _page.animateToPage(
+      next,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final view = RepaintBoundary(
+      key: AppKeys.carouselFrame('promos'),
+      child: SizedBox(
+        height: widget.height,
+        child: MouseRegion(
+          onEnter: (_) {
+            _hover = true;
+            _arm();
+          },
+          onExit: (_) {
+            _hover = false;
+            _arm();
+          },
+          child: Listener(
+            onPointerDown: (_) {
+              _pointers += 1;
+              _arm();
+            },
+            onPointerUp: (_) {
+              _pointers = math.max(0, _pointers - 1);
+              _arm();
+            },
+            onPointerCancel: (_) {
+              _pointers = math.max(0, _pointers - 1);
+              _arm();
+            },
+            child: Padding(
+              padding: EdgeInsets.only(left: widget.wide ? 0 : 20),
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context).copyWith(
+                  dragDevices: const {
+                    PointerDeviceKind.touch,
+                    PointerDeviceKind.mouse,
+                    PointerDeviceKind.stylus,
+                    PointerDeviceKind.trackpad,
+                  },
+                ),
+                child: PageView.builder(
+                  controller: _page,
+                  padEnds: false,
+                  itemCount: widget.flyers.length,
+                  onPageChanged: (index) {
+                    setState(() => _index = index);
+                    _arm();
+                  },
+                  itemBuilder: (context, index) {
+                    return Padding(
+                      key: AppKeys.carouselItem('promos', index),
+                      padding: const EdgeInsets.only(right: PromoCarousel.gap),
+                      child: _PromoCard(
+                        promo: widget.flyers[index],
+                        tone: index,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (widget.wide)
+              _PromoArrow(
+                key: AppKeys.carouselPrevious('promos'),
+                icon: Icons.chevron_left,
+                tooltip: 'Anterior',
+                onPressed: () => _go(_index - 1),
+              ),
+            Expanded(child: view),
+            if (widget.wide)
+              _PromoArrow(
+                key: AppKeys.carouselNext('promos'),
+                icon: Icons.chevron_right,
+                tooltip: 'Próxima',
+                onPressed: () => _go(_index + 1),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          key: AppKeys.promoDots,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var index = 0; index < widget.flyers.length; index++)
+              Container(
+                width: 6,
+                height: 6,
+                margin: EdgeInsets.only(left: index == 0 ? 0 : 8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: index == _index
+                      ? scheme.tertiary
+                      : scheme.tertiary.withValues(alpha: 0.35),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _PromoArrow extends StatelessWidget {
+  const _PromoArrow({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        fixedSize: const Size(48, 48),
+      ),
     );
   }
 }
@@ -144,11 +345,11 @@ double promoCardHeight(
     );
     final detail = _lineHeight(
       promo.detail,
-      theme.textTheme.bodyMedium?.copyWith(height: 1.25),
+      theme.textTheme.bodyMedium?.copyWith(fontSize: 14, height: 20 / 14),
       scaler,
       direction,
       inner,
-      null,
+      3,
     );
     final action = _lineHeight(
       promo.action,
@@ -162,7 +363,7 @@ double promoCardHeight(
         16 + kicker + 6 + title + 8 + detail + 8 + math.max(action, 18) + 14;
     if (height > tallest) tallest = height;
   }
-  return tallest.ceilToDouble() + 2;
+  return tallest.ceilToDouble() + 16;
 }
 
 double _lineHeight(
@@ -208,7 +409,7 @@ class _PromoCard extends StatelessWidget {
               border: Border(left: BorderSide(color: ink.accent, width: 8)),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(56, 16, 56, 14),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -235,9 +436,12 @@ class _PromoCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     promo.detail,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: ink.foreground,
-                      height: 1.25,
+                      fontSize: 14,
+                      height: 20 / 14,
                     ),
                   ),
                   const SizedBox(height: 8),

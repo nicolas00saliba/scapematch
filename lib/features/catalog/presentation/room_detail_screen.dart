@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -18,7 +19,6 @@ import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
-import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/ranking/presentation/room_time_view.dart';
 
 /// Sala aberta a partir do cartão. A capa continua o voo do Hero.
@@ -188,18 +188,7 @@ class _RoomDetailState extends State<_RoomDetail> {
                       letterSpacing: -0.4,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    GroupMessages.roomBounds(
-                      minimum: room.minimumPlayers,
-                      maximum: room.capacity,
-                    ),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 12),
                   HouseLink(
                     houseId: listing.houseId,
                     scope: 'detalhe-${room.id}',
@@ -216,12 +205,22 @@ class _RoomDetailState extends State<_RoomDetail> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(room.theme, style: theme.textTheme.bodyLarge),
-                  const SizedBox(height: 8),
+                  _RoomFacts(room: room),
+                  const SizedBox(height: 16),
                   Text(
-                    '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)} · ${formatPrice(room.priceCents)} por pessoa',
+                    'Sobre a sala',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 22 / 14,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    room.theme,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                      fontSize: 14,
+                      height: 22 / 14,
                     ),
                   ),
                   RoomTimeSlot(roomId: room.id),
@@ -233,43 +232,46 @@ class _RoomDetailState extends State<_RoomDetail> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  if (wideGallery)
-                    Wrap(
-                      key: AppKeys.roomGallery,
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        for (var index = 0; index < shots.length; index++)
-                          _desktopThumb(
-                            context,
-                            shot: shots[index],
-                            index: index,
-                            selected: index == shown,
-                            width: thumbFrame.width.toDouble(),
-                            height: thumbFrame.height.toDouble(),
-                          ),
-                      ],
-                    )
-                  else
-                    SizedBox(
-                      key: AppKeys.roomGallery,
-                      height: thumbFrame.height.toDouble(),
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: shots.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(width: 10),
-                        itemBuilder: (context, index) {
-                          return ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: SizedBox(
-                              width: thumbFrame.width.toDouble(),
-                              child: _shotPhoto(shots[index], heroFrame: false),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                  LayoutBuilder(
+                    key: AppKeys.roomGallery,
+                    builder: (context, constraints) {
+                      final itemWidth = math.max(
+                        120.0,
+                        constraints.maxWidth * 0.7,
+                      );
+                      return SizedBox(
+                        height: 160,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: shots.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final photo = ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                width: itemWidth,
+                                height: 160,
+                                child: _shotPhoto(
+                                  shots[index],
+                                  heroFrame: false,
+                                ),
+                              ),
+                            );
+                            if (!wideGallery) return photo;
+                            return _desktopThumb(
+                              context,
+                              shot: shots[index],
+                              index: index,
+                              selected: index == shown,
+                              width: itemWidth,
+                              height: 160,
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
                   if (actions) ...[
                     const SizedBox(height: 20),
                     _actions(context),
@@ -346,7 +348,7 @@ class _RoomDetailState extends State<_RoomDetail> {
     required double height,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(12);
     return Semantics(
       button: true,
       selected: selected,
@@ -376,7 +378,7 @@ class _RoomDetailState extends State<_RoomDetail> {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: const BorderRadius.all(
-                              Radius.circular(16),
+                              Radius.circular(12),
                             ),
                             border: Border.all(color: scheme.primary, width: 3),
                           ),
@@ -432,16 +434,95 @@ class _RoomDetailState extends State<_RoomDetail> {
       children: [
         FilledButton(
           key: AppKeys.roomFindGroup(room.id),
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
           onPressed: () => context.push('/rooms/${room.id}/groups'),
           child: const Text('Achar grupo'),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
           key: AppKeys.roomCreateGroup(room.id),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: () => context.push('/groups/new?roomId=${room.id}'),
           child: const Text('Criar grupo'),
         ),
       ],
+    );
+  }
+}
+
+class _RoomFacts extends StatelessWidget {
+  const _RoomFacts({required this.room});
+
+  final EscapeRoom room;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final players = playerRangeLabel(
+      minimum: room.minimumPlayers,
+      maximum: room.capacity,
+    );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _FactChip(
+          icon: Icons.schedule,
+          label: '${room.durationMinutes} min',
+          scheme: scheme,
+        ),
+        _FactChip(icon: Icons.people_outline, label: players, scheme: scheme),
+        _FactChip(
+          icon: Icons.payments_outlined,
+          label: formatPricePerPerson(room.priceCents, tight: true),
+          scheme: scheme,
+          price: true,
+        ),
+      ],
+    );
+  }
+}
+
+class _FactChip extends StatelessWidget {
+  const _FactChip({
+    required this.icon,
+    required this.label,
+    required this.scheme,
+    this.price = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final ColorScheme scheme;
+  final bool price;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: price ? null : 36,
+      constraints: const BoxConstraints(minHeight: 36),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: scheme.primary),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: price ? 20 : 14,
+              height: price ? 28 / 20 : 20 / 14,
+              fontWeight: price ? FontWeight.w700 : FontWeight.w500,
+              color: const Color(0xFF1F2A27),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

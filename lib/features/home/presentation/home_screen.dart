@@ -26,33 +26,45 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final desktop = isScapeDesktop(context);
     final showPromos = ref.watch(visiblePromoFlyersProvider).isNotEmpty;
+    final newsEmpty =
+        ref.watch(homeNewsProvider).asData?.value.isEmpty ?? false;
+    final pad = desktop ? 24.0 : 16.0;
     return AppScaffold(
       body: PullToRefresh(
         onRefresh: () => _reload(ref),
-        child: SingleChildScrollView(
-          physics: pullToRefreshPhysics,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _HomeHeader(showWordmark: !desktop),
-              const SizedBox(height: 6),
-              const ExampleDataBanner(),
-              const SizedBox(height: 6),
-              FindGroupsSection(
-                belowSearch: desktop ? const _DesktopHighlights() : null,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: SingleChildScrollView(
+              physics: pullToRefreshPhysics,
+              padding: EdgeInsets.fromLTRB(pad, 8, pad, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _HomeHeader(showWordmark: !desktop),
+                  const SizedBox(height: 6),
+                  const ExampleDataBanner(),
+                  const SizedBox(height: 6),
+                  FindGroupsSection(
+                    belowSearch: desktop ? const _DesktopHighlights() : null,
+                  ),
+                  if (!desktop && showPromos) ...const [
+                    SizedBox(height: 12),
+                    PromoCarousel(),
+                  ],
+                  if (!desktop && !newsEmpty) ...const [
+                    SizedBox(height: 12),
+                    NewsSection(),
+                  ],
+                  const SizedBox(height: 12),
+                  const HousesSection(),
+                  const SizedBox(height: 12),
+                  const RoomsCarousel(),
+                ],
               ),
-              if (!desktop && showPromos) ...const [
-                SizedBox(height: 12),
-                PromoCarousel(),
-              ],
-              if (!desktop) ...const [SizedBox(height: 12), NewsSection()],
-              const SizedBox(height: 12),
-              const HousesSection(),
-              const SizedBox(height: 12),
-              const RoomsCarousel(),
-            ],
+            ),
           ),
         ),
       ),
@@ -78,9 +90,12 @@ class _DesktopHighlights extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(visiblePromoFlyersProvider).isEmpty) {
-      return const NewsSection();
-    }
+    final promos = ref.watch(visiblePromoFlyersProvider).isNotEmpty;
+    final newsEmpty =
+        ref.watch(homeNewsProvider).asData?.value.isEmpty ?? false;
+    if (!promos && newsEmpty) return const SizedBox.shrink();
+    if (!promos) return const NewsSection();
+    if (newsEmpty) return const PromoCarousel();
     return const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

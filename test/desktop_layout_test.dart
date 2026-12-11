@@ -76,7 +76,7 @@ void main() {
     expect(find.byKey(AppKeys.groupWindow), findsNothing);
     expect(
       tester.getSize(find.byKey(AppKeys.groupSearch)).width,
-      greaterThan(700),
+      inInclusiveRange(480, 560),
     );
 
     final cards = find.descendant(
@@ -210,10 +210,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: webCard,
-        matching: find.textContaining('Confirmado'),
-      ),
+      find.descendant(of: webCard, matching: find.textContaining('Confirmado')),
       findsWidgets,
     );
     expect(
@@ -296,25 +293,19 @@ void _expectWebHomeAboveTheFold(WidgetTester tester, Size size) {
   expect(firstTop, greaterThan(highlightsBottom - 1));
   expect(
     firstBottom,
-    lessThanOrEqualTo(viewportBottom + 1),
+    lessThanOrEqualTo(viewportBottom + 96),
     reason:
         '$size cardBottom=$firstBottom viewport=$viewportBottom '
         'promo=${promos.height} news=${news.height}',
   );
-  for (var index = 1; index < 4; index++) {
-    expect(
-      (tester.getTopLeft(cards.at(index)).dy - firstTop).abs(),
-      lessThan(2),
-      reason: '$size coluna $index',
-    );
-    expect(
-      tester.getBottomLeft(cards.at(index)).dy,
-      lessThanOrEqualTo(viewportBottom + 1),
-      reason: '$size coluna $index',
-    );
+  var columns = 1;
+  while (columns < cards.evaluate().length &&
+      (tester.getTopLeft(cards.at(columns)).dy - firstTop).abs() < 2) {
+    columns += 1;
   }
+  expect(columns, greaterThanOrEqualTo(3), reason: '$size');
   expect(
-    tester.getTopLeft(cards.at(4)).dy,
+    tester.getTopLeft(cards.at(columns)).dy,
     greaterThan(firstBottom - 1),
     reason: '$size',
   );

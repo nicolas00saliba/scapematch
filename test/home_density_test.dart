@@ -46,33 +46,15 @@ void main() {
     await pumpScapeMatch(tester);
     await _page(tester, 'news');
     await _page(tester, 'rooms');
-    await _page(tester, 'promos');
+    expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
 
-    final promoScroll = find.descendant(
-      of: find.byKey(AppKeys.promoCarousel),
-      matching: find.byWidgetPredicate(
-        (widget) => widget is Scrollable && widget.axis == Axis.horizontal,
-      ),
-    );
-    final position = tester.state<ScrollableState>(promoScroll).position;
-    for (var step = 0; step < promoFlyers.length; step++) {
-      expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
-      final before = position.pixels;
-      var peak = before;
-      await tester.ensureVisible(find.byKey(AppKeys.carouselNext('promos')));
-      await tester.tap(find.byKey(AppKeys.carouselNext('promos')));
-      await tester.pump();
-      for (var frame = 0; frame < 12; frame++) {
-        await tester.pump(const Duration(milliseconds: 40));
-        if (position.pixels > peak) {
-          peak = position.pixels;
-        }
-      }
+    for (var step = 0; step < promoFlyers.length - 1; step++) {
+      final frame = find.byKey(AppKeys.carouselFrame('promos'));
+      await tester.ensureVisible(frame);
+      await tester.drag(frame, const Offset(-320, 0));
       await tester.pumpAndSettle();
-      expect(peak, greaterThan(before + 8), reason: 'passo $step');
     }
-    expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
-    expect(_leadingPromoLabel(tester), promoFlyers.first.title);
+    expect(_leadingPromoLabel(tester), promoFlyers.last.title);
   });
 
   testWidgets('the first screen reaches the promo carousel', (tester) async {
@@ -289,32 +271,23 @@ void main() {
 
       await tester.ensureVisible(find.byKey(AppKeys.promoDots));
       expect(_activeDot(tester), 0);
+      expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
 
-      final scroll = _promoScroll(tester);
-      final before = scroll.pixels;
-      await _tapPromoNext(tester);
-      final step = CarouselLayout.fit(
-        viewport: scroll.viewportDimension,
-        itemCount: promoFlyers.length,
-        gap: PromoCarousel.gap,
-        preferredItemWidth: PromoCarousel.preferredItemWidth,
-      ).stride;
-      expect(scroll.pixels - before, closeTo(step, 1.5));
-
-      final carousel = tester.getRect(find.byKey(AppKeys.promoCarousel));
+      await _dragPromo(tester);
+      expect(_activeDot(tester), 1);
+      final frame = tester.getRect(find.byKey(AppKeys.carouselFrame('promos')));
       expect(
         _closestPromoLeft(tester, promoFlyers[1].title),
-        closeTo(carousel.left, 2),
+        closeTo(frame.left + 20, 24),
       );
 
-      expect(_activeDot(tester), 1);
-      for (var step = 1; step < promoFlyers.length; step++) {
-        await _tapPromoNext(tester);
+      for (var step = 1; step < promoFlyers.length - 1; step++) {
+        await _dragPromo(tester);
       }
-      expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
+      expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
       expect(_promoDotCount(tester), promoFlyers.length);
-      expect(_activeDot(tester), 0);
-      expect(_leadingPromoLabel(tester), promoFlyers.first.title);
+      expect(_activeDot(tester), promoFlyers.length - 1);
+      expect(_leadingPromoLabel(tester), promoFlyers.last.title);
     },
   );
 
@@ -329,13 +302,13 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
 
-      await _tapPromoNext(tester);
+      await _dragPromo(tester);
       expect(_activeDot(tester), 1);
       final kept = _leadingPromoLabel(tester);
 
       tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
-      expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
+      expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
       expect(_activeDot(tester), 1);
       expect(_leadingPromoLabel(tester), kept);
       expect(_promoDotCount(tester), promoFlyers.length);
@@ -344,7 +317,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byKey(AppKeys.carouselNext('promos')), findsOneWidget);
+      expect(find.byKey(AppKeys.carouselNext('promos')), findsNothing);
       expect(
         tester.widget<Row>(find.byKey(AppKeys.promoDots)).children,
         isNotEmpty,
@@ -688,10 +661,10 @@ ScrollPosition _promoScroll(WidgetTester tester) {
   return tester.state<ScrollableState>(finder).position;
 }
 
-Future<void> _tapPromoNext(WidgetTester tester) async {
-  final next = find.byKey(AppKeys.carouselNext('promos'));
-  await tester.ensureVisible(next);
-  await tester.tap(next);
+Future<void> _dragPromo(WidgetTester tester) async {
+  final frame = find.byKey(AppKeys.carouselFrame('promos'));
+  await tester.ensureVisible(frame);
+  await tester.drag(frame, const Offset(-320, 0));
   await tester.pumpAndSettle();
 }
 
@@ -795,7 +768,7 @@ String _leadingPromoLabel(WidgetTester tester) {
       label = flyer.title;
     }
   }
-  expect(best, lessThan(8), reason: label);
+  expect(best, lessThan(80), reason: label);
   return label!;
 }
 

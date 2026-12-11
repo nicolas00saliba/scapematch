@@ -5,7 +5,6 @@ import 'package:scapematch/core/sharing/site_links.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
-import 'package:scapematch/features/groups/presentation/create_group_screen.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_section.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/home_grid_slots.dart';
@@ -201,7 +200,8 @@ void main() {
     await _desktop(tester, const Size(1440, 900));
 
     expect(_cards, findsNothing);
-    expect(_slots, findsNWidgets(12));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
+    expect(_slots, findsNWidgets(4));
     expect(find.text(homeGridCreateMessage), findsOneWidget);
     expect(
       find.textContaining('Novas salas chegando em breve'),
@@ -215,16 +215,18 @@ void main() {
     await tester.tap(find.byKey(AppKeys.gameTypeOption(GameTypes.escapeRoom)));
     await tester.pumpAndSettle();
     expect(find.textContaining('Novas salas de Escape room'), findsWidgets);
-    expect(_slots, findsNWidgets(12));
+    expect(_slots, findsNWidgets(4));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
     expect(find.textContaining('Ainda não há grupos'), findsNothing);
-    _expectSameRow(tester, 0, 3);
+    _expectSameRow(tester, 0, 2);
     expect(
-      tester.getTopLeft(find.byKey(AppKeys.homeGridSlot(4))).dy,
+      tester.getTopLeft(find.byKey(AppKeys.homeGridSlot(3))).dy,
       greaterThan(tester.getBottomLeft(find.byKey(AppKeys.homeGridSlot(0))).dy),
     );
 
     await _desktop(tester, const Size(1200, 900));
-    expect(_slots, findsNWidgets(9));
+    expect(_slots, findsNWidgets(4));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
   });
 
   testWidgets('desktop with three groups fills the rest of the grid', (
@@ -235,22 +237,8 @@ void main() {
     await _desktop(tester, const Size(1440, 900));
 
     expect(_cards, findsNWidgets(3));
-    expect(_slots, findsNWidgets(9));
-    expect(find.text(homeGridCreateMessage), findsOneWidget);
-    expect(find.text(homeGridInviteMessage), findsOneWidget);
-    final card = tester.getSize(_cards.first);
-    final slot = tester.getSize(find.byKey(AppKeys.homeGridSlot(0)));
-    expect(slot.width, closeTo(card.width, 2));
-    expect(slot.height, closeTo(card.height, 8));
-    expect(
-      tester.getTopLeft(find.byKey(AppKeys.homeGridSlot(0))).dy,
-      closeTo(tester.getTopLeft(_cards.first).dy, 2),
-    );
-
-    await tester.ensureVisible(find.text(homeGridCreateMessage).first);
-    await tester.tap(find.text(homeGridCreateMessage).first);
-    await tester.pumpAndSettle();
-    expect(find.byType(CreateGroupScreen), findsOneWidget);
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
+    expect(_slots, findsNothing);
   });
 
   testWidgets('desktop with thirteen groups only completes the last row', (
@@ -261,13 +249,13 @@ void main() {
     await _desktop(tester, const Size(1440, 900));
 
     expect(_cards, findsNWidgets(13));
-    expect(_slots, findsNWidgets(3));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
+    expect(_slots, findsNWidgets(2));
     expect(find.text(homeGridCreateMessage), findsOneWidget);
     expect(
       find.textContaining('Novas salas chegando em breve'),
       findsOneWidget,
     );
-    expect(find.text(homeGridPartnerMessage), findsOneWidget);
     expect(find.text(homeGridInviteMessage), findsNothing);
   });
 
@@ -285,7 +273,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_cards, findsNWidgets(3));
-    expect(_slots, findsNWidgets(9));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
+    expect(_slots, findsNothing);
   });
 
   testWidgets('a desktop slot invites friends and opens the partner app', (

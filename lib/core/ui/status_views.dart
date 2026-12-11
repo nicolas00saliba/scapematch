@@ -157,7 +157,8 @@ class EmptyView extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
-                height: 1.4,
+                fontSize: 14,
+                height: 20 / 14,
               ),
             ),
             if (onAction != null) ...[

@@ -41,8 +41,7 @@ List<EscapeMatchPromo> escapeMatchPromos(PublicRewardRules rules) {
       id: 'primeira',
       title: '$organic na primeira reserva',
       kicker: 'Primeira sessão',
-      detail:
-          'Quem cria a conta ganha $organic. Com código de indicação, $withCode.',
+      detail: 'Crie a conta e ganhe $organic. Com código, $withCode.',
       action: 'Criar conta',
       route: '/cadastro',
     ),
@@ -50,10 +49,7 @@ List<EscapeMatchPromo> escapeMatchPromos(PublicRewardRules rules) {
       id: 'pontos',
       title: '100 pontos = $hundred',
       kicker: 'Scape Points',
-      detail:
-          'Os pontos se acumulam para dar desconto e para jogar de graça. '
-          'Dá para pagar a sala em dinheiro, em pontos ou nos dois. '
-          'A sala grátis é o preço da sala mais barata, em pontos.',
+      detail: 'Use para pagar sua vaga.',
       action: 'Ver pontos',
       route: '/account/referral',
     ),
@@ -62,8 +58,8 @@ List<EscapeMatchPromo> escapeMatchPromos(PublicRewardRules rules) {
       title: 'Indique amigos',
       kicker: 'Até $high em pontos',
       detail:
-          '$from desde o primeiro indicado ativo, $mid a partir de '
-          '${rules.c2cMidActive} e $high a partir de ${rules.c2cHighActive}.',
+          '$from no 1º ativo, $mid com ${rules.c2cMidActive} e '
+          '$high com ${rules.c2cHighActive}.',
       action: 'Indicar',
       route: '/account/referral',
     ),

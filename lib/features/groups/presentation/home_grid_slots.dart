@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/sharing/site_links.dart';
-import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
@@ -19,7 +18,7 @@ int homeGridSlotCount({
   required int columns,
   int minRows = 3,
 }) {
-  if (columns < 2) {
+  if (columns < 2 || minRows <= 0) {
     return itemCount;
   }
   final minimum = columns * minRows;
@@ -39,10 +38,15 @@ int homeGroupGridColumns({
   required double windowWidth,
   required double gridWidth,
 }) {
-  if (windowWidth >= homeWebGridFourColumns) {
-    return 4;
-  }
-  return scapeGridColumns(gridWidth, maxColumns: 3);
+  const minCard = 280.0;
+  const gap = 16.0;
+  final width = gridWidth > 1 ? gridWidth : windowWidth;
+  if (width <= 1) return 1;
+  var columns = ((width + gap) / (minCard + gap)).floor();
+  if (columns < 1) columns = 1;
+  final cap = windowWidth >= homeWebGridFourColumns ? 4 : 3;
+  if (columns > cap) columns = cap;
+  return columns;
 }
 
 enum HomeGridSlotKind { createGroup, comingSoon, partner, inviteFriends }
@@ -166,7 +170,9 @@ class HomeGroupGrid extends StatelessWidget {
                   if (column > 0) SizedBox(width: gap),
                   SizedBox(
                     width: itemWidth,
-                    child: cells[row * columns + column],
+                    child: row * columns + column < cells.length
+                        ? cells[row * columns + column]
+                        : const SizedBox.shrink(),
                   ),
                 ],
               ],

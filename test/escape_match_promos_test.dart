@@ -16,8 +16,9 @@ void main() {
     expect(promos[0].detail, contains('20%'));
     expect(promos[0].route, '/cadastro');
     expect(promos[1].title, contains('100 pontos'));
-    expect(promos[1].detail, contains('dinheiro, em pontos ou nos dois'));
-    expect(promos[1].detail, contains('sala mais barata'));
+    expect(promos[1].kicker, 'Scape Points');
+    expect(promos[1].detail, 'Use para pagar sua vaga.');
+    expect(promos[1].detail.length, lessThanOrEqualTo(90));
     expect(promos[1].route, '/account/referral');
     expect(promos[2].detail, contains('1%'));
     expect(promos[2].detail, contains('2,5%'));
@@ -61,9 +62,7 @@ void main() {
       400,
       scrollable: verticalScrollable,
     );
-    await tester.ensureVisible(find.byKey(AppKeys.carouselNext('promos')));
-    await tester.tap(find.byKey(AppKeys.carouselNext('promos')));
-    await tester.pumpAndSettle();
+    await _advancePromo(tester);
     await tester.tap(find.text('Ver pontos').first);
     await tester.pumpAndSettle();
     expect(find.text('Indique e ganhe'), findsOneWidget);
@@ -78,8 +77,7 @@ void main() {
         400,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.byKey(AppKeys.carouselNext('promos')));
-      await tester.pumpAndSettle();
+      await _advancePromo(tester);
       _expectPromoCardFits(tester);
       expect(find.textContaining('Conferido em'), findsNothing);
       expect(find.text('Validade: sem validade informada'), findsNothing);
@@ -109,13 +107,26 @@ void main() {
   });
 }
 
+Future<void> _advancePromo(WidgetTester tester) async {
+  final next = find.byKey(AppKeys.carouselNext('promos'));
+  if (tester.any(next)) {
+    await tester.ensureVisible(next);
+    await tester.tap(next);
+  } else {
+    final frame = find.byKey(AppKeys.carouselFrame('promos'));
+    await tester.ensureVisible(frame);
+    await tester.drag(frame, const Offset(-280, 0));
+  }
+  await tester.pumpAndSettle();
+}
+
 void _expectPromoCardFits(WidgetTester tester) {
-  final detail = find.textContaining('sala mais barata');
+  final detail = find.text('Use para pagar sua vaga.');
+  expect(detail, findsWidgets);
   final card = find.ancestor(of: detail, matching: find.byType(Material)).first;
   final cardRect = tester.getRect(card);
   final detailRect = tester.getRect(detail);
-  final below = cardRect.bottom - detailRect.bottom;
   expect(detailRect.top, greaterThanOrEqualTo(cardRect.top));
-  expect(below, inInclusiveRange(20, 80));
+  expect(detailRect.bottom, lessThanOrEqualTo(cardRect.bottom + 1));
   expect(tester.takeException(), isNull);
 }
