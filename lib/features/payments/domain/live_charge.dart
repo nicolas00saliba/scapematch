@@ -10,12 +10,16 @@ class LiveCharge {
     required this.qrCode,
     this.qrImageBase64,
     this.pointsOnly = false,
+    this.chargeId = '',
   });
 
   final String status;
   final String billingType;
   final String qrCode;
   final String? qrImageBase64;
+
+  /// Id de `payment_charges`, quando `create-charge` devolve `charge_id`.
+  final String chargeId;
 
   /// Vaga paga só com pontos. Não existe cobrança nem QR no PagBank.
   final bool pointsOnly;
@@ -51,6 +55,7 @@ class LiveCharge {
       qrCode: _text(body['qr_code']),
       qrImageBase64: _optional(body['qr_code_base64']),
       pointsOnly: body['points_only'] == true,
+      chargeId: _text(body['charge_id']),
     );
   }
 }
@@ -76,7 +81,8 @@ String liveChargeErrorMessage(Object? details) {
     'card_declined' => liveCardDeclined,
     'card_reregister' => liveCardReregister,
     'cpf_required' => 'Para pagar, o PagBank precisa do seu CPF.',
-    'pagbank_unavailable' => 'O PagBank não respondeu. Tente de novo em instantes.',
+    'pagbank_unavailable' =>
+      'O PagBank não respondeu. Tente de novo em instantes.',
     'pix_em_aberto' => 'Já existe um Pix em aberto para esta parte.',
     'pagamento em andamento' =>
       'Há um pagamento em andamento. Espere um instante e tente de novo.',
