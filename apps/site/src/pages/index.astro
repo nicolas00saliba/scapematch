@@ -7,14 +7,13 @@ import CasasParceiras from '../components/CasasParceiras.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
 import { definicaoPosicionamento, descricaoHome, faqPage, grupoWhatsapp, tituloHome } from '../data/seo';
-import { appAcharGrupoCuritiba, comoJogarSozinho, ehComunidade, ehGrupoWhatsapp, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, posicionamentoApp, tambemReserva } from '../data/perguntas-marca';
+import { appAcharGrupoCuritiba, comoJogarSozinho, ehComunidade, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, tambemReserva } from '../data/perguntas-marca';
 import FaixaApp from '../components/FaixaApp.astro';
 import SelosLojas from '../components/SelosLojas.astro';
 
 const cartoes = ['boas-vindas', 'pontos-de-volta', 'indique-amigos'].map(programaPorId);
 
 const perguntas = [
-  posicionamentoApp,
   oQueEEscapeMatch,
   oQueE,
   ondeAchoGente,
@@ -22,7 +21,6 @@ const perguntas = [
   appAcharGrupoCuritiba,
   comoJogarSozinho,
   ehComunidade,
-  ehGrupoWhatsapp,
   tambemReserva,
   {
     pergunta: 'Eu pago a reserva inteira?',
@@ -63,7 +61,7 @@ const perguntas = [
         <h1>Ninguém pra jogar?<br>Agora tem.</h1>
         <p class="hero-badge">Escape room no Brasil.</p>
         <p class="hero-apoio definicao-marca">{definicaoPosicionamento}</p>
-        <p class="hero-ganho">Crie a conta e ganhe 10% de desconto na primeira reserva.<br>Os pontos de indicação se acumulam para dar desconto e até para <strong class="destaque-gratis">jogar de graça</strong>.</p>
+        <p class="hero-ganho">Crie a conta e ganhe 10% de desconto na primeira reserva.<br>Cada reserva rende pontos que pagam até a <strong class="destaque-gratis">vaga inteira</strong> na próxima.</p>
         <SelosLojas />
       </div>
       <PhoneShot cena="grupo" />
@@ -95,11 +93,10 @@ const perguntas = [
       </div>
 
       <div class="painel" role="tabpanel" id="painel-cliente" aria-labelledby="tab-cliente">
-        <p class="painel-frase">Para quem já tem conta: entrar, indicar e tirar dúvidas.</p>
+        <p class="painel-frase">Para quem já tem conta: entrar, ver os pontos e tirar dúvidas.</p>
         <ul class="destinos">
-          <li><a href="/vantagens/indique-amigos">Indique amigos</a></li>
-          <li><a href="/vantagens/indique-uma-casa">Indique uma casa</a></li>
-          <li><a href="/vantagens/niveis">Seus níveis e vantagens</a></li>
+          <li><a href="/vantagens">Pontos na reserva</a></li>
+          <li><a href="/vantagens/regulamento">Regulamento dos pontos</a></li>
           <li><a href="/ajuda">Ajuda</a></li>
         </ul>
         <div class="painel-acoes">
@@ -112,8 +109,7 @@ const perguntas = [
           <li><a href="/para-casas">Quero ser parceiro</a></li>
           <li><a href="/para-casas/cadastro">Cadastro</a></li>
           <li><a href="https://parceiro.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Entrar no Parceiro</a></li>
-          <li><a href="/para-casas/indique-uma-casa">Indique uma casa</a></li>
-          <li><a href="/para-casas/indique-jogadores">Indique jogadores</a></li>
+          <li><a href="/para-casas/precos">Preços</a></li>
           <li><a href="/para-casas/horario-vazio">Horário vazio</a></li>
         </ul>
         <div class="painel-acoes">

@@ -475,9 +475,8 @@ html.js .menu-abre {
   width: auto;
 }
 
-/* O PNG oficial da Google Play tem respiro interno; a altura do arquivo
-   é maior que a do selo desenhado (192 de 250). Ajuste para a arte
-   pintada ter a mesma altura mínima de 40px do selo da Apple. */
+/* Arte antiga de loja, fora da página. A altura do arquivo
+   é maior que a do desenho (192 de 250). */
 .selos-lojas-lista .selo-google-play {
   height: calc(var(--selo-altura) * 250 / 192);
 }

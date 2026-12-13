@@ -4,15 +4,15 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
-import { definicao, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
-import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, posicionamentoApp, tambemReserva } from '../data/perguntas-marca';
+import { definicao, definicaoPosicionamento, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
+import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../data/perguntas-marca';
 ---
 
 <Base
   title={tituloSobre}
   description={descricaoSobre}
   path="/sobre"
-  jsonLd={faqPage([posicionamentoApp, oQueEEscapeMatch, oQueE, tambemReserva, ...desambiguacaoMarca])}
+  jsonLd={faqPage([oQueEEscapeMatch, oQueE, tambemReserva, ...desambiguacaoMarca])}
 >
   <PageTop
     titulo="Sobre a EscapeMatch"
@@ -20,8 +20,8 @@ import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, posicionamentoApp, tambemR
   />
   <article class="miolo pagina leitura">
     <section>
-      <h2>{posicionamentoApp.pergunta}</h2>
-      <p>{posicionamentoApp.resposta}</p>
+      <h2>Para jogar escape room sozinho</h2>
+      <p>{definicaoPosicionamento}</p>
     </section>
     <h2>{oQueEEscapeMatch.pergunta}</h2>
     <p>{oQueEEscapeMatch.resposta}</p>
@@ -34,7 +34,7 @@ import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, posicionamentoApp, tambemR
       Um cadastro de CNPJ com esse nome é da mesma empresa.
     </p>
     <p>
-      O grupo de WhatsApp e o Meetup Escape Room Curitiba são comunidades de apoio, não o aplicativo.
+      O Meetup Escape Room Curitiba é um espaço separado do aplicativo. O grupo de WhatsApp reúne jogadores da comunidade.
       O site oficial é <a href="https://escapematch.com.br/">escapematch.com.br</a>.
     </p>
     <h2>Para quem não tem com quem ir</h2>
@@ -52,7 +52,7 @@ import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, posicionamentoApp, tambemR
       A sessão da EscapeMatch acontece numa casa de escape room. O app forma o grupo, reserva e cobra a vaga quando o grupo confirma.
     </p>
     <p>
-      Não é um jogo de celular nem um jogo de quebra-cabeça ou match-3.
+      Não é um jogo de quebra-cabeça ou match-3.
     </p>
     <div class="foto-com-texto">
       <FotoEncontro

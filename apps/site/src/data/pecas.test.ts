@@ -13,7 +13,7 @@ test('o código das peças tem 8 letras ou números', () => {
   assert.match(CODIGO_PECAS, FORMATO_CODIGO);
 });
 
-test('os níveis seguem /vantagens/niveis: 1% desde 1, 2,5% desde 5, 5% desde 8', () => {
+test('a tabela interna ainda calcula 0%, 1%, 2,5% e 5%', () => {
   assert.equal(nivelDoHolerite(0).taxa, '0%');
   assert.equal(nivelDoHolerite(1).taxa, '1%');
   assert.equal(nivelDoHolerite(4).taxa, '1%');
@@ -23,7 +23,7 @@ test('os níveis seguem /vantagens/niveis: 1% desde 1, 2,5% desde 5, 5% desde 8'
   assert.equal(nivelDoHolerite(99).taxa, '5%');
 });
 
-test('100 pontos valem R$ 1,00 numa vaga de R$ 100', () => {
+test('a tabela interna converte a vaga de exemplo em pontos', () => {
   assert.deepEqual(
     niveisHolerite.map((nivel) => nivel.pontos),
     [0, 100, 250, 500],

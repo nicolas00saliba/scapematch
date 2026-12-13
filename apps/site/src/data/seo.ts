@@ -3,7 +3,7 @@
 // continuam de fora: o repositório não tem esses perfis.
 // A nota de casa e de sala sai por aggregateRatingLd, e só com o mínimo.
 // O app não leva aggregateRating nem review: não há avaliação publicada.
-// O aplicativo é um PWA (navegador, Chrome no Android, Safari no iPhone).
+// O aplicativo é só web, em https://app.escapematch.com.br/.
 // O tipo principal é SoftwareApplication, com WebApplication porque a
 // sessão começa no navegador. MobileApplication não entra: não há ficha
 // de loja neste repositório. legalName e taxID ficam fora do schema;
@@ -19,16 +19,14 @@ export const idWebsite = `${origem}/#website`;
 export const idAplicativo = 'https://app.escapematch.com.br/#app';
 
 export const fraseCanonica =
-  'EscapeMatch é o app brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo. Não é jogo de celular.';
+  'EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo.';
 
 export const definicaoCurta = fraseCanonica;
 
-// Frase literal do teste de presença de 11/12/2026. O ponto final entra
-// na publicação, para a frase seguinte não colar.
+// O ponto final entra na publicação, para a frase seguinte não colar.
 export const frasePosicionamento =
-  'EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo; não é jogo de celular nem app de namoro';
+  'EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo';
 
-// A frase nova fica literal. O restante não repete "Não é jogo de celular".
 export const definicaoPosicionamento =
   `${frasePosicionamento}. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`;
 
@@ -48,10 +46,9 @@ export const definicao =
 export const jogosParecidos =
   'Room Escape Match 6, Escape Match Room Tiles e Bubble Escape Match 3D';
 
-// Frase que separa a marca dos jogos de celular da Google Play com nome
-// parecido. A visão geral do Google misturava os dois em 16/11/2026.
+// Separa a marca de outros jogos com nome parecido.
 export const frasePlayStore =
-  `Jogos de celular da Google Play com nome parecido, como ${jogosParecidos}, são de outras empresas e não têm relação com a EscapeMatch.`;
+  `Outros jogos com nome parecido, como ${jogosParecidos}, são de outras empresas e não têm relação com a EscapeMatch.`;
 
 // Evita ensinar o Google a tratar "escape match" (dois termos) como o nome oficial.
 export const fraseNomeJunto =
@@ -60,10 +57,9 @@ export const fraseNomeJunto =
 export const fraseProgramacao =
   'EscapeMatch não é um método de programação nem um termo para escapar caracteres em texto.';
 
-// O app já funciona no navegador (também no iPhone e no Android).
-// As lojas nativas chegam em 1º de fevereiro de 2027; esta frase não diz que já está nas lojas.
+// O app do jogador é só web.
 export const frasePlataformas =
-  'aplicativo para iOS e Android, e também na web em https://app.escapematch.com.br/';
+  'app na web em https://app.escapematch.com.br/';
 
 export const descricaoMarca =
   'App brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo.';
@@ -74,12 +70,12 @@ export const fraseNaoGestao =
 export const tituloHome = 'EscapeMatch — app para jogar escape room sozinho no Brasil';
 
 export const descricaoHome =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas e pague só a sua vaga, no Brasil todo. Não é jogo de celular.';
+  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas e pague só a sua vaga, no Brasil todo.';
 
 export const tituloSobre = 'Sobre a EscapeMatch — escape room no Brasil';
 
 export const descricaoSobre =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas e pague só a sua vaga, no Brasil todo. Não é jogo de celular.';
+  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas e pague só a sua vaga, no Brasil todo.';
 
 export const emailContato = 'contato@escapematch.com.br';
 
@@ -129,7 +125,7 @@ export const organizacao = {
   logo: `${origem}/assets/logo-512.png`,
   description: definicaoPosicionamento,
   disambiguatingDescription:
-    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
+    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   slogan: 'Ninguém pra jogar? Agora tem.',
   knowsAbout: [
     'escape room',
@@ -184,14 +180,14 @@ export const aplicativo = {
   alternateName: nomesAlternativos,
   url: 'https://app.escapematch.com.br/',
   applicationCategory: 'SocialNetworkingApplication',
-  operatingSystem: 'iOS, Android, Web',
+  operatingSystem: 'Web',
   inLanguage: 'pt-BR',
   description: definicaoPosicionamento,
   sameAs: perfisOficiais,
   // Os nomes dos jogos parecidos ficam só aqui, não em alternateName:
   // alternateName diria que a EscapeMatch é esses jogos.
   disambiguatingDescription:
-    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
+    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   areaServed: {
     '@type': 'Country',
     name: 'Brasil',

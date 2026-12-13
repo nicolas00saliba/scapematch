@@ -3,7 +3,7 @@
 //
 // Cada logo é o original da própria casa, sem redesenho e sem ampliação:
 // só foram cortadas as margens transparentes e a altura foi reduzida para
-// no máximo 3x o tamanho exibido. A faixa do carrossel é escura (--noite)
+// no máximo três vezes o tamanho exibido. A faixa do carrossel é escura (--noite)
 // porque a Fábrica só publica a versão branca e cobre, feita para fundo escuro.
 //
 // largura e altura são as do arquivo gravado (proporção usada no layout).

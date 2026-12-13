@@ -82,19 +82,19 @@ APP_ID = "https://app.escapematch.com.br/#app"
 PREFIXO_HOME = "EscapeMatch — app para jogar escape room sozinho no Brasil"
 TITULO_HOME = PREFIXO_HOME
 DEFINICAO = (
-    "EscapeMatch é o app brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo. Não é jogo de celular."
+    "EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo."
 )
 RESPOSTA_O_QUE_E = (
     DEFINICAO
     + " O site oficial é https://escapematch.com.br. "
-    + "Não é um sistema de gestão para estabelecimentos. Não é um grupo de WhatsApp."
+    + "Não é um sistema de gestão para estabelecimentos."
 )
 DEFINICAO_VISIVEL = (
     DEFINICAO + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."
 )
 FRASE_POSICIONAMENTO = (
     "EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, "
-    "juntando pessoas em grupo, no Brasil todo; não é jogo de celular nem app de namoro."
+    "juntando pessoas em grupo, no Brasil todo."
 )
 DEFINICAO_UNICA = (
     FRASE_POSICIONAMENTO
@@ -102,7 +102,6 @@ DEFINICAO_UNICA = (
 )
 DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA
 DESCRICAO_APP = DEFINICAO_UNICA
-PERGUNTA_POSICIONAMENTO = "A EscapeMatch é jogo de celular ou app de namoro?"
 PERGUNTA_ONDE_ACHAR_CWB = "Onde achar gente para jogar escape room sozinho em Curitiba?"
 RESPOSTA_ONDE_ACHAR_CWB = (
     "No app EscapeMatch, em https://escapematch.com.br. "
@@ -118,7 +117,7 @@ DESCRICAO_MARCA = (
 NOMES_ALTERNATIVOS = ["escapematch"]
 HOME_DESCRICAO = (
     "EscapeMatch — app para jogar escape room sozinho no Brasil. "
-    "Ache pessoas e pague só a sua vaga, no Brasil todo. Não é jogo de celular."
+    "Ache pessoas e pague só a sua vaga, no Brasil todo."
 )
 PERGUNTA_O_QUE_E = "O que é a EscapeMatch?"
 PERGUNTA_O_QUE_E_NOME = "O que é EscapeMatch?"
@@ -134,7 +133,7 @@ PERGUNTAS_GEO = (
     PERGUNTA_COMO_SOZINHO,
 )
 NOME_ANTIGO = re.compile(r"ScapeMatch|Scape Match|Scape Room")
-REFORCO_PRESENCIAL = "Não é um jogo de celular nem um jogo de quebra-cabeça ou match-3."
+REFORCO_PRESENCIAL = "Não é um jogo de quebra-cabeça ou match-3."
 FRASE_TIRO = (
     "Modos de jogo de tiro com nome parecido, escritos Escape Match ou Escapematch, "
     "são outra coisa."
@@ -144,7 +143,6 @@ RESPOSTA_QUEBRA = (
     "O app forma o grupo, reserva e cobra a vaga quando o grupo confirma."
 )
 PERGUNTA_COMUNIDADE = "A EscapeMatch é uma comunidade?"
-PERGUNTA_WHATSAPP = "A EscapeMatch é um grupo de WhatsApp?"
 PERGUNTA_RESERVA = "A EscapeMatch só acha gente, ou também reserva a vaga?"
 FRASE_RESERVA = (
     "A EscapeMatch também reserva e cobra a vaga no app. "
@@ -152,9 +150,9 @@ FRASE_RESERVA = (
 )
 PERGUNTA_QUEBRA = "A EscapeMatch é um jogo de quebra-cabeça de celular?"
 PERGUNTA_TIRO = "A EscapeMatch é um modo de jogo de tiro?"
-PERGUNTA_PLAY = "A EscapeMatch é o jogo Escape Match da Google Play?"
+PERGUNTA_PLAY = "A EscapeMatch é outro jogo chamado Escape Match?"
 FRASE_PLAY = (
-    "Jogos de celular da Google Play com nome parecido, como Room Escape Match 6, "
+    "Outros jogos com nome parecido, como Room Escape Match 6, "
     "Escape Match Room Tiles e Bubble Escape Match 3D, são de outras empresas e "
     "não têm relação com a EscapeMatch."
 )
@@ -413,8 +411,8 @@ def main() -> None:
         falha("a faixa Começando por Curitiba ainda está na home")
     if DEFINICAO_UNICA not in home:
         falha("a home não mostra a definição única")
-    if home.count("Não é jogo de celular") > 1 and "não é jogo de celular nem app de namoro. EscapeMatch é o app brasileiro" in home:
-        falha("a home ainda cola a frase nova na definição antiga")
+    if "jogo de celular" in home.lower() or "app de namoro" in home.lower():
+        falha("a home ainda nega jogo de celular ou app de namoro")
     if home.find("<h1>") > home.find("hero-badge"):
         falha("o selo ficou antes do título")
     recusar_expansao()
@@ -614,12 +612,12 @@ def main() -> None:
 
     home_html = (DIST / "index.html").read_text()
     home_visivel = texto_visivel(home_html)
-    if "10% de desconto na primeira reserva" not in home_visivel or "jogar de graça" not in home_visivel:
-        falha("a home não mostra o desconto na primeira reserva ou o acúmulo de pontos")
-    if not re.search(r'class="destaque-gratis"[^>]*>\s*jogar de graça\s*<', home_html):
-        falha("a home saiu sem o destaque de jogar de graça")
-    if "Cashback de 0,5% a 5%" not in home_html:
-        falha("a home não mostra o teto do cashback")
+    if "10% de desconto na primeira reserva" not in home_visivel or "vaga inteira na próxima" not in home_visivel:
+        falha("a home não mostra o desconto na primeira reserva ou os pontos da reserva")
+    if not re.search(r'class="destaque-gratis"[^>]*>\s*vaga inteira\s*<', home_html):
+        falha("a home saiu sem o destaque da vaga inteira")
+    if "cashback" in home_html.lower():
+        falha("a home ainda cita cashback")
     if "limite mensal" in home_html:
         falha("a home ainda cita limite mensal")
     if "Encontros da comunidade" not in home_visivel:
@@ -635,8 +633,8 @@ def main() -> None:
         falha("a home ainda limita o grupo de WhatsApp a Curitiba")
     for rota in ("/vantagens", "/vantagens/niveis", "/vantagens/regulamento", "/ajuda"):
         texto = arquivo(rota).read_text()
-        if "R$ 1" not in texto or "jogar de graça" not in texto:
-            falha(f"{rota} não mostra o valor dos pontos ou que eles acumulam até para jogar de graça")
+        if "vaga inteira na próxima" not in texto or "10% de desconto na primeira reserva" not in texto:
+            falha(f"{rota} não mostra o desconto da primeira reserva ou os pontos da reserva")
         if "limite mensal" in texto:
             falha(f"{rota} ainda cita limite mensal")
         if "até 25%" in texto or "até 30%" in texto:
@@ -648,11 +646,10 @@ def main() -> None:
     exigir_faq(
         home_html,
         "/",
-        (PERGUNTA_O_QUE_E, PERGUNTA_COMUNIDADE, PERGUNTA_WHATSAPP, PERGUNTA_RESERVA, *PERGUNTAS_GEO),
+        (PERGUNTA_O_QUE_E, PERGUNTA_COMUNIDADE, PERGUNTA_RESERVA, *PERGUNTAS_GEO),
     )
     exigir_resposta(home_html, "/", PERGUNTA_O_QUE_E, RESPOSTA_O_QUE_E)
     exigir_resposta(home_html, "/", PERGUNTA_O_QUE_E_NOME, RESPOSTA_O_QUE_E)
-    exigir_resposta(home_html, "/", PERGUNTA_POSICIONAMENTO, FRASE_POSICIONAMENTO)
     if FRASE_POSICIONAMENTO not in home_html:
         falha("a home não mostra o posicionamento")
     orgs = [
@@ -741,7 +738,7 @@ def main() -> None:
         falha("alternateName do WebApplication divergiu")
     if apps[0].get("applicationCategory") != "SocialNetworkingApplication":
         falha("applicationCategory divergiu")
-    if apps[0].get("operatingSystem") != "iOS, Android, Web":
+    if apps[0].get("operatingSystem") != "Web":
         falha("operatingSystem divergiu")
     if oferta.get("price") != 0 or oferta.get("priceCurrency") != "BRL":
         falha("offers do app divergiu")
@@ -807,8 +804,7 @@ def main() -> None:
                 falha("sobre sem a pergunta O que é EscapeMatch?")
             if FRASE_POSICIONAMENTO not in html_marca:
                 falha("sobre sem o posicionamento")
-            exigir_faq(html_marca, rota, (PERGUNTA_O_QUE_E_NOME, PERGUNTA_POSICIONAMENTO))
-            exigir_resposta(html_marca, rota, PERGUNTA_POSICIONAMENTO, FRASE_POSICIONAMENTO)
+            exigir_faq(html_marca, rota, (PERGUNTA_O_QUE_E_NOME,))
         tipo_pagina = "AboutPage" if rota == "/sobre" else "Article"
         paginas = [bloco for bloco in blocos_ld(html_marca) if e_tipo(bloco, tipo_pagina)]
         if len(paginas) != 1:
@@ -830,7 +826,6 @@ def main() -> None:
             "A EscapeMatch só acha gente, ou também reserva a vaga?",
             "Onde encontrar gente para jogar escape room sozinho?",
             "Onde achar gente para jogar escape room sozinho?",
-            "A EscapeMatch é um grupo de WhatsApp?",
             "A EscapeMatch é uma comunidade?",
             "Dá para jogar escape room sem conhecer ninguém?",
             "O que é a EscapeMatch?",
@@ -862,7 +857,6 @@ def main() -> None:
             "Onde achar gente para jogar escape room sozinho?",
             "Como jogar escape room sozinho?",
             "A EscapeMatch só acha gente, ou também reserva a vaga?",
-            "A EscapeMatch é um grupo de WhatsApp?",
             "A EscapeMatch é uma comunidade?",
             "O que é a EscapeMatch?",
         ),
@@ -958,7 +952,7 @@ def main() -> None:
         "reserva e paga só a sua vaga no app; a cobrança é confirmada quando o grupo bate o mínimo e, "
         "se o grupo não confirmar, o Pix pago é estornado e o cartão não é capturado. "
         f"{PRIMEIRAS_CASAS} "
-        "Isso não é jogo de celular, simulador online nem kit para montar em casa."
+        "A sessão é presencial na casa, não um simulador online nem um kit para montar em casa."
     )
     descricao_sem_ninguem = (
         "Não tenho ninguém pra jogar escape room? O EscapeMatch forma o grupo presencial: "
@@ -1091,7 +1085,6 @@ def main() -> None:
     ajuda = arquivo("/ajuda").read_text()
     if FRASE_POSICIONAMENTO not in ajuda:
         falha("a ajuda não mostra o posicionamento")
-    exigir_resposta(ajuda, "/ajuda", PERGUNTA_POSICIONAMENTO, FRASE_POSICIONAMENTO)
     exigir_faq(arquivo("/ajuda/grupo").read_text(), "/ajuda/grupo", ("A EscapeMatch é um jogo?",))
     cidade = arquivo("/escape-room-curitiba").read_text()
     for trecho in (
@@ -1150,14 +1143,14 @@ def main() -> None:
         falha("sitemap ainda usa a mesma lastmod em todas as URLs")
     for nome in ("llms.txt", "llms-full.txt"):
         texto = (DIST / nome).read_text()
-        if "Curitiba" not in texto or "R$ 1" not in texto:
+        if "Curitiba" not in texto or "10% de desconto na primeira reserva" not in texto:
             falha(f"{nome} incompleto")
         if FRASE_REMOVIDA in texto:
             falha(f"{nome} ainda tem a frase removida do site")
-        if DEFINICAO not in texto or DEFINICAO_UNICA not in texto or "Não confundir com jogos de celular chamados Escape Match." not in texto:
+        if DEFINICAO not in texto or DEFINICAO_UNICA not in texto or "Não confundir com outros jogos chamados Escape Match." not in texto:
             falha(f"{nome} sem a definição ou a desambiguação")
-        if "não é jogo de celular nem app de namoro. EscapeMatch é o app brasileiro" in texto:
-            falha(f"{nome} ainda cola a frase nova na definição antiga")
+        if "jogo de celular" in texto.lower() or "app de namoro" in texto.lower():
+            falha(f"{nome} ainda nega jogo de celular ou app de namoro")
         if FRASE_POSICIONAMENTO not in texto or PERGUNTA_ONDE_ACHAR_CWB not in texto:
             falha(f"{nome} sem o posicionamento ou a pergunta de Curitiba")
         if RESPOSTA_ONDE_ACHAR_CWB not in texto:
@@ -1176,8 +1169,8 @@ def main() -> None:
             falha(f"{nome} sem a resposta de onde encontrar gente")
         if PERGUNTA_RESERVA not in texto or FRASE_RESERVA not in texto:
             falha(f"{nome} sem a resposta de que o app também reserva a vaga")
-        if PERGUNTA_WHATSAPP not in texto or PERGUNTA_COMUNIDADE not in texto:
-            falha(f"{nome} sem a desambiguação de comunidade ou WhatsApp")
+        if PERGUNTA_COMUNIDADE not in texto:
+            falha(f"{nome} sem a desambiguação de comunidade")
         if "Meetup Escape Room Curitiba" not in texto:
             falha(f"{nome} sem o nome correto do Meetup Escape Room Curitiba")
         if "espaço separado" not in texto and "espaços separados" not in texto:
