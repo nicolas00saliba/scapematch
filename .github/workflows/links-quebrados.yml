@@ -61,6 +61,11 @@ jobs:
       # tem sufixo, inclusive se a pasta da seção existe ao lado do .html.
       # Aspas simples: o entrypoint da action faz eval, e cada --remap é um
       # argumento só (regex e destino separados por espaço).
+      # 13/12/2026: ninjaescaperoom.com.br responde 200 fora dos runners do
+      # GitHub e dá timeout a partir deles (bloqueio ou limite de IP). A
+      # exclusão é só esse host. O passo de produção repete a regra: a
+      # página publicada tem os mesmos links e, nos runs que falharam,
+      # esse passo nem chegou a rodar.
       - name: Links do build
         if: github.event_name != 'pull_request'
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
@@ -77,6 +82,7 @@ jobs:
             --remap '^https://(www\.)?escapematch\.com\.br/?(\#.*)?$ file://${{ github.workspace }}/apps/site/dist/index.html'
             --remap '^https://(www\.)?escapematch\.com\.br file://${{ github.workspace }}/apps/site/dist'
             --exclude '^https://(app|parceiro|parceiro-demo|demo|admin)\.escapematch\.com\.br/.+'
+            --exclude '^https://ninjaescaperoom\.com\.br([/?#]|$)'
             'apps/site/dist/**/*.html'
 
       - name: Links de produção
@@ -91,4 +97,5 @@ jobs:
             --timeout 20
             --accept 200,206,429
             --exclude '^https://(app|parceiro|parceiro-demo|demo|admin)\.escapematch\.com\.br/.+'
+            --exclude '^https://ninjaescaperoom\.com\.br([/?#]|$)'
             'https://escapematch.com.br'
