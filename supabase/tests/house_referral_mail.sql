@@ -146,4 +146,44 @@ begin
   if v_count <> 0 then
     raise exception 'limite de tentativas nao segurou';
   end if;
+
+  if not has_function_privilege(
+      'service_role', 'private.claim_house_referral_emails(integer)', 'execute'
+    )
+    or not has_function_privilege(
+      'service_role',
+      'private.finish_house_referral_email(uuid, boolean, text)',
+      'execute'
+    )
+  then
+    raise exception 'service_role nao executa a fila privada de e-mail';
+  end if;
+
+  if has_function_privilege(
+      'anon', 'private.claim_house_referral_emails(integer)', 'execute'
+    )
+    or has_function_privilege(
+      'authenticated', 'private.claim_house_referral_emails(integer)', 'execute'
+    )
+    or has_function_privilege(
+      'public', 'private.claim_house_referral_emails(integer)', 'execute'
+    )
+    or has_function_privilege(
+      'anon',
+      'private.finish_house_referral_email(uuid, boolean, text)',
+      'execute'
+    )
+    or has_function_privilege(
+      'authenticated',
+      'private.finish_house_referral_email(uuid, boolean, text)',
+      'execute'
+    )
+    or has_function_privilege(
+      'public',
+      'private.finish_house_referral_email(uuid, boolean, text)',
+      'execute'
+    )
+  then
+    raise exception 'anon, authenticated ou public executa a fila privada de e-mail';
+  end if;
 end $$;
