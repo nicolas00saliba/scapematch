@@ -20,19 +20,32 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_sessio
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_referral_code.dart';
 
+bool _fontFileExists(String path) {
+  try {
+    return File(path).existsSync();
+  } on FileSystemException {
+    return false;
+  }
+}
+
 void main() {
   setUpAll(() async {
-    const dir = '/opt/flutter/bin/cache/artifacts/material_fonts';
-    const alt = '/home/ubuntu/flutter/bin/cache/artifacts/material_fonts';
-    const sdk = '/home/ubuntu/sdk/flutter/bin/cache/artifacts/material_fonts';
-    final root = Directory(dir).existsSync()
-        ? dir
-        : Directory(sdk).existsSync()
-        ? sdk
-        : alt;
-    if (!File('$root/Roboto-Regular.ttf').existsSync()) return;
+    const candidates = [
+      '/opt/flutter/bin/cache/artifacts/material_fonts',
+      '/home/ubuntu/sdk/flutter/bin/cache/artifacts/material_fonts',
+      '/home/ubuntu/flutter/bin/cache/artifacts/material_fonts',
+    ];
+    String? root;
+    for (final candidate in candidates) {
+      if (_fontFileExists('$candidate/Roboto-Regular.ttf')) {
+        root = candidate;
+        break;
+      }
+    }
+    if (root == null) return;
+    final fonts = root;
     Future<ByteData> bytes(String name) async {
-      final data = File('$root/$name').readAsBytesSync();
+      final data = File('$fonts/$name').readAsBytesSync();
       return ByteData.view(Uint8List.fromList(data).buffer);
     }
 
