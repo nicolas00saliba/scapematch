@@ -115,7 +115,7 @@ export const temas: Tema[] = [
     nome: 'Conta',
     frase: 'Cadastro e entrada no app na web.',
     seoTitulo: 'Conta: dúvidas frequentes | EscapeMatch',
-    seoDescricao: 'Crie a conta no app na web e ganhe 10% de desconto na primeira reserva.',
+    seoDescricao: 'Crie a conta e ganhe 10% de desconto na primeira reserva.',
     relacionados: ['pontos', 'grupo'],
     perguntas: [
       {
@@ -123,13 +123,9 @@ export const temas: Tema[] = [
         resposta: 'No app, em https://app.escapematch.com.br/. A página do app explica como abrir no navegador.',
       },
       {
-        pergunta: 'Onde abro o app?',
-        resposta: 'Na web, em https://app.escapematch.com.br/. Dá para adicionar o endereço à tela inicial do navegador.',
-      },
-      {
         pergunta: 'O desconto da primeira reserva vale para quem já tem conta?',
         resposta:
-          'Não. Os 10% de desconto na primeira reserva valem para conta nova, uma vez por pessoa.',
+          'Não. Crie a conta e ganhe 10% de desconto na primeira reserva. Vale só para conta nova.',
       },
     ],
   },
@@ -176,9 +172,9 @@ export const temas: Tema[] = [
           'Não. A comissão incide só sobre o que o app vender. O padrão é 25%. Casas podem ter condição combinada.',
       },
       {
-        pergunta: 'O horário vazio muda os pontos?',
+        pergunta: 'O horário vazio ainda dobra os pontos?',
         resposta:
-          'Não. Desde 24/11/2026 horário vazio não muda os pontos da reserva, e a casa não paga um extra por causa do horário.',
+          'Não. Desde 24/11/2026 a casa não paga um extra por causa do horário.',
       },
     ],
   },

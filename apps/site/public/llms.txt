@@ -28,7 +28,7 @@ A pessoa escolhe a sala e o horário, entra num grupo e paga só a própria vaga
 
 - O preço da vaga é o da sala, por pessoa, mostrado no app. Não há um ingresso único da EscapeMatch.
 - Crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima. Dá para pagar em dinheiro, em pontos ou nos dois.
-- Se a reserva for cancelada, os pontos usados são devolvidos. Cada reserva rende pontos que pagam até a vaga inteira na próxima.
+- Se a reserva for cancelada, os pontos usados são devolvidos.
 - Comissão da casa: 25% só sobre o que o app vender. Exemplo publicado: vaga de R$ 100, comissão de R$ 25, casa com R$ 75.
 
 ## Páginas

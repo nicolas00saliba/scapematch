@@ -29,9 +29,7 @@ export const jogarLinks: Link[] = [
 
 export const vantagensLinks: Link[] = [
   { rotulo: '10% na primeira reserva e pontos', href: '/vantagens' },
-  { rotulo: 'Pontos na reserva', href: '/vantagens/indique-amigos' },
-  { rotulo: 'Como usar os pontos', href: '/vantagens/indique-uma-casa' },
-  { rotulo: 'Pontos na próxima reserva', href: '/vantagens/niveis' },
+  { rotulo: 'Pontos na reserva', href: '/vantagens/niveis' },
   { rotulo: 'Regulamento', href: '/vantagens/regulamento' },
 ];
 
@@ -44,8 +42,6 @@ export const casaNovaLinks: Link[] = [
 
 export const casaParceiraLinks: Link[] = [
   { rotulo: 'Entrar no Parceiro', href: 'https://parceiro.escapematch.com.br/', externo: true },
-  { rotulo: 'Repasse das reservas', href: '/para-casas/indique-uma-casa' },
-  { rotulo: 'Reservas pelo app', href: '/para-casas/indique-jogadores' },
   { rotulo: 'Horário vazio', href: '/para-casas/horario-vazio' },
 ];
 
@@ -76,9 +72,7 @@ export const rodape: Coluna[] = [
     links: [
       { rotulo: 'Entrar', href: 'https://app.escapematch.com.br/', externo: true },
       { rotulo: 'Vantagens', href: '/vantagens' },
-      { rotulo: 'Pontos na reserva', href: '/vantagens/indique-amigos' },
-      { rotulo: 'Como usar os pontos', href: '/vantagens/indique-uma-casa' },
-      { rotulo: 'Pontos na próxima reserva', href: '/vantagens/niveis' },
+      { rotulo: 'Pontos na reserva', href: '/vantagens/niveis' },
       { rotulo: 'Regulamento dos pontos', href: '/vantagens/regulamento' },
     ],
   },
@@ -88,8 +82,6 @@ export const rodape: Coluna[] = [
       { rotulo: 'Seja parceiro', href: '/para-casas/cadastro' },
       { rotulo: 'Preços', href: '/para-casas/precos' },
       { rotulo: 'Entrar no Parceiro', href: 'https://parceiro.escapematch.com.br/', externo: true },
-      { rotulo: 'Repasse das reservas', href: '/para-casas/indique-uma-casa' },
-      { rotulo: 'Reservas pelo app', href: '/para-casas/indique-jogadores' },
       { rotulo: 'Horário vazio', href: '/para-casas/horario-vazio' },
     ],
   },
@@ -133,17 +125,13 @@ const nomes: Record<string, string> = {
   '/seguranca': 'Segurança',
   '/app': 'O app',
   '/vantagens': 'Vantagens',
-  '/vantagens/indique-amigos': 'Pontos na reserva',
-  '/vantagens/indique-uma-casa': 'Como usar os pontos',
-  '/vantagens/niveis': 'Pontos na próxima reserva',
+  '/vantagens/niveis': 'Pontos na reserva',
   '/vantagens/regulamento': 'Regulamento dos pontos',
   '/para-casas': 'Para casas',
   '/para-casas/como-funciona': 'Como funciona',
   '/para-casas/precos': 'Preços',
   '/para-casas/cadastro': 'Cadastro',
   '/para-casas/parceiros': 'Área do parceiro',
-  '/para-casas/indique-uma-casa': 'Repasse das reservas',
-  '/para-casas/indique-jogadores': 'Reservas pelo app',
   '/para-casas/horario-vazio': 'Horário vazio',
   '/ajuda': 'Ajuda',
   '/ajuda/grupo': 'Grupo',

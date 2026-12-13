@@ -36,8 +36,6 @@ ROTAS = [
     "/palmilha",
     "/holerite",
     "/vantagens",
-    "/vantagens/indique-amigos",
-    "/vantagens/indique-uma-casa",
     "/vantagens/niveis",
     "/vantagens/regulamento",
     "/para-casas",
@@ -45,8 +43,6 @@ ROTAS = [
     "/para-casas/precos",
     "/para-casas/cadastro",
     "/para-casas/parceiros",
-    "/para-casas/indique-uma-casa",
-    "/para-casas/indique-jogadores",
     "/para-casas/horario-vazio",
     "/ajuda",
     "/ajuda/grupo",
@@ -67,7 +63,13 @@ ROTAS = [
 
 NOINDEX = {"/convite", "/palmilha", "/holerite", "/404"}
 # Guias antigos que viraram redirecionamento (meta refresh + canonical, com CSP).
-REDIRECIONADOS = {"/guia/como-jogar-escape-room-sozinho": "/guia/escape-room-sozinho"}
+REDIRECIONADOS = {
+    "/guia/como-jogar-escape-room-sozinho": "/guia/escape-room-sozinho",
+    "/vantagens/indique-amigos": "/vantagens",
+    "/vantagens/indique-uma-casa": "/vantagens",
+    "/para-casas/indique-uma-casa": "/para-casas",
+    "/para-casas/indique-jogadores": "/para-casas",
+}
 FORA_DO_BUILD = ("/cidades/curitiba",)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 EMAIL_CONTATO = "contato@escapematch.com.br"

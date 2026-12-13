@@ -11,7 +11,7 @@ import { appAcharGrupoCuritiba, comoJogarSozinho, ehComunidade, ondeAchoGente, o
 import FaixaApp from '../components/FaixaApp.astro';
 import SelosLojas from '../components/SelosLojas.astro';
 
-const cartoes = ['boas-vindas', 'pontos-de-volta', 'indique-amigos'].map(programaPorId);
+const cartoes = ['boas-vindas', 'pontos-de-volta'].map(programaPorId);
 
 const perguntas = [
   oQueEEscapeMatch,
@@ -95,7 +95,7 @@ const perguntas = [
       <div class="painel" role="tabpanel" id="painel-cliente" aria-labelledby="tab-cliente">
         <p class="painel-frase">Para quem já tem conta: entrar, ver os pontos e tirar dúvidas.</p>
         <ul class="destinos">
-          <li><a href="/vantagens">Pontos na reserva</a></li>
+          <li><a href="/vantagens/niveis">Pontos na reserva</a></li>
           <li><a href="/vantagens/regulamento">Regulamento dos pontos</a></li>
           <li><a href="/ajuda">Ajuda</a></li>
         </ul>

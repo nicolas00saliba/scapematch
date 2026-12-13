@@ -4,8 +4,6 @@ import PageTop from '../../components/PageTop.astro';
 import DescontoPontos from '../../components/DescontoPontos.astro';
 import {
   programas,
-  regrasCasa,
-  regrasFraude,
   regrasJogador,
   regrasVagaGratis,
   regrasVersao,
@@ -49,19 +47,7 @@ import {
         <p>{item.regras}</p>
       </section>
     ))}
-    <ul class="lista-simples">
-      {regrasCasa.map((regra) => <li>{regra}</li>)}
-    </ul>
-
-    <h2>Segurança contra fraude</h2>
-    {regrasFraude.map((item) => (
-      <section>
-        <h3>{item.titulo}</h3>
-        <p>{item.texto}</p>
-      </section>
-    ))}
-
     <h2>Histórico de versões</h2>
-    <p>{regrasVersao}: crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima. Dá para pagar em dinheiro, em pontos ou nos dois. Horário vazio não muda os pontos da reserva.</p>
+    <p>{regrasVersao}: crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima. Dá para pagar em dinheiro, em pontos ou nos dois.</p>
   </article>
 </Base>
