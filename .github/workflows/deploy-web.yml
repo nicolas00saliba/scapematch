@@ -93,6 +93,9 @@ jobs:
           bash tool/check_security_meta.sh flutter build/app-root/index.html
           bash tool/check_web_robots.sh build/app-root/index.html
           grep -F 'base href="/"' build/app-root/index.html
+          # 404.html faz o Pages abrir o app em /indicar e nas outras rotas.
+          # O status continua 404. cloudflare/app-spa/worker.mjs devolve 200
+          # só nesses caminhos, sem reescrever main.dart.js e os assets.
           cp build/app-root/index.html build/app-root/404.html
           touch build/app-root/.nojekyll
           printf 'app.escapematch.com.br\n' > build/app-root/CNAME
