@@ -1,0 +1,23 @@
+{
+  "name": "escapematch-app-spa",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": false,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "routes": [
+    {
+      "pattern": "app.escapematch.com.br/*",
+      "zone_name": "escapematch.com.br"
+    }
+  ]
+}
