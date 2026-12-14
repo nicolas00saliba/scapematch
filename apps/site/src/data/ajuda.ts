@@ -1,5 +1,4 @@
 import { eJogo } from './perguntas-marca';
-import { dataLancamentoLojas } from './lancamento';
 
 export type Pergunta = {
   pergunta: string;
@@ -114,23 +113,19 @@ export const temas: Tema[] = [
   {
     slug: 'conta',
     nome: 'Conta',
-    frase: 'Cadastro, entrada e o código de quem te indicou.',
+    frase: 'Cadastro e entrada no app na web.',
     seoTitulo: 'Conta: dúvidas frequentes | EscapeMatch',
-    seoDescricao: 'Crie a conta no app e cole o código de indicação no cadastro ou nas primeiras 24 horas.',
+    seoDescricao: 'Crie a conta e ganhe 10% de desconto na primeira reserva.',
     relacionados: ['pontos', 'grupo'],
     perguntas: [
       {
         pergunta: 'Onde crio a conta?',
-        resposta: `No app. A página do app explica como abrir no navegador. Nas lojas Google Play e App Store, o app chega em ${dataLancamentoLojas}.`,
+        resposta: 'No app, em https://app.escapematch.com.br/. A página do app explica como abrir no navegador.',
       },
       {
-        pergunta: 'Onde entra o código de quem me indicou?',
-        resposta: 'No cadastro ou nas primeiras 24 horas.',
-      },
-      {
-        pergunta: 'O desconto da primeira sessão vale para quem já tem conta?',
+        pergunta: 'O desconto da primeira reserva vale para quem já tem conta?',
         resposta:
-          'Não. A primeira sessão é 20% para quem entrou com código e 10% para quem se cadastrou sem código. Vale só para conta nova.',
+          'Não. Crie a conta e ganhe 10% de desconto na primeira reserva. Vale só para conta nova.',
       },
     ],
   },
@@ -139,32 +134,27 @@ export const temas: Tema[] = [
     nome: 'Pontos',
     frase: 'Como ganhar, quando liberam e como usar.',
     seoTitulo: 'Pontos para jogar de graça | EscapeMatch',
-    seoDescricao: '100 pontos valem R$ 1. Os pontos se acumulam para dar desconto e até para jogar de graça.',
+    seoDescricao: 'Crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima.',
     relacionados: ['conta', 'pagamento'],
     perguntas: [
       {
-        pergunta: 'Quanto valem 100 pontos?',
+        pergunta: 'Os pontos pagam a vaga?',
         resposta:
-          'R$ 1. Não viram dinheiro para saque. Os pontos se acumulam para dar desconto e até para jogar de graça. Dá para pagar a reserva em dinheiro, em pontos ou nos dois.',
+          'Cada reserva rende pontos que pagam até a vaga inteira na próxima. Os pontos não viram dinheiro para saque. Dá para pagar a reserva em dinheiro, em pontos ou nos dois.',
       },
       {
-        pergunta: 'Quando os pontos liberam?',
+        pergunta: 'Quando os pontos entram?',
         resposta:
-          'Pontos de indicação e de cashback, 30 dias depois do pagamento.',
+          'Cada reserva rende pontos que pagam até a vaga inteira na próxima.',
       },
       {
         pergunta: 'A partir de quando dá para usar?',
         resposta:
-          'Com qualquer saldo. Não há mínimo nem teto de 30%. Se a reserva for cancelada, os pontos usados são devolvidos.',
+          'Dá para pagar a vaga em dinheiro, em pontos ou nos dois. Se a reserva for cancelada, os pontos usados são devolvidos.',
       },
       {
         pergunta: 'Quanto de desconto eu ganho na primeira reserva?',
         resposta: '10% de desconto na primeira reserva.',
-      },
-      {
-        pergunta: 'Quanto é o cashback?',
-        resposta:
-          'De 0,5% a 5% em pontos a cada jogo, por sorteio. Soma-se à indicação e os dois podem pagar a vaga inteira. As faixas estão no regulamento.',
       },
     ],
   },
@@ -182,14 +172,9 @@ export const temas: Tema[] = [
           'Não. A comissão incide só sobre o que o app vender. O padrão é 25%. Casas podem ter condição combinada.',
       },
       {
-        pergunta: 'Quando o crédito de indicação entra?',
-        resposta:
-          'Fica 30 dias pendente e depois entra no repasse das próximas reservas pelo app.',
-      },
-      {
         pergunta: 'O horário vazio ainda dobra os pontos?',
         resposta:
-          'Não. Desde 24/11/2026 horário vazio não dobra cashback nem indicação, e a casa não paga um extra por causa do horário.',
+          'Não. Desde 24/11/2026 a casa não paga um extra por causa do horário.',
       },
     ],
   },

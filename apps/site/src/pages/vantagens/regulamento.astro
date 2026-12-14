@@ -4,18 +4,15 @@ import PageTop from '../../components/PageTop.astro';
 import DescontoPontos from '../../components/DescontoPontos.astro';
 import {
   programas,
-  regrasCasa,
-  regrasFraude,
   regrasJogador,
   regrasVagaGratis,
   regrasVersao,
-  sorteioPontos,
 } from '../../data/programas';
 ---
 
 <Base
   title="Regulamento para jogar de graça | EscapeMatch"
-  description="100 pontos valem R$ 1. Dá para pagar em dinheiro, em pontos ou nos dois."
+  description="Crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima."
   path="/vantagens/regulamento"
 >
   <PageTop
@@ -38,7 +35,6 @@ import {
         <p>{item.regras}</p>
       </section>
     ))}
-    <p>{sorteioPontos}</p>
     <ul class="lista-simples">
       {regrasJogador.map((regra) => <li>{regra}</li>)}
     </ul>
@@ -51,19 +47,7 @@ import {
         <p>{item.regras}</p>
       </section>
     ))}
-    <ul class="lista-simples">
-      {regrasCasa.map((regra) => <li>{regra}</li>)}
-    </ul>
-
-    <h2>Segurança contra fraude</h2>
-    {regrasFraude.map((item) => (
-      <section>
-        <h3>{item.titulo}</h3>
-        <p>{item.texto}</p>
-      </section>
-    ))}
-
     <h2>Histórico de versões</h2>
-    <p>{regrasVersao}: 100 pontos valem R$ 1. Indicação de pessoas começa em 1%, vai a 2,5% com 5 indicados ativos e a 5% com 8. Casa e jogador que indica casa ficam em 5%. Horário vazio não dobra. Dá para pagar em dinheiro, em pontos ou nos dois, sem mínimo e sem teto de 30%. A primeira sessão é 20% com código de indicação e 10% sem código.</p>
+    <p>{regrasVersao}: crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima. Dá para pagar em dinheiro, em pontos ou nos dois.</p>
   </article>
 </Base>

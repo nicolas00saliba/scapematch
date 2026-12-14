@@ -10,26 +10,12 @@ const programa = programaPorId('niveis');
 ---
 
 <Base title={programa.seoTitulo} description={programa.seoDescricao} path={programa.rota} ogImage={programa.og}>
-  <PageTop titulo="Níveis de indicação" frase={programa.apoio} />
+  <PageTop titulo={programa.titulo} frase={programa.apoio} />
   <div class="miolo pagina">
     <DescontoPontos />
-    <div class="niveis">
-      <article class="nivel">
-        <h2>1%</h2>
-        <p>Desde o primeiro indicado ativo. Cada reserva dele rende 1% em pontos.</p>
-      </article>
-      <article class="nivel">
-        <h2>2,5%</h2>
-        <p>A partir de 5 indicados ativos. A taxa passa a ser 2,5%, no lugar da anterior.</p>
-      </article>
-      <article class="nivel">
-        <h2>5%</h2>
-        <p>A partir de 8 indicados ativos. A taxa passa a ser 5%.</p>
-      </article>
-    </div>
     <section class="leitura">
-      <h2>Como subir</h2>
-      <p>Ativo é quem tem atribuição ativa e pagou uma reserva nos últimos 90 dias. Os níveis valem só quando um jogador indica outro jogador.</p>
+      <h2>Como os pontos entram</h2>
+      <p>Crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima.</p>
     </section>
     <ProgramCard programa={programa} />
   </div>

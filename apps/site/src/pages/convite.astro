@@ -4,28 +4,18 @@ import Base from '../layouts/Base.astro';
 
 <Base
   title="Você foi convidado | EscapeMatch"
-  description="Você ganhou 20% de desconto na primeira sessão. Sem o código, a primeira sessão fica em 10%."
+  description="Crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima."
   path="/convite"
   noindex
-  convite
 >
   <article class="miolo pagina leitura">
-    <h1>Você ganhou 20% de desconto na primeira sessão</h1>
-    <p class="hero-apoio">O desconto de 20% entra com o código, no cadastro ou nas primeiras 24 horas. Sem código, a primeira sessão fica em 10%.</p>
+    <h1>Crie a conta e ganhe 10% de desconto na primeira reserva</h1>
+    <p class="hero-apoio">Cada reserva rende pontos que pagam até a vaga inteira na próxima. O app está na web, em https://app.escapematch.com.br/.</p>
     <ol class="passos">
-      <li>Copie o código</li>
-      <li>Crie a conta e cole o código</li>
+      <li>Crie a conta</li>
+      <li>Escolha a sala e o horário</li>
       <li>Entre num grupo e pague a sua vaga</li>
     </ol>
-    <div class="codigo" data-codigo hidden>
-      <p>Seu código</p>
-      <strong data-codigo-valor></strong>
-      <button class="btn" type="button" data-copiar>Copiar código</button>
-      <p data-codigo-aviso aria-live="polite"></p>
-    </div>
-    <noscript>
-      <p>O código está no link, depois de codigo=. São 8 letras ou números. Cole no cadastro.</p>
-    </noscript>
   </article>
   <aside class="cta">
     <div class="miolo cta-miolo">

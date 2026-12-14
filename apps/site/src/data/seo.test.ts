@@ -98,7 +98,7 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.equal(aplicativo.disambiguatingDescription?.includes('escrito junto'), true);
   assert.equal(organizacao.disambiguatingDescription?.includes('método de programação'), true);
 
-  assert.equal(frasePosicionamento, 'EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo; não é jogo de celular nem app de namoro');
+  assert.equal(frasePosicionamento, 'EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo');
   assert.equal(definicaoPosicionamento, `${frasePosicionamento}. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`);
   assert.equal(organizacao.description, definicaoPosicionamento);
   assert.equal(aplicativo.description, definicaoPosicionamento);
@@ -144,7 +144,7 @@ test('WebSite e WebApplication apontam para a mesma Organization', () => {
   assert.equal(aplicativo.publisher['@id'], idOrganizacao);
   assert.equal(aplicativo.offers.price, 0);
   assert.equal(aplicativo.offers.priceCurrency, 'BRL');
-  assert.equal(aplicativo.operatingSystem, 'iOS, Android, Web');
+  assert.equal(aplicativo.operatingSystem, 'Web');
   assert.equal('aggregateRating' in aplicativo, false);
 });
 
@@ -229,21 +229,21 @@ test('título e descrição da home cabem e começam pela marca', () => {
   assert.equal(descricaoHome.length <= 155, true, String(descricaoHome.length));
   assert.equal(descricaoSobre.length <= 155, true, String(descricaoSobre.length));
   assert.equal(definicao.startsWith(definicaoCurta), true);
-  assert.equal(definicaoCurta, 'EscapeMatch é o app brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo. Não é jogo de celular.');
-  assert.equal(definicao.includes('celular. Você chega'), true);
+  assert.equal(definicaoCurta, 'EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo.');
+  assert.equal(definicao.includes('todo. Você chega'), true);
   assert.equal(definicaoCurta.includes('app brasileiro'), true);
-  assert.equal(definicaoCurta.includes('achar pessoas'), true);
+  assert.equal(definicaoCurta.includes('jogar escape room sozinho'), true);
   assert.equal(definicaoCurta.includes('pagando só a própria vaga'), true);
-  assert.equal(definicaoCurta.includes('Não é jogo de celular'), true);
+  assert.equal(definicaoCurta.includes('Não é jogo de celular'), false);
   assert.equal(definicaoCurta.includes('Brasil todo'), true);
   assert.equal(definicao.includes('reserva e paga só a sua vaga no app'), true);
   assert.equal(descricaoHome.includes('Ache pessoas e pague só a sua vaga'), true);
   const desambiguacaoEsperada =
-    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de celular de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`;
+    `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`;
   assert.equal(organizacao.disambiguatingDescription, desambiguacaoEsperada);
   assert.equal(aplicativo.disambiguatingDescription, desambiguacaoEsperada);
   assert.equal(organizacao.knowsAbout.includes('onde acho gente para jogar escape room sozinho'), true);
-  assert.equal(descricaoHome.includes('Não é jogo de celular'), true);
+  assert.equal(descricaoHome.includes('Não é jogo de celular'), false);
   assert.equal(descricaoMarca.includes('App brasileiro'), true);
   assert.equal(descricaoMarca.includes('Brasil todo'), true);
   assert.equal(definicao.includes('!'), false);

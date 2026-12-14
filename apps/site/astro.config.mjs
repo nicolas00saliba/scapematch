@@ -100,7 +100,18 @@ export default defineConfig({
       filter: (page) => {
         const rota = new URL(page).pathname.replace(/\/$/, '') || '/';
         // Páginas de campanha e de convite: noindex e fora do sitemap.
-        const fora = ['/convite', '/palmilha', '/holerite', '/404', '/cidades/curitiba', '/guia/como-jogar-escape-room-sozinho'];
+        const fora = [
+          '/convite',
+          '/palmilha',
+          '/holerite',
+          '/404',
+          '/cidades/curitiba',
+          '/guia/como-jogar-escape-room-sozinho',
+          '/vantagens/indique-amigos',
+          '/vantagens/indique-uma-casa',
+          '/para-casas/indique-uma-casa',
+          '/para-casas/indique-jogadores',
+        ];
         return !fora.includes(rota);
       },
       serialize(item) {
@@ -114,5 +125,9 @@ export default defineConfig({
     '/termos-parceiro.html': '/termos/parceiro',
     // O guia antigo virou o guia da busca "escape room sozinho" (30/11/2026).
     '/guia/como-jogar-escape-room-sozinho': '/guia/escape-room-sozinho',
+    '/vantagens/indique-amigos': '/vantagens',
+    '/vantagens/indique-uma-casa': '/vantagens',
+    '/para-casas/indique-uma-casa': '/para-casas',
+    '/para-casas/indique-jogadores': '/para-casas',
   },
 });
