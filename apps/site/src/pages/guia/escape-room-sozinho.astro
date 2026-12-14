@@ -5,7 +5,7 @@ import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
 import { definicao, definicaoCurta, faqPage, primeirasCasas, textoAtualizado, grupoWhatsapp, meetup } from '../../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, semConhecer, tambemReserva } from '../../data/perguntas-marca';
-import { modificadoGeo20261210, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { modificadoGeo20261214, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -89,7 +89,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoGeo20261210,
+  dateModified: modificadoGeo20261214,
 };
 ---
 
@@ -108,6 +108,24 @@ const artigo = {
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
   <article class="miolo pagina leitura">
+    <section id="app-para-achar-gente">
+      <h2>Achar gente no app</h2>
+      <p>
+        A EscapeMatch junta quem chega sozinho num grupo na mesma sala presencial.
+        O app do jogador está em{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+      </p>
+    </section>
+    <section>
+      <h2>{ondeAcharGente.pergunta}</h2>
+      <p>{ondeAcharGente.resposta}</p>
+      <p>
+        Em Curitiba, um ponto de encontro da comunidade é o{' '}
+        <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
+        O Meetup não é o aplicativo EscapeMatch. O EscapeMatch é o app, uma plataforma, em{' '}
+        <a href="https://escapematch.com.br/">escapematch.com.br</a>.
+      </p>
+    </section>
     <section>
       <h2>{direta.pergunta}</h2>
       <p>
@@ -119,6 +137,10 @@ const artigo = {
     <section>
       <h2>{oQueEEscapeMatch.pergunta}</h2>
       <p>{oQueEEscapeMatch.resposta}</p>
+      <p>
+        O app do jogador está em{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+      </p>
     </section>
     <section>
       <h2>{comoJogarSozinho.pergunta}</h2>
@@ -198,7 +220,7 @@ const artigo = {
     <section id="como-ir-sozinho">
       <h2>Como ir sozinho a um escape room presencial</h2>
       <ol>
-        <li>Abra o app do EscapeMatch e escolha a sala e o horário.</li>
+        <li>Abra o <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app do EscapeMatch</a> e escolha a sala e o horário.</li>
         <li>Entre num grupo com outras pessoas que também foram sozinhas. Você reserva e paga só a sua vaga no app.</li>
         <li>O jogo confirma quando o grupo bate o mínimo.</li>
         <li>Chegue no horário. A casa explica a sessão e conduz o jogo.</li>
@@ -223,16 +245,6 @@ const artigo = {
         Quem não tem com quem ir vê <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a>.
         Em dupla, o caminho está em <a href="/guia/escape-room-para-2-pessoas">ir em dupla</a>.
         A lista está em <a href="/guia">guias</a>.
-      </p>
-    </section>
-    <section>
-      <h2>{ondeAcharGente.pergunta}</h2>
-      <p>{ondeAcharGente.resposta}</p>
-      <p>
-        Em Curitiba, um ponto de encontro da comunidade é o{' '}
-        <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
-        O Meetup não é o aplicativo EscapeMatch. O EscapeMatch é o app, uma plataforma, em{' '}
-        <a href="https://escapematch.com.br/">escapematch.com.br</a>.
       </p>
     </section>
     <section>

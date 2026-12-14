@@ -37,6 +37,9 @@ export const modificadoGeo20261208 = '2026-12-08T12:00:00-03:00';
 // perfis oficiais no sameAs e notas de desambiguação.
 export const modificadoGeo20261210 = '2026-12-10T10:30:00-03:00';
 
+// Correções do teste de IAs de 14/12/2026.
+export const modificadoGeo20261214 = '2026-12-14T10:30:00-03:00';
+
 
 export const publicadoOQueE = '2026-11-25T00:00:00-03:00';
 export const modificadoOQueE = '2026-11-25T00:00:00-03:00';
@@ -45,22 +48,22 @@ const ajuda = '2026-11-13T09:32:15-03:00';
 const programas = '2026-11-11T15:10:53-03:00';
 
 export const lastmodPorRota = {
-  '/': modificadoGeo20261210,
+  '/': modificadoGeo20261214,
   '/como-funciona': modificadoGeo20261207,
   '/como-funciona/pagamento': modificadoGeo20261207,
   '/experiencias': modificadoGeo20261207,
   '/experiencias/escape-room': modificadoGuiaComoJogarSozinho,
   '/o-que-e-escape-room': modificadoGeo20261208,
   '/guia': modificadoGeo20261208,
-  '/guia/escape-room-sozinho': modificadoGeo20261210,
-  '/guia/escape-room-sozinho-curitiba': modificadoGeo20261210,
-  '/guia/como-achar-grupo-escape-room': modificadoGeo20261210,
-  '/guia/escape-room-com-desconhecidos': modificadoGeo20261210,
-  '/guia/escape-room-para-2-pessoas': modificadoGeo20261210,
+  '/guia/escape-room-sozinho': modificadoGeo20261214,
+  '/guia/escape-room-sozinho-curitiba': modificadoGeo20261214,
+  '/guia/como-achar-grupo-escape-room': modificadoGeo20261214,
+  '/guia/escape-room-com-desconhecidos': modificadoGeo20261214,
+  '/guia/escape-room-para-2-pessoas': modificadoGeo20261214,
   '/guia/nao-tenho-amigos-para-escape-room': modificadoGeo20261210,
-  '/guia/escape-room-em-grupo-curitiba': modificadoGeo20261210,
-  '/guia/primeira-vez-em-escape-room': modificadoGeo20261210,
-  '/escape-room-curitiba': modificadoGeo20261208,
+  '/guia/escape-room-em-grupo-curitiba': modificadoGeo20261214,
+  '/guia/primeira-vez-em-escape-room': modificadoGeo20261214,
+  '/escape-room-curitiba': modificadoGeo20261214,
   '/seguranca': '2026-11-11T13:26:32-03:00',
   '/app': modificadoGeo20261208,
   '/vantagens': modificadoDesconto10,
@@ -76,14 +79,14 @@ export const lastmodPorRota = {
   '/para-casas/indique-uma-casa': '2026-11-11T13:26:32-03:00',
   '/para-casas/indique-jogadores': '2026-11-11T13:26:32-03:00',
   '/para-casas/horario-vazio': '2026-11-11T13:26:32-03:00',
-  '/ajuda': modificadoDesconto10,
+  '/ajuda': modificadoGeo20261214,
   '/ajuda/grupo': modificadoGeo20261208,
   '/ajuda/pagamento': ajuda,
   '/ajuda/cancelamento': '2026-11-24T12:00:00-03:00',
   '/ajuda/conta': modificadoLancamento,
   '/ajuda/pontos': modificadoDesconto10,
   '/ajuda/casas': ajuda,
-  '/sobre': modificadoGeo20261210,
+  '/sobre': modificadoGeo20261214,
   '/contato': modificadoLancamento,
   '/termos': '2026-11-24T12:00:00-03:00',
   '/termos/parceiro': '2026-11-24T12:00:00-03:00',
