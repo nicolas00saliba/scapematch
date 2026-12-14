@@ -387,6 +387,25 @@ def recusar_expansao() -> None:
                 falha(f"{path.relative_to(DIST)} ainda cita outro jogo")
 
 
+ERROS_DE_TEXTO = (
+    "aplicativa",
+    "EscapeMatch foi feito",
+)
+
+
+def recusar_erros_de_texto() -> None:
+    """Recusa o typo 'aplicativa' e a concordância 'EscapeMatch foi feito'."""
+    for path in DIST.rglob("*"):
+        if not path.is_file():
+            continue
+        if path.suffix not in {".html", ".txt"}:
+            continue
+        texto = path.read_text(errors="replace")
+        for termo in ERROS_DE_TEXTO:
+            if termo in texto:
+                falha(f"{path.relative_to(DIST)} ainda tem {termo!r}")
+
+
 def main() -> None:
     if not DIST.is_dir():
         falha("dist ausente. Rode o build em apps/site.")
@@ -418,6 +437,7 @@ def main() -> None:
     if home.find("<h1>") > home.find("hero-badge"):
         falha("o selo ficou antes do título")
     recusar_expansao()
+    recusar_erros_de_texto()
 
     vistos = set()
     for rota in ROTAS:
