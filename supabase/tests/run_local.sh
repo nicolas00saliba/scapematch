@@ -213,7 +213,7 @@ echo "news source url http check ok"
 run -f "$root/tests/guest_charge_seat.sql"
 echo "guest charge seat ok"
 
-# supabase/migrations/20261211180300_partner_review_guard.sql
+# supabase/migrations/20261211150435_partner_review_guard.sql
 run -f "$root/tests/partner_review.sql"
 echo "partner review ok"
 
