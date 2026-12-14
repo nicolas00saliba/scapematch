@@ -1465,6 +1465,11 @@ main {
   display: inline-block;
 }
 
+.rodape .selos-lojas a.btn,
+.rodape .selos-lojas a.btn:hover {
+  color: var(--noite);
+}
+
 .rodape-fim {
   margin-top: 2.5rem;
   padding-top: 1rem;
