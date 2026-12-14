@@ -129,6 +129,7 @@ abstract final class GroupMessages {
   static const guestAdded = 'Convidado adicionado';
   static const guestFull = 'Não há vaga para mais um convidado.';
   static const guestRemoved = 'Convidado removido';
+  static const cancelGuestRefund = 'Cancelar e reembolsar convidado';
   static String payGuestSeat(String name) => 'Pagar a vaga de $name';
   static String payGuestTitle(String name) => 'Pagar a vaga de $name';
 
@@ -296,6 +297,42 @@ abstract final class GroupMessages {
 
   static String get leaveWithoutRefundBody =>
       'Falta menos de $_hours horas para o início. Se você sair agora, não há reembolso. A vaga fica livre para outra pessoa.';
+
+  static String guestCancelTitle(String name) =>
+      'Cancelar e reembolsar a vaga de $name?';
+
+  static String guestCancelRefund(String name, int cents) =>
+      'O reembolso estimado é ${formatPrice(cents)}: o valor pago menos a taxa do PagBank. A taxa não volta. Só a vaga de $name é cancelada. A sua continua.';
+
+  static String guestCancelRefundUnknown(String name) =>
+      'Não foi possível calcular o valor da vaga de $name. A taxa de pagamento não é devolvida. A sua vaga continua.';
+
+  static String guestCancelNoRefund(String name) =>
+      'Falta menos de $_hours horas. A vaga de $name é cancelada sem reembolso. A sua vaga continua.';
+
+  static String guestCancelUnpaid(String name) =>
+      'A vaga de $name ainda não foi paga. Cancelar só libera essa vaga. A sua vaga continua.';
+
+  static String guestCancelReserved(String name) =>
+      'O valor reservado da vaga de $name é liberado. A sua vaga continua.';
+
+  static String guestCancelled({
+    required String name,
+    required bool paid,
+    required bool refunds,
+    int? refundCents,
+  }) {
+    if (!paid) {
+      return 'Vaga de $name cancelada. A sua vaga continua.';
+    }
+    if (!refunds) {
+      return 'Vaga de $name cancelada, sem reembolso. A sua vaga continua.';
+    }
+    if (refundCents == null) {
+      return 'Vaga de $name cancelada. O reembolso foi pedido. A sua vaga continua.';
+    }
+    return 'Vaga de $name cancelada. Reembolso de ${formatPrice(refundCents)} pedido. A sua vaga continua.';
+  }
 
   static const leaveWithRefundAction = 'Sair e receber reembolso';
   static const leaveWithoutRefundAction = 'Sair sem reembolso';

@@ -12,6 +12,8 @@ import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/data/fake_group_repository.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/domain/group_outcomes.dart';
+import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
@@ -62,6 +64,19 @@ abstract class PartnerDesk {
     required String houseId,
     required String groupId,
     required String reason,
+  });
+
+  /// Centavos da vaga do convidado, se a casa ainda pode estornar.
+  Future<int?> previewGuestRefund({
+    required String groupId,
+    required String memberId,
+  });
+
+  /// Cancela só o convidado. Nulo quando a vaga saiu.
+  Future<String?> cancelGuest({
+    required String houseId,
+    required String groupId,
+    required String memberId,
   });
 
   Future<RoomSave> saveRoom({
@@ -458,6 +473,32 @@ class PartnerRepository implements PartnerDesk {
       groupId: groupId,
       reason: reason,
     );
+  }
+
+  @override
+  Future<int?> previewGuestRefund({
+    required String groupId,
+    required String memberId,
+  }) async {
+    return groups.previewGuestRefundForHouse(groupId, memberId: memberId);
+  }
+
+  @override
+  Future<String?> cancelGuest({
+    required String houseId,
+    required String groupId,
+    required String memberId,
+  }) async {
+    final result = await groups.cancelGuestForHouse(
+      groupId,
+      houseId: houseId,
+      memberId: memberId,
+    );
+    if (result is RemoveMemberSuccess) return null;
+    if (result is RemoveMemberFailure) {
+      return GroupMessages.removeFailure(result.reason);
+    }
+    return 'Não foi possível cancelar o convidado.';
   }
 
   @override

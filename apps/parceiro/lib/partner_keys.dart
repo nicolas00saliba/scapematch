@@ -141,6 +141,9 @@ abstract final class PartnerKeys {
   static const confirmRemoveSlot = Key('confirm-remove-slot');
   static Key partnerAbsence(String groupId, String playerId) =>
       Key('partner-absence-$groupId-$playerId');
+  static Key cancelGuest(String groupId, String memberId) =>
+      Key('cancel-guest-$groupId-$memberId');
+
   static Key partnerCheckin(String groupId, String playerId) =>
       Key('partner-checkin-$groupId-$playerId');
   static Key partnerCheckedIn(String groupId, String playerId) =>

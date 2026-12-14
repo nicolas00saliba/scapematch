@@ -504,8 +504,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                                       key: AppKeys.removeGuest(person.id),
                                       onPressed: _busy
                                           ? null
-                                          : () => _removeGuest(person),
-                                      child: const Text('Remover'),
+                                          : () => _removeGuest(group, person),
+                                      child: const Text(
+                                        GroupMessages.cancelGuestRefund,
+                                      ),
                                     ),
                                 ],
                               ),
@@ -568,8 +570,29 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     });
   }
 
-  Future<void> _removeGuest(Participant person) async {
-    final accepted = await showRemoveDialog(context, name: person.displayName);
+  Future<void> _removeGuest(Group group, Participant person) async {
+    final paid = person.payment == PaymentStatus.paid;
+    final reserved = person.payment == PaymentStatus.reserved;
+    // remove_own_guest estorna a vaga paga sem a janela de quem sai do grupo.
+    final refunds = paid;
+    final refundCents = refunds
+        ? await ref
+              .read(groupRepositoryProvider)
+              .previewGuestRefund(
+                group.id,
+                userId: ref.read(currentUserProvider).id,
+                memberId: person.id,
+              )
+        : null;
+    if (!mounted) return;
+    final accepted = await showCancelGuestDialog(
+      context,
+      name: person.displayName,
+      paid: paid,
+      refunds: refunds,
+      reserved: reserved,
+      refundCents: refundCents,
+    );
     if (!accepted || !mounted) return;
     setState(() => _busy = true);
     final reason = await ref
@@ -577,7 +600,18 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         .removeGuest(person.id);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (reason == null) _snack(GroupMessages.guestRemoved);
+    if (reason == null) {
+      _snack(
+        GroupMessages.guestCancelled(
+          name: person.displayName,
+          paid: paid,
+          refunds: refunds,
+          refundCents: refundCents,
+        ),
+      );
+      return;
+    }
+    _snack(GroupMessages.removeFailure(reason));
   }
 
   Future<void> _payGuest(Group group, Participant person) async {

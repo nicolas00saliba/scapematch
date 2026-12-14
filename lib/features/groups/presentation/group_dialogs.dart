@@ -64,6 +64,35 @@ Future<bool> showDeleteDialog(BuildContext context) {
   );
 }
 
+Future<bool> showCancelGuestDialog(
+  BuildContext context, {
+  required String name,
+  required bool paid,
+  required bool refunds,
+  bool reserved = false,
+  int? refundCents,
+}) {
+  final String body;
+  if (reserved) {
+    body = GroupMessages.guestCancelReserved(name);
+  } else if (!paid) {
+    body = GroupMessages.guestCancelUnpaid(name);
+  } else if (!refunds) {
+    body = GroupMessages.guestCancelNoRefund(name);
+  } else if (refundCents == null) {
+    body = GroupMessages.guestCancelRefundUnknown(name);
+  } else {
+    body = GroupMessages.guestCancelRefund(name, refundCents);
+  }
+  return _showConfirmDialog(
+    context,
+    title: GroupMessages.guestCancelTitle(name),
+    body: body,
+    confirmLabel: refunds ? GroupMessages.cancelGuestRefund : 'Cancelar vaga',
+    destructive: !refunds && paid,
+  );
+}
+
 Future<bool> showRemoveDialog(BuildContext context, {required String name}) {
   return _showConfirmDialog(
     context,

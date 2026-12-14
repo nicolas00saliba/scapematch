@@ -11,6 +11,7 @@ import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/presentation/add_guest_sheet.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_screen.dart';
+import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
 
@@ -248,6 +249,187 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  test('cancelar um convidado não mexe no participante nem no outro', () async {
+    final now = sampleNow;
+    final database = buildSampleDatabase(now: now);
+    final index = database.groups.indexWhere((group) => group.id == _groupId);
+    database.groups[index] = database.groups[index].copyWith(
+      totalSpots: 8,
+      minimumSpots: 2,
+      confirmedAt: now,
+    );
+    final groups = FakeGroupRepository(
+      database,
+      clock: FixedClock(now),
+      latency: Duration.zero,
+    );
+    await groups.join(
+      _groupId,
+      participantUserId: 'user-local',
+      participantName: 'Nícolas',
+    );
+    await groups.join(
+      _groupId,
+      participantUserId: 'user-bia',
+      participantName: 'Bia',
+      markAsLocalUser: false,
+    );
+    expect(
+      await groups.payShare(
+        _groupId,
+        userId: 'user-local',
+        kind: PaymentMethodKind.pix,
+      ),
+      isA<PayShareSuccess>(),
+    );
+    final first = await groups.addGuest(
+      _groupId,
+      actorUserId: 'user-local',
+      name: 'Prima',
+    );
+    final second = await groups.addGuest(
+      _groupId,
+      actorUserId: 'user-local',
+      name: 'Sol',
+    );
+    final prima = (first as AddGuestSuccess).group.participants.firstWhere(
+      (person) => person.displayName == 'Prima',
+    );
+    final sol = (second as AddGuestSuccess).group.participants.firstWhere(
+      (person) => person.displayName == 'Sol',
+    );
+    expect(
+      await groups.payShare(
+        _groupId,
+        userId: 'user-local',
+        kind: PaymentMethodKind.pix,
+        memberId: prima.id,
+      ),
+      isA<PayShareSuccess>(),
+    );
+    expect(
+      await groups.payShare(
+        _groupId,
+        userId: 'user-local',
+        kind: PaymentMethodKind.pix,
+        memberId: sol.id,
+      ),
+      isA<PayShareSuccess>(),
+    );
+    final price = database.groups[index].priceCents;
+    expect(
+      await groups.previewGuestRefund(
+        _groupId,
+        userId: 'user-local',
+        memberId: prima.id,
+      ),
+      price - 199,
+    );
+    expect(
+      await groups.previewGuestRefund(
+        _groupId,
+        userId: 'user-bia',
+        memberId: prima.id,
+      ),
+      isNull,
+    );
+
+    final filledBefore = database.groups[index].filledSpots;
+    final blocked = await groups.removeGuest(
+      _groupId,
+      actorUserId: 'user-bia',
+      memberId: prima.id,
+    );
+    expect(blocked, isA<RemoveMemberFailure>());
+
+    final removed = await groups.removeGuest(
+      _groupId,
+      actorUserId: 'user-local',
+      memberId: prima.id,
+    );
+    expect(removed, isA<RemoveMemberSuccess>());
+    final after = (removed as RemoveMemberSuccess).group;
+    final host = after.participants.firstWhere(
+      (person) => person.userId == 'user-local',
+    );
+    final other = after.participants.firstWhere(
+      (person) => person.id == sol.id,
+    );
+    final gone = after.participants.firstWhere(
+      (person) => person.id == prima.id,
+    );
+    expect(host.occupiesSeat, isTrue);
+    expect(host.payment, PaymentStatus.paid);
+    expect(other.occupiesSeat, isTrue);
+    expect(other.payment, PaymentStatus.paid);
+    expect(gone.occupiesSeat, isFalse);
+    expect(gone.refund, RefundStatus.refunded);
+    expect(gone.refundReason, RefundReason.organizerRemovedMember);
+    expect(after.filledSpots, lessThan(filledBefore));
+
+    final again = await groups.removeGuest(
+      _groupId,
+      actorUserId: 'user-local',
+      memberId: prima.id,
+    );
+    expect(again, isA<RemoveMemberFailure>());
+    expect(
+      database.groups[index].participants
+          .firstWhere((person) => person.userId == 'user-local')
+          .payment,
+      PaymentStatus.paid,
+    );
+
+    final house = await groups.cancelGuestForHouse(
+      _groupId,
+      houseId: after.houseId,
+      memberId: sol.id,
+    );
+    expect(house, isA<RemoveMemberSuccess>());
+    final left = (house as RemoveMemberSuccess).group;
+    expect(
+      left.participants
+          .firstWhere((person) => person.userId == 'user-local')
+          .payment,
+      PaymentStatus.paid,
+    );
+    expect(
+      left.participants
+          .firstWhere((person) => person.id == sol.id)
+          .occupiesSeat,
+      isFalse,
+    );
+  });
+
+  testWidgets('o aviso mostra o valor da vaga do convidado', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showCancelGuestDialog(
+                context,
+                name: 'Prima',
+                paid: true,
+                refunds: true,
+                refundCents: 7801,
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    expect(find.text(GroupMessages.guestCancelTitle('Prima')), findsOneWidget);
+    expect(
+      find.text(GroupMessages.guestCancelRefund('Prima', 7801)),
+      findsOneWidget,
+    );
+    expect(find.text(GroupMessages.cancelGuestRefund), findsOneWidget);
   });
 }
 
