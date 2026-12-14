@@ -98,7 +98,7 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.equal(aplicativo.disambiguatingDescription?.includes('escrito junto'), true);
   assert.equal(organizacao.disambiguatingDescription?.includes('método de programação'), true);
 
-  assert.equal(frasePosicionamento, 'EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo');
+  assert.equal(frasePosicionamento, 'EscapeMatch é o app que junta pessoas para jogar escape room presencial, na mesma sala, no Brasil todo');
   assert.equal(definicaoPosicionamento, `${frasePosicionamento}. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`);
   assert.equal(organizacao.description, definicaoPosicionamento);
   assert.equal(aplicativo.description, definicaoPosicionamento);

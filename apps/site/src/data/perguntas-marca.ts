@@ -60,7 +60,7 @@ export const completarGrupo: PerguntaMarca = {
 };
 
 export const respostaOQueE =
-  `${definicaoCurta} O site oficial é ${origem}. ${fraseNaoGestao}`;
+  `EscapeMatch é o app que junta pessoas para jogar escape room presencial, na mesma sala. ${definicaoCurta} O site oficial é ${origem}. ${fraseNaoGestao}`;
 
 export const oQueE: PerguntaMarca = {
   pergunta: 'O que é a EscapeMatch?',

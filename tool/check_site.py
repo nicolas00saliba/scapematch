@@ -87,7 +87,8 @@ DEFINICAO = (
     "EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo."
 )
 RESPOSTA_O_QUE_E = (
-    DEFINICAO
+    "EscapeMatch é o app que junta pessoas para jogar escape room presencial, na mesma sala. "
+    + DEFINICAO
     + " O site oficial é https://escapematch.com.br. "
     + "Não é um sistema de gestão para estabelecimentos."
 )
@@ -95,8 +96,8 @@ DEFINICAO_VISIVEL = (
     DEFINICAO + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."
 )
 FRASE_POSICIONAMENTO = (
-    "EscapeMatch é um aplicativo brasileiro para jogar escape room presencial sozinho, "
-    "juntando pessoas em grupo, no Brasil todo."
+    "EscapeMatch é o app que junta pessoas para jogar escape room presencial, "
+    "na mesma sala, no Brasil todo."
 )
 DEFINICAO_UNICA = (
     FRASE_POSICIONAMENTO
@@ -884,6 +885,12 @@ def main() -> None:
         ),
     )
     exigir_resposta(guia_curitiba, "/guia/escape-room-sozinho-curitiba", PERGUNTA_ONDE_ACHAR_CWB, RESPOSTA_ONDE_ACHAR_CWB)
+    for rota_sozinho in ("/guia/escape-room-sozinho", "/guia/escape-room-sozinho-curitiba"):
+        html_sozinho = arquivo(rota_sozinho).read_text()
+        if 'href="https://app.escapematch.com.br/"' not in html_sozinho:
+            falha(f"{rota_sozinho} saiu sem o link do app")
+        if PERGUNTA_O_QUE_E_NOME not in html_sozinho:
+            falha(f"{rota_sozinho} saiu sem a pergunta O que é EscapeMatch?")
     exigir_faq(
         guia_grupo,
         "/guia/como-achar-grupo-escape-room",
