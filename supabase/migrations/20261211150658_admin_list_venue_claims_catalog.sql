@@ -1,19 +1,22 @@
--- Placeholder de histórico. Não altera o schema e não foi aplicado no remoto.
---
--- Versão remota já registrada: 20261211150658
--- Nome remoto: admin_list_venue_claims_catalog
--- O statement gravado no projeto tem 1347 caracteres. Não há arquivo
--- local com o mesmo texto. O SQL aplicado não entra aqui.
---
--- O texto canônico do repositório, intocado, continua em:
---   20261211180000_venue_catalog.sql
---   20261211180100_venue_catalog_rows.sql
---   20261211180200_venue_catalog_link.sql
---   20261211180300_partner_review_guard.sql
--- Essas quatro versões não existem no histórico remoto. Não dar db push.
-
-do $$
+create or replace function public.admin_list_venue_claims() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
-  null;
-end
-$$;
+  perform private.admin_require();
+  return coalesce((
+    select pg_catalog.jsonb_agg(row_to_json(s) order by s.created_at)
+    from (
+      select claim.id, claim.venue_id, venue.name as venue_name, claim.claimant_id,
+        coalesce(profile.display_name, 'Conta') as claimant_label, claim.created_at,
+        case when venue.status = 'pending' then 'nova' else 'reivindicacao' end as kind,
+        (select count(*) from public.venue_claims other where other.venue_id = claim.venue_id and other.status = 'pending') as pending_count,
+        coalesce(duplicate_house.name, '') as duplicate_name,
+        (venue.official_email is not null and pg_catalog.btrim(venue.official_email) <> '') as has_official_email,
+        (venue.official_phone is not null and pg_catalog.btrim(venue.official_phone) <> '') as has_official_phone
+      from public.venue_claims claim
+      join public.venues venue on venue.id = claim.venue_id
+      left join public.profiles profile on profile.id = claim.claimant_id
+      left join public.venues duplicate_house on duplicate_house.id = venue.possible_duplicate_of
+      where claim.status = 'pending'
+      order by claim.created_at
+    ) s
+  ), '[]'::jsonb);
+end $$;
