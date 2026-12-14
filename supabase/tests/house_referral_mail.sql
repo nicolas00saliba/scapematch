@@ -53,6 +53,45 @@ insert into public.house_referral_emails (
   'Sem destino.'
 );
 
+-- Produção guarda auth.users.email como varchar. O harness local cria
+-- a coluna como text, e text no RETURNS TABLE esconde o erro.
+alter table auth.users alter column email type varchar(255);
+
+create function pg_temp.claim_email_sem_cast()
+returns table (
+  id uuid,
+  kind text,
+  subject text,
+  body text,
+  to_email text,
+  attempts integer
+)
+language plpgsql
+as $$
+begin
+  return query
+  select email.id, email.kind, email.subject, email.body,
+         users.email, email.attempts
+  from public.house_referral_emails email
+  join public.house_referrers referrer on referrer.id = email.referrer_id
+  join auth.users users on users.id = referrer.user_id
+  where email.id = 'ce511111-1111-4111-8111-111111111111';
+end;
+$$;
+
+do $$
+begin
+  begin
+    perform 1 from pg_temp.claim_email_sem_cast();
+    raise exception 'varchar sem cast deveria falhar no claim';
+  exception
+    when datatype_mismatch then
+      if sqlerrm not like '%structure of query does not match function result type%' then
+        raise exception 'erro inesperado sem cast: %', sqlerrm;
+      end if;
+  end;
+end $$;
+
 do $$
 declare
   v_count integer;
@@ -60,13 +99,18 @@ declare
   v_status text;
   v_payload text;
   v_error text;
+  v_type text;
 begin
-  select coalesce(string_agg(coalesce(to_email, '') || coalesce(body, ''), ' '), '')
-    into v_payload
+  select coalesce(string_agg(coalesce(to_email, '') || coalesce(body, ''), ' '), ''),
+         coalesce(max(pg_typeof(to_email)::text), '')
+    into v_payload, v_type
   from private.claim_house_referral_emails(20)
   where id = 'ce511111-1111-4111-8111-111111111111';
   if v_payload not like '%indicador-mail@example.com%' then
     raise exception 'claim nao pegou o e-mail da Ana: %', v_payload;
+  end if;
+  if v_type <> 'text' then
+    raise exception 'to_email deveria ser text, veio %', v_type;
   end if;
   if v_payload like '%chave-pix-secreta%' then
     raise exception 'claim devolveu a chave Pix';
@@ -187,3 +231,5 @@ begin
     raise exception 'anon, authenticated ou public executa a fila privada de e-mail';
   end if;
 end $$;
+
+alter table auth.users alter column email type text;
