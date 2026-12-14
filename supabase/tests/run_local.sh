@@ -217,14 +217,14 @@ echo "guest charge seat ok"
 run -f "$root/tests/partner_review.sql"
 echo "partner review ok"
 
-# supabase/migrations/20261211190000_catalog_play_requests.sql
+# supabase/migrations/20261211182635_catalog_play_requests.sql
 run -f "$root/tests/catalog_play_requests.sql"
 echo "catalog play requests ok"
 
-# supabase/migrations/20261211200000_house_player_referral.sql
+# supabase/migrations/20261211184242_house_player_referral.sql
 run -f "$root/tests/house_player_referral.sql"
 echo "house player referral ok"
 
-# supabase/migrations/20261211210000_house_referral_mail.sql
+# supabase/migrations/20261212160807_20261211210000_house_referral_mail.sql
 run -f "$root/tests/house_referral_mail.sql"
 echo "house referral mail ok"
