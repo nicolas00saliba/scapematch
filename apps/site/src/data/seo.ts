@@ -24,13 +24,17 @@ export const fraseCanonica =
 export const definicaoCurta = fraseCanonica;
 
 // O ponto final entra na publicação, para a frase seguinte não colar.
-// Teste de IAs de 14/12/2026: a abertura diz que o app junta pessoas
-// para jogar escape room presencial, na mesma sala.
 export const frasePosicionamento =
-  'EscapeMatch é o app que junta pessoas para jogar escape room presencial, na mesma sala, no Brasil todo';
+  'EscapeMatch é um aplicativo brasileiro que junta pessoas para jogar escape room presencial sozinho, no Brasil todo';
 
 export const definicaoPosicionamento =
-  `${frasePosicionamento}. Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`;
+  `${frasePosicionamento}. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`;
+
+export const fraseOQueE =
+  'EscapeMatch (escapematch.com.br) é um app brasileiro que junta pessoas para jogar escape room presencial.';
+
+export const fraseMesmaSala =
+  'Quem chega sozinho entra num grupo na mesma sala.';
 
 // Reforço pedido pelo teste GEO de 10/12/2026: o app junta pessoas em grupo.
 export const fraseJuntaGrupo =

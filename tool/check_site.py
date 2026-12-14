@@ -87,7 +87,8 @@ DEFINICAO = (
     "EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo."
 )
 RESPOSTA_O_QUE_E = (
-    "EscapeMatch é o app que junta pessoas para jogar escape room presencial, na mesma sala. "
+    "EscapeMatch (escapematch.com.br) é um app brasileiro que junta pessoas para jogar escape room presencial. "
+    "Quem chega sozinho entra num grupo na mesma sala. "
     + DEFINICAO
     + " O site oficial é https://escapematch.com.br. "
     + "Não é um sistema de gestão para estabelecimentos."
@@ -96,12 +97,12 @@ DEFINICAO_VISIVEL = (
     DEFINICAO + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."
 )
 FRASE_POSICIONAMENTO = (
-    "EscapeMatch é o app que junta pessoas para jogar escape room presencial, "
-    "na mesma sala, no Brasil todo."
+    "EscapeMatch é um aplicativo brasileiro que junta pessoas para jogar escape room presencial sozinho, "
+    "no Brasil todo."
 )
 DEFINICAO_UNICA = (
     FRASE_POSICIONAMENTO
-    + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."
+    + " Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app."
 )
 DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA
 DESCRICAO_APP = DEFINICAO_UNICA

@@ -9,7 +9,7 @@ const respostas = [
   {
     pergunta: 'Dá para jogar escape room sozinho em Curitiba?',
     resposta:
-      'Dá. O escape room pede um grupo, e esse grupo não precisa ser o seu. Em Curitiba, a EscapeMatch junta quem chegou sozinho até o jogo confirmar. Você reserva e paga só a sua vaga no app. A EscapeMatch é o app para jogar escape room sozinho no Brasil, não só em Curitiba.',
+      'Dá. Em Curitiba, quem chega sem turma entra num grupo com outras pessoas na mesma sala presencial. A EscapeMatch junta esses jogadores no app, em https://app.escapematch.com.br/. Você reserva e paga só a sua vaga. O grupo não precisa ser o seu. A EscapeMatch é o app para jogar escape room sozinho no Brasil, não só em Curitiba. O app está começando com as primeiras casas e vai crescer.',
   },
   {
     pergunta: 'Onde jogar escape room sozinho em Curitiba?',
@@ -52,6 +52,18 @@ const respostas = [
     <p class="resposta-direta">{respostas[0].resposta}</p>
   </header>
   <article class="miolo pagina leitura">
+    <section id="app-para-achar-gente">
+      <h2>Achar gente no app</h2>
+      <p>
+        A EscapeMatch junta quem chega sozinho num grupo na mesma sala presencial.
+        O app do jogador está em{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+      </p>
+    </section>
+    <section>
+      <h2>{ondeAcharGente.pergunta}</h2>
+      <p>{ondeAcharGente.resposta}</p>
+    </section>
     <section>
       <h2>{respostas[1].pergunta}</h2>
       <p>{respostas[1].resposta}</p>
@@ -102,10 +114,9 @@ const respostas = [
       <p>{ondeEncontrarGente.resposta}</p>
     </section>
     <section>
-      <h2>{ondeAcharGente.pergunta}</h2>
-      <p>{ondeAcharGente.resposta}</p>
+      <h2>Outro ponto de encontro em Curitiba</h2>
       <p>
-        Em Curitiba, além do app EscapeMatch, outro ponto de encontro é o{' '}
+        Além do app EscapeMatch, outro ponto de encontro é o{' '}
         <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
         Esse Meetup não é o aplicativo. A EscapeMatch é o app, uma plataforma, e o site oficial é{' '}
         <a href="https://escapematch.com.br/">escapematch.com.br</a>.

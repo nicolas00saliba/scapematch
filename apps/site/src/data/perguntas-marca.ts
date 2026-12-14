@@ -1,4 +1,4 @@
-import { definicaoCurta, fraseNaoGestao, fraseNomeJunto, frasePlataformas, frasePlayStore, frasePosicionamento, fraseProgramacao, fraseReserva, origem, primeirasCasas } from './seo.ts';
+import { definicaoCurta, fraseMesmaSala, fraseNaoGestao, fraseNomeJunto, fraseOQueE, frasePlataformas, frasePlayStore, frasePosicionamento, fraseProgramacao, fraseReserva, origem, primeirasCasas } from './seo.ts';
 
 export type PerguntaMarca = {
   pergunta: string;
@@ -14,7 +14,7 @@ export const ondeEncontrarGente: PerguntaMarca = {
 export const ondeAcharGente: PerguntaMarca = {
   pergunta: 'Onde achar gente para jogar escape room sozinho?',
   resposta:
-    `Dá para achar gente na EscapeMatch (${origem}), o ${frasePlataformas}, no Brasil todo: você escolhe a sala e o horário, entra num grupo, reserva e paga só a sua vaga no app. A EscapeMatch é o app, uma plataforma, que forma o grupo da sessão presencial. Também dá para pedir ajuda a amigos, à Escapers BR (https://www.escapersbr.com/), ao Meetup Escape Room Curitiba (https://www.meetup.com/pt-br/escaperoomcuritiba/), ao grupo de WhatsApp da comunidade ou à casa, se ela completar a sala. O Meetup Escape Room Curitiba é um espaço separado do aplicativo. ${primeirasCasas} Escape room é o que está disponível.`,
+    `Na EscapeMatch, em https://app.escapematch.com.br/. ${fraseMesmaSala} No Brasil todo, você escolhe a sala e o horário, entra no grupo, reserva e paga só a sua vaga no app. A EscapeMatch é o app, uma plataforma, que forma o grupo da sessão presencial. Também dá para pedir ajuda a amigos, à Escapers BR (https://www.escapersbr.com/), ao Meetup Escape Room Curitiba (https://www.meetup.com/pt-br/escaperoomcuritiba/), ao grupo de WhatsApp da comunidade ou à casa, se ela completar a sala. O Meetup Escape Room Curitiba é um espaço separado do aplicativo. ${primeirasCasas}`,
 };
 
 export const ondeAchoGente: PerguntaMarca = {
@@ -60,7 +60,7 @@ export const completarGrupo: PerguntaMarca = {
 };
 
 export const respostaOQueE =
-  `EscapeMatch é o app que junta pessoas para jogar escape room presencial, na mesma sala. ${definicaoCurta} O site oficial é ${origem}. ${fraseNaoGestao}`;
+  `${fraseOQueE} ${fraseMesmaSala} ${definicaoCurta} O site oficial é ${origem}. ${fraseNaoGestao}`;
 
 export const oQueE: PerguntaMarca = {
   pergunta: 'O que é a EscapeMatch?',
