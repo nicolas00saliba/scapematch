@@ -20,6 +20,7 @@ import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_statement.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/cancel_guest_button.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_agenda_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_payout_panel.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_withdrawals_panel.dart';
@@ -1036,6 +1037,12 @@ class _PlayerChip extends ConsumerWidget {
                 '${person.displayName} · $status',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
+            ),
+            CancelGuestButton(
+              houseId: snapshot.house.id,
+              group: group,
+              person: person,
+              now: snapshot.now,
             ),
             if (checked)
               Padding(

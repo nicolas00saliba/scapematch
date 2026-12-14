@@ -90,11 +90,24 @@ abstract class GroupRepository {
   });
 
   /// Tira o convidado que este integrante adicionou.
+  ///
+  /// Pago no prazo: pede o reembolso só dessa vaga. Fora do prazo a vaga
+  /// sai sem reembolso, igual a [leave].
   Future<RemoveMemberResult> removeGuest(
     String groupId, {
     required String actorUserId,
     required String memberId,
   });
+
+  /// Centavos da vaga do convidado se o cancelamento devolver dinheiro.
+  /// Nulo sem reembolso, fora do prazo, ou se [memberId] não for deste usuário.
+  Future<int?> previewGuestRefund(
+    String groupId, {
+    required String userId,
+    required String memberId,
+  }) {
+    return Future.value(null);
+  }
 
   Future<JoinResult> join(
     String groupId, {

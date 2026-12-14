@@ -545,6 +545,62 @@ class SupabasePartnerRepository implements PartnerDesk {
   }
 
   @override
+  Future<int?> previewGuestRefund({
+    required String groupId,
+    required String memberId,
+  }) async {
+    try {
+      final data = await scapeSupabase.rpc(
+        'preview_guest_refund',
+        params: {'p_group_id': groupId, 'p_member_id': memberId},
+      );
+      if (data == null) return null;
+      if (data is int) return data;
+      if (data is num) return data.round();
+      return int.tryParse('$data');
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<String?> cancelGuest({
+    required String houseId,
+    required String groupId,
+    required String memberId,
+  }) async {
+    try {
+      await scapeSupabase.rpc(
+        'cancel_guest_for_house',
+        params: {'p_group_id': groupId, 'p_member_id': memberId},
+      );
+      try {
+        await scapeSupabase.functions.invoke(
+          'settle-charges',
+          body: {'group_id': groupId, 'member_refund': true},
+        );
+      } on Object {
+        // A vaga já saiu. O cron estorna.
+      }
+      return null;
+    } on PostgrestException catch (error) {
+      return _guestCancelError('${error.code ?? ''} ${error.message}');
+    } on Object {
+      return 'Não foi possível cancelar o convidado.';
+    }
+  }
+
+  String _guestCancelError(String text) {
+    final lower = text.toLowerCase();
+    if (lower.contains('session started')) return 'A sessão já começou.';
+    if (lower.contains('session ended')) return 'Esta sessão já terminou.';
+    if (lower.contains('mfa')) {
+      return 'Confirme o segundo fator para cancelar.';
+    }
+    return 'Não foi possível cancelar o convidado.';
+  }
+
+  @override
   Future<RoomSave> saveRoom({
     required String houseId,
     String? roomId,

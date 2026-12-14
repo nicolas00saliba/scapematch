@@ -303,16 +303,52 @@ class SupabaseGroupRepository implements GroupRepository {
         'remove_own_guest',
         params: {'p_group_id': groupId, 'p_member_id': memberId},
       );
-    } on PostgrestException {
-      return const RemoveMemberFailure(
-        RemoveMemberFailureReason.memberNotFound,
-      );
+      await _kickMemberRefund(groupId);
+    } on PostgrestException catch (error) {
+      return RemoveMemberFailure(_guestRemoveFailure(error));
     }
     final group = await getById(groupId);
     if (group == null) {
       return const RemoveMemberFailure(RemoveMemberFailureReason.notFound);
     }
     return RemoveMemberSuccess(group);
+  }
+
+  @override
+  Future<int?> previewGuestRefund(
+    String groupId, {
+    required String userId,
+    required String memberId,
+  }) async {
+    if (_userId == null || _userId != userId || memberId.isEmpty) {
+      return null;
+    }
+    try {
+      final data = await client.rpc(
+        'preview_guest_refund',
+        params: {'p_group_id': groupId, 'p_member_id': memberId},
+      );
+      if (data == null) return null;
+      if (data is int) return data;
+      if (data is num) return data.round();
+      return int.tryParse('$data');
+    } on PostgrestException {
+      return null;
+    }
+  }
+
+  RemoveMemberFailureReason _guestRemoveFailure(PostgrestException error) {
+    final text = rpcText(code: error.code, message: error.message);
+    if (text.contains('session started')) {
+      return RemoveMemberFailureReason.sessionStarted;
+    }
+    if (text.contains('session ended')) {
+      return RemoveMemberFailureReason.sessionEnded;
+    }
+    if (text.contains('group cancelled')) {
+      return RemoveMemberFailureReason.groupCancelled;
+    }
+    return RemoveMemberFailureReason.memberNotFound;
   }
 
   AddGuestFailureReason _guestFailure(PostgrestException error) {

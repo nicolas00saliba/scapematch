@@ -12,6 +12,7 @@ import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/cancel_guest_button.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_ranking_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_money.dart';
@@ -1665,8 +1666,18 @@ class _SheetPerson extends ConsumerWidget {
               ),
             )
           : null,
-      trailing: canCheckIn
-          ? TextButton(
+      trailing: Wrap(
+        spacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          CancelGuestButton(
+            houseId: snapshot.house.id,
+            group: group,
+            person: person,
+            now: snapshot.now,
+          ),
+          if (canCheckIn)
+            TextButton(
               key: PartnerKeys.partnerCheckin(group.id, playerId),
               onPressed: () async {
                 final result = await ref
@@ -1687,8 +1698,8 @@ class _SheetPerson extends ConsumerWidget {
               },
               child: const Text(PartnerMessages.confirmAttendance),
             )
-          : !marked && !checked && canMark
-          ? TextButton(
+          else if (!marked && !checked && canMark)
+            TextButton(
               onPressed: () async {
                 final result = await ref
                     .read(partnerRepositoryProvider)
@@ -1708,8 +1719,9 @@ class _SheetPerson extends ConsumerWidget {
                 Navigator.pop(context);
               },
               child: const Text(PartnerMessages.markAbsence),
-            )
-          : null,
+            ),
+        ],
+      ),
     );
   }
 }

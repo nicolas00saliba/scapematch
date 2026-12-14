@@ -252,4 +252,17 @@ class _Desk implements PartnerDesk {
     required String groupId,
     required String reason,
   }) => throw UnimplementedError();
+
+  @override
+  Future<int?> previewGuestRefund({
+    required String groupId,
+    required String memberId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<String?> cancelGuest({
+    required String houseId,
+    required String groupId,
+    required String memberId,
+  }) => throw UnimplementedError();
 }
