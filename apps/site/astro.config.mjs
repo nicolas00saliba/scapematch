@@ -106,7 +106,6 @@ export default defineConfig({
           '/holerite',
           '/404',
           '/cidades/curitiba',
-          '/guia/como-jogar-escape-room-sozinho',
           '/vantagens/indique-amigos',
           '/vantagens/indique-uma-casa',
           '/para-casas/indique-uma-casa',
@@ -123,8 +122,6 @@ export default defineConfig({
   ],
   redirects: {
     '/termos-parceiro.html': '/termos/parceiro',
-    // O guia antigo virou o guia da busca "escape room sozinho" (30/11/2026).
-    '/guia/como-jogar-escape-room-sozinho': '/guia/escape-room-sozinho',
     '/vantagens/indique-amigos': '/vantagens',
     '/vantagens/indique-uma-casa': '/vantagens',
     '/para-casas/indique-uma-casa': '/para-casas',

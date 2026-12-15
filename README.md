@@ -1,10 +1,10 @@
 # EscapeMatch
 
+A EscapeMatch é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo. O app do jogador está em https://app.escapematch.com.br/ e o site público em https://escapematch.com.br/.
+
 App para juntar pessoas em grupos de experiências presenciais, começando por escape rooms. A dor é simples: querer jogar e não ter gente suficiente.
 
-Esta é a primeira versão. Ela roda em Android, iOS e web, mas **não tem backend**. Cidades, casas, salas, horários, grupos e participantes são fictícios e ficam só na memória do app. A interface deixa isso explícito com o aviso “Dados de exemplo”.
-
-O código está em inglês. Os textos da tela estão em português do Brasil.
+O app público do jogador é web. O código está em inglês. Os textos da tela estão em português do Brasil.
 
 ## Como rodar
 

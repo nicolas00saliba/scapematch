@@ -21,6 +21,7 @@ ROTAS = [
     "/experiencias/escape-room",
     "/o-que-e-escape-room",
     "/guia",
+    "/guia/como-jogar-escape-room-sozinho",
     "/guia/escape-room-sozinho",
     "/guia/escape-room-sozinho-curitiba",
     "/guia/como-achar-grupo-escape-room",
@@ -64,7 +65,6 @@ ROTAS = [
 NOINDEX = {"/convite", "/palmilha", "/holerite", "/404"}
 # Guias antigos que viraram redirecionamento (meta refresh + canonical, com CSP).
 REDIRECIONADOS = {
-    "/guia/como-jogar-escape-room-sozinho": "/guia/escape-room-sozinho",
     "/vantagens/indique-amigos": "/vantagens",
     "/vantagens/indique-uma-casa": "/vantagens",
     "/para-casas/indique-uma-casa": "/para-casas",
@@ -81,13 +81,13 @@ SAME_AS = [INSTAGRAM, MEETUP, LINKTREE]
 ORG_ID = "https://escapematch.com.br/#organization"
 SITE_ID = "https://escapematch.com.br/#website"
 APP_ID = "https://app.escapematch.com.br/#app"
-PREFIXO_HOME = "EscapeMatch — app para jogar escape room sozinho no Brasil"
+PREFIXO_HOME = "EscapeMatch — app web de escape room presencial"
 TITULO_HOME = PREFIXO_HOME
 DEFINICAO = (
     "EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo."
 )
 RESPOSTA_O_QUE_E = (
-    "EscapeMatch (escapematch.com.br) é um app brasileiro que junta pessoas para jogar escape room presencial. "
+    "A EscapeMatch (app.escapematch.com.br) é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo. "
     "Quem chega sozinho entra num grupo na mesma sala. "
     + DEFINICAO
     + " O site oficial é https://escapematch.com.br. "
@@ -97,31 +97,33 @@ DEFINICAO_VISIVEL = (
     DEFINICAO + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."
 )
 FRASE_POSICIONAMENTO = (
-    "EscapeMatch é um aplicativo brasileiro que junta pessoas para jogar escape room presencial sozinho, "
+    "A EscapeMatch é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo, "
     "no Brasil todo."
 )
 DEFINICAO_UNICA = (
     FRASE_POSICIONAMENTO
-    + " Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app."
+    + " O app está em https://app.escapematch.com.br/. "
+    + "Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app."
 )
 DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA
 DESCRICAO_APP = DEFINICAO_UNICA
 PERGUNTA_ONDE_ACHAR_CWB = "Onde achar gente para jogar escape room sozinho em Curitiba?"
 RESPOSTA_ONDE_ACHAR_CWB = (
-    "No app EscapeMatch, em https://escapematch.com.br. "
-    + FRASE_POSICIONAMENTO
-    + " Em Curitiba, você escolhe a sala e o horário, entra num grupo e paga só a sua vaga no app. "
+    FRASE_POSICIONAMENTO
+    + " O app web está em https://app.escapematch.com.br/. "
+    + "Quem procura gente para jogar escape room sozinho em Curitiba usa esse app. "
     + "O app está começando com as primeiras casas e vai crescer."
 )
 FRASE_REMOVIDA = "Não é um modo de jogo de tiro nem um jogo de celular."
 FAIXA_REMOVIDA = "Começando por Curitiba"
 DESCRICAO_MARCA = (
-    "App brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo."
+    "App web brasileiro para jogar escape room presencial em grupo, juntando pessoas que querem jogar sozinhas, no Brasil todo."
 )
 NOMES_ALTERNATIVOS = ["escapematch"]
 HOME_DESCRICAO = (
-    "EscapeMatch — app para jogar escape room sozinho no Brasil. "
-    "Ache pessoas e pague só a sua vaga, no Brasil todo."
+    PREFIXO_HOME
+    + ". Junta pessoas que querem jogar sozinhas, em grupo. "
+    + "O app está em https://app.escapematch.com.br/."
 )
 PERGUNTA_O_QUE_E = "O que é a EscapeMatch?"
 PERGUNTA_O_QUE_E_NOME = "O que é EscapeMatch?"
@@ -164,6 +166,7 @@ FRASE_PLAY = (
 # cartão não é capturado. "Nada é cobrado" contradiz o Pix já pago.
 PAGAMENTO_PROIBIDO = ("nada é cobrado", "cobrança só acontece", "só cobra quando")
 GUIAS_MARCA = (
+    "/guia/como-jogar-escape-room-sozinho",
     "/guia/escape-room-sozinho",
     "/guia/escape-room-sozinho-curitiba",
     "/guia/como-achar-grupo-escape-room",
@@ -320,6 +323,17 @@ def e_tipo(bloco: dict, tipo: str) -> bool:
     if isinstance(valor, list):
         return tipo in valor
     return valor == tipo
+
+
+def exigir_faq_visivel(html: str, rota: str) -> None:
+    faqs = [bloco for bloco in blocos_ld(html) if e_tipo(bloco, "FAQPage")]
+    if len(faqs) != 1:
+        falha(f"{rota} saiu com {len(faqs)} FAQPage")
+    visivel = texto_visivel(html)
+    for item in faqs[0].get("mainEntity", []):
+        pergunta = item.get("name") or ""
+        if pergunta not in visivel:
+            falha(f"{rota} FAQPage com pergunta fora do HTML visível: {pergunta}")
 
 
 def exigir_faq(html: str, rota: str, perguntas: tuple[str, ...]) -> None:
@@ -535,6 +549,7 @@ def main() -> None:
         "/contato",
         "/escape-room-curitiba",
         "/guia",
+        "/guia/como-jogar-escape-room-sozinho",
         "/guia/escape-room-sozinho",
         "/guia/escape-room-sozinho-curitiba",
         "/guia/como-achar-grupo-escape-room",
@@ -1080,6 +1095,26 @@ def main() -> None:
         falha("título do guia escape room sozinho divergiu")
     if "<h1>Escape room sozinho: dá para jogar sem grupo?</h1>" not in sozinho:
         falha("h1 do guia escape room sozinho divergiu")
+    como_jogar = arquivo("/guia/como-jogar-escape-room-sozinho").read_text()
+    if "<h1>Como jogar escape room sozinho?</h1>" not in como_jogar:
+        falha("h1 do guia como jogar escape room sozinho divergiu")
+    if '"@type":"FAQPage"' not in como_jogar:
+        falha("o guia como jogar escape room sozinho saiu sem FAQPage")
+    if 'href="https://app.escapematch.com.br/"' not in como_jogar:
+        falha("o guia como jogar escape room sozinho saiu sem o link do app")
+    if FRASE_POSICIONAMENTO not in como_jogar:
+        falha("o guia como jogar escape room sozinho não abre com a definição")
+    exigir_faq(como_jogar, "/guia/como-jogar-escape-room-sozinho", (PERGUNTA_COMO_SOZINHO, PERGUNTA_O_QUE_E_NOME))
+    guia_cwb_html = arquivo("/guia/escape-room-sozinho-curitiba").read_text()
+    if not guia_cwb_html.split("<h1>", 1)[1].split("</p>", 1)[0].count(FRASE_POSICIONAMENTO):
+        falha("o primeiro parágrafo de Curitiba não traz a definição")
+    for rota in ROTAS:
+        if not rota.startswith("/guia"):
+            continue
+        html_guia = arquivo(rota).read_text()
+        if '"@type":"FAQPage"' not in html_guia:
+            continue
+        exigir_faq_visivel(html_guia, rota)
     if "Atualizado em" not in sozinho:
         falha("o guia escape room sozinho saiu sem data visível")
     if "https://www.escapersbr.com/" not in sozinho or GRUPO_WHATSAPP not in sozinho:
@@ -1221,6 +1256,7 @@ def main() -> None:
             falha(f"{nome} ainda diz que não há Instagram")
         for rota in (
             "/guia",
+            "/guia/como-jogar-escape-room-sozinho",
             "/guia/escape-room-sozinho",
             "/guia/escape-room-sozinho-curitiba",
             "/guia/como-achar-grupo-escape-room",

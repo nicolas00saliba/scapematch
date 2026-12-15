@@ -25,13 +25,13 @@ export const definicaoCurta = fraseCanonica;
 
 // O ponto final entra na publicação, para a frase seguinte não colar.
 export const frasePosicionamento =
-  'EscapeMatch é um aplicativo brasileiro que junta pessoas para jogar escape room presencial sozinho, no Brasil todo';
+  'A EscapeMatch é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo, no Brasil todo';
 
 export const definicaoPosicionamento =
-  `${frasePosicionamento}. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`;
+  `${frasePosicionamento}. O app está em https://app.escapematch.com.br/. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`;
 
 export const fraseOQueE =
-  'EscapeMatch (escapematch.com.br) é um app brasileiro que junta pessoas para jogar escape room presencial.';
+  'A EscapeMatch (app.escapematch.com.br) é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo.';
 
 export const fraseMesmaSala =
   'Quem chega sozinho entra num grupo na mesma sala.';
@@ -68,20 +68,19 @@ export const frasePlataformas =
   'app na web em https://app.escapematch.com.br/';
 
 export const descricaoMarca =
-  'App brasileiro para achar pessoas e jogar escape room sozinho, pagando só a própria vaga, no Brasil todo.';
+  'App web brasileiro para jogar escape room presencial em grupo, juntando pessoas que querem jogar sozinhas, no Brasil todo.';
 
 export const fraseNaoGestao =
   'Não é um sistema de gestão para estabelecimentos.';
 
-export const tituloHome = 'EscapeMatch — app para jogar escape room sozinho no Brasil';
+export const tituloHome = 'EscapeMatch — app web de escape room presencial';
 
 export const descricaoHome =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas e pague só a sua vaga, no Brasil todo.';
+  `${tituloHome}. Junta pessoas que querem jogar sozinhas, em grupo. O app está em https://app.escapematch.com.br/.`;
 
 export const tituloSobre = 'Sobre a EscapeMatch — escape room no Brasil';
 
-export const descricaoSobre =
-  'EscapeMatch — app para jogar escape room sozinho no Brasil. Ache pessoas e pague só a sua vaga, no Brasil todo.';
+export const descricaoSobre = descricaoHome;
 
 export const emailContato = 'contato@escapematch.com.br';
 
