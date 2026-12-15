@@ -31,7 +31,7 @@ import {
   website,
 } from './seo.ts';
 
-const prefixo = 'EscapeMatch — app para jogar escape room sozinho no Brasil';
+const prefixo = 'EscapeMatch — app web de escape room presencial';
 
 function chaves(valor: unknown, acc = new Set<string>()): Set<string> {
   if (Array.isArray(valor)) {
@@ -100,9 +100,9 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.equal(aplicativo.disambiguatingDescription?.includes('escrito junto'), true);
   assert.equal(organizacao.disambiguatingDescription?.includes('método de programação'), true);
 
-  assert.equal(frasePosicionamento, 'EscapeMatch é um aplicativo brasileiro que junta pessoas para jogar escape room presencial sozinho, no Brasil todo');
-  assert.equal(definicaoPosicionamento, `${frasePosicionamento}. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`);
-  assert.equal(fraseOQueE, 'EscapeMatch (escapematch.com.br) é um app brasileiro que junta pessoas para jogar escape room presencial.');
+  assert.equal(frasePosicionamento, 'A EscapeMatch é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo, no Brasil todo');
+  assert.equal(definicaoPosicionamento, `${frasePosicionamento}. O app está em https://app.escapematch.com.br/. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`);
+  assert.equal(fraseOQueE, 'A EscapeMatch (app.escapematch.com.br) é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo.');
   assert.equal(fraseMesmaSala, 'Quem chega sozinho entra num grupo na mesma sala.');
   assert.equal(organizacao.description, definicaoPosicionamento);
   assert.equal(aplicativo.description, definicaoPosicionamento);
@@ -241,14 +241,18 @@ test('título e descrição da home cabem e começam pela marca', () => {
   assert.equal(definicaoCurta.includes('Não é jogo de celular'), false);
   assert.equal(definicaoCurta.includes('Brasil todo'), true);
   assert.equal(definicao.includes('reserva e paga só a sua vaga no app'), true);
-  assert.equal(descricaoHome.includes('Ache pessoas e pague só a sua vaga'), true);
+  assert.equal(descricaoHome.includes('https://app.escapematch.com.br/'), true);
+  assert.equal(descricaoHome.includes('em grupo'), true);
   const desambiguacaoEsperada =
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`;
   assert.equal(organizacao.disambiguatingDescription, desambiguacaoEsperada);
   assert.equal(aplicativo.disambiguatingDescription, desambiguacaoEsperada);
   assert.equal(organizacao.knowsAbout.includes('onde acho gente para jogar escape room sozinho'), true);
   assert.equal(descricaoHome.includes('Não é jogo de celular'), false);
-  assert.equal(descricaoMarca.includes('App brasileiro'), true);
+  assert.equal(descricaoHome.includes('joguinho'), false);
+  assert.equal(definicaoPosicionamento.includes('Não é um grupo de WhatsApp'), false);
+  assert.equal(fraseOQueE.includes('ScapeMatch'), false);
+  assert.equal(descricaoMarca.includes('App web brasileiro'), true);
   assert.equal(descricaoMarca.includes('Brasil todo'), true);
   assert.equal(definicao.includes('!'), false);
   assert.equal(descricaoHome.includes('!'), false);

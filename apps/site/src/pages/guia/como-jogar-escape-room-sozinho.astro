@@ -1,0 +1,70 @@
+---
+import Base from '../../layouts/Base.astro';
+import CtaBlock from '../../components/CtaBlock.astro';
+import FaqMarca from '../../components/FaqMarca.astro';
+import { definicao, faqPage, textoAtualizado } from '../../data/seo';
+import { comoJogarSozinho, desambiguacaoMarca, oQueE, oQueEEscapeMatch } from '../../data/perguntas-marca';
+import { modificadoGeo20261215, publicadoGuiaComoJogarSozinho } from '../../../scripts/lastmod.mjs';
+
+const titulo = 'Como jogar escape room sozinho?';
+
+const descricao =
+  'A EscapeMatch é um app web que junta quem quer jogar escape room sozinho em grupo. Abra em app.escapematch.com.br.';
+
+const respostas = [
+  comoJogarSozinho,
+  oQueEEscapeMatch,
+  oQueE,
+  ...desambiguacaoMarca,
+];
+
+const artigo = {
+  headline: titulo,
+  datePublished: publicadoGuiaComoJogarSozinho,
+  dateModified: modificadoGeo20261215,
+};
+---
+
+<Base
+  title="Como jogar escape room sozinho? | EscapeMatch"
+  description={descricao}
+  path="/guia/como-jogar-escape-room-sozinho"
+  ogImage="/assets/og/home.png"
+  jsonLd={faqPage(respostas)}
+  artigo={artigo}
+>
+  <header class="miolo pagina-topo">
+    <h1>{titulo}</h1>
+    <p class="resposta-direta">{comoJogarSozinho.resposta}</p>
+    <p class="definicao-marca">{definicao}</p>
+    <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
+  </header>
+  <article class="miolo pagina leitura">
+    <section id="app-web">
+      <h2>A EscapeMatch como solução</h2>
+      <p>
+        {comoJogarSozinho.resposta}
+      </p>
+      <p>
+        O app web do jogador está em{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        O guia mais longo, com os outros jeitos de jogar sozinho, está em{' '}
+        <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
+      </p>
+    </section>
+    <section>
+      <h2>{oQueEEscapeMatch.pergunta}</h2>
+      <p>{oQueEEscapeMatch.resposta}</p>
+    </section>
+    <section>
+      <h2>{oQueE.pergunta}</h2>
+      <p>{oQueE.resposta}</p>
+      <p>
+        Em Curitiba, a página da cidade é <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
+        O passo a passo do grupo está em <a href="/como-funciona">Como funciona</a>.
+      </p>
+    </section>
+    <FaqMarca />
+  </article>
+  <CtaBlock titulo="Abrir o app" acoes={[{ rotulo: 'Abrir o app', href: 'https://app.escapematch.com.br/', externo: true }]} />
+</Base>

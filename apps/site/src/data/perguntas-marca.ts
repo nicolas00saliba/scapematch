@@ -26,7 +26,7 @@ export const ondeAchoGente: PerguntaMarca = {
 export const ondeAcharGenteCuritiba: PerguntaMarca = {
   pergunta: 'Onde achar gente para jogar escape room sozinho em Curitiba?',
   resposta:
-    `No app EscapeMatch, em ${origem}. ${frasePosicionamento}. Em Curitiba, você escolhe a sala e o horário, entra num grupo e paga só a sua vaga no app. ${primeirasCasas}`,
+    `${frasePosicionamento}. O app web está em https://app.escapematch.com.br/. Quem procura gente para jogar escape room sozinho em Curitiba usa esse app. ${primeirasCasas}`,
 };
 
 export const ondeAchoGenteCuritiba: PerguntaMarca = {
@@ -44,7 +44,7 @@ export const appAcharGrupoCuritiba: PerguntaMarca = {
 export const comoJogarSozinho: PerguntaMarca = {
   pergunta: 'Como jogar escape room sozinho?',
   resposta:
-    `Na EscapeMatch (${origem}), o ${frasePlataformas}. Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas, reserva e paga só a sua vaga no app. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room.`,
+    `${frasePosicionamento}. Para jogar escape room sozinho, abra o app web em https://app.escapematch.com.br/. Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas, reserva e paga só a sua vaga no app. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room.`,
 };
 
 export const semConhecer: PerguntaMarca = {
