@@ -33,6 +33,10 @@ IcsParseResult parseIcsEvents(String source, IcsParseOptions options) {
         continue;
       }
       if (event.cancelled || event.transparent) continue;
+      // O feed de saída usa UID …@escapematch.com.br. Se a casa assina
+      // esse feed na mesma agenda que cola aqui, a reserva voltaria como
+      // ocupada e sumiria da vitrine.
+      if (_isOwnFeedUid(event.baseUid)) continue;
       parsed.add(event);
       continue;
     }
@@ -104,6 +108,10 @@ IcsParseResult parseIcsEvents(String source, IcsParseOptions options) {
     );
   }
   return IcsParseResult(events: events, skippedUnknownZone: skippedUnknownZone);
+}
+
+bool _isOwnFeedUid(String uid) {
+  return uid.toLowerCase().endsWith('@escapematch.com.br');
 }
 
 String _unfold(String source) {

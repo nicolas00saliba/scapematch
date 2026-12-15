@@ -97,6 +97,9 @@ export function parseIcsEvents(
         continue;
       }
       if (event.cancelled || event.transparent) continue;
+      // UID do feed de saída. Sem este corte, a casa que assina o próprio
+      // link vê a reserva do EscapeMatch como horário ocupado.
+      if (isOwnFeedUid(event.baseUid)) continue;
       parsed.push(event);
       continue;
     }
@@ -213,6 +216,10 @@ export function elementarSlotStart(date: string, time: string): string | null {
   if (hour > 23 || minute > 59) return null;
   const wall = new Date(Date.UTC(year, month - 1, dayNum, hour, minute));
   return new Date(toUtc(wall, -3)).toISOString();
+}
+
+function isOwnFeedUid(uid: string): boolean {
+  return uid.toLowerCase().endsWith("@escapematch.com.br");
 }
 
 function unfold(source: string): string {

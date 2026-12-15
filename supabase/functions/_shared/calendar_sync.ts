@@ -42,6 +42,11 @@ type CalendarFilter = {
   lte: (column: string, value: string) => CalendarFilter;
   is: (column: string, value: null) => CalendarFilter;
   neq: (column: string, value: string) => CalendarFilter;
+  order: (
+    column: string,
+    options: { ascending: boolean; nullsFirst: boolean },
+  ) => CalendarFilter;
+  range: (from: number, to: number) => CalendarFilter;
   limit: (count: number) => CalendarFilter;
   maybeSingle: () => PromiseLike<QueryResult>;
   then: PromiseLike<QueryResult>["then"];
@@ -68,7 +73,9 @@ export async function handleCalendarSync(
     cache: deps.secretCache ?? createSecretCache(),
     now: deps.now?.getTime(),
     readVault: () =>
-      deps.admin.rpc("cron_vault_secret", { p_name: "calendar_sync_secret" }),
+      Promise.resolve(
+        deps.admin.rpc("cron_vault_secret", { p_name: "calendar_sync_secret" }),
+      ),
   });
   if (secret === "") return Response.json({ error: "config_ausente" }, { status: 503 });
   const header = req.headers.get("x-calendar-sync-secret") ?? "";
@@ -84,7 +91,6 @@ export async function handleCalendarSync(
     const error = await syncOne(deps.admin, row, deps.fetch ?? fetch, now);
     if (error) failed++;
     else synced++;
-    if (synced + failed >= 20) break;
   }
   return Response.json({ synced, failed });
 }
@@ -250,7 +256,7 @@ async function pullBlocks(
   now: Date,
 ): Promise<BusyBlock[]> {
   if (row.provider === "ical" || row.provider === "google_calendar") {
-    const text = await fetchPublicText(secret, fetchImpl);
+    const text = await fetchPublicText(secret);
     const parsed = parseIcsEvents(text, {
       now,
       horizonDays: row.horizon_days,
@@ -331,14 +337,43 @@ async function pullElementar(
   return blocks;
 }
 
-async function fetchPublicText(raw: string, fetchImpl: typeof fetch): Promise<string> {
+export type PinnedRequest = {
+  ip: string;
+  port: number;
+  serverName: string;
+  path: string;
+};
+
+export type PinnedResponse = {
+  status: number;
+  headers: Headers;
+  body: Uint8Array;
+};
+
+const privateCalendar = "Esse endereço não é uma agenda pública.";
+
+/// Busca o ICS no IP que o DNS acabou de devolver. O nome só entra no TLS
+/// (SNI e certificado). Um rebind entre a consulta e a conexão não alcança
+/// a rede interna. Cada redirect é um salto novo, conferido de novo.
+export async function fetchPublicText(
+  raw: string,
+  deps: {
+    lookup?: (host: string) => Promise<string[]>;
+    request?: (target: PinnedRequest) => Promise<PinnedResponse>;
+  } = {},
+): Promise<string> {
   let current = assertPublicHttps(raw);
+  const lookup = deps.lookup ?? defaultLookup;
+  const request = deps.request ?? requestPinned;
   for (let hop = 0; hop < 3; hop++) {
-    await rejectPrivateDns(current.hostname);
-    const response = await fetchImpl(current, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(15_000),
-      headers: { "Accept": "text/calendar, text/plain, */*" },
+    const ip = await resolvePublicIp(current.hostname, lookup);
+    const port = current.port === "" ? 443 : Number(current.port);
+    const path = `${current.pathname || "/"}${current.search}`;
+    const response = await request({
+      ip,
+      port,
+      serverName: stripIpBrackets(current.hostname),
+      path,
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
@@ -346,16 +381,63 @@ async function fetchPublicText(raw: string, fetchImpl: typeof fetch): Promise<st
       current = assertPublicHttps(new URL(location, current).toString());
       continue;
     }
-    if (!response.ok) throw new Error("A agenda não respondeu.");
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error("A agenda veio vazia.");
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error("A agenda não respondeu.");
+    }
+    if (response.body.byteLength > 1_000_000) {
+      throw new Error("A agenda é grande demais.");
+    }
+    return new TextDecoder().decode(response.body);
+  }
+  throw new Error("A agenda redirecionou demais.");
+}
+
+async function resolvePublicIp(
+  host: string,
+  lookup: (host: string) => Promise<string[]>,
+): Promise<string> {
+  const bare = stripIpBrackets(host);
+  if (isIpLiteral(bare)) {
+    if (isPrivateIp(bare)) throw new Error(privateCalendar);
+    return bare;
+  }
+  const addresses = await lookup(bare);
+  if (addresses.length === 0) throw new Error("A agenda não respondeu.");
+  for (const address of addresses) {
+    if (isPrivateIp(address)) throw new Error(privateCalendar);
+  }
+  return stripIpBrackets(addresses[0]);
+}
+
+async function defaultLookup(host: string): Promise<string[]> {
+  const [v4, v6] = await Promise.all([
+    Deno.resolveDns(host, "A").catch(() => [] as string[]),
+    Deno.resolveDns(host, "AAAA").catch(() => [] as string[]),
+  ]);
+  return [...v4, ...v6];
+}
+
+async function requestPinned(target: PinnedRequest): Promise<PinnedResponse> {
+  const tcp = await Deno.connect({
+    hostname: target.ip,
+    port: target.port,
+    transport: "tcp",
+  });
+  const tls = await Deno.startTls(tcp, { hostname: target.serverName });
+  try {
+    const writer = tls.writable.getWriter();
+    const head =
+      `GET ${target.path} HTTP/1.1\r\nHost: ${target.serverName}\r\nAccept: text/calendar, text/plain, */*\r\nConnection: close\r\n\r\n`;
+    await writer.write(new TextEncoder().encode(head));
+    await writer.close();
+    const reader = tls.readable.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
     while (true) {
       const step = await reader.read();
       if (step.done) break;
       total += step.value.byteLength;
-      if (total > 1_000_000) throw new Error("A agenda é grande demais.");
+      if (total > 1_100_000) throw new Error("A agenda é grande demais.");
       chunks.push(step.value);
     }
     const bytes = new Uint8Array(total);
@@ -364,9 +446,72 @@ async function fetchPublicText(raw: string, fetchImpl: typeof fetch): Promise<st
       bytes.set(chunk, offset);
       offset += chunk.byteLength;
     }
-    return new TextDecoder().decode(bytes);
+    return parseHttpMessage(bytes);
+  } finally {
+    try {
+      tls.close();
+    } catch {
+      // A conexão já fechou depois do Connection: close.
+    }
   }
-  throw new Error("A agenda redirecionou demais.");
+}
+
+function parseHttpMessage(bytes: Uint8Array): PinnedResponse {
+  let sep = -1;
+  for (let i = 0; i + 3 < bytes.length; i++) {
+    if (
+      bytes[i] === 13 && bytes[i + 1] === 10 && bytes[i + 2] === 13 &&
+      bytes[i + 3] === 10
+    ) {
+      sep = i;
+      break;
+    }
+  }
+  if (sep < 0) throw new Error("A agenda não respondeu.");
+  const head = new TextDecoder().decode(bytes.subarray(0, sep));
+  const lines = head.split("\r\n");
+  const status = Number(lines[0]?.split(" ")[1]);
+  if (!Number.isInteger(status)) throw new Error("A agenda não respondeu.");
+  const headers = new Headers();
+  for (const line of lines.slice(1)) {
+    const colon = line.indexOf(":");
+    if (colon <= 0) continue;
+    headers.append(line.slice(0, colon).trim(), line.slice(colon + 1).trim());
+  }
+  let body = bytes.subarray(sep + 4);
+  const encoding = (headers.get("transfer-encoding") ?? "").toLowerCase();
+  if (encoding.includes("chunked")) body = decodeChunked(body);
+  const length = headers.get("content-length");
+  if (length && /^\d+$/.test(length)) {
+    body = body.subarray(0, Number(length));
+  }
+  return { status, headers, body };
+}
+
+function decodeChunked(bytes: Uint8Array): Uint8Array {
+  const out: number[] = [];
+  let index = 0;
+  while (index < bytes.length) {
+    let lineEnd = index;
+    while (
+      lineEnd + 1 < bytes.length &&
+      !(bytes[lineEnd] === 13 && bytes[lineEnd + 1] === 10)
+    ) {
+      lineEnd++;
+    }
+    const size = parseInt(
+      new TextDecoder().decode(bytes.subarray(index, lineEnd)).split(";")[0].trim(),
+      16,
+    );
+    if (!Number.isFinite(size) || size < 0) throw new Error("A agenda não respondeu.");
+    index = lineEnd + 2;
+    if (size === 0) break;
+    if (index + size > bytes.length) throw new Error("A agenda não respondeu.");
+    for (let cursor = 0; cursor < size; cursor++) out.push(bytes[index + cursor]);
+    index += size + 2;
+    if (out.length > 1_000_000) throw new Error("A agenda é grande demais.");
+  }
+  return Uint8Array.from(out);
 }
 
 function assertPublicHttps(raw: string): URL {
@@ -382,42 +527,53 @@ function assertPublicHttps(raw: string): URL {
   const host = url.hostname.toLowerCase();
   if (
     host === "localhost" ||
+    host.endsWith(".localhost") ||
     host.endsWith(".local") ||
     host.endsWith(".internal") ||
     host === "metadata.google.internal" ||
     isPrivateIp(host)
   ) {
-    throw new Error("Esse endereço não é uma agenda pública.");
+    throw new Error(privateCalendar);
   }
   return url;
 }
 
-async function rejectPrivateDns(host: string): Promise<void> {
-  if (isPrivateIp(host)) throw new Error("Esse endereço não é uma agenda pública.");
-  const lookup = (Deno as unknown as {
-    resolveDns?: (name: string, type: "A" | "AAAA") => Promise<string[]>;
-  }).resolveDns;
-  if (!lookup) return;
-  try {
-    const [v4, v6] = await Promise.all([
-      lookup(host, "A").catch(() => [] as string[]),
-      lookup(host, "AAAA").catch(() => [] as string[]),
-    ]);
-    for (const ip of [...v4, ...v6]) {
-      if (isPrivateIp(ip)) throw new Error("Esse endereço não é uma agenda pública.");
-    }
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("agenda pública")) throw error;
-  }
+function stripIpBrackets(host: string): string {
+  const value = host.trim().toLowerCase();
+  if (value.startsWith("[") && value.endsWith("]")) return value.slice(1, -1);
+  return value;
 }
 
-function isPrivateIp(host: string): boolean {
-  const lower = host.toLowerCase();
-  if (lower === "::1" || lower.startsWith("fc") || lower.startsWith("fd") || lower.startsWith("fe80")) {
-    return true;
+function isIpLiteral(host: string): boolean {
+  const bare = stripIpBrackets(host);
+  return isIpv4(bare) || bare.includes(":");
+}
+
+/// Rede interna, loopback e link-local, em IPv4 e IPv6.
+/// `new URL('https://[::1]/').hostname` devolve `[::1]`: os colchetes saem
+/// antes da conta. `::ffff:127.0.0.1` e `::ffff:7f00:1` caem nas regras de IPv4.
+export function isPrivateIp(host: string): boolean {
+  const bare = stripIpBrackets(host).split("%")[0];
+  if (isIpv4(bare)) return isPrivateIpv4(bare);
+  const v6 = parseIpv6(bare);
+  if (!v6) return false;
+  if (v6.every((byte) => byte === 0)) return true;
+  if (v6.slice(0, 15).every((byte) => byte === 0) && v6[15] === 1) return true;
+  if ((v6[0] & 0xfe) === 0xfc) return true;
+  if (v6[0] === 0xfe && (v6[1] & 0xc0) === 0x80) return true;
+  if (v6.slice(0, 10).every((byte) => byte === 0) && v6[10] === 0xff && v6[11] === 0xff) {
+    return isPrivateIpv4(`${v6[12]}.${v6[13]}.${v6[14]}.${v6[15]}`);
   }
+  return false;
+}
+
+function isIpv4(host: string): boolean {
+  return /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(host);
+}
+
+function isPrivateIpv4(host: string): boolean {
   const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (!match) return false;
+  if (!match) return true;
   const parts = match.slice(1).map(Number);
   if (parts.some((part) => part > 255)) return true;
   const [a, b] = parts;
@@ -429,6 +585,46 @@ function isPrivateIp(host: string): boolean {
   return false;
 }
 
+function parseIpv6(input: string): Uint8Array | null {
+  let value = stripIpBrackets(input).split("%")[0];
+  if (!value.includes(":")) return null;
+  const dotted = /^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(value);
+  if (dotted) {
+    if (!isIpv4(dotted[2]) || dotted[2].split(".").some((part) => Number(part) > 255)) {
+      return null;
+    }
+    const parts = dotted[2].split(".").map(Number);
+    const hi = ((parts[0] << 8) | parts[1]).toString(16);
+    const lo = ((parts[2] << 8) | parts[3]).toString(16);
+    value = `${dotted[1]}${hi}:${lo}`;
+  }
+  const halves = value.split("::");
+  if (halves.length > 2) return null;
+  const parseSide = (side: string): number[] | null => {
+    if (side === "") return [];
+    const groups = side.split(":");
+    if (groups.some((group) => group.length === 0 || group.length > 4 || !/^[0-9a-f]+$/.test(group))) {
+      return null;
+    }
+    return groups.map((group) => parseInt(group, 16));
+  };
+  const left = parseSide(halves[0]);
+  if (!left) return null;
+  const right = halves.length === 2 ? parseSide(halves[1]) : [];
+  if (!right) return null;
+  if (halves.length === 1 && left.length !== 8) return null;
+  if (halves.length === 2 && left.length + right.length >= 8) return null;
+  const missing = 8 - left.length - right.length;
+  const groups = [...left, ...Array(missing).fill(0), ...right];
+  if (groups.length !== 8 || groups.some((group) => group > 0xffff)) return null;
+  const bytes = new Uint8Array(16);
+  groups.forEach((group, index) => {
+    bytes[index * 2] = (group >> 8) & 255;
+    bytes[index * 2 + 1] = group & 255;
+  });
+  return bytes;
+}
+
 function isDue(row: ConnectionRow, now: Date): boolean {
   if (!row.enabled) return false;
   if (!row.last_synced_at) return true;
@@ -436,15 +632,30 @@ function isDue(row: ConnectionRow, now: Date): boolean {
   return elapsed >= row.sync_interval_minutes * 60_000;
 }
 
-async function loadConnections(admin: CalendarDb): Promise<ConnectionRow[]> {
-  const result = await admin
-    .from("calendar_connections")
-    .select(
-      "id, room_id, provider, public_config, import_all_day, horizon_days, sync_interval_minutes, last_synced_at, enabled",
-    )
-    .eq("enabled", true)
-    .limit(50);
-  return (result.data as ConnectionRow[] | null) ?? [];
+const connectionPageSize = 50;
+
+export async function loadConnections(admin: CalendarDb): Promise<ConnectionRow[]> {
+  const rows: ConnectionRow[] = [];
+  const seen = new Set<string>();
+  for (let page = 0; page < 40; page++) {
+    const from = page * connectionPageSize;
+    const result = await admin
+      .from("calendar_connections")
+      .select(
+        "id, room_id, provider, public_config, import_all_day, horizon_days, sync_interval_minutes, last_synced_at, enabled",
+      )
+      .eq("enabled", true)
+      .order("last_synced_at", { ascending: true, nullsFirst: true })
+      .range(from, from + connectionPageSize - 1);
+    if (result.error) throw new Error("Não foi possível ler as agendas.");
+    const batch = (result.data as ConnectionRow[] | null) ?? [];
+    const fresh = batch.filter((row) => !seen.has(row.id));
+    if (fresh.length === 0) break;
+    for (const row of fresh) seen.add(row.id);
+    rows.push(...fresh);
+    if (batch.length < connectionPageSize) break;
+  }
+  return rows;
 }
 
 async function roomDuration(admin: CalendarDb, roomId: string): Promise<number> {
