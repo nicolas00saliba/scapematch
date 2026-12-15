@@ -275,4 +275,11 @@ abstract final class PartnerKeys {
   static const pagbankMfaSecret = Key('pagbank-mfa-secret');
   static const pagbankMfaCopySecret = Key('pagbank-mfa-copy-secret');
   static const pagbankMfaCopied = Key('pagbank-mfa-copied');
+  static const agendaConnect = Key('agenda-connect');
+  static const calendarConnectScreen = Key('calendar-connect-screen');
+  static const calendarFeedField = Key('calendar-feed-field');
+  static const calendarConnectSubmit = Key('calendar-connect-submit');
+  static const calendarExportLink = Key('calendar-export-link');
+  static const calendarUrlError = Key('calendar-url-error');
+  static const calendarSyncNow = Key('calendar-sync-now');
 }

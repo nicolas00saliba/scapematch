@@ -84,6 +84,9 @@ enum CreateGroupFailureReason {
 
   /// Another group already occupies this room at this start time.
   duplicateSession,
+
+  /// A agenda da casa, fora do EscapeMatch, já ocupa este horário.
+  houseCalendarBusy,
   alreadyStarted,
   tooCloseToStart,
   overlapsAnotherGroup,

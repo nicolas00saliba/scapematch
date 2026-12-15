@@ -12,6 +12,7 @@ import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/calendar_connect_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/cancel_guest_button.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_ranking_screen.dart';
@@ -155,6 +156,13 @@ class _PartnerAgendaState extends ConsumerState<PartnerAgenda> {
           onPrevious: () => _shift(-1),
           onNext: () => _shift(1),
           onToday: _goToday,
+          onConnect: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CalendarConnectPage(snapshot: widget.snapshot),
+              ),
+            );
+          },
         ),
         if (!wide)
           AnimatedSize(
@@ -369,6 +377,7 @@ class _AgendaHeader extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onToday,
+    required this.onConnect,
   });
 
   final String title;
@@ -380,6 +389,7 @@ class _AgendaHeader extends StatelessWidget {
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final VoidCallback onToday;
+  final VoidCallback onConnect;
 
   @override
   Widget build(BuildContext context) {
@@ -448,6 +458,12 @@ class _AgendaHeader extends StatelessWidget {
                 icon: const Icon(Icons.chevron_right),
               ),
             const Spacer(),
+            IconButton(
+              key: PartnerKeys.agendaConnect,
+              tooltip: 'Conectar a agenda da casa',
+              onPressed: onConnect,
+              icon: const Icon(Icons.sync),
+            ),
             TextButton(
               key: PartnerKeys.agendaToday,
               onPressed: onToday,

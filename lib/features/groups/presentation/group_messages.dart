@@ -226,6 +226,8 @@ abstract final class GroupMessages {
       CreateGroupFailureReason.unknownSelection =>
         'Confira cidade, casa, sala e horário.',
       CreateGroupFailureReason.duplicateSession => 'Já existe um grupo nessa sala nesse horário. Entre nele e pague a sua parte.',
+      CreateGroupFailureReason.houseCalendarBusy =>
+        'Esse horário está ocupado na agenda da casa.',
       CreateGroupFailureReason.alreadyStarted =>
         'Esse horário já passou. Escolha um horário que ainda não começou.',
       CreateGroupFailureReason.tooCloseToStart => tooCloseToStart,
