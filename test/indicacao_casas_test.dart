@@ -43,8 +43,10 @@ void main() {
     expect(find.text('Nome'), findsOneWidget);
     expect(find.text('E-mail'), findsOneWidget);
     expect(find.text(referHouseIntro), findsOneWidget);
-    expect(find.text('12 meses'), findsNothing);
-    expect(find.textContaining('parte da EscapeMatch'), findsNothing);
+    expect(find.textContaining('12 meses'), findsOneWidget);
+    expect(find.textContaining('parte da EscapeMatch'), findsOneWidget);
+    expect(find.textContaining('própria casa'), findsOneWidget);
+    expect(find.textContaining('uma vez'), findsOneWidget);
     if (Platform.environment['SCAPEMATCH_INDICACAO_SHOTS'] == '1') {
       await tester.pumpAndSettle();
       await _shot(

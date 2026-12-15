@@ -357,7 +357,7 @@ const _signedInItems = <_AccountItem>[
   _AccountItem(
     destination: AccountDestination.referral,
     title: 'Indique e ganhe',
-    subtitle: 'Um código fictício, sem prêmio',
+    subtitle: 'Código, extrato e pontos da sua conta',
     icon: Icons.card_giftcard_outlined,
   ),
   _AccountItem(
@@ -383,6 +383,12 @@ const _signedInItems = <_AccountItem>[
     title: 'Meus dados e privacidade',
     subtitle: 'O que esta versão guarda e como pedir exclusão',
     icon: Icons.privacy_tip_outlined,
+  ),
+  _AccountItem(
+    destination: AccountDestination.rewards,
+    title: 'Programa de recompensas',
+    subtitle: 'Níveis, cashback e os 5% de indicação',
+    icon: Icons.emoji_events_outlined,
   ),
 ];
 

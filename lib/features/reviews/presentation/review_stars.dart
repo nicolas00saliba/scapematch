@@ -1,5 +1,6 @@
 import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
+import 'package:scapematch/features/catalog/domain/escape_room.dart';
 
 /// Cinco estrelas, com meia estrela no 0,5 mais próximo.
 class ReviewStars extends StatelessWidget {
@@ -49,10 +50,11 @@ class ReviewOverallLine extends StatelessWidget {
     final suffix = count == null
         ? ''
         : ' · $count ${count == 1 ? 'avaliação' : 'avaliações'}';
-    return Row(
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
       children: [
         ReviewStars(key: starKey, average: average),
-        const SizedBox(width: 8),
         Text(
           '$number$suffix',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -60,6 +62,41 @@ class ReviewOverallLine extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Estrelas e a contagem, para o cartão e a lista da casa.
+class RoomRatingChip extends StatelessWidget {
+  const RoomRatingChip({
+    super.key,
+    required this.rating,
+    this.size = 16,
+  });
+
+  final RoomRating rating;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final count = rating.count;
+    final noun = count == 1 ? 'avaliação' : 'avaliações';
+    return Semantics(
+      label: '${rating.averageLabel} de 5, $count $noun',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ReviewStars(average: rating.average, size: size),
+          const SizedBox(width: 6),
+          Text(
+            '${rating.averageLabel} · $count',
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

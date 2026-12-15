@@ -20,6 +20,7 @@ import 'package:scapematch/features/catalog/presentation/room_catalog_view_model
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/ranking/presentation/room_time_view.dart';
+import 'package:scapematch/features/reviews/presentation/room_reviews_section.dart';
 
 /// Sala aberta a partir do cartão. A capa continua o voo do Hero.
 class RoomDetailScreen extends ConsumerWidget {
@@ -217,6 +218,8 @@ class _RoomDetailState extends State<_RoomDetail> {
                   ),
                   const SizedBox(height: 12),
                   Text(room.theme, style: theme.textTheme.bodyLarge),
+                  const SizedBox(height: 12),
+                  RoomReviewsSection(room: room),
                   const SizedBox(height: 8),
                   Text(
                     '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)} · ${formatPrice(room.priceCents)} por pessoa',

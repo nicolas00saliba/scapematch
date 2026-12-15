@@ -25,6 +25,9 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_agenda
 import 'package:scapematch_parceiro/features/partner/presentation/venue_payout_panel.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_withdrawals_panel.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/empty_slot_card.dart';
+import 'package:scapematch/features/reviews/presentation/review_stars.dart';
+import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
+import 'package:scapematch/features/scape_points/presentation/rewards_program_view.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_referral_code.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_invoices_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_ranking_screen.dart';
@@ -59,6 +62,7 @@ class PartnerHome extends ConsumerWidget {
         houseName: snapshot.house.name,
       ),
       PartnerSection.ranking => PartnerRankingSection(snapshot: snapshot),
+      PartnerSection.rewards => _PartnerRewards(snapshot: snapshot),
     };
     return Scaffold(
       body: Column(
@@ -226,6 +230,7 @@ String _sectionLabel(PartnerSection section) {
     PartnerSection.invoices => PartnerMessages.invoices,
     PartnerSection.reviews => PartnerMessages.reviews,
     PartnerSection.ranking => PartnerMessages.ranking,
+    PartnerSection.rewards => PartnerMessages.rewards,
   };
 }
 
@@ -310,6 +315,11 @@ class _PartnerRail extends ConsumerWidget {
           selectedIcon: Icon(Icons.emoji_events),
           label: Text(PartnerMessages.ranking),
         ),
+        NavigationRailDestination(
+          icon: Icon(Icons.card_giftcard_outlined),
+          selectedIcon: Icon(Icons.card_giftcard),
+          label: Text(PartnerMessages.rewards),
+        ),
       ],
     );
   }
@@ -371,6 +381,12 @@ class _BalanceSection extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
         children: [
           const ExampleDataBanner(),
+          const SizedBox(height: 12),
+          RewardsBanner(
+            onTap: () => ref
+                .read(partnerSectionProvider.notifier)
+                .select(PartnerSection.rewards),
+          ),
           const SizedBox(height: 16),
           Text(
             PartnerMessages.balanceTitle,
@@ -1375,6 +1391,10 @@ class _RoomEditorState extends ConsumerState<_RoomEditor> {
                 color: scheme.onSurfaceVariant,
               ),
             ),
+            if (widget.room.rating != null) ...[
+              const SizedBox(height: 8),
+              RoomRatingChip(rating: widget.room.rating!),
+            ],
             const SizedBox(height: 12),
             TextField(
               key: PartnerKeys.partnerPrice(widget.room.id),
@@ -1441,6 +1461,51 @@ class _RoomEditorState extends ConsumerState<_RoomEditor> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PartnerRewards extends ConsumerWidget {
+  const _PartnerRewards({required this.snapshot});
+
+  final PartnerSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wide = isScapeDesktop(context);
+    final rules = ref.watch(rewardRulesProvider);
+    return ListView(
+      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
+      children: [
+        Text(
+          PartnerMessages.rewards,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Os 5% saem da parte da EscapeMatch, por 1 ano. Não dá para indicar a própria casa, e cada casa só entra uma vez.',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.35),
+        ),
+        const SizedBox(height: 16),
+        VenueReferralCode(
+          venueId: snapshot.house.id,
+          singleUnit: (ref.watch(partnerSessionProvider)?.venues.length ?? 0) <= 1,
+        ),
+        const SizedBox(height: 16),
+        RewardsProgramView(
+          rules: rules,
+          forPartner: true,
+          showPersonalProgress: false,
+          onIndicateHouse: () => ref
+              .read(partnerSectionProvider.notifier)
+              .select(PartnerSection.balance),
+          onIndicateFriends: () => ref
+              .read(partnerSectionProvider.notifier)
+              .select(PartnerSection.balance),
+        ),
+      ],
     );
   }
 }

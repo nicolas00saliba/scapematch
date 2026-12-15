@@ -1,3 +1,4 @@
+import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +22,7 @@ import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/reviews/presentation/review_stars.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
@@ -56,8 +58,8 @@ final houseProfileProvider = FutureProvider.autoDispose
     });
 
 /// Perfil da casa, no mesmo espírito de uma loja: capa, marca, endereço,
-/// salas e as próximas vagas. Sem nota, avaliação ou horário de
-/// funcionamento — esses dados não existem.
+/// salas e as próximas vagas. A nota é a média das salas, pesada pela
+/// quantidade de avaliações. Horário de funcionamento não entra aqui.
 class HouseProfileScreen extends ConsumerWidget {
   const HouseProfileScreen({super.key, required this.houseId});
 
@@ -245,6 +247,10 @@ class _HouseInfo extends StatelessWidget {
               letterSpacing: -0.4,
             ),
           ),
+          if (_houseRating(page.catalog.rooms) case final rating?) ...[
+            const SizedBox(height: 8),
+            ReviewOverallLine(average: rating.average, count: rating.count),
+          ],
           if (place.isNotEmpty) ...[
             const SizedBox(height: 4),
             HousePlaceLine(
@@ -359,6 +365,18 @@ class _HouseLists extends ConsumerWidget {
   }
 }
 
+RoomRating? _houseRating(List<EscapeRoom> rooms) {
+  final rated = [
+    for (final room in rooms)
+      if (room.rating != null)
+        (average: room.rating!.average, count: room.rating!.count),
+  ];
+  final average = venueWeightedAverage(rated);
+  if (average == null) return null;
+  final count = rated.fold<int>(0, (sum, room) => sum + room.count);
+  return RoomRating(average: average, count: count);
+}
+
 class _RoomTile extends StatelessWidget {
   const _RoomTile({required this.room, required this.acceptsBookings});
 
@@ -413,6 +431,10 @@ class _RoomTile extends StatelessWidget {
                       Text(
                         '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)}',
                       ),
+                      if (room.rating != null) ...[
+                        const SizedBox(height: 4),
+                        RoomRatingChip(rating: room.rating!, size: 14),
+                      ],
                       if (acceptsBookings && room.pricePublished)
                         Text(
                           '${formatPrice(room.priceCents)} por pessoa',

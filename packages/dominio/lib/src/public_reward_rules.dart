@@ -173,6 +173,100 @@ int _int(Object? value, int fallback) {
   return int.tryParse('$value') ?? fallback;
 }
 
+/// Nível de quem indica amigos. Zero ativo não tem taxa.
+enum FriendReferralTier { none, bronze, silver, gold }
+
+FriendReferralTier friendReferralTier(int active, PublicRewardRules rules) {
+  if (active >= rules.c2cHighActive && rules.c2cHighActive > 0) {
+    return FriendReferralTier.gold;
+  }
+  if (active >= rules.c2cMidActive && rules.c2cMidActive > 0) {
+    return FriendReferralTier.silver;
+  }
+  if (active >= 1) return FriendReferralTier.bronze;
+  return FriendReferralTier.none;
+}
+
+String friendReferralTierLabel(FriendReferralTier tier) {
+  return switch (tier) {
+    FriendReferralTier.none => 'Sem nível',
+    FriendReferralTier.bronze => 'Bronze',
+    FriendReferralTier.silver => 'Prata',
+    FriendReferralTier.gold => 'Ouro',
+  };
+}
+
+/// Frase do degrau atual. Os cortes vêm da regra, não de número solto.
+String friendReferralProgress(int active, PublicRewardRules rules) {
+  final tier = friendReferralTier(active, rules);
+  if (tier == FriendReferralTier.gold) {
+    return 'Ouro. Você está no nível mais alto.';
+  }
+  if (tier == FriendReferralTier.silver) {
+    final left = rules.c2cHighActive - active;
+    final noun = left == 1 ? 'indicado ativo' : 'indicados ativos';
+    final verb = left == 1 ? 'Falta' : 'Faltam';
+    return 'Prata. $verb $left $noun para Ouro.';
+  }
+  if (tier == FriendReferralTier.bronze) {
+    final left = rules.c2cMidActive - active;
+    final noun = left == 1 ? 'indicado ativo' : 'indicados ativos';
+    final verb = left == 1 ? 'Falta' : 'Faltam';
+    return 'Bronze. $verb $left $noun para Prata.';
+  }
+  return 'Falta 1 indicado ativo para o Bronze.';
+}
+
+/// Sorteio padrão do cashback, o mesmo de referral_program_settings.
+/// Pesos somam 1000. A média é 0,9% (90 bps), com teto de 5%.
+const defaultCashbackDistribution = <({int bps, int weight})>[
+  (bps: 50, weight: 700),
+  (bps: 100, weight: 170),
+  (bps: 200, weight: 90),
+  (bps: 500, weight: 40),
+];
+
+/// Média do sorteio, em basis points. Peso zero devolve zero.
+int cashbackExpectedBps(List<({int bps, int weight})> rows) {
+  var weight = 0;
+  var weighted = 0;
+  for (final row in rows) {
+    if (row.weight < 0 || row.bps < 0) {
+      throw ArgumentError('Peso e taxa do sorteio não podem ser negativos.');
+    }
+    weight += row.weight;
+    weighted += row.bps * row.weight;
+  }
+  if (weight == 0) return 0;
+  return weighted ~/ weight;
+}
+
+/// Faixa sorteada a partir de um número de 0 até a soma dos pesos, exclusivo.
+int cashbackBpsForRoll(
+  int roll,
+  List<({int bps, int weight})> rows,
+) {
+  if (rows.isEmpty) {
+    throw ArgumentError('O sorteio precisa de ao menos uma faixa.');
+  }
+  var total = 0;
+  for (final row in rows) {
+    if (row.weight <= 0) {
+      throw ArgumentError('Cada faixa do sorteio precisa de peso.');
+    }
+    total += row.weight;
+  }
+  if (roll < 0 || roll >= total) {
+    throw ArgumentError.value(roll, 'roll', 'fora de 0 a ${total - 1}');
+  }
+  var cursor = 0;
+  for (final row in rows) {
+    cursor += row.weight;
+    if (roll < cursor) return row.bps;
+  }
+  return rows.last.bps;
+}
+
 /// Aplica a leitura. Rede vazia ou falha deixa [current], que é o cache
 /// ou, se nunca houve cache, o padrão do código.
 Future<PublicRewardRules> resolveRewardRules({

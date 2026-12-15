@@ -3,6 +3,7 @@ enum AccountDestination {
   profile,
   partners,
   referral,
+  rewards,
   cards,
   help,
   policies,

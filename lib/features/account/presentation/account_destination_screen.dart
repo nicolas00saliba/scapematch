@@ -15,6 +15,7 @@ import 'package:scapematch/features/onboarding/presentation/onboarding_controlle
 import 'package:scapematch/features/onboarding/presentation/onboarding_messages.dart';
 import 'package:scapematch/features/theme/presentation/theme_choice_control.dart';
 import 'package:scapematch/features/ranking/presentation/room_time_view.dart';
+import 'package:scapematch/features/scape_points/presentation/rewards_program_page.dart';
 import 'package:scapematch/features/scape_points/presentation/scape_points_view.dart';
 import 'package:scapematch/features/wallet/presentation/payment_methods_body.dart';
 import 'package:scapematch/providers/repositories.dart';
@@ -32,6 +33,7 @@ class AccountDestinationScreen extends ConsumerWidget {
       AccountDestination.profile => 'Perfil',
       AccountDestination.partners => 'Meus parceiros de jogo',
       AccountDestination.referral => 'Indique e ganhe',
+      AccountDestination.rewards => 'Programa de recompensas',
       AccountDestination.cards => 'Cartões cadastrados',
       AccountDestination.help => 'Ajuda',
       AccountDestination.policies => 'Termos e políticas',
@@ -100,6 +102,7 @@ class AccountDestinationScreen extends ConsumerWidget {
               ]
             : [const Text('Ainda não há parceiros de jogo nesta conta.')],
       AccountDestination.referral => [const ScapePointsBody()],
+      AccountDestination.rewards => [const RewardsProgramPage()],
       AccountDestination.cards => [const PaymentMethodsBody()],
       AccountDestination.help => [
         if (showsIntroReplay(ref.watch(onboardingModeProvider))) ...[

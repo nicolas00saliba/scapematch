@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:scapematch/features/scape_points/presentation/rewards_program_view.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
@@ -48,6 +50,8 @@ class HomeScreen extends ConsumerWidget {
                 SizedBox(height: 12),
                 PromoCarousel(),
               ],
+              const SizedBox(height: 12),
+              RewardsBanner(onTap: () => context.push('/account/rewards')),
               if (!desktop) ...const [SizedBox(height: 12), NewsSection()],
               const SizedBox(height: 12),
               const HousesSection(),

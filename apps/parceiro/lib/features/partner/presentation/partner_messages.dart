@@ -71,6 +71,7 @@ abstract final class PartnerMessages {
   static const invoices = 'Notas fiscais';
   static const reviews = 'Avaliações';
   static const ranking = 'Ranking';
+  static const rewards = 'Recompensas';
   static const rooms = 'Salas';
   static const agenda = 'Agenda';
   static const agendaList = 'Lista';

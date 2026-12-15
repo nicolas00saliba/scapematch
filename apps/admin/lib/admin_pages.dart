@@ -832,7 +832,7 @@ class _RegrasPageState extends ConsumerState<RegrasPage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'A flag nasce desligada. Os pontos do marco são sem lastro, como boas-vindas e promoção: só desconto, até o teto. Não pagam a vaga inteira. Casa com uma sala não ganha o marco de fechar a casa.',
+                  'A flag nasce desligada. Com ela desligada, o saldo, inclusive o marco do passaporte, pode pagar a vaga inteira. Casa com uma sala não ganha o marco de fechar a casa.',
                   key: Key('admin-passaporte-intro'),
                 ),
                 SwitchListTile(

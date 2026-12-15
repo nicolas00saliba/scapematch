@@ -64,7 +64,7 @@ class PassportCard extends StatelessWidget {
               ],
               const SizedBox(height: 8),
               const Text(
-                'Os pontos do passaporte são promoção: viram desconto na sua parte, até o teto do resgate. Não pagam a vaga inteira.',
+                'Os pontos do passaporte entram no saldo. Dá para pagar a vaga inteira ou só uma parte, sem mínimo.',
               ),
               const SizedBox(height: 12),
               if (book.stamps.isEmpty)

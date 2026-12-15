@@ -13,6 +13,7 @@ import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
+import 'package:scapematch/features/reviews/presentation/review_stars.dart';
 
 /// Largura fixa do cartão no carrossel.
 const roomCardWidth = 300.0;
@@ -67,6 +68,7 @@ double roomCardHeight(
       ) +
       2 +
       _textHeight(range, _rangeStyle(theme), scaler, contentWidth, 1) +
+      (listing.room.hasRating ? 8 + scaler.scale(20) : 0) +
       8 +
       footer +
       _pad;
@@ -138,6 +140,10 @@ class RoomCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: _rangeStyle(theme),
                   ),
+                  if (room.rating != null) ...[
+                    const SizedBox(height: 4),
+                    RoomRatingChip(rating: room.rating!, size: 16),
+                  ],
                   const SizedBox(height: 8),
                   _RoomFooter(listing: listing),
                 ],

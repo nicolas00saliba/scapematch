@@ -27,7 +27,7 @@ void main() {
       'amount_cents': 500,
     });
     expect(entry.title, 'Passaporte de salas');
-    expect(entry.detail, contains('Não paga a vaga inteira'));
+    expect(entry.detail, contains('pode pagar a vaga inteira'));
     final back = ScapePointEntry.fromJson({
       'kind': 'reversal',
       'program': 'passport',
@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Código FOTO7A2C'), findsOneWidget);
     expect(find.text('5 salas · 500 pontos · em aberto'), findsOneWidget);
     expect(
-      find.textContaining('Não pagam a vaga inteira'),
+      find.textContaining('pagar a vaga inteira'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('passport-sample')), findsOneWidget);
