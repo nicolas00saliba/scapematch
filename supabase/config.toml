@@ -124,3 +124,15 @@ skip_nonce_check = false
 # só então tira o login do Auth com a chave de serviço do projeto.
 [functions.delete-account]
 verify_jwt = true
+
+# O cron manda x-calendar-sync-secret, não um JWT.
+[functions.calendar-sync]
+verify_jwt = false
+
+# O dono manda o JWT e pede a busca de uma sala agora.
+[functions.calendar-sync-now]
+verify_jwt = true
+
+# O Google Agenda assina o link sem JWT. O token no query é a chave.
+[functions.calendar-feed]
+verify_jwt = false

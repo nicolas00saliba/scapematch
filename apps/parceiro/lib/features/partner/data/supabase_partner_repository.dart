@@ -512,7 +512,14 @@ class SupabasePartnerRepository implements PartnerDesk {
         .eq('starts_at', startsAt.toUtc().toIso8601String())
         .isFilter('cancelled_at', null);
     if (taken.isNotEmpty) return 'Essa sala já tem sessão nesse horário.';
-    await addSlot(roomId: roomId, startsAt: startsAt);
+    try {
+      await addSlot(roomId: roomId, startsAt: startsAt);
+    } on PostgrestException catch (error) {
+      if (error.message.contains('ocupado na agenda da casa')) {
+        return 'Esse horário está ocupado na agenda da casa.';
+      }
+      rethrow;
+    }
     return null;
   }
 

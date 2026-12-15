@@ -29,6 +29,9 @@ CreateGroupFailureReason createGroupFailure(String text) {
   if (text.contains('too close')) {
     return CreateGroupFailureReason.tooCloseToStart;
   }
+  if (text.contains('ocupado na agenda da casa')) {
+    return CreateGroupFailureReason.houseCalendarBusy;
+  }
   if (text.contains('overlap')) {
     return CreateGroupFailureReason.overlapsAnotherGroup;
   }
