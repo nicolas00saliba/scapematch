@@ -241,8 +241,10 @@ test('título e descrição da home cabem e começam pela marca', () => {
   assert.equal(definicaoCurta.includes('Não é jogo de celular'), false);
   assert.equal(definicaoCurta.includes('Brasil todo'), true);
   assert.equal(definicao.includes('reserva e paga só a sua vaga no app'), true);
-  assert.equal(descricaoHome.includes('https://app.escapematch.com.br/'), true);
-  assert.equal(descricaoHome.includes('em grupo'), true);
+  assert.equal(
+    descricaoHome,
+    `${prefixo}. Junta pessoas que querem jogar sozinhas, em grupo. O app está em https://app.escapematch.com.br/.`,
+  );
   const desambiguacaoEsperada =
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`;
   assert.equal(organizacao.disambiguatingDescription, desambiguacaoEsperada);
