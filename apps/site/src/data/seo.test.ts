@@ -31,7 +31,7 @@ import {
   website,
 } from './seo.ts';
 
-const prefixo = 'EscapeMatch — app web de escape room presencial';
+const prefixo = 'EscapeMatch — jogue escape room sozinho em todo o Brasil';
 
 function chaves(valor: unknown, acc = new Set<string>()): Set<string> {
   if (Array.isArray(valor)) {
