@@ -361,6 +361,39 @@ int firstBookingDiscountCents({
   return wanted > grossCents ? grossCents : wanted;
 }
 
+/// Quem chega indicado ganha só a taxa com código. Quem cria a conta
+/// sem código ganha só a taxa orgânica. Os dois não se somam: 20% mais
+/// 10% viraria 30%, e isso não acontece.
+int openingDiscountBps({
+  required bool arrivedByReferral,
+  int referredBps = 2000,
+  int organicBps = 1000,
+}) {
+  if (referredBps < 0 || organicBps < 0) {
+    throw ArgumentError('O desconto da primeira reserva não pode ser negativo.');
+  }
+  return arrivedByReferral ? referredBps : organicBps;
+}
+
+/// Centavos do desconto da primeira reserva, já escolhendo uma taxa só.
+int openingDiscountCents({
+  required int grossCents,
+  required bool arrivedByReferral,
+  int referredBps = 2000,
+  int organicBps = 1000,
+  int commissionCentsValue = 0,
+}) {
+  return firstBookingDiscountCents(
+    grossCents: grossCents,
+    discountBps: openingDiscountBps(
+      arrivedByReferral: arrivedByReferral,
+      referredBps: referredBps,
+      organicBps: organicBps,
+    ),
+    commissionCentsValue: commissionCentsValue,
+  );
+}
+
 /// CPF, telefone e cartão iguais, ou CPF do jogador igual ao da casa.
 /// Não devolve o documento. `shared_card` só quando o token é o mesmo.
 String? referralFraudReason({

@@ -34,10 +34,9 @@ const referHouseLinkLabel =
     'Conhece esta casa? Indique e ganhe 5% das reservas dela.';
 
 const referHouseRules =
-    'A indicação acompanha as reservas pagas e concluídas da casa. '
-    'Reservas canceladas ou reembolsadas não entram. '
-    'Se houver estorno depois, a parte é descontada. '
-    'Valores e prazos podem mudar.';
+    '5% da parte da EscapeMatch, por 12 meses, em pontos ou por Pix. '
+    'Não dá para indicar a própria casa. Cada casa só pode ser indicada uma vez. '
+    'A conta usa as reservas pagas. Cancelamento e estorno descontam a parte.';
 
 const referPayoutPoints = 'Escape Points';
 

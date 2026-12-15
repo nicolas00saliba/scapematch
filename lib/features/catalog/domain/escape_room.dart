@@ -29,6 +29,7 @@ class EscapeRoom {
     this.logoAsset = '',
     this.logoOnDark = false,
     this.featuredRank,
+    this.rating,
   });
 
   final String id;
@@ -82,6 +83,11 @@ class EscapeRoom {
   /// Ordem de destaque escolhida no Admin. Nulo fica na ordem comum.
   final int? featuredRank;
 
+  /// Média e quantidade. Nulo quando a sala ainda não tem avaliação.
+  final RoomRating? rating;
+
+  bool get hasRating => rating != null && rating!.count > 0;
+
   RoomPicture? get cover => pictures.isEmpty ? null : pictures.first;
 
   Uint8List? pictureBytes(RoomFrame frame) => cover?.bytesFor(frame);
@@ -120,6 +126,44 @@ class EscapeRoom {
       logoAsset: logoAsset,
       logoOnDark: logoOnDark,
       featuredRank: featuredRank,
+      rating: rating,
     );
   }
+
+  EscapeRoom withRating(RoomRating? next) {
+    return EscapeRoom(
+      id: id,
+      houseId: houseId,
+      name: name,
+      theme: theme,
+      category: category,
+      capacity: capacity,
+      durationMinutes: durationMinutes,
+      difficulty: difficulty,
+      priceCents: priceCents,
+      gameType: gameType,
+      minimumPlayers: minimumPlayers,
+      cancelWindow: cancelWindow,
+      accent: accent,
+      pictures: pictures,
+      photoAssets: photoAssets,
+      photoUrls: photoUrls,
+      pricePublished: pricePublished,
+      logoAsset: logoAsset,
+      logoOnDark: logoOnDark,
+      featuredRank: featuredRank,
+      rating: next,
+    );
+  }
+}
+
+/// Média em estrelas e quantidade de avaliações visíveis.
+class RoomRating {
+  const RoomRating({required this.average, required this.count});
+
+  final double average;
+  final int count;
+
+  String get averageLabel =>
+      average.toStringAsFixed(1).replaceAll('.', ',');
 }

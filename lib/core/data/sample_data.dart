@@ -971,7 +971,18 @@ EscapeRoom _room(
     photoAssets: photoAssets,
     logoAsset: house.logoAsset,
     logoOnDark: house.logoOnDark,
+    rating: demoRoomRating(id),
   );
+}
+
+/// Nota de exemplo, estável por sala. A vitrine real lê o agregado do banco.
+RoomRating demoRoomRating(String id) {
+  var hash = 0;
+  for (final unit in id.codeUnits) {
+    hash = (hash * 33 + unit) & 0x7fffffff;
+  }
+  final halves = 7 + (hash % 4);
+  return RoomRating(average: halves / 2, count: 6 + (hash % 29));
 }
 
 class _SampleSchedule {

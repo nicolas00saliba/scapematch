@@ -94,8 +94,11 @@ class SupabasePartnerRepository implements PartnerDesk {
         .from('rooms')
         .select(roomColumns)
         .eq('venue_id', houseId);
-    final rooms = [for (final row in roomRows) roomFromRow(row)]
-      ..sort((a, b) => a.name.compareTo(b.name));
+    final rooms =
+        await attachRoomRatings(scapeSupabase, [
+          for (final row in roomRows) roomFromRow(row),
+        ])
+          ..sort((a, b) => a.name.compareTo(b.name));
     final roomIds = [for (final room in rooms) room.id];
     final sessionRows = roomIds.isEmpty
         ? const <Map<String, dynamic>>[]

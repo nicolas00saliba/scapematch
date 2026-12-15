@@ -342,7 +342,7 @@ String formatBasisPoints(int bps) {
 
 /// Lembrete do campo em que a pessoa cola o código de quem indicou.
 String referralCodeHint(PublicRewardRules rules) {
-  return 'Com o código, ${formatBasisPoints(rules.firstBookingDiscountBps)} de desconto na primeira sessão. Sem código, ${formatBasisPoints(rules.organicFirstBookingDiscountBps)}.';
+  return 'Com o código, ${formatBasisPoints(rules.firstBookingDiscountBps)} de desconto na primeira sessão. Sem código, ${formatBasisPoints(rules.organicFirstBookingDiscountBps)}. Os dois não se somam.';
 }
 
 /// Lembrete embaixo do código que a pessoa compartilha.

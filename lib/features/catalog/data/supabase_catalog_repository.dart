@@ -242,27 +242,27 @@ class SupabaseCatalogRepository implements CatalogRepository {
               .inFilter('room_id', roomIds.toList())
               .isFilter('cancelled_at', null);
     final photoUrls = await _photos.forRooms(roomIds);
+    final built = [
+      for (final row in rooms)
+        roomFromRow(
+          row,
+          photoUrls: [
+            for (final url in photoUrls[row['id'] as String] ?? const <String>[])
+              if (!url.startsWith('assets/')) url,
+          ],
+          photoAssets: [
+            for (final url in photoUrls[row['id'] as String] ?? const <String>[])
+              if (url.startsWith('assets/')) url,
+          ],
+        ),
+    ];
+    final rated = await attachRoomRatings(_client, built);
     return _CatalogSnap(
       cities: {for (final row in cities) row['id'] as String: cityFromRow(row)},
       houses: {
         for (final row in openVenues) row['id'] as String: houseFromRow(row),
       },
-      rooms: {
-        for (final row in rooms)
-          row['id'] as String: roomFromRow(
-            row,
-            photoUrls: [
-              for (final url
-                  in photoUrls[row['id'] as String] ?? const <String>[])
-                if (!url.startsWith('assets/')) url,
-            ],
-            photoAssets: [
-              for (final url
-                  in photoUrls[row['id'] as String] ?? const <String>[])
-                if (url.startsWith('assets/')) url,
-            ],
-          ),
-      },
+      rooms: {for (final room in rated) room.id: room},
       slots: [
         for (final row in sessions)
           if (row['starts_at'] != null)
@@ -394,6 +394,38 @@ EscapeRoom roomFromRow(
     photoUrls: photoUrls,
     photoAssets: photoAssets,
   );
+}
+
+/// Lê o agregado público. Flag desligada ou falha de rede deixa a sala sem nota.
+Future<List<EscapeRoom>> attachRoomRatings(
+  SupabaseClient client,
+  List<EscapeRoom> rooms,
+) async {
+  if (rooms.isEmpty) return rooms;
+  try {
+    final rows = await client
+        .from('room_rating_rollups')
+        .select('room_id, review_count, sum_overall')
+        .inFilter('room_id', [for (final room in rooms) room.id]);
+    final byId = <String, RoomRating>{};
+    for (final row in rows) {
+      final count = intOf(row['review_count']);
+      if (count <= 0) continue;
+      final id = row['room_id'];
+      if (id is! String) continue;
+      byId[id] = RoomRating(
+        average: doubleOf(row['sum_overall']) / count,
+        count: count,
+      );
+    }
+    if (byId.isEmpty) return rooms;
+    return [
+      for (final room in rooms)
+        byId[room.id] == null ? room : room.withRating(byId[room.id]),
+    ];
+  } on Object {
+    return rooms;
+  }
 }
 
 Difficulty difficultyOf(String raw) {

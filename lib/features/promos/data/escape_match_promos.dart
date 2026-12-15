@@ -42,7 +42,7 @@ List<EscapeMatchPromo> escapeMatchPromos(PublicRewardRules rules) {
       title: '$organic na primeira reserva',
       kicker: 'Primeira sessão',
       detail:
-          'Quem cria a conta ganha $organic. Com código de indicação, $withCode.',
+          'Sem código, $organic. Com código, $withCode no lugar dos $organic. Não soma.',
       action: 'Criar conta',
       route: '/cadastro',
     ),

@@ -67,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Com o código, 20% de desconto na primeira sessão. Sem código, 10%.',
+        'Com o código, 20% de desconto na primeira sessão. Sem código, 10%. Os dois não se somam.',
       ),
       findsOneWidget,
     );
@@ -88,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Com o código, 20% de desconto na primeira sessão. Sem código, 10%.',
+        'Com o código, 20% de desconto na primeira sessão. Sem código, 10%. Os dois não se somam.',
       ),
       findsOneWidget,
     );
