@@ -61,17 +61,17 @@ class ScapeWallet {
 
   String get tierProgress {
     if (activeReferrals >= goldAt && goldAt > 0) {
-      return 'Comissão atual $tierLabel. Este é o nível mais alto.';
+      return 'Taxa atual $tierLabel. Este é o nível mais alto.';
     }
     if (activeReferrals >= silverAt) {
       final left = goldAt - activeReferrals;
-      return 'Comissão atual $tierLabel. Faltam $left indicados ativos para o próximo nível.';
+      return 'Taxa atual $tierLabel. Faltam $left indicados ativos para o próximo nível.';
     }
     if (activeReferrals >= 1) {
       final left = silverAt - activeReferrals;
-      return 'Comissão atual $tierLabel. Faltam $left indicados ativos para o próximo nível.';
+      return 'Taxa atual $tierLabel. Faltam $left indicados ativos para o próximo nível.';
     }
-    return 'Falta 1 indicado ativo para começar a ganhar comissão.';
+    return 'Falta 1 indicado ativo para começar a ganhar com a indicação.';
   }
 
   int get availableCents => availablePoints * pointValueCents;
@@ -217,11 +217,11 @@ class ScapePointEntry {
             : program == 'cashback'
             ? 'Do que você pagou nesta reserva. Fica pendente por 30 dias.'
             : program == 'passport'
-            ? 'Marco do passaporte. Vira desconto, até o teto. Não paga a vaga inteira.'
+            ? 'Marco do passaporte. Entra no saldo e pode pagar a vaga inteira ou parte dela.'
             : 'Ficam pendentes por 30 dias.',
       'release' =>
         program == 'passport'
-            ? 'Disponíveis como desconto, até o teto do resgate.'
+            ? 'Disponíveis para pagar a vaga, inteira ou em parte.'
             : 'Disponíveis para pagar sala.',
       'reversal' => 'O pagamento da reserva foi estornado.',
       'redemption' => 'Abatidos da sua parte. A casa recebe o valor cheio.',
