@@ -325,6 +325,17 @@ def e_tipo(bloco: dict, tipo: str) -> bool:
     return valor == tipo
 
 
+def exigir_faq_visivel(html: str, rota: str) -> None:
+    faqs = [bloco for bloco in blocos_ld(html) if e_tipo(bloco, "FAQPage")]
+    if len(faqs) != 1:
+        falha(f"{rota} saiu com {len(faqs)} FAQPage")
+    visivel = texto_visivel(html)
+    for item in faqs[0].get("mainEntity", []):
+        pergunta = item.get("name") or ""
+        if pergunta not in visivel:
+            falha(f"{rota} FAQPage com pergunta fora do HTML visível: {pergunta}")
+
+
 def exigir_faq(html: str, rota: str, perguntas: tuple[str, ...]) -> None:
     faqs = [bloco for bloco in blocos_ld(html) if e_tipo(bloco, "FAQPage")]
     if len(faqs) != 1:
@@ -1097,6 +1108,13 @@ def main() -> None:
     guia_cwb_html = arquivo("/guia/escape-room-sozinho-curitiba").read_text()
     if not guia_cwb_html.split("<h1>", 1)[1].split("</p>", 1)[0].count(FRASE_POSICIONAMENTO):
         falha("o primeiro parágrafo de Curitiba não traz a definição")
+    for rota in ROTAS:
+        if not rota.startswith("/guia"):
+            continue
+        html_guia = arquivo(rota).read_text()
+        if '"@type":"FAQPage"' not in html_guia:
+            continue
+        exigir_faq_visivel(html_guia, rota)
     if "Atualizado em" not in sozinho:
         falha("o guia escape room sozinho saiu sem data visível")
     if "https://www.escapersbr.com/" not in sozinho or GRUPO_WHATSAPP not in sozinho:
