@@ -111,11 +111,8 @@ class _CalendarConnectPageState extends ConsumerState<CalendarConnectPage> {
         try {
           var link = await repo.connect(draft);
           if (!hadExport) {
-            final token = await repo.rotateExport(link.id);
-            link = link.copyWith(
-              exportUrl: calendarFeedUrl(token),
-              hasExport: true,
-            );
+            final url = await repo.rotateExport(link.id);
+            link = link.copyWith(exportUrl: url, hasExport: true);
           }
           final upcoming = await repo.preview(draft.roomId);
           return link.copyWith(upcoming: upcoming, clearError: true);
@@ -124,10 +121,9 @@ class _CalendarConnectPageState extends ConsumerState<CalendarConnectPage> {
         }
       },
       onRotate: (connectionId) async {
-        final token = await ref
+        return ref
             .read(calendarSyncRepositoryProvider)
             .rotateExport(connectionId);
-        return calendarFeedUrl(token);
       },
       onSync: (connectionId) async {
         final repo = ref.read(calendarSyncRepositoryProvider);

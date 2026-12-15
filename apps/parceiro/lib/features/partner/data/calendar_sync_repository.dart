@@ -38,6 +38,11 @@ abstract class CalendarSyncRepository {
 }
 
 final calendarSyncRepositoryProvider = Provider<CalendarSyncRepository>((ref) {
+  // No release de demonstração este if é constante: o compilador corta
+  // a classe que cita o endereço do Supabase.
+  if (kAppMode == AppMode.demo) {
+    return MemoryCalendarSyncRepository();
+  }
   if (kAllowSampleData && !ref.watch(backendPlanProvider).connectsSupabase) {
     return MemoryCalendarSyncRepository();
   }
@@ -71,7 +76,7 @@ class MemoryCalendarSyncRepository implements CalendarSyncRepository {
       hasExport: true,
       busyCount: 0,
       groupOverlapCount: 0,
-      exportUrl: calendarFeedUrl(token),
+      exportUrl: _demoFeedUrl(token),
     );
     _links[draft.roomId] = link;
     return link;
@@ -97,10 +102,10 @@ class MemoryCalendarSyncRepository implements CalendarSyncRepository {
       (_) => _random.nextInt(16).toRadixString(16),
     ).join();
     _links[link.roomId] = link.copyWith(
-      exportUrl: calendarFeedUrl(token),
+      exportUrl: _demoFeedUrl(token),
       hasExport: true,
     );
-    return token;
+    return _demoFeedUrl(token);
   }
 
   @override
@@ -197,7 +202,7 @@ class SupabaseCalendarSyncRepository implements CalendarSyncRepository {
       'rotate_calendar_export_token',
       params: {'p_connection_id': connectionId},
     );
-    return '$token';
+    return _liveFeedUrl('$token');
   }
 
   @override
@@ -216,6 +221,14 @@ class SupabaseCalendarSyncRepository implements CalendarSyncRepository {
       );
     }
   }
+}
+
+String _demoFeedUrl(String token) {
+  return 'https://parceiro-demo.escapematch.com.br/calendar-feed?token=$token';
+}
+
+String _liveFeedUrl(String token) {
+  return '$scapeSupabaseUrl/functions/v1/calendar-feed?token=$token';
 }
 
 RoomCalendarLink _link(Map<String, dynamic> row) {

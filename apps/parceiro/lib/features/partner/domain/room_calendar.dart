@@ -1,5 +1,3 @@
-import 'package:scapematch/core/supabase/scape_backend.dart';
-
 /// O que a casa vê de uma sala, sem o endereço secreto.
 class RoomCalendarLink {
   const RoomCalendarLink({
@@ -88,8 +86,4 @@ class CalendarRoomChoice {
   final int durationMinutes;
   final int accent;
   final RoomCalendarLink? link;
-}
-
-String calendarFeedUrl(String token) {
-  return '$scapeSupabaseUrl/functions/v1/calendar-feed?token=$token';
 }
