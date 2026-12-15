@@ -13,6 +13,13 @@ grant execute on function public.admin_approve_house_referral_payout(uuid) to an
 grant execute on function public.admin_house_referral_settings() to anon;
 grant execute on function public.admin_set_house_referral_settings(integer, text, text, integer) to anon;
 
+-- Catálogo de casas (5 funções).
+grant execute on function public.search_venue_catalog(text) to anon;
+grant execute on function public.suggest_catalog_matches(text, text) to anon;
+grant execute on function public.submit_catalog_claim(uuid, text, text, text, numeric, text) to anon;
+grant execute on function public.request_catalog_play(uuid) to anon;
+grant execute on function public.admin_catalog_play_requests() to anon;
+
 \ir ../migrations/20261215100000_house_referral_revoke_anon.sql
 
 do $$
@@ -27,7 +34,12 @@ begin
     'public.admin_house_referral_payouts()',
     'public.admin_approve_house_referral_payout(uuid)',
     'public.admin_house_referral_settings()',
-    'public.admin_set_house_referral_settings(integer, text, text, integer)'
+    'public.admin_set_house_referral_settings(integer, text, text, integer)',
+    'public.search_venue_catalog(text)',
+    'public.suggest_catalog_matches(text, text)',
+    'public.submit_catalog_claim(uuid, text, text, text, numeric, text)',
+    'public.request_catalog_play(uuid)',
+    'public.admin_catalog_play_requests()'
   ] loop
     if pg_catalog.has_function_privilege('anon', v_fn, 'execute') then
       raise exception 'anon ainda executa %', v_fn;
