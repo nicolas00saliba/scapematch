@@ -73,7 +73,7 @@ export const descricaoMarca =
 export const fraseNaoGestao =
   'Não é um sistema de gestão para estabelecimentos.';
 
-export const tituloHome = 'EscapeMatch — app web de escape room presencial';
+export const tituloHome = 'EscapeMatch — jogue escape room sozinho em todo o Brasil';
 
 export const descricaoHome =
   `${tituloHome}. Junta pessoas que querem jogar sozinhas, em grupo. O app está em https://app.escapematch.com.br/.`;

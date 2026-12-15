@@ -81,7 +81,7 @@ SAME_AS = [INSTAGRAM, MEETUP, LINKTREE]
 ORG_ID = "https://escapematch.com.br/#organization"
 SITE_ID = "https://escapematch.com.br/#website"
 APP_ID = "https://app.escapematch.com.br/#app"
-PREFIXO_HOME = "EscapeMatch — app web de escape room presencial"
+PREFIXO_HOME = "EscapeMatch — jogue escape room sozinho em todo o Brasil"
 TITULO_HOME = PREFIXO_HOME
 DEFINICAO = (
     "EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo."
