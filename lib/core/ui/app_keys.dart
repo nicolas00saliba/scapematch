@@ -7,6 +7,7 @@ abstract final class AppKeys {
   static const gameTypeChipBar = Key('game-type-chip-bar');
   static const groupWindow = Key('group-window');
   static const findGroup = Key('find-group');
+  static const storeLaunchBanner = Key('store-launch-banner');
   static const createGroup = Key('create-group');
   static const splash = Key('splash');
   static const onboardingBack = Key('onboarding-back');

@@ -5,6 +5,7 @@ import 'package:scapematch/features/scape_points/presentation/rewards_program_vi
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
+import 'package:scapematch/features/home/presentation/store_launch_banner.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/presentation/houses_section.dart';
@@ -29,36 +30,62 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final desktop = isScapeDesktop(context);
     final showPromos = ref.watch(visiblePromoFlyersProvider).isNotEmpty;
+    final showLaunch = ref.watch(storeLaunchVisibleProvider);
+    // No site a faixa substitui os 60px do selo de demonstração.
+    // No celular ela entra no lugar do respiro de 8px e dos vãos de 6px,
+    // para promoções continuarem aparecendo na primeira tela.
     return AppScaffold(
       body: PullToRefresh(
         onRefresh: () => _reload(ref),
         child: SingleChildScrollView(
           physics: pullToRefreshPhysics,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          padding: const EdgeInsets.only(bottom: 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _HomeHeader(showWordmark: !desktop),
-              const SizedBox(height: 6),
-              const ExampleDataBanner(),
-              const SizedBox(height: 6),
-              FindGroupsSection(
-                belowSearch: desktop ? const _DesktopHighlights() : null,
+              if (showLaunch) StoreLaunchBanner(embedDemoChip: desktop),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  showLaunch && !desktop ? 0 : 8,
+                  16,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _HomeHeader(showWordmark: !desktop),
+                    if (!showLaunch || !desktop) ...[
+                      if (!(showLaunch && !desktop)) const SizedBox(height: 6),
+                      const ExampleDataBanner(),
+                      if (!(showLaunch && !desktop)) const SizedBox(height: 6),
+                    ],
+                    FindGroupsSection(
+                      belowSearch: desktop ? const _DesktopHighlights() : null,
+                    ),
+                    if (!desktop && showPromos) ...const [
+                      SizedBox(height: 12),
+                      PromoCarousel(),
+                    ],
+                    const SizedBox(height: 12),
+                    RewardsBanner(
+                      onTap: () => context.push('/account/rewards'),
+                    ),
+                    if (!desktop) ...const [
+                      SizedBox(height: 12),
+                      NewsSection(),
+                    ],
+                    const SizedBox(height: 12),
+                    const HousesSection(),
+                    const SizedBox(height: 16),
+                    const OtherHousesSection(),
+                    const SizedBox(height: 12),
+                    const RoomsCarousel(),
+                  ],
+                ),
               ),
-              if (!desktop && showPromos) ...const [
-                SizedBox(height: 12),
-                PromoCarousel(),
-              ],
-              const SizedBox(height: 12),
-              RewardsBanner(onTap: () => context.push('/account/rewards')),
-              if (!desktop) ...const [SizedBox(height: 12), NewsSection()],
-              const SizedBox(height: 12),
-              const HousesSection(),
-              const SizedBox(height: 16),
-              const OtherHousesSection(),
-              const SizedBox(height: 12),
-              const RoomsCarousel(),
             ],
           ),
         ),
