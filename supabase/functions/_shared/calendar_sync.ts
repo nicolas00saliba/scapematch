@@ -62,6 +62,7 @@ export async function handleCalendarSync(
     secretCache?: SecretCache;
     now?: Date;
     fetch?: typeof fetch;
+    budgetMs?: number;
   },
 ): Promise<Response> {
   if (req.method !== "POST" && req.method !== "GET") {
@@ -84,10 +85,12 @@ export async function handleCalendarSync(
   }
   const now = deps.now ?? new Date();
   const rows = await loadConnections(deps.admin);
+  const deadline = Date.now() + (deps.budgetMs ?? cronBudgetMs);
   let synced = 0;
   let failed = 0;
   for (const row of rows) {
     if (!isDue(row, now)) continue;
+    if (Date.now() >= deadline) break;
     const error = await syncOne(deps.admin, row, deps.fetch ?? fetch, now);
     if (error) failed++;
     else synced++;
@@ -124,8 +127,7 @@ export async function handleCalendarSyncNow(
   if (allowed.error || allowed.data == null) {
     return json({ error: "Sem permissão para esta sala." }, 403);
   }
-  const rows = await loadConnections(deps.admin);
-  const row = rows.find((item) => item.id === connectionId);
+  const row = await loadConnectionById(deps.admin, connectionId);
   if (!row) return json({ error: "Conexão não encontrada." }, 404);
   const error = await syncOne(deps.admin, row, deps.fetch ?? fetch, deps.now ?? new Date());
   if (error) return json({ error }, 422);
@@ -231,6 +233,13 @@ async function syncOne(
       .maybeSingle();
     const secret = ((secretRow.data as { secret?: string } | null)?.secret ?? "").trim();
     const duration = await roomDuration(admin, row.room_id);
+    // Antes do fetch: se a função morrer no meio, esta sala não continua
+    // na frente da fila (last_synced_at antigo) no próximo ciclo.
+    const started = await admin.rpc("mark_calendar_sync_error", {
+      p_connection_id: row.id,
+      p_error: "Busca em andamento.",
+    });
+    if (started.error) return "Não foi possível registrar a busca.";
     const blocks = await pullBlocks(row, secret, duration, fetchImpl, now);
     const replaced = await admin.rpc("replace_calendar_busy", {
       p_connection_id: row.id,
@@ -360,21 +369,32 @@ export async function fetchPublicText(
   deps: {
     lookup?: (host: string) => Promise<string[]>;
     request?: (target: PinnedRequest) => Promise<PinnedResponse>;
+    requestTimeoutMs?: number;
   } = {},
 ): Promise<string> {
   let current = assertPublicHttps(raw);
   const lookup = deps.lookup ?? defaultLookup;
   const request = deps.request ?? requestPinned;
+  const timeoutMs = deps.requestTimeoutMs ?? requestBudgetMs;
   for (let hop = 0; hop < 3; hop++) {
-    const ip = await resolvePublicIp(current.hostname, lookup);
+    const hopDeadline = Date.now() + timeoutMs;
+    const ip = await withDeadline(
+      resolvePublicIp(current.hostname, lookup),
+      hopDeadline,
+      () => {},
+    );
     const port = current.port === "" ? 443 : Number(current.port);
     const path = `${current.pathname || "/"}${current.search}`;
-    const response = await request({
-      ip,
-      port,
-      serverName: stripIpBrackets(current.hostname),
-      path,
-    });
+    const response = await withDeadline(
+      request({
+        ip,
+        port,
+        serverName: stripIpBrackets(current.hostname),
+        path,
+      }),
+      hopDeadline,
+      () => {},
+    );
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
       if (!location) throw new Error("A agenda redirecionou sem destino.");
@@ -409,32 +429,138 @@ async function resolvePublicIp(
   return stripIpBrackets(addresses[0]);
 }
 
+// O edge-runtime (supabase/edge-runtime, ext/runtime) registra deno_net e
+// deno_tls, então Deno.connect, Deno.startTls e Deno.resolveDns existem no
+// fonte atual. O Deno Deploy clássico, cuja fatia de API o runtime segue,
+// proíbe Deno.connect na porta 443. Se essa conexão for recusada, a busca
+// cai no fetch com redirect manual, depois do DNS já validado. Falha de DNS
+// vira erro da sala, não uma lista vazia.
+const requestBudgetMs = 15_000;
+const cronBudgetMs = 100_000;
+
 async function defaultLookup(host: string): Promise<string[]> {
-  const [v4, v6] = await Promise.all([
-    Deno.resolveDns(host, "A").catch(() => [] as string[]),
-    Deno.resolveDns(host, "AAAA").catch(() => [] as string[]),
-  ]);
-  return [...v4, ...v6];
+  const resolve = Deno.resolveDns;
+  if (typeof resolve === "function") {
+    try {
+      const [v4, v6] = await Promise.all([
+        resolve(host, "A").catch((error: unknown) => {
+          if (isMissingDnsApi(error)) throw error;
+          return [] as string[];
+        }),
+        resolve(host, "AAAA").catch((error: unknown) => {
+          if (isMissingDnsApi(error)) throw error;
+          return [] as string[];
+        }),
+      ]);
+      const ips = [...v4, ...v6].filter((item) => isIpLiteral(item));
+      if (ips.length === 0) {
+        throw new Error("Não foi possível resolver o endereço da agenda.");
+      }
+      return ips;
+    } catch (error) {
+      if (!isMissingDnsApi(error)) {
+        if (error instanceof Error && error.message.startsWith("Não foi possível resolver")) {
+          throw error;
+        }
+        throw new Error("Não foi possível resolver o endereço da agenda.");
+      }
+    }
+  }
+  return lookupViaDnsOverHttps(host);
+}
+
+function isMissingDnsApi(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /not implemented|not supported|not a function|op_dns|resolveDns/i.test(message);
+}
+
+async function lookupViaDnsOverHttps(host: string): Promise<string[]> {
+  const ips: string[] = [];
+  for (const type of ["A", "AAAA"]) {
+    const url =
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`;
+    const response = await fetch(url, {
+      headers: { accept: "application/dns-json" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (response.status !== 200) {
+      throw new Error("Não foi possível resolver o endereço da agenda.");
+    }
+    const payload = await response.json() as { Answer?: { data?: string }[] };
+    for (const answer of payload.Answer ?? []) {
+      if (answer.data && isIpLiteral(answer.data)) ips.push(answer.data);
+    }
+  }
+  if (ips.length === 0) {
+    throw new Error("Não foi possível resolver o endereço da agenda.");
+  }
+  return ips;
 }
 
 async function requestPinned(target: PinnedRequest): Promise<PinnedResponse> {
-  const tcp = await Deno.connect({
-    hostname: target.ip,
-    port: target.port,
-    transport: "tcp",
-  });
-  const tls = await Deno.startTls(tcp, { hostname: target.serverName });
+  const connect = Deno.connect;
+  const startTls = Deno.startTls;
+  if (typeof connect !== "function" || typeof startTls !== "function") {
+    return requestViaFetch(target);
+  }
   try {
+    return await requestPinnedSocket(target, connect, startTls);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/443|prohibit|not supported|not implemented/i.test(message) &&
+      !message.includes("não respondeu a tempo")
+    ) {
+      return requestViaFetch(target);
+    }
+    throw error;
+  }
+}
+
+async function requestPinnedSocket(
+  target: PinnedRequest,
+  connect: typeof Deno.connect,
+  startTls: typeof Deno.startTls,
+): Promise<PinnedResponse> {
+  const deadline = Date.now() + requestBudgetMs;
+  let tcp: Deno.TcpConn | undefined;
+  let tls: Deno.TlsConn | undefined;
+  const closeAll = () => {
+    try {
+      tls?.close();
+    } catch {
+      // Já fechada.
+    }
+    try {
+      tcp?.close();
+    } catch {
+      // Já fechada.
+    }
+  };
+  try {
+    tcp = await withDeadline(
+      connect({ hostname: target.ip, port: target.port, transport: "tcp" }) as Promise<Deno.TcpConn>,
+      deadline,
+      closeAll,
+    );
+    tls = await withDeadline(
+      startTls(tcp, { hostname: target.serverName }),
+      deadline,
+      closeAll,
+    );
     const writer = tls.writable.getWriter();
     const head =
       `GET ${target.path} HTTP/1.1\r\nHost: ${target.serverName}\r\nAccept: text/calendar, text/plain, */*\r\nConnection: close\r\n\r\n`;
-    await writer.write(new TextEncoder().encode(head));
-    await writer.close();
+    await withDeadline(
+      writer.write(new TextEncoder().encode(head)).then(() => writer.close()),
+      deadline,
+      closeAll,
+    );
     const reader = tls.readable.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
     while (true) {
-      const step = await reader.read();
+      const step = await withDeadline(reader.read(), deadline, closeAll);
       if (step.done) break;
       total += step.value.byteLength;
       if (total > 1_100_000) throw new Error("A agenda é grande demais.");
@@ -448,12 +574,46 @@ async function requestPinned(target: PinnedRequest): Promise<PinnedResponse> {
     }
     return parseHttpMessage(bytes);
   } finally {
-    try {
-      tls.close();
-    } catch {
-      // A conexão já fechou depois do Connection: close.
-    }
+    closeAll();
   }
+}
+
+async function requestViaFetch(target: PinnedRequest): Promise<PinnedResponse> {
+  const response = await fetch(`https://${target.serverName}${target.path}`, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(requestBudgetMs),
+    headers: { accept: "text/calendar, text/plain, */*" },
+  });
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return { status: response.status, headers: response.headers, body: bytes };
+}
+
+function withDeadline<T>(
+  work: Promise<T>,
+  deadline: number,
+  onTimeout: () => void,
+): Promise<T> {
+  const left = deadline - Date.now();
+  if (left <= 0) {
+    onTimeout();
+    return Promise.reject(new Error("A agenda não respondeu a tempo."));
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      onTimeout();
+      reject(new Error("A agenda não respondeu a tempo."));
+    }, left);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
 function parseHttpMessage(bytes: Uint8Array): PinnedResponse {
@@ -555,15 +715,25 @@ function isIpLiteral(host: string): boolean {
 export function isPrivateIp(host: string): boolean {
   const bare = stripIpBrackets(host).split("%")[0];
   if (isIpv4(bare)) return isPrivateIpv4(bare);
+  if (!bare.includes(":")) return false;
   const v6 = parseIpv6(bare);
-  if (!v6) return false;
+  if (!v6) return true;
   if (v6.every((byte) => byte === 0)) return true;
   if (v6.slice(0, 15).every((byte) => byte === 0) && v6[15] === 1) return true;
   if ((v6[0] & 0xfe) === 0xfc) return true;
   if (v6[0] === 0xfe && (v6[1] & 0xc0) === 0x80) return true;
+  if (v6[0] === 0xfe && (v6[1] & 0xc0) === 0xc0) return true;
+  if (v6[0] === 0xff) return true;
+  if (v6[0] === 0x00 && v6[1] === 0x64 && v6[2] === 0xff && v6[3] === 0x9b &&
+    v6.slice(4, 12).every((byte) => byte === 0)
+  ) {
+    return true;
+  }
+  if (v6[0] === 0x20 && v6[1] === 0x02) return true;
   if (v6.slice(0, 10).every((byte) => byte === 0) && v6[10] === 0xff && v6[11] === 0xff) {
     return isPrivateIpv4(`${v6[12]}.${v6[13]}.${v6[14]}.${v6[15]}`);
   }
+  if (v6.slice(0, 12).every((byte) => byte === 0)) return true;
   return false;
 }
 
@@ -581,7 +751,10 @@ function isPrivateIpv4(host: string): boolean {
   if (a === 169 && b === 254) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
+  if (a === 192 && b === 0 && parts[2] === 0) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
   if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a >= 224) return true;
   return false;
 }
 
@@ -633,6 +806,24 @@ function isDue(row: ConnectionRow, now: Date): boolean {
 }
 
 const connectionPageSize = 50;
+
+async function loadConnectionById(
+  admin: CalendarDb,
+  connectionId: string,
+): Promise<ConnectionRow | null> {
+  const result = await admin
+    .from("calendar_connections")
+    .select(
+      "id, room_id, provider, public_config, import_all_day, horizon_days, sync_interval_minutes, last_synced_at, enabled",
+    )
+    .eq("id", connectionId)
+    .limit(1)
+    .maybeSingle();
+  if (result.error) throw new Error("Não foi possível ler a agenda.");
+  const row = result.data as ConnectionRow | null;
+  if (!row?.id || row.enabled === false) return null;
+  return row;
+}
 
 export async function loadConnections(admin: CalendarDb): Promise<ConnectionRow[]> {
   const rows: ConnectionRow[] = [];
