@@ -7,7 +7,10 @@ import 'package:scapematch_parceiro/features/partner/presentation/municipality_p
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_account_loader.dart';
+import 'package:scapematch_parceiro/features/partner/data/venue_adoption_client.dart';
 import 'package:scapematch_parceiro/features/partner/data/venue_claim_client.dart';
+import 'package:scapematch_parceiro/features/partner/domain/venue_adoption.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_existing_venue.dart';
 import 'package:scapematch_parceiro/features/partner/data/venue_documents_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_claim.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_draft.dart';
@@ -71,6 +74,11 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
   var _confirmDuplicate = false;
   List<String> _warnings = const [];
   ClaimableVenue? _claim;
+  final _adoptCode = TextEditingController();
+  ExistingVenue? _match;
+  VenueDraft? _pendingDraft;
+  AdoptCodeChallenge? _challenge;
+  AdoptionResult? _adopted;
   var _claiming = false;
   final _claims = const VenueClaimClient();
   List<String> _extraCities = const [];
@@ -156,6 +164,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
     _invite.dispose();
     _referral.dispose();
     _playerReferral.dispose();
+    _adoptCode.dispose();
     super.dispose();
   }
 
@@ -183,10 +192,38 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
       });
       return;
     }
+    final invalid = draft.validate();
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
+    if (!widget.addingUnit) {
+      try {
+        final match = await ref.read(venueAdoptionProvider).find(draft);
+        if (!mounted) return;
+        if (match != null) {
+          setState(() {
+            _busy = false;
+            _match = match;
+            _pendingDraft = draft;
+            _warnings = const [];
+            _confirmDuplicate = false;
+          });
+          return;
+        }
+      } on Object catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _error = adoptionFailureText(error);
+        });
+        return;
+      }
+    }
     final result = await submitVenue(
       draft,
       acceptedTerms: true,
@@ -246,8 +283,188 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
     await session.reload(venueId: result.venueId);
   }
 
+  Future<void> _adoptMatch() async {
+    final draft = _pendingDraft;
+    final match = _match;
+    if (draft == null || match == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (match.ownedByOther || match.alreadyYours) {
+        final result = await ref
+            .read(venueAdoptionProvider)
+            .adopt(draft: draft, venueId: match.id);
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _adopted = result;
+        });
+        return;
+      }
+      final challenge = await ref
+          .read(venueAdoptionProvider)
+          .sendCode(venueId: match.id);
+      if (!mounted) return;
+      if (challenge.sentToAdmin) {
+        setState(() {
+          _busy = false;
+          _adopted = AdoptionResult(
+            outcome: 'admin',
+            venueId: match.id,
+            name: match.name,
+            place: match.place,
+            status: match.status,
+            pendingAdmin: true,
+          );
+        });
+        return;
+      }
+      if (challenge.waiting) {
+        setState(() {
+          _busy = false;
+          _error = PartnerMessages.claimRate;
+        });
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _challenge = challenge;
+        _adoptCode.clear();
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = adoptionFailureText(error);
+      });
+    }
+  }
+
+  Future<void> _confirmAdoptCode() async {
+    final draft = _pendingDraft;
+    final match = _match;
+    if (draft == null || match == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await ref
+          .read(venueAdoptionProvider)
+          .adopt(draft: draft, venueId: match.id, code: _adoptCode.text);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _adopted = result;
+        _challenge = null;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = adoptionFailureText(error);
+      });
+    }
+  }
+
+  Future<void> _resendAdoptCode() async {
+    final match = _match;
+    if (match == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final challenge = await ref
+          .read(venueAdoptionProvider)
+          .sendCode(venueId: match.id);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _challenge = challenge;
+        if (challenge.waiting) _error = PartnerMessages.claimRate;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = adoptionFailureText(error);
+      });
+    }
+  }
+
+  Future<void> _noAdoptEmail() async {
+    final match = _match;
+    if (match == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await ref
+          .read(venueAdoptionProvider)
+          .declineEmail(venueId: match.id);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _adopted = result;
+        _challenge = null;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = adoptionFailureText(error);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final adopted = _adopted;
+    final challenge = _challenge;
+    if (challenge != null && challenge.needsCode && adopted == null) {
+      return Scaffold(
+        backgroundColor: housePaper,
+        appBar: AppBar(
+          backgroundColor: housePaper,
+          foregroundColor: houseInk,
+          elevation: 0,
+          title: const Text(PartnerMessages.houseCodeTitle),
+        ),
+        body: SafeArea(
+          top: false,
+          child: HouseCodeStep(
+            maskedEmail: challenge.maskedEmail,
+            code: _adoptCode,
+            busy: _busy,
+            error: _error,
+            onConfirm: _confirmAdoptCode,
+            onResend: _resendAdoptCode,
+            onNoAccess: _noAdoptEmail,
+          ),
+        ),
+      );
+    }
+    if (adopted != null) {
+      return Scaffold(
+        backgroundColor: housePaper,
+        body: SafeArea(
+          child: HouseAdoptSuccess(
+            result: adopted,
+            onContinue: () async {
+              final navigator = Navigator.of(context);
+              if (navigator.canPop()) navigator.pop();
+              await ref
+                  .read(partnerSessionProvider.notifier)
+                  .reload(venueId: adopted.venueId);
+            },
+          ),
+        ),
+      );
+    }
     final claim = _claim;
     if (claim != null && _claiming) {
       return AppScaffold(
@@ -558,7 +775,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
               onClaim: () => setState(() => _claiming = true),
             ),
           ],
-          if (_warnings.isNotEmpty) ...[
+          if (_warnings.isNotEmpty && _match == null) ...[
             const SizedBox(height: 12),
             Text(PartnerMessages.duplicateTitle),
             for (final warning in _warnings)
@@ -568,16 +785,34 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
               ),
           ],
           if (_error != null) ...[const SizedBox(height: 12), Text(_error!)],
-          const SizedBox(height: 16),
-          FilledButton(
-            key: PartnerKeys.partnerVenueSubmit,
-            onPressed: _busy ? null : _submit,
-            child: Text(
-              _warnings.isEmpty
-                  ? PartnerMessages.sendVenue
-                  : PartnerMessages.submitAnyway,
+          if (_match != null) ...[
+            const SizedBox(height: 16),
+            ExistingVenueNotice(
+              name: _match!.name,
+              place: _match!.place,
+              ownedByOther: _match!.ownedByOther,
+              alreadyYours: _match!.alreadyYours,
+              busy: _busy,
+              onOk: _adoptMatch,
+              onBack: _busy
+                  ? null
+                  : () => setState(() {
+                      _match = null;
+                      _pendingDraft = null;
+                    }),
             ),
-          ),
+          ] else ...[
+            const SizedBox(height: 16),
+            FilledButton(
+              key: PartnerKeys.partnerVenueSubmit,
+              onPressed: _busy ? null : _submit,
+              child: Text(
+                _warnings.isEmpty
+                    ? PartnerMessages.sendVenue
+                    : PartnerMessages.submitAnyway,
+              ),
+            ),
+          ],
         ],
       ),
     );

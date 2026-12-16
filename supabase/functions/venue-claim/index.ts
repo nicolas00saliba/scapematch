@@ -50,6 +50,41 @@ Deno.serve(async (req) => {
     const admin = createClient(url, service);
     const claimant = userData.user.id;
 
+    if (body.action === "adopt-send") {
+      const { data, error } = await admin.rpc("issue_adopt_code", {
+        p_venue_id: venueId,
+        p_claimant: claimant,
+      });
+      if (error) return json({ error: "erro" }, 400);
+      const issued = (data ?? {}) as Issued;
+      if (issued.status === "otp" && issued.code && issued.code_id) {
+        const delivery = await deliverClaimCode(
+          {
+            code: issued.code,
+            venueName: issued.venue_name ?? "sua casa",
+            email: issued.email ?? null,
+            phone: null,
+          },
+          {
+            mail: (input) => sendClaimMail(Deno.env, fetch, input),
+            sms: (input) => sendClaimSms(Deno.env, fetch, input),
+          },
+        );
+        if (delivery !== "sent") {
+          const aborted = await admin.rpc("abort_venue_claim_code", {
+            p_code_id: issued.code_id,
+            p_claimant: claimant,
+          });
+          if (aborted.error) return json({ error: "erro" }, 400);
+          return json(publicClaimResult({ status: "manual" }));
+        }
+      }
+      return json(publicClaimResult({
+        status: issued.status ?? "not_found",
+        email: issued.email,
+      }));
+    }
+
     if (body.action === "send") {
       const { data, error } = await admin.rpc("issue_venue_claim_code", {
         p_venue_id: venueId,

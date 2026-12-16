@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
-import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_screen.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_house_start.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 
@@ -82,7 +82,7 @@ class PartnerPendingScreen extends ConsumerWidget {
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const PartnerVenueScreen(),
+                      builder: (_) => const PartnerHouseStart(),
                     ),
                   );
                 },

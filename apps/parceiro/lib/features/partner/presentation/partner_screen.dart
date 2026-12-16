@@ -13,7 +13,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_messag
 import 'package:scapematch_parceiro/features/partner/presentation/partner_pending_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_approval_screen.dart';
-import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_screen.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_house_start.dart';
 
 /// Sem sessão, o login da casa. Com sessão, o painel.
 class PartnerScreen extends ConsumerWidget {
@@ -87,7 +87,7 @@ class _PartnerSignedIn extends ConsumerWidget {
           rejected: session.venueStatus == 'rejected',
         );
       }
-      return const PartnerVenueScreen();
+      return const PartnerHouseStart();
     }
     final desk = ref.watch(partnerDeskProvider);
     return desk.when(
