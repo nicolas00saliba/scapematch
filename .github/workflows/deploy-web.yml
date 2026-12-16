@@ -50,6 +50,10 @@ jobs:
       SENTRY_DSN_PARCEIRO: ${{ secrets.SENTRY_DSN_PARCEIRO }}
       SENTRY_DSN_ADMIN: ${{ secrets.SENTRY_DSN_ADMIN }}
       SENTRY_RELEASE: ${{ github.sha }}
+      # Token de organização do Sentry com escopo de releases. Sem ele, os
+      # source maps não sobem e o .map é apagado antes da publicação.
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: escapematch
     permissions:
       actions: write
       contents: read
@@ -83,7 +87,8 @@ jobs:
 
       - name: Build player web (real, subdomain)
         run: |
-          flutter build web --release --base-href / --dart-define=APP_MODE=real --pwa-strategy=none -o build/app-root $(bash tool/sentry_defines.sh app production)
+          flutter build web --release --source-maps --base-href / --dart-define=APP_MODE=real --pwa-strategy=none -o build/app-root $(bash tool/sentry_defines.sh app production)
+          bash tool/sentry_sourcemaps.sh escapematch-app build/app-root
           bash tool/install_cleanup_service_worker.sh build/app-root
           bash tool/stamp_web_build.sh build/app-root
           bash tool/stamp_web_manifest.sh build/app-root player real
@@ -103,7 +108,8 @@ jobs:
       - name: Build partner web (real, subdomain)
         working-directory: apps/parceiro
         run: |
-          flutter build web --release --base-href / --dart-define=APP_MODE=real --pwa-strategy=none -o build/parceiro-root $(bash ../../tool/sentry_defines.sh parceiro production)
+          flutter build web --release --source-maps --base-href / --dart-define=APP_MODE=real --pwa-strategy=none -o build/parceiro-root $(bash ../../tool/sentry_defines.sh parceiro production)
+          bash ../../tool/sentry_sourcemaps.sh escapematch-parceiro build/parceiro-root
           bash ../../tool/install_cleanup_service_worker.sh build/parceiro-root
           bash ../../tool/stamp_web_build.sh build/parceiro-root
           bash ../../tool/stamp_web_manifest.sh build/parceiro-root partner real
@@ -120,7 +126,8 @@ jobs:
       - name: Build admin web (real, subdomínio proposto)
         working-directory: apps/admin
         run: |
-          flutter build web --release --base-href / --dart-define=APP_MODE=real --pwa-strategy=none -o build/admin-root $(bash ../../tool/sentry_defines.sh admin production)
+          flutter build web --release --source-maps --base-href / --dart-define=APP_MODE=real --pwa-strategy=none -o build/admin-root $(bash ../../tool/sentry_defines.sh admin production)
+          bash ../../tool/sentry_sourcemaps.sh escapematch-admin build/admin-root
           bash ../../tool/install_cleanup_service_worker.sh build/admin-root
           bash ../../tool/stamp_web_build.sh build/admin-root
           bash ../../tool/stamp_web_manifest.sh build/admin-root admin real
@@ -257,6 +264,15 @@ jobs:
           grep -F 'base href="/scapematch/"' build/legacy/index.html
           grep -F 'base href="/scapematch/parceiro/"' build/legacy/parceiro/index.html
           grep -F 'base href="/scapematch/admin/"' build/legacy/admin/index.html
+
+      - name: Garantir que nenhum source map vai para o ar
+        run: |
+          mapas="$(find build/app-root apps/parceiro/build/parceiro-root apps/parceiro/build/parceiro-demo-root apps/admin/build/admin-root build/demo-root build/legacy -name '*.map' -type f)"
+          if [ -n "$mapas" ]; then
+            echo "::error::Source map no artefato de publicação:"
+            echo "$mapas"
+            exit 1
+          fi
 
       - name: Upload subdomain artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
