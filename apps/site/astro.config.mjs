@@ -105,6 +105,7 @@ export default defineConfig({
           '/palmilha',
           '/holerite',
           '/404',
+          '/excluir-conta/confirmar',
           '/cidades/curitiba',
           '/vantagens/indique-amigos',
           '/vantagens/indique-uma-casa',

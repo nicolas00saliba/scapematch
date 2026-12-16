@@ -42,8 +42,8 @@ Itens 1, 2, 3, 4 e 14, mais o que o código não publica sozinho:
 6. Preencher Segurança dos dados com o rascunho abaixo.
 7. Tirar das capturas qualquer "Nº 1", "número 1", "mais baixado" ou ranking de loja.
 8. Publicar o site para a página e os redirects saírem do 404.
-9. Quando for a hora, aplicar `supabase/migrations/20261216120000_account_deletion_requests.sql` e publicar a função `request-account-deletion`. Sem isso, o formulário do site não grava e a página manda a pessoa para a exclusão logada ou para `/contato`. A exclusão de quem está logado continua na função `delete-account`, que já estava no código.
-10. A fila `account_deletion_requests` não apaga a conta. Alguém confere o e-mail e conclui pela mesma anonimização de `delete_my_account`, que recusa sessão marcada, pagamento em aberto, estorno pendente e casa ativa, e guarda o registro financeiro e fiscal.
+9. Quando for a hora, aplicar `supabase/migrations/20261216120000_account_deletion_requests.sql` e publicar a função `request-account-deletion`. Sem isso, o formulário do site não grava e a página manda a pessoa para a exclusão logada ou para `/contato`. A exclusão de quem está logado continua na função `delete-account`, que já estava no código. A função precisa de `RESEND_API_KEY` e de `CLAIM_MAIL_FROM` (ou `PAYOUT_MAIL_FROM`), o mesmo Resend da reivindicação de casa.
+10. A fila `account_deletion_requests` não apaga a conta. O pedido público só fica `confirmed` depois do clique no link. Aí o Resend avisa `nicolas.saliba@escapematch.com.br`. Alguém confere o e-mail e conclui pela mesma anonimização de `delete_my_account`, que recusa sessão marcada, pagamento em aberto, estorno pendente e casa ativa, e guarda o registro financeiro e fiscal.
 
 ## Acesso ao app (texto para o revisor)
 
@@ -84,7 +84,13 @@ Fora do app: `https://escapematch.com.br/excluir-conta`.
 
 Quem está logado no site do app abre `https://app.escapematch.com.br/account/delete`. Isso chama `delete-account`, que anonimiza e só então tira o login (exclusão suave). Pagamentos, aceites e o restante que a lei manda guardar ficam ligados ao id, sem nome, CPF, telefone, nascimento nem login. Detalhe em `docs/direitos-do-titular.md`.
 
-Quem não entra preenche o formulário. Ele grava em `account_deletion_requests` só depois da migration e da função no ar. Até lá, a própria página aponta a exclusão logada e o contato.
+Quem não entra preenche o formulário. A função não consulta se a conta existe: a resposta é sempre a mesma. Ela grava só o SHA-256 de um token de 32 bytes, com validade de 24 horas, e manda o link para o e-mail informado. O token em claro não entra no banco. O clique em `https://escapematch.com.br/excluir-conta/confirmar` confirma uma vez. Sem o clique, o status fica `pending` e a equipe não é avisada.
+
+Limite, na função, na janela de uma hora: 3 pedidos por e-mail e 10 por IP. O IP também fica só como SHA-256. Acima do limite a resposta é 429, igual para qualquer e-mail, e nada novo é gravado.
+
+O aviso à equipe usa o Resend (`RESEND_API_KEY` e `CLAIM_MAIL_FROM`, ou `PAYOUT_MAIL_FROM`), o mesmo provedor da reivindicação de casa. O destino é `nicolas.saliba@escapematch.com.br`. Se essas variáveis não estiverem no ambiente da função, o clique ainda confirma e o log registra `aviso a equipe sem provedor`.
+
+A tabela só existe depois de aplicar a migration. A função só existe depois de publicar. Até lá, a página aponta a exclusão logada e o contato.
 
 ## Permissões
 
@@ -128,7 +134,7 @@ Marcar coleta e, onde houver terceiro, compartilhamento. Criptografia em trânsi
 | Prefixo de senha vazada | No cadastro e na troca de senha, os 5 primeiros caracteres do SHA-1 vão para `api.pwnedpasswords.com`. A senha não vai. O e-mail não vai. Se a API falhar, o cadastro segue. | Have I Been Pwned | Marcar como dado de segurança enviado a esse terceiro, não como a senha em si. |
 | Site | Sem cookie de medição, como a página de privacidade descreve. Entrega na Cloudflare. | Cloudflare | |
 
-Terceiros para listar: Supabase, PagBank, Cloudflare, Sentry (quando o DSN existe), Have I Been Pwned, OpenStreetMap (tiles do mapa). Google, só se o login Google estiver ligado em produção.
+Terceiros para listar: Supabase, PagBank, Cloudflare, Sentry (quando o DSN existe), Have I Been Pwned, OpenStreetMap (tiles do mapa), Resend (o link de confirmação da exclusão e o aviso à equipe). Google, só se o login Google estiver ligado em produção.
 
 Não marcar venda de dados nem publicidade de terceiros. O código não faz isso.
 

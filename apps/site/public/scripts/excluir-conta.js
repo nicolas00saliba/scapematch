@@ -34,7 +34,7 @@
       .then(function (res) {
         if (!res.ok) throw new Error("falha");
         mostrar(
-          "Pedido registrado. Os dados pessoais são anonimizados depois da conferência. Registros de pagamento e documentos fiscais de reservas pagas permanecem, sem nome nem documento.",
+          "Se o e-mail estiver certo, enviamos um link para confirmar. Ele vale 24 horas e só pode ser usado uma vez. Sem o clique, o pedido não segue.",
         );
         form.reset();
       })

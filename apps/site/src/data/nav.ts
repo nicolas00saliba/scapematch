@@ -149,6 +149,7 @@ const nomes: Record<string, string> = {
   '/termos/parceiro': 'Termos do Parceiro',
   '/privacidade': 'Privacidade e LGPD',
   '/excluir-conta': 'Excluir conta',
+  '/excluir-conta/confirmar': 'Confirmar exclusão',
   '/cancelamento': 'Regras de cancelamento',
   '/mapa-do-site': 'Mapa do site',
 };
