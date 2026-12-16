@@ -101,7 +101,6 @@ export const rodape: Coluna[] = [
       { rotulo: 'Termos de uso', href: '/termos' },
       { rotulo: 'Termos do Parceiro', href: '/termos/parceiro' },
       { rotulo: 'Privacidade e LGPD', href: '/privacidade' },
-      { rotulo: 'Excluir conta', href: '/excluir-conta' },
       { rotulo: 'Regras de cancelamento', href: '/cancelamento' },
       { rotulo: 'Mapa do site', href: '/mapa-do-site' },
     ],

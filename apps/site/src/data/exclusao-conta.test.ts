@@ -9,7 +9,10 @@ const pagina = readFileSync(
 
 test('a exclusão pública não pede o app e não promove programa', () => {
   assert.ok(pagina.includes('path="/excluir-conta"'));
-  assert.ok(pagina.includes('https://app.escapematch.com.br/account/delete'));
+  assert.equal(
+    pagina.split('href="https://app.escapematch.com.br/account/delete"').length,
+    2,
+  );
   assert.ok(pagina.includes('href="/contato"'));
   assert.ok(pagina.includes('href="/privacidade"'));
   assert.ok(pagina.includes('documentos fiscais'));
