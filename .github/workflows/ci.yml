@@ -35,6 +35,12 @@ jobs:
       - name: Check app SPA status fallback
         run: node tool/test_app_spa_fallback.mjs
 
+      - name: Check WebKit guards (createEvent e WebGL)
+        run: node tool/test_webkit_guards.js
+
+      - name: Check Sentry source map upload script
+        run: bash tool/test_sentry_sourcemaps.sh
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
