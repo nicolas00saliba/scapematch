@@ -42,7 +42,7 @@ Itens 1, 2, 3, 4 e 14, mais o que o código não publica sozinho:
 6. Preencher Segurança dos dados com o rascunho abaixo.
 7. Tirar das capturas qualquer "Nº 1", "número 1", "mais baixado" ou ranking de loja.
 8. Publicar o site para a página e os redirects saírem do 404.
-9. Quando for a hora, aplicar `supabase/migrations/20261216120000_account_deletion_requests.sql` e publicar a função `request-account-deletion`. Sem isso, o formulário do site não grava e a página manda a pessoa para a exclusão logada ou para `/contato`. A exclusão de quem está logado continua na função `delete-account`, que já estava no código. A função precisa de `RESEND_API_KEY` e de `CLAIM_MAIL_FROM` (ou `PAYOUT_MAIL_FROM`), o mesmo Resend da reivindicação de casa.
+9. Quando for a hora, aplicar `supabase/migrations/20261216013952_20261216120000_account_deletion_requests.sql` e publicar a função `request-account-deletion`. Sem isso, o formulário do site não grava e a página manda a pessoa para a exclusão logada ou para `/contato`. A exclusão de quem está logado continua na função `delete-account`, que já estava no código. A função precisa de `RESEND_API_KEY` e de `CLAIM_MAIL_FROM` (ou `PAYOUT_MAIL_FROM`), o mesmo Resend da reivindicação de casa.
 10. A fila `account_deletion_requests` não apaga a conta. O pedido público só fica `confirmed` depois do clique no link. Aí o Resend avisa `nicolas.saliba@escapematch.com.br`. Alguém confere o e-mail e conclui pela mesma anonimização de `delete_my_account`, que recusa sessão marcada, pagamento em aberto, estorno pendente e casa ativa, e guarda o registro financeiro e fiscal.
 
 ## Acesso ao app (texto para o revisor)
