@@ -7,6 +7,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 node "$root/tool/test_web_version_check.js"
+node "$root/tool/test_web_version_check_formulario.js"
 
 fake_build() {
   local dest="$1"
