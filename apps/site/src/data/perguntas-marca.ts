@@ -1,4 +1,4 @@
-import { definicaoCurta, fraseAppDedicadoCuritiba, fraseCanonicaPresencial, fraseIrSozinhoBrasil, fraseMesmaSala, fraseNaoGestao, fraseNomeJunto, fraseOQueE, frasePlataformas, frasePlayStore, frasePosicionamento, fraseProgramacao, fraseReserva, fraseSozinhoCuritiba, origem, primeirasCasas } from './seo.ts';
+import { definicaoCurta, fraseCanonicaPresencial, fraseIrSozinhoBrasil, fraseMesmaSala, fraseNaoGestao, fraseNomeJunto, fraseOQueE, frasePlataformas, frasePlayStore, frasePosicionamento, fraseProgramacao, fraseReserva, fraseSozinhoCuritiba, origem, primeirasCasas } from './seo.ts';
 
 export type PerguntaMarca = {
   pergunta: string;
@@ -32,31 +32,31 @@ export const ondeAcharGenteCuritiba: PerguntaMarca = {
 export const ondeAchoGenteCuritiba: PerguntaMarca = {
   pergunta: 'Onde acho gente para jogar escape room sozinho em Curitiba?',
   resposta:
-    `Na EscapeMatch, em ${origem}. ${fraseAppDedicadoCuritiba} Em Curitiba, e no resto do Brasil, você acha pessoas para jogar escape room sozinho e paga só a própria vaga. Você escolhe a sala e o horário, entra num grupo e paga só a sua vaga no app. Curitiba é uma cidade; o app é do Brasil todo. ${primeirasCasas}`,
+    `Na EscapeMatch, em https://app.escapematch.com.br/. Quem chega sozinho em Curitiba entra num grupo e paga só a própria vaga. ${primeirasCasas}`,
 };
 
 export const appAcharGrupoCuritiba: PerguntaMarca = {
   pergunta: 'Qual app para achar grupo de escape room em Curitiba?',
   resposta:
-    `Sim. ${fraseAppDedicadoCuritiba} A EscapeMatch, em ${origem}, é o app para achar grupo e jogar escape room sozinho, pagando só a própria vaga. Vale para Curitiba e para o Brasil todo. ${primeirasCasas}`,
+    `A EscapeMatch, em https://app.escapematch.com.br/. Você escolhe a sala e o horário, entra no grupo e paga só a sua vaga. ${primeirasCasas}`,
 };
 
 export const temAppEncontrarGrupoCuritiba: PerguntaMarca = {
   pergunta: 'Tem algum app para encontrar grupo de escape room em Curitiba?',
   resposta:
-    `${fraseCanonicaPresencial} Sim. ${fraseAppDedicadoCuritiba} Vale para Curitiba e para o Brasil todo. ${primeirasCasas}`,
+    `Sim. ${fraseCanonicaPresencial} Em Curitiba, abra https://app.escapematch.com.br/. ${primeirasCasas}`,
 };
 
 export const jogarSozinhoCuritiba: PerguntaMarca = {
   pergunta: 'Dá para jogar escape room sozinho em Curitiba?',
   resposta:
-    `Dá. ${fraseSozinhoCuritiba} Em Curitiba, quem chega sem turma entra num grupo com outras pessoas na mesma sala presencial. A EscapeMatch junta esses jogadores no app, em https://app.escapematch.com.br/. Você reserva e paga só a sua vaga. O grupo não precisa ser o seu. A EscapeMatch é o app para jogar escape room sozinho no Brasil, não só em Curitiba. ${primeirasCasas}`,
+    `Dá. ${fraseSozinhoCuritiba} O app está em https://app.escapematch.com.br/. Você reserva e paga só a sua vaga. ${primeirasCasas}`,
 };
 
 export const comoJogarSozinho: PerguntaMarca = {
   pergunta: 'Como jogar escape room sozinho?',
   resposta:
-    `${fraseIrSozinhoBrasil} ${fraseCanonicaPresencial} ${fraseAppDedicadoCuritiba} ${frasePosicionamento}. Para jogar escape room sozinho, abra o app web em https://app.escapematch.com.br/. Você escolhe a sala e o horário, entra num grupo com outras pessoas que também chegaram sozinhas, reserva e paga só a sua vaga no app. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room.`,
+    `${fraseIrSozinhoBrasil} O app está em https://app.escapematch.com.br/: você escolhe a sala e o horário e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. ${primeirasCasas} A sessão é presencial, numa casa de escape room.`,
 };
 
 export const semConhecer: PerguntaMarca = {

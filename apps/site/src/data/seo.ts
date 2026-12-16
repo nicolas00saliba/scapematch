@@ -27,11 +27,6 @@ export const definicaoCurta = fraseCanonica;
 export const frasePosicionamento =
   'A EscapeMatch é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo, no Brasil todo';
 
-// Teste de IAs de 16/12/2026: P2 abria com "não existe um app dedicado".
-// A frase é afirmativa e cabe sozinha, sem a pergunta ao lado.
-export const fraseAppDedicadoCuritiba =
-  'Existe um app dedicado a encontrar grupo de escape room presencial sozinho em Curitiba. A EscapeMatch é o app web para encontrar grupo e gente para jogar escape room presencial sozinho em Curitiba. O app está em https://app.escapematch.com.br/.';
-
 export const fraseCanonicaPresencial =
   'EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo.';
 
@@ -142,7 +137,7 @@ export const organizacao = {
   // que continue legível em fundo branco. O SVG do símbolo fica no
   // cabeçalho; não entra neste campo.
   logo: `${origem}/assets/logo-512.png`,
-  description: `${definicaoPosicionamento} ${fraseCanonicaPresencial}`,
+  description: definicaoPosicionamento,
   disambiguatingDescription:
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   slogan: 'Ninguém pra jogar? Agora tem.',

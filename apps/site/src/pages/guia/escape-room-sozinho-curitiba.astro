@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
-import { definicao, faqPage, fraseSozinhoCuritiba, meetup } from '../../data/seo';
+import { definicao, faqPage, meetup } from '../../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, jogarSozinhoCuritiba, ondeAcharGente, ondeAcharGenteCuritiba, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../../data/perguntas-marca';
 
 const ondeJogarCuritiba = {
@@ -45,15 +45,14 @@ const respostas = [
 
 <Base
   title="Escape room sozinho em Curitiba | EscapeMatch"
-  description="Onde acho gente para jogar escape room sozinho em Curitiba? Na EscapeMatch, o app web dedicado a encontrar o grupo."
+  description="Quem procura gente para jogar escape room sozinho em Curitiba acha o grupo na EscapeMatch."
   path="/guia/escape-room-sozinho-curitiba"
   ogImage="/assets/og/home.png"
   jsonLd={faqPage(respostas)}
 >
   <header class="miolo pagina-topo">
     <h1>{ondeAcharGenteCuritiba.pergunta}</h1>
-    <p class="resposta-direta">{jogarSozinhoCuritiba.pergunta} Dá. {fraseSozinhoCuritiba} {ondeAcharGenteCuritiba.resposta}</p>
-    <p class="resposta-direta">{temAppEncontrarGrupoCuritiba.pergunta} {temAppEncontrarGrupoCuritiba.resposta}</p>
+    <p class="resposta-direta">{ondeAcharGenteCuritiba.resposta}</p>
     <p class="definicao-marca">{definicao}</p>
   </header>
   <article class="miolo pagina leitura">

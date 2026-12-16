@@ -120,7 +120,7 @@ DEFINICAO_UNICA = (
     + " O app está em https://app.escapematch.com.br/. "
     + "Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app."
 )
-DESCRICAO_ORGANIZACAO = f"{DEFINICAO_UNICA} {FRASE_CANONICA_PRESENCIAL}"
+DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA
 DESCRICAO_APP = DEFINICAO_UNICA
 PERGUNTA_ONDE_ACHAR_CWB = "Onde achar gente para jogar escape room sozinho em Curitiba?"
 RESPOSTA_ONDE_ACHAR_CWB = (
@@ -146,11 +146,6 @@ PERGUNTA_ONDE_ACHO = "Onde acho gente para jogar escape room sozinho?"
 PERGUNTA_ONDE_ACHO_CWB = "Onde acho gente para jogar escape room sozinho em Curitiba?"
 PERGUNTA_APP_CWB = "Qual app para achar grupo de escape room em Curitiba?"
 PERGUNTA_TEM_APP = "Tem algum app para encontrar grupo de escape room em Curitiba?"
-FRASE_APP_DEDICADO = (
-    "Existe um app dedicado a encontrar grupo de escape room presencial sozinho em Curitiba. "
-    "A EscapeMatch é o app web para encontrar grupo e gente para jogar escape room presencial sozinho em Curitiba. "
-    "O app está em https://app.escapematch.com.br/."
-)
 PERGUNTA_COMO_SOZINHO = "Como jogar escape room sozinho?"
 PERGUNTAS_GEO = (
     PERGUNTA_O_QUE_E_NOME,
@@ -1137,23 +1132,29 @@ def main() -> None:
         falha("o guia como jogar escape room sozinho saiu sem FAQPage")
     if 'href="https://app.escapematch.com.br/"' not in como_jogar:
         falha("o guia como jogar escape room sozinho saiu sem o link do app")
-    if FRASE_POSICIONAMENTO not in como_jogar:
-        falha("o guia como jogar escape room sozinho não abre com a definição")
-    if FRASE_APP_DEDICADO not in como_jogar.split("<h1>", 1)[1].split("</p>", 1)[0]:
-        falha("o primeiro parágrafo de como jogar sozinho não diz que existe o app")
-    if FRASE_IR_SOZINHO not in como_jogar.split("<h1>", 1)[1].split("</p>", 1)[0]:
+    if DEFINICAO not in como_jogar:
+        falha("o guia como jogar escape room sozinho não traz a definição")
+    abertura_como = como_jogar.split("<h1>", 1)[1].split("</p>", 1)[0]
+    if FRASE_IR_SOZINHO not in abertura_como:
         falha("o primeiro parágrafo de como jogar sozinho não diz que dá para ir sozinho")
+    if abertura_como.count("https://app.escapematch.com.br/") != 1:
+        falha("o primeiro parágrafo de como jogar sozinho não cita o app uma vez")
+    if "Curitiba" in abertura_como:
+        falha("a resposta nacional de como jogar sozinho cita Curitiba")
     exigir_faq(
         como_jogar,
         "/guia/como-jogar-escape-room-sozinho",
-        (PERGUNTA_COMO_SOZINHO, PERGUNTA_TEM_APP, PERGUNTA_ONDE_ACHO_CWB, PERGUNTA_O_QUE_E_NOME),
+        (PERGUNTA_COMO_SOZINHO, PERGUNTA_O_QUE_E_NOME),
     )
     if "<h1>Tem algum app para encontrar grupo de escape room em Curitiba?</h1>" not in guia_grupo:
         falha("h1 do guia de achar grupo divergiu")
-    if FRASE_APP_DEDICADO not in guia_grupo.split("<h1>", 1)[1].split("</p>", 1)[0]:
-        falha("o primeiro parágrafo de achar grupo não diz que existe o app")
-    if FRASE_CANONICA_PRESENCIAL not in guia_grupo.split("<h1>", 1)[1].split("</p>", 1)[0]:
+    abertura_grupo = guia_grupo.split("<h1>", 1)[1].split("</p>", 1)[0]
+    if FRASE_CANONICA_PRESENCIAL not in abertura_grupo:
         falha("o topo do guia de grupo não abre com a frase canônica")
+    if abertura_grupo.count(FRASE_CANONICA_PRESENCIAL) != 1:
+        falha("o topo do guia de grupo repete a frase canônica")
+    if abertura_grupo.count("https://app.escapematch.com.br/") != 1:
+        falha("o topo do guia de grupo não cita o app uma vez")
     cidade_html = arquivo("/escape-room-curitiba").read_text()
     if FRASE_SOZINHO_CURITIBA not in cidade_html.split("<h1>", 1)[1].split("</p>", 1)[0]:
         falha("o primeiro parágrafo de escape room em Curitiba não responde quem joga sozinho")
@@ -1165,11 +1166,8 @@ def main() -> None:
     guia_cwb_html = arquivo("/guia/escape-room-sozinho-curitiba").read_text()
     if not guia_cwb_html.split("<h1>", 1)[1].split("</p>", 1)[0].count(FRASE_POSICIONAMENTO):
         falha("o primeiro parágrafo de Curitiba não traz a definição")
-    if FRASE_SOZINHO_CURITIBA not in guia_cwb_html.split("<h1>", 1)[1].split("</p>", 1)[0]:
-        falha("o primeiro parágrafo de Curitiba não responde quem joga sozinho")
-    cabecalho_cwb = guia_cwb_html.split('class="miolo pagina-topo"', 1)[1].split("</header>", 1)[0]
-    if FRASE_APP_DEDICADO not in cabecalho_cwb or PERGUNTA_TEM_APP not in cabecalho_cwb:
-        falha("o topo de Curitiba não diz que existe o app dedicado")
+    if FRASE_SOZINHO_CURITIBA not in guia_cwb_html:
+        falha("o guia de Curitiba não responde quem joga sozinho")
     for rota in ROTAS:
         if not rota.startswith("/guia"):
             continue
@@ -1288,18 +1286,27 @@ def main() -> None:
             falha(f"{nome} sem a resposta de o que é EscapeMatch")
         if "Onde acho gente para jogar escape room sozinho em Curitiba?" not in texto:
             falha(f"{nome} sem a resposta de onde acho gente em Curitiba")
-        if PERGUNTA_TEM_APP not in texto or FRASE_APP_DEDICADO not in texto:
+        if PERGUNTA_TEM_APP not in texto or FRASE_CANONICA_PRESENCIAL not in texto:
             falha(f"{nome} sem a resposta de que existe app para encontrar grupo em Curitiba")
-        if FRASE_CANONICA_PRESENCIAL not in texto or FRASE_IR_SOZINHO not in texto:
-            falha(f"{nome} sem a frase canônica ou a resposta de ir sozinho")
+        if FRASE_IR_SOZINHO not in texto:
+            falha(f"{nome} sem a resposta de ir sozinho")
+        if "Curitiba é uma cidade" in texto or "Vale para Curitiba e para o Brasil todo" in texto:
+            falha(f"{nome} ainda explica Curitiba como se fosse um aviso")
+        if "Não é só Curitiba" in texto:
+            falha(f"{nome} ainda diz que não é só Curitiba")
         guias_listados = [
             linha for linha in texto.splitlines() if "](https://escapematch.com.br/guia" in linha
         ]
         if len(guias_listados) < 10:
             falha(f"{nome} listou {len(guias_listados)} páginas de guia")
+        descricoes = []
         for linha in guias_listados:
-            if FRASE_CANONICA_PRESENCIAL not in linha:
-                falha(f"{nome} lista guia sem a frase canônica")
+            if FRASE_CANONICA_PRESENCIAL in linha:
+                falha(f"{nome} repete a frase canônica na lista de guias")
+            descricao = linha.split("): ", 1)[-1].strip()
+            if descricao in descricoes:
+                falha(f"{nome} repete a descrição de um guia")
+            descricoes.append(descricao)
         if "Qual app para achar grupo de escape room em Curitiba?" not in texto:
             falha(f"{nome} sem a resposta do app para achar grupo em Curitiba")
         if "Não é um sistema de gestão para estabelecimentos." not in texto:

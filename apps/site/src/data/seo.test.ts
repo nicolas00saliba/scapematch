@@ -105,7 +105,7 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.equal(definicaoPosicionamento, `${frasePosicionamento}. O app está em https://app.escapematch.com.br/. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`);
   assert.equal(fraseOQueE, 'A EscapeMatch (app.escapematch.com.br) é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo.');
   assert.equal(fraseMesmaSala, 'Quem chega sozinho entra num grupo na mesma sala.');
-  assert.equal(organizacao.description, `${definicaoPosicionamento} ${fraseCanonicaPresencial}`);
+  assert.equal(organizacao.description, definicaoPosicionamento);
   assert.equal(aplicativo.description, definicaoPosicionamento);
   assert.equal(website.description, definicaoCurta);
   assert.equal(organizacao.disambiguatingDescription?.startsWith(descricaoMarca), true);

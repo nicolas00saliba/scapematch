@@ -3,18 +3,16 @@ import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import { definicao, faqPage, textoAtualizado } from '../../data/seo';
-import { comoJogarSozinho, desambiguacaoMarca, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, temAppEncontrarGrupoCuritiba } from '../../data/perguntas-marca';
+import { comoJogarSozinho, desambiguacaoMarca, oQueE, oQueEEscapeMatch } from '../../data/perguntas-marca';
 import { modificadoGeo20261216, publicadoGuiaComoJogarSozinho } from '../../../scripts/lastmod.mjs';
 
 const titulo = 'Como jogar escape room sozinho?';
 
 const descricao =
-  'Como jogar escape room sozinho? A EscapeMatch é o app web para encontrar grupo e gente, em Curitiba e no Brasil.';
+  'Dá para ir sozinho e entrar num grupo pela EscapeMatch, no Brasil todo.';
 
 const respostas = [
   comoJogarSozinho,
-  temAppEncontrarGrupoCuritiba,
-  ondeAchoGenteCuritiba,
   oQueEEscapeMatch,
   oQueE,
   ...desambiguacaoMarca,
@@ -42,14 +40,6 @@ const artigo = {
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
   <article class="miolo pagina leitura">
-    <section id="app-dedicado">
-      <h2>{temAppEncontrarGrupoCuritiba.pergunta}</h2>
-      <p>{temAppEncontrarGrupoCuritiba.resposta}</p>
-    </section>
-    <section>
-      <h2>{ondeAchoGenteCuritiba.pergunta}</h2>
-      <p>{ondeAchoGenteCuritiba.resposta}</p>
-    </section>
     <section id="app-web">
       <h2>A EscapeMatch como solução</h2>
       <p>
