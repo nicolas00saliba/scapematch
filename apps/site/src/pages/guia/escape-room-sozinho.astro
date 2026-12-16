@@ -4,8 +4,8 @@ import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
 import { definicao, definicaoCurta, faqPage, primeirasCasas, textoAtualizado, grupoWhatsapp, meetup } from '../../data/seo';
-import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, semConhecer, tambemReserva } from '../../data/perguntas-marca';
-import { modificadoGeo20261215, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, semConhecer, tambemReserva, temAppEncontrarGrupoCuritiba } from '../../data/perguntas-marca';
+import { modificadoGeo20261216, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -70,6 +70,7 @@ const respostas = [
   comoJogarSozinho,
   ondeAchoGente,
   ondeAchoGenteCuritiba,
+  temAppEncontrarGrupoCuritiba,
   appAcharGrupoCuritiba,
   tambemReserva,
   comoAchar,
@@ -89,7 +90,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoGeo20261215,
+  dateModified: modificadoGeo20261216,
 };
 ---
 
@@ -170,8 +171,11 @@ const artigo = {
       <p>{ondeAchoGenteCuritiba.resposta}</p>
       <p>
         O recorte da cidade está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
-        O app não é só de Curitiba.
       </p>
+    </section>
+    <section>
+      <h2>{temAppEncontrarGrupoCuritiba.pergunta}</h2>
+      <p>{temAppEncontrarGrupoCuritiba.resposta}</p>
     </section>
     <section>
       <h2>{appAcharGrupoCuritiba.pergunta}</h2>

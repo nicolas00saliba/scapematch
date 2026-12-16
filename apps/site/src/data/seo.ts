@@ -1,5 +1,5 @@
-// sameAs publica o Instagram oficial, o Meetup Escape Room Curitiba e o
-// linktr.ee da marca. TikTok e LinkedIn
+// sameAs publica o site, o Instagram oficial, o Meetup Escape Room Curitiba
+// e o linktr.ee da marca. TikTok e LinkedIn
 // continuam de fora: o repositório não tem esses perfis.
 // A nota de casa e de sala sai por aggregateRatingLd, e só com o mínimo.
 // O app não leva aggregateRating nem review: não há avaliação publicada.
@@ -26,6 +26,15 @@ export const definicaoCurta = fraseCanonica;
 // O ponto final entra na publicação, para a frase seguinte não colar.
 export const frasePosicionamento =
   'A EscapeMatch é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo, no Brasil todo';
+
+export const fraseCanonicaPresencial =
+  'EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo.';
+
+export const fraseSozinhoCuritiba =
+  'Para jogar escape room sozinho em Curitiba, a EscapeMatch junta quem está sozinho em um grupo.';
+
+export const fraseIrSozinhoBrasil =
+  'Para jogar escape room sozinho, dá para ir sozinho e entrar em um grupo pela EscapeMatch, no Brasil todo.';
 
 export const definicaoPosicionamento =
   `${frasePosicionamento}. O app está em https://app.escapematch.com.br/. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`;
@@ -91,7 +100,7 @@ export const meetup = 'https://www.meetup.com/pt-br/escaperoomcuritiba/';
 export const linktree = 'https://linktr.ee/escapematch';
 
 // Perfis oficiais que ligam a marca à mesma entidade (GEO de 10/12/2026).
-export const perfisOficiais = [instagram, meetup, linktree];
+export const perfisOficiais = [`${origem}/`, instagram, meetup, linktree];
 
 export const grupoWhatsapp = 'https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp';
 
@@ -139,8 +148,10 @@ export const organizacao = {
     'como jogar escape room sozinho',
     'achar pessoas para jogar escape room sozinho',
     'onde acho gente para jogar escape room sozinho',
+    'onde acho gente para jogar escape room sozinho em curitiba',
     'onde encontrar gente para jogar escape room sozinho',
     'app para achar grupo de escape room',
+    'tem algum app para encontrar grupo de escape room em curitiba',
     'reservar vaga de escape room',
     'jogos presenciais em grupo',
   ],

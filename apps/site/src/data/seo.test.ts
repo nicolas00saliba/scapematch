@@ -13,6 +13,7 @@ import {
   fraseOQueE,
   frasePlayStore,
   definicaoPosicionamento,
+  fraseCanonicaPresencial,
   frasePosicionamento,
   fraseProgramacao,
   origem,
@@ -110,6 +111,7 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.equal(organizacao.disambiguatingDescription?.startsWith(descricaoMarca), true);
   assert.equal(organizacao.logo, 'https://escapematch.com.br/assets/logo-512.png');
   assert.deepEqual(organizacao.sameAs, [
+    'https://escapematch.com.br/',
     'https://www.instagram.com/escapematch/',
     meetup,
     'https://linktr.ee/escapematch',
@@ -253,6 +255,9 @@ test('título e descrição da home cabem e começam pela marca', () => {
   assert.equal(descricaoHome.includes('Não é jogo de celular'), false);
   assert.equal(descricaoHome.includes('joguinho'), false);
   assert.equal(definicaoPosicionamento.includes('Não é um grupo de WhatsApp'), false);
+  assert.equal(fraseCanonicaPresencial, 'EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo.');
+  assert.equal(fraseCanonicaPresencial.includes('ScapeMatch'), false);
+  assert.equal(fraseCanonicaPresencial.toLowerCase().includes('whatsapp'), false);
   assert.equal(fraseOQueE.includes('ScapeMatch'), false);
   assert.equal(descricaoMarca.includes('App web brasileiro'), true);
   assert.equal(descricaoMarca.includes('Brasil todo'), true);

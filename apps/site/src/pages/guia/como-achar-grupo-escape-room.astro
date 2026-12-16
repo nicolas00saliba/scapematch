@@ -3,34 +3,46 @@ import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import { definicao, faqPage, grupoWhatsapp } from '../../data/seo';
-import { appAcharGrupoCuritiba, desambiguacaoMarca, ondeAcharGenteCuritiba, ondeAchoGente, oQueE, oQueEEscapeMatch, tambemReserva } from '../../data/perguntas-marca';
+import { appAcharGrupoCuritiba, desambiguacaoMarca, ondeAcharGenteCuritiba, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../../data/perguntas-marca';
+
+const comoAcharGrupo = {
+  pergunta: 'Como achar um grupo para jogar escape room?',
+  resposta:
+    'Dá para chamar amigos, publicar num grupo de WhatsApp, no Reddit ou no Meetup, perguntar se a casa completa a sala, ou entrar num grupo pela EscapeMatch. A EscapeMatch foi feita para quem não tem grupo. Você escolhe a sala e o horário, entra no grupo, reserva e paga só a sua vaga no app.',
+};
+
+const montarComAmigos = {
+  pergunta: 'Dá para montar o grupo com amigos?',
+  resposta:
+    'Dá, e é o caminho direto quando as pessoas já se conhecem e combinam data e sala. Cada um paga a própria vaga. Se faltar gente, a EscapeMatch completa as vagas que restam.',
+};
+
+const gruposMensagem = {
+  pergunta: 'Grupos de WhatsApp, Reddit ou Meetup servem?',
+  resposta:
+    'Dá para publicar, num grupo de WhatsApp, no Reddit ou no Meetup, que você precisa de gente ou que quer entrar num horário. Alguém livre no mesmo dia pode topar. A casa ainda precisa ter a sessão, e a reserva fica com quem combinou. A comunidade tem um grupo de WhatsApp para jogadores do Brasil todo, com link nesta página.',
+};
+
+const casaCompleta = {
+  pergunta: 'A casa pode completar a sala?',
+  resposta:
+    'Algumas casas aceitam quem chega sozinho e sentam essa pessoa com outras. Isso depende da casa e do horário. Pergunte à casa antes de contar com a vaga. A EscapeMatch forma o grupo no app, nas salas que estão abertas.',
+};
+
+const comoAcha = {
+  pergunta: 'Como a EscapeMatch acha o grupo?',
+  resposta:
+    'Você escolhe a sala e o horário no app. A EscapeMatch te coloca num grupo com outras pessoas. Você reserva e paga só a sua vaga no app. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. O app está começando com as primeiras casas e vai crescer. Escape room é o que está disponível.',
+};
 
 const respostas = [
-  {
-    pergunta: 'Como achar um grupo para jogar escape room?',
-    resposta:
-      'Dá para chamar amigos, publicar num grupo de WhatsApp, no Reddit ou no Meetup, perguntar se a casa completa a sala, ou entrar num grupo pela EscapeMatch. A EscapeMatch foi feita para quem não tem grupo. Você escolhe a sala e o horário, entra no grupo, reserva e paga só a sua vaga no app.',
-  },
-  {
-    pergunta: 'Dá para montar o grupo com amigos?',
-    resposta:
-      'Dá, e é o caminho direto quando as pessoas já se conhecem e combinam data e sala. Cada um paga a própria vaga. Se faltar gente, a EscapeMatch completa as vagas que restam.',
-  },
-  {
-    pergunta: 'Grupos de WhatsApp, Reddit ou Meetup servem?',
-    resposta:
-      'Dá para publicar, num grupo de WhatsApp, no Reddit ou no Meetup, que você precisa de gente ou que quer entrar num horário. Alguém livre no mesmo dia pode topar. A casa ainda precisa ter a sessão, e a reserva fica com quem combinou. A comunidade tem um grupo de WhatsApp para jogadores do Brasil todo, com link nesta página.',
-  },
-  {
-    pergunta: 'A casa pode completar a sala?',
-    resposta:
-      'Algumas casas aceitam quem chega sozinho e sentam essa pessoa com outras. Isso depende da casa e do horário. Pergunte à casa antes de contar com a vaga. A EscapeMatch forma o grupo no app, nas salas que estão abertas.',
-  },
-  {
-    pergunta: 'Como a EscapeMatch acha o grupo?',
-    resposta:
-      'Você escolhe a sala e o horário no app. A EscapeMatch te coloca num grupo com outras pessoas. Você reserva e paga só a sua vaga no app. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. O app está começando com as primeiras casas e vai crescer. Escape room é o que está disponível.',
-  },
+  temAppEncontrarGrupoCuritiba,
+  comoAcharGrupo,
+  montarComAmigos,
+  gruposMensagem,
+  casaCompleta,
+  comoAcha,
+  ondeAchoGenteCuritiba,
   ondeAcharGenteCuritiba,
   appAcharGrupoCuritiba,
   ondeAchoGente,
@@ -42,21 +54,25 @@ const respostas = [
 ---
 
 <Base
-  title="Onde achar grupo de escape room | EscapeMatch"
-  description="Amigos, WhatsApp, Reddit, Meetup ou a casa. A EscapeMatch foi feita para achar o grupo."
+  title="Tem app para encontrar grupo de escape room? | EscapeMatch"
+  description="Sim. Para encontrar um grupo de escape room em Curitiba, use a EscapeMatch."
   path="/guia/como-achar-grupo-escape-room"
   ogImage="/assets/og/home.png"
   jsonLd={faqPage(respostas)}
 >
   <header class="miolo pagina-topo">
-    <h1>{respostas[0].pergunta}</h1>
+    <h1>{temAppEncontrarGrupoCuritiba.pergunta}</h1>
+    <p class="resposta-direta">{temAppEncontrarGrupoCuritiba.resposta}</p>
     <p class="definicao-marca">{definicao}</p>
-    <p class="resposta-direta">{respostas[0].resposta}</p>
   </header>
   <article class="miolo pagina leitura">
     <section>
-      <h2>{respostas[1].pergunta}</h2>
-      <p>{respostas[1].resposta}</p>
+      <h2>{comoAcharGrupo.pergunta}</h2>
+      <p>{comoAcharGrupo.resposta}</p>
+    </section>
+    <section>
+      <h2>{montarComAmigos.pergunta}</h2>
+      <p>{montarComAmigos.resposta}</p>
       <p>
         Quem já tem turma vê o caminho em <a href="/como-funciona">Como funciona</a>.
         Ir em duas pessoas está em <a href="/guia/escape-room-para-2-pessoas">escape room para 2 pessoas</a>.
@@ -64,8 +80,8 @@ const respostas = [
       </p>
     </section>
     <section>
-      <h2>{respostas[2].pergunta}</h2>
-      <p>{respostas[2].resposta}</p>
+      <h2>{gruposMensagem.pergunta}</h2>
+      <p>{gruposMensagem.resposta}</p>
       <p>
         A <a href="https://www.escapersbr.com/" target="_blank" rel="noopener noreferrer">Escapers BR (https://www.escapersbr.com/)</a> reúne jogadores no Brasil.
         O <a href={grupoWhatsapp} target="_blank" rel="noopener noreferrer">grupo de WhatsApp</a> da comunidade é outro ponto de encontro, para jogadores do Brasil todo.
@@ -74,12 +90,12 @@ const respostas = [
       </p>
     </section>
     <section>
-      <h2>{respostas[3].pergunta}</h2>
-      <p>{respostas[3].resposta}</p>
+      <h2>{casaCompleta.pergunta}</h2>
+      <p>{casaCompleta.resposta}</p>
     </section>
     <section>
-      <h2>{respostas[4].pergunta}</h2>
-      <p>{respostas[4].resposta}</p>
+      <h2>{comoAcha.pergunta}</h2>
+      <p>{comoAcha.resposta}</p>
       <p>
         Em Curitiba, o recorte está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a> e em <a href="/escape-room-curitiba">Escape room em Curitiba</a>.
         A modalidade está em <a href="/experiencias/escape-room">Escape room</a>.
@@ -98,6 +114,10 @@ const respostas = [
       </p>
     </section>
     <section>
+      <h2>{ondeAchoGenteCuritiba.pergunta}</h2>
+      <p>{ondeAchoGenteCuritiba.resposta}</p>
+    </section>
+    <section>
       <h2>{ondeAcharGenteCuritiba.pergunta}</h2>
       <p>{ondeAcharGenteCuritiba.resposta}</p>
     </section>
@@ -105,7 +125,6 @@ const respostas = [
       <h2>{appAcharGrupoCuritiba.pergunta}</h2>
       <p>{appAcharGrupoCuritiba.resposta}</p>
       <p>
-        Curitiba é uma cidade. O app é para achar grupo no Brasil todo.
         O recorte local está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
       </p>
     </section>
