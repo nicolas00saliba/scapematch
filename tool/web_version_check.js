@@ -19,6 +19,33 @@
     return tag === 'input' || tag === 'textarea' || el.isContentEditable === true;
   }
 
+  // Formulário já preenchido também segura a recarga, mesmo sem campo em foco.
+  // No Flutter web, ao sair do campo (fechar o teclado, tocar numa caixa de
+  // seleção ou lista), o foco vai para FLUTTER-VIEW e typing() dá falso.
+  // Recarregar aí apagava o cadastro que a casa estava preenchendo.
+  function filled() {
+    if (!document.querySelectorAll) return false;
+    var fields = document.querySelectorAll('input, textarea');
+    for (var i = 0; i < fields.length; i++) {
+      var f = fields[i];
+      var type = (f.type || '').toLowerCase();
+      if (type === 'hidden' || type === 'button' || type === 'submit' ||
+          type === 'reset' || type === 'image') continue;
+      if (type === 'checkbox' || type === 'radio') {
+        if (f.checked && f.defaultChecked !== true) return true;
+        continue;
+      }
+      var value = f.value == null ? '' : String(f.value);
+      var initial = f.defaultValue == null ? '' : String(f.defaultValue);
+      if (value !== '' && value !== initial) return true;
+    }
+    return false;
+  }
+
+  function editing() {
+    return typing() || filled();
+  }
+
   function reload(next) {
     try {
       // Uma recarga por versão. Se a rede devolver um index velho, não entra em laço.
@@ -46,7 +73,7 @@
         return;
       }
       // Não recarrega com um campo em foco: o teclado e o que a pessoa digitou ficam.
-      if (typing()) {
+      if (editing()) {
         pending = found[1];
         return;
       }
@@ -58,7 +85,7 @@
 
   function visible() {
     if (document.visibilityState !== 'visible') return;
-    if (pending && !typing()) {
+    if (pending && !editing()) {
       reload(pending);
       return;
     }
