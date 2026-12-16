@@ -75,6 +75,7 @@ site_csp = (
     "default-src 'self'; base-uri 'self'; object-src 'none'; "
     "script-src 'self'; style-src 'self'; img-src 'self'; "
     "font-src 'self'; connect-src 'self' "
+    "https://eujlhicairvksvmssruz.supabase.co "
     "https://*.ingest.sentry.io https://*.ingest.us.sentry.io "
     "https://*.ingest.de.sentry.io; worker-src 'none'; "
     "frame-src 'none'; manifest-src 'self'; form-action 'self'"
@@ -204,7 +205,7 @@ def check_flutter(path, csp):
     check_sentry_sdk(path)
     check_sentry_package()
 
-def check_landing(directory, csp):
+def check_landing(directory, csp, *, allow_supabase=False):
     if (directory / "_headers").exists():
         raise SystemExit(f"{directory}/_headers não é aplicado pelo GitHub Pages")
     pages = sorted(directory.rglob("*.html"))
@@ -234,7 +235,10 @@ def check_landing(directory, csp):
         require(text, f'<meta http-equiv="Content-Security-Policy" content="{csp}">', path)
         if not any(tag in text for tag in guard_tags):
             raise SystemExit(f"ausente em {path}: frame-guard.js")
-        if "unsafe-eval" in text or "gstatic" in text or "supabase.co" in text:
+        loose = ["unsafe-eval", "gstatic"]
+        if not allow_supabase:
+            loose.append("supabase.co")
+        if any(item in text for item in loose):
             raise SystemExit(f"CSP da landing folgada em {path}")
         reject(text, path)
 
@@ -245,7 +249,7 @@ elif mode == "admin":
 elif mode == "landing":
     check_landing(target, landing_csp)
 elif mode == "site":
-    check_landing(target, site_csp)
+    check_landing(target, site_csp, allow_supabase=True)
 else:
     raise SystemExit(f"modo desconhecido: {mode}")
 PY

@@ -57,18 +57,23 @@ ROTAS = [
     "/termos",
     "/termos/parceiro",
     "/privacidade",
+    "/excluir-conta",
+    "/excluir-conta/confirmar",
     "/cancelamento",
     "/mapa-do-site",
     "/404",
 ]
 
-NOINDEX = {"/convite", "/palmilha", "/holerite", "/404"}
+NOINDEX = {"/convite", "/palmilha", "/holerite", "/404", "/excluir-conta/confirmar"}
 # Guias antigos que viraram redirecionamento (meta refresh + canonical, com CSP).
 REDIRECIONADOS = {
     "/vantagens/indique-amigos": "/vantagens",
     "/vantagens/indique-uma-casa": "/vantagens",
     "/para-casas/indique-uma-casa": "/para-casas",
     "/para-casas/indique-jogadores": "/para-casas",
+    "/privacy": "/privacidade",
+    "/privacy-policy": "/privacidade",
+    "/politica-de-privacidade": "/privacidade",
 }
 FORA_DO_BUILD = ("/cidades/curitiba",)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -539,7 +544,15 @@ def main() -> None:
         arq = DIST / nome
         if arq.is_file():
             sitemap += arq.read_text()
-    for rota in ("/convite", "/palmilha", "/holerite", "/404", *FORA_DO_BUILD, *REDIRECIONADOS):
+    for rota in (
+        "/convite",
+        "/palmilha",
+        "/holerite",
+        "/404",
+        "/excluir-conta/confirmar",
+        *FORA_DO_BUILD,
+        *REDIRECIONADOS,
+    ):
         if f"{SITE}{rota}<" in sitemap or f"{SITE}{rota}/" in sitemap:
             falha(f"{rota} entrou no sitemap")
     for rota in (

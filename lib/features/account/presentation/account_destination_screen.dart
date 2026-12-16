@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/core/sharing/external_url_launch.dart';
+import 'package:scapematch/core/sharing/public_origins.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
@@ -83,6 +85,14 @@ class AccountDestinationScreen extends ConsumerWidget {
         ),
         const RoomTimeVisibilitySlot(),
         const MyRoomTimesSlot(),
+        const SizedBox(height: 16),
+        _AccountLink(
+          tileKey: AppKeys.accountDelete,
+          icon: Icons.delete_outline,
+          title: 'Excluir conta',
+          subtitle: 'Pede a palavra EXCLUIR. Não tem volta.',
+          onTap: () => context.push('/account/delete'),
+        ),
       ],
       AccountDestination.partners =>
         sample
@@ -140,6 +150,14 @@ class AccountDestinationScreen extends ConsumerWidget {
           title: 'Privacidade',
           subtitle: 'O que o app guarda e o que não guarda.',
           onTap: () => context.push('/legal/privacidade'),
+        ),
+        const SizedBox(height: 10),
+        _AccountLink(
+          tileKey: const Key('account-privacy-site'),
+          icon: Icons.open_in_new,
+          title: 'Política no site',
+          subtitle: privacyPolicyUrl,
+          onTap: () => launchExternalUrl(Uri.parse(privacyPolicyUrl)),
         ),
         const SizedBox(height: 10),
         _AccountLink(
@@ -209,6 +227,14 @@ class AccountDestinationScreen extends ConsumerWidget {
         const _InfoCard(
           title: 'Cidade',
           subtitle: 'A escolha fica salva neste aparelho. Sem escolha, a Home abre em Curitiba.',
+        ),
+        const SizedBox(height: 16),
+        _AccountLink(
+          tileKey: AppKeys.accountDelete,
+          icon: Icons.delete_outline,
+          title: 'Excluir conta',
+          subtitle: 'Pede a palavra EXCLUIR. Não tem volta.',
+          onTap: () => context.push('/account/delete'),
         ),
       ],
     };

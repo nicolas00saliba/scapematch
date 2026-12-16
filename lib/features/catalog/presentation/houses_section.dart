@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
+import 'package:scapematch/core/ui/capped_decode.dart';
+import 'package:scapematch/core/ui/capped_network.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
@@ -322,8 +324,8 @@ Widget _houseLogo(BuildContext context, EscapeHouse house, String asset) {
         : theme.colorScheme.surface,
     child: Padding(
       padding: const EdgeInsets.all(16),
-      child: Image.asset(
-        asset,
+      child: Image(
+        image: CappedAssetImage(asset),
         fit: BoxFit.contain,
         semanticLabel: 'Logo da ${house.name}',
         errorBuilder: (context, error, stackTrace) =>
@@ -348,8 +350,8 @@ class _HousePhoto extends StatelessWidget {
     if (url.isEmpty && asset.isEmpty) return initials;
     Widget assetOrInitials() {
       if (asset.isEmpty) return initials;
-      return Image.asset(
-        asset,
+      return Image(
+        image: CappedAssetImage(asset),
         fit: BoxFit.cover,
         semanticLabel: 'Foto da ${house.name}',
         errorBuilder: (context, error, stackTrace) => initials,
@@ -357,8 +359,8 @@ class _HousePhoto extends StatelessWidget {
     }
 
     if (url.isEmpty) return assetOrInitials();
-    return Image.network(
-      url,
+    return Image(
+      image: cappedNetworkImage(url),
       fit: BoxFit.cover,
       gaplessPlayback: true,
       semanticLabel: 'Foto da ${house.name}',

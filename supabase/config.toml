@@ -125,6 +125,11 @@ skip_nonce_check = false
 [functions.delete-account]
 verify_jwt = true
 
+# Pedido no site, sem sessão. Não apaga a conta: só grava o pedido.
+# A anonimização continua em delete-account, com o JWT de quem entrou.
+[functions.request-account-deletion]
+verify_jwt = false
+
 # O cron manda x-calendar-sync-secret, não um JWT.
 [functions.calendar-sync]
 verify_jwt = false

@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageTop from '../../components/PageTop.astro';
+
+const descricao =
+  'Confirme o pedido de exclusão da conta EscapeMatch. O link vale 24 horas e só pode ser usado uma vez.';
+---
+
+<Base
+  title="Confirmar exclusão | EscapeMatch"
+  description={descricao}
+  path="/excluir-conta/confirmar"
+  noindex
+  scripts={['/scripts/excluir-conta-confirmar.js']}
+>
+  <PageTop titulo="Confirmar exclusão" frase="O clique conclui o pedido." />
+  <article class="miolo pagina leitura">
+    <p data-confirmar-aviso>
+      Estamos conferindo o link.
+    </p>
+    <p>
+      A exclusão no app, para quem entra na conta, continua em <a href="https://app.escapematch.com.br/account/delete">Excluir conta</a>.
+      Quem não tem o link pede de novo em <a href="/excluir-conta">Excluir conta</a>.
+    </p>
+  </article>
+</Base>

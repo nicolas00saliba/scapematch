@@ -43,6 +43,9 @@ export const modificadoGeo20261214 = '2026-12-14T10:30:00-03:00';
 // Correções do teste de IAs de 15/12/2026.
 export const modificadoGeo20261215 = '2026-12-15T10:30:00-03:00';
 
+// Página pública de exclusão de conta e o link na privacidade (16/12/2026).
+export const modificadoExclusaoConta = '2026-12-16T00:00:00-03:00';
+
 
 export const publicadoOQueE = '2026-11-25T00:00:00-03:00';
 export const modificadoOQueE = '2026-11-25T00:00:00-03:00';
@@ -94,7 +97,8 @@ export const lastmodPorRota = {
   '/contato': modificadoLancamento,
   '/termos': '2026-11-24T12:00:00-03:00',
   '/termos/parceiro': '2026-11-24T12:00:00-03:00',
-  '/privacidade': modificadoDesconto10,
+  '/privacidade': modificadoExclusaoConta,
+  '/excluir-conta': modificadoExclusaoConta,
   '/cancelamento': '2026-11-24T12:00:00-03:00',
   '/mapa-do-site': '2026-11-11T13:26:32-03:00',
 };

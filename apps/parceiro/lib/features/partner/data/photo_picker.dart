@@ -17,6 +17,8 @@ class FilePhotoPicker implements PhotoPicker {
 
   @override
   Future<RoomPhotoPick> pick() async {
+    // FileType.image abre o seletor do sistema (Photo Picker no Android).
+    // Não pede READ_MEDIA_IMAGES nem READ_EXTERNAL_STORAGE.
     final files = await FilePicker.pickFiles(type: FileType.image);
     if (files.isEmpty) {
       return const RoomPhotoPick(<Uint8List>[]);

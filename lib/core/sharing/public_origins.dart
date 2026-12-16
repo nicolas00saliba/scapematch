@@ -24,6 +24,13 @@ const partnerDemoOrigin = 'https://parceiro-demo.escapematch.com.br';
 /// Landing institucional.
 const landingOrigin = 'https://escapematch.com.br';
 
+/// Política publicada. Este endereço responde no site. Caminhos em inglês
+/// (`/privacy`) não existem.
+const privacyPolicyUrl = '$landingOrigin/privacidade';
+
+/// Pedido de exclusão fora do app, no site.
+const accountDeletionUrl = '$landingOrigin/excluir-conta';
+
 /// Host do GitHub Pages do monorepo (ainda servido na transição).
 const legacyPagesHost = 'nicolas00saliba.github.io';
 

@@ -137,6 +137,15 @@ class ReservationPaySummary extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                             ),
                           ),
+                          if (!installmentLabel.startsWith('À vista')) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Total cobrado $totalLabel',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

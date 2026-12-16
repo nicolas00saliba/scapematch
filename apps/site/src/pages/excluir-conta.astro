@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+import PageTop from '../components/PageTop.astro';
+
+const descricao =
+  'Peça a exclusão da conta EscapeMatch pelo navegador. Veja o que sai e o que a lei manda guardar.';
+---
+
+<Base
+  title="Excluir conta | EscapeMatch"
+  description={descricao}
+  path="/excluir-conta"
+  scripts={['/scripts/excluir-conta.js']}
+>
+  <PageTop titulo="Excluir conta" frase="O pedido funciona no navegador." />
+  <article class="miolo pagina leitura">
+    <p>
+      Esta página recebe o pedido de exclusão da conta do EscapeMatch.
+      Não é preciso instalar nada.
+    </p>
+
+    <h2>O que sai</h2>
+    <p>
+      Nome, CPF, telefone, data de nascimento, apelido, cartões salvos, amizades e avisos.
+      O login deixa de existir.
+    </p>
+
+    <h2>O que permanece</h2>
+    <p>
+      Registros de pagamento e documentos fiscais de reservas pagas permanecem, sem nome nem documento ligado ao perfil.
+      A lei exige essa guarda.
+    </p>
+    <p>
+      Não dá para concluir com sessão marcada, pagamento em andamento ou reembolso a caminho, nem sendo responsável por uma casa ativa.
+    </p>
+
+    <h2>Se você entra na conta</h2>
+    <p>
+      A exclusão acontece na hora em Conta, no ícone de configurações, em Excluir conta.
+      O mesmo caminho está em Meus dados e privacidade.
+      A tela pede a palavra EXCLUIR.
+    </p>
+    <p>
+      <a class="btn" href="https://app.escapematch.com.br/account/delete" target="_blank" rel="noopener noreferrer">Abrir a exclusão no site do app</a>
+    </p>
+
+    <h2>Se você não entra</h2>
+    <p>
+      O formulário envia um link para o e-mail informado. O link vale 24 horas e só pode ser usado uma vez.
+      Sem o clique, o pedido não segue. A resposta é a mesma exista a conta ou não.
+      Depois do clique, a equipe conclui a mesma anonimização, se não houver pendência.
+      Quem prefere escrever usa a página de <a href="/contato">contato</a>.
+    </p>
+
+    <form class="pedido-exclusao" data-excluir-conta>
+      <label>
+        E-mail da conta
+        <input type="email" name="email" required autocomplete="email" inputmode="email">
+      </label>
+      <label>
+        Digite EXCLUIR para confirmar
+        <input name="confirm" required autocomplete="off" spellcheck="false">
+      </label>
+      <label class="so-leitor">
+        Deixe em branco
+        <input name="company" tabindex="-1" autocomplete="off">
+      </label>
+      <button class="btn" type="submit">Pedir exclusão</button>
+      <p data-excluir-aviso hidden></p>
+    </form>
+
+    <p>
+      A política de <a href="/privacidade">privacidade</a> descreve os dados e os terceiros.
+    </p>
+  </article>
+</Base>

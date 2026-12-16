@@ -24,7 +24,9 @@ class CardInstallmentOption {
   final bool enabled;
   final String? disabledReason;
 
-  bool get showsTotal => enabled && !interestFree && count > 1;
+  /// O total aparece em toda parcela, inclusive sem juros.
+  /// "3x de R$ 30" sozinho parece mensalidade.
+  bool get showsTotal => enabled && count > 1;
 }
 
 /// Texto curto da opção atual. À vista, ou "3x sem juros".
@@ -108,7 +110,10 @@ List<CardInstallmentOption> cardInstallmentsFromQuote(
     if (item is! Map) continue;
     final count = item['installments'];
     final total = item['amount_cents'];
-    if (count is! int || total is! int || count < 1 || count > maxCardInstallments) {
+    if (count is! int ||
+        total is! int ||
+        count < 1 ||
+        count > maxCardInstallments) {
       continue;
     }
     final interestFree = item['interest_free'] == true;

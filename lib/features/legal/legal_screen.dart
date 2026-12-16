@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:scapematch/app/theme.dart';
+import 'package:scapematch/core/sharing/external_url_launch.dart';
+import 'package:scapematch/core/sharing/public_origins.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/features/legal/legal_documents.dart';
@@ -36,6 +38,17 @@ class LegalScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(body.trim(), style: theme.textTheme.bodyLarge),
+          if (document == 'privacidade') ...[
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: () => launchExternalUrl(Uri.parse(privacyPolicyUrl)),
+              child: const Text(privacyPolicyUrl),
+            ),
+            TextButton(
+              onPressed: () => launchExternalUrl(Uri.parse(accountDeletionUrl)),
+              child: const Text(accountDeletionUrl),
+            ),
+          ],
         ],
       ),
     );
