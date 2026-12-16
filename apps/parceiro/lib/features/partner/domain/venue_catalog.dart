@@ -14,6 +14,8 @@ class CatalogHouse {
     required this.stateCode,
     this.cityId = '',
     this.address = '',
+    this.ownedByOther = false,
+    this.status = 'approved',
   });
 
   final String id;
@@ -22,6 +24,12 @@ class CatalogHouse {
   final String stateCode;
   final String cityId;
   final String address;
+
+  /// Outra pessoa já é a dona. O OK vai para o Admin.
+  final bool ownedByOther;
+
+  /// `approved` segue no ar. Qualquer outro status continua na análise.
+  final String status;
 
   String get place => '$cityName/$stateCode';
 }
@@ -69,11 +77,16 @@ const partnerCatalogSample = <CatalogHouse>[
   ),
 ];
 
+/// Lista do começo do cadastro. Sem texto, mostra as casas. A busca
+/// só filtra a partir de duas letras.
+List<CatalogHouse> listedHouses(List<CatalogHouse> houses, String query) {
+  final raw = unaccent(query).toLowerCase().trim();
+  if (raw.length < 2) return houses;
+  return searchVenueCatalog(houses, query);
+}
+
 /// Busca por nome ou cidade. Tolera acento e um nome parecido.
-List<CatalogHouse> searchVenueCatalog(
-  List<CatalogHouse> houses,
-  String query,
-) {
+List<CatalogHouse> searchVenueCatalog(List<CatalogHouse> houses, String query) {
   final raw = unaccent(query).toLowerCase().trim();
   if (raw.length < 2) return const [];
   final norm = normalizeVenueName(query);

@@ -233,6 +233,48 @@ abstract final class PartnerMessages {
   static const whichHouse = 'Qual é a sua casa?';
   static const whichHouseBody =
       'Busque pelo nome ou pela cidade. Se a casa já está no catálogo, o pedido vai para o Admin e as salas ficam com você. Se não está, cadastre uma nova.';
+  static const houseListKicker = 'CASAS JÁ NO ESCAPEMATCH';
+  static const houseListTitle = 'Qual é a sua casa?';
+  static const houseListBody =
+      'Estas casas já foram cadastradas. Escolha a sua. O que você informar completa a ficha, sem abrir outra casa.';
+  static const houseListEmpty = 'Nenhuma casa com esse nome nesta lista.';
+  static const houseListNew = 'Minha casa não está na lista';
+  static const houseListNewHint =
+      'Só cadastre uma casa nova se ela não estiver acima. Se o nome ou o documento já existirem, dá para seguir na ficha que a EscapeMatch criou.';
+  static const houseListLoading = 'Carregando as casas…';
+  static const houseListError =
+      'Não foi possível carregar as casas. Dá para cadastrar uma nova, ou tentar de novo.';
+  static const houseConfirmTitle = 'Esta é a sua casa?';
+  static const houseConfirmFree =
+      'OK junta telefone, endereço e documento ao que estava vazio. A conta passa a ser a dona. O que já estava preenchido continua. A casa já publicada segue no ar.';
+  static const houseConfirmPending =
+      'OK junta seus dados a esta ficha e a conta passa a ser a dona. O Admin aprova antes de ela vender. Não é um erro.';
+  static const houseConfirmOther =
+      'Esta casa já tem dono. OK envia o pedido ao Admin, sem abrir outra casa.';
+  static const houseOk = 'OK';
+  static const houseExistingTitle = 'Esta casa já existe';
+  static const houseExistingFree =
+      'OK junta o que você preencheu à ficha pré-criada e torna esta conta a dona. O que já estava preenchido continua. Não abre outra casa.';
+  static const houseExistingOther =
+      'Esta casa já tem dono. OK manda o pedido ao Admin. Não abre outra casa e não é um erro.';
+  static const houseSuccessYours = 'A casa é sua';
+  static const houseSuccessYoursBody =
+      'A ficha que a EscapeMatch já tinha ficou com esta conta. Os campos vazios receberam o que você digitou. O que já existia foi mantido. Ela continua publicada, e o Admin tem o registro deste vínculo.';
+  static const houseSuccessPending = 'A casa é sua. Falta a aprovação';
+  static const houseSuccessPendingBody =
+      'Seus dados foram juntados à ficha pré-criada e esta conta é a dona. O Admin aprova antes de a casa vender. Não deu erro.';
+  static const houseSuccessAdmin = 'Pedido enviado ao Admin';
+  static const houseSuccessAdminBody =
+      'Esta casa já tem dono. O pedido ficou na fila do Admin, sem abrir outra casa. Não deu erro.';
+  static const houseSuccessYoursAlready = 'Esta casa já está na sua conta';
+  static const houseSuccessYoursAlreadyBody =
+      'Nada novo foi aberto. Esta conta já era a dona desta ficha.';
+  static const houseContinue = 'Continuar';
+  static const houseBack = 'Voltar e corrigir';
+  static const houseTermsMissing =
+      'Aceite os termos do Parceiro, a privacidade e a política de cancelamento para seguir.';
+  static const houseTerms =
+      'Li e aceito os termos do Parceiro, a privacidade e o reembolso.';
   static const catalogSearch = 'Nome ou cidade';
   static const houseNotListed =
       'Minha casa não está na lista / estou abrindo agora';

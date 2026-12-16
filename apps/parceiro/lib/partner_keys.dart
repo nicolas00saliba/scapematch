@@ -15,6 +15,9 @@ abstract final class PartnerKeys {
   static const catalogClaimSent = Key('catalog-claim-sent');
   static const catalogDuplicate = Key('catalog-duplicate');
   static Key catalogHit(String id) => Key('catalog-hit-$id');
+  static const partnerHouseOk = Key('partner-house-ok');
+  static const partnerExistingOk = Key('partner-existing-ok');
+  static const partnerAdoptSuccess = Key('partner-adopt-success');
   static const partnerTermsDemo = Key('partner-terms-demo');
   static const partnerAdminDemo = Key('partner-admin-demo');
   static const partnerSignUp = Key('partner-sign-up');
