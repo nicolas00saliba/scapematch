@@ -153,8 +153,12 @@ void main() {
       ),
     );
     await _pump(tester, adoption, const Size(400, 900));
-    await tester.ensureVisible(find.byKey(PartnerKeys.partnerNewHouse));
-    await tester.tap(find.byKey(PartnerKeys.partnerNewHouse));
+    final newHouse = find.byKey(
+      PartnerKeys.partnerNewHouse,
+      skipOffstage: false,
+    );
+    await _reveal(tester, newHouse);
+    await tester.tap(newHouse);
     await tester.pumpAndSettle();
     expect(find.byKey(PartnerKeys.partnerVenueName), findsOneWidget);
     await tester.ensureVisible(find.byKey(PartnerKeys.partnerVenueName));
@@ -165,23 +169,33 @@ void main() {
       'Minos Escape Room',
     );
     await _fill(tester, _newHouseFields);
-    await tester.enterText(
-      find.byKey(PartnerKeys.partnerVenueDocument),
-      '19000000000191',
+    final document = find.byKey(
+      PartnerKeys.partnerVenueDocument,
+      skipOffstage: false,
     );
-    final terms = find.text(PartnerMessages.houseTerms);
-    await tester.ensureVisible(terms);
+    await _reveal(tester, document);
+    await tester.enterText(document, '19000000000191');
+    final terms = find.text(PartnerMessages.houseTerms, skipOffstage: false);
+    await _reveal(tester, terms);
     await tester.tap(terms);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(PartnerKeys.partnerVenueSubmit));
-    await tester.tap(find.byKey(PartnerKeys.partnerVenueSubmit));
+    final submit = find.byKey(
+      PartnerKeys.partnerVenueSubmit,
+      skipOffstage: false,
+    );
+    await _reveal(tester, submit);
+    await tester.tap(submit);
     await tester.pumpAndSettle();
 
     expect(find.text(PartnerMessages.houseExistingTitle), findsOneWidget);
     expect(find.text(PartnerMessages.submitAnyway), findsNothing);
-    await tester.ensureVisible(find.byKey(PartnerKeys.partnerExistingOk));
+    final existingOk = find.byKey(
+      PartnerKeys.partnerExistingOk,
+      skipOffstage: false,
+    );
+    await _reveal(tester, existingOk);
     await _shot(tester, '08-aviso-casa-existente');
-    await tester.tap(find.byKey(PartnerKeys.partnerExistingOk));
+    await tester.tap(existingOk);
     await tester.pumpAndSettle();
     expect(find.text('m***@minos.example'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '482193');
@@ -256,13 +270,28 @@ const _newHouseFields = <String, String>{
 Finder _labeled(String label) {
   return find.byWidgetPredicate(
     (widget) => widget is TextField && widget.decoration?.labelText == label,
+    skipOffstage: false,
   );
+}
+
+/// A lista só monta o que está perto da tela. Rola até o widget existir.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 30; i++) {
+    if (finder.evaluate().isNotEmpty) {
+      await tester.ensureVisible(finder);
+      await tester.pump();
+      return;
+    }
+    await tester.drag(find.byType(ListView).last, const Offset(0, -320));
+    await tester.pump();
+  }
+  fail('não achei o widget na lista');
 }
 
 Future<void> _fill(WidgetTester tester, Map<String, String> fields) async {
   for (final entry in fields.entries) {
     final field = _labeled(entry.key);
-    await tester.ensureVisible(field);
+    await _reveal(tester, field);
     await tester.enterText(field, entry.value);
     await tester.pump();
   }
