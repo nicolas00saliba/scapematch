@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scapematch/core/ui/capped_decode.dart';
 
 /// Retratos de exemplo, recortes de pessoas diferentes nas fotos do app.
 ///
@@ -51,8 +52,14 @@ class PersonAvatar extends StatelessWidget {
       width: size,
       height: size,
       child: ClipOval(
-        child: Image.asset(
-          asset,
+        child: Image(
+          image: CappedAssetImage(
+            asset,
+            maxWidth: photoDecodeWidth(
+              size,
+              MediaQuery.devicePixelRatioOf(context),
+            ),
+          ),
           width: size,
           height: size,
           fit: BoxFit.cover,

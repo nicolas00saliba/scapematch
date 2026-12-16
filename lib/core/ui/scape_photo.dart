@@ -1,6 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:scapematch/core/ui/capped_decode.dart';
+import 'package:scapematch/core/ui/capped_network.dart';
+
+export 'package:scapematch/core/ui/capped_decode.dart'
+    show limitImageCacheForLowMemory, photoDecodeCap, photoDecodeWidth;
 
 /// Foto local. Enquanto o arquivo não entra, fica um bloco de cor.
 class ScapePhoto extends StatelessWidget {
@@ -38,8 +43,8 @@ class ScapePhoto extends StatelessWidget {
     final memory = bytes;
     final Widget image;
     if (memory != null && memory.isNotEmpty) {
-      image = Image.memory(
-        memory,
+      image = Image(
+        image: CappedMemoryImage(memory),
         fit: fit,
         alignment: alignment,
         filterQuality: filterQuality,
@@ -53,8 +58,8 @@ class ScapePhoto extends StatelessWidget {
         },
       );
     } else if (url.startsWith('https://')) {
-      image = Image.network(
-        url,
+      image = Image(
+        image: cappedNetworkImage(url),
         fit: fit,
         alignment: alignment,
         filterQuality: filterQuality,
@@ -66,8 +71,8 @@ class ScapePhoto extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => _fallback(scheme),
       );
     } else {
-      image = Image.asset(
-        asset,
+      image = Image(
+        image: CappedAssetImage(asset),
         fit: fit,
         alignment: alignment,
         filterQuality: filterQuality,
@@ -87,8 +92,8 @@ class ScapePhoto extends StatelessWidget {
   /// Foto de reserva quando a URL falha: o arquivo do app, se houver.
   Widget _fallback(ColorScheme scheme) {
     if (asset.isEmpty) return _PhotoPlaceholder(color: scheme.primaryContainer);
-    return Image.asset(
-      asset,
+    return Image(
+      image: CappedAssetImage(asset),
       fit: fit,
       alignment: alignment,
       filterQuality: filterQuality,

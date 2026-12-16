@@ -57,6 +57,7 @@ ROTAS = [
     "/termos",
     "/termos/parceiro",
     "/privacidade",
+    "/excluir-conta",
     "/cancelamento",
     "/mapa-do-site",
     "/404",
@@ -69,6 +70,9 @@ REDIRECIONADOS = {
     "/vantagens/indique-uma-casa": "/vantagens",
     "/para-casas/indique-uma-casa": "/para-casas",
     "/para-casas/indique-jogadores": "/para-casas",
+    "/privacy": "/privacidade",
+    "/privacy-policy": "/privacidade",
+    "/politica-de-privacidade": "/privacidade",
 }
 FORA_DO_BUILD = ("/cidades/curitiba",)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")

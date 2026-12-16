@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/core/sharing/external_url_launch.dart';
+import 'package:scapematch/core/sharing/public_origins.dart';
 import 'package:scapematch/core/sharing/save_bytes.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/features/account/data/account_data_rights.dart';
@@ -93,6 +95,8 @@ class _DemoAccountDeletion extends ConsumerWidget {
             const Text('Pedido já registrado.'),
           ],
           const SizedBox(height: 16),
+          const AccountDeletionWebLink(),
+          const SizedBox(height: 12),
           FilledButton(
             key: AppKeys.accountDeleteConfirm,
             onPressed: () {
@@ -118,6 +122,19 @@ class _DemoAccountDeletion extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Link da página pública, para quem pede a exclusão sem esta tela.
+class AccountDeletionWebLink extends StatelessWidget {
+  const AccountDeletionWebLink({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: () => launchExternalUrl(Uri.parse(accountDeletionUrl)),
+      child: const Text(accountDeletionUrl),
     );
   }
 }
@@ -332,6 +349,8 @@ class _LiveAccountDeletionState extends ConsumerState<_LiveAccountDeletion> {
             onPressed: ready ? _delete : null,
             child: Text(_busy ? 'Excluindo…' : 'Excluir minha conta'),
           ),
+          const SizedBox(height: 12),
+          const AccountDeletionWebLink(),
         ],
       ),
     );
