@@ -48,9 +48,33 @@ class AdoptionResult {
   bool get alreadyYours => outcome == 'already_yours';
 }
 
+/// Pedido do código. O e-mail inteiro e o código não vêm para o app.
+class AdoptCodeChallenge {
+  const AdoptCodeChallenge({required this.status, this.maskedEmail = ''});
+
+  /// `otp`, `manual` ou `rate`.
+  final String status;
+  final String maskedEmail;
+
+  bool get needsCode => status == 'otp';
+  bool get sentToAdmin => status == 'manual';
+  bool get waiting => status == 'rate';
+}
+
 /// Acha a ficha pré-criada e junta os dados dela à conta logada.
 abstract class VenueAdoption {
   Future<ExistingVenue?> find(VenueDraft draft);
 
-  Future<AdoptionResult> adopt({required VenueDraft draft, String? venueId});
+  /// Manda o código para o e-mail oficial. Não devolve o código.
+  Future<AdoptCodeChallenge> sendCode({required String venueId});
+
+  /// Sem um código que o servidor reconheça, a casa não muda de dono.
+  Future<AdoptionResult> adopt({
+    required VenueDraft draft,
+    String? venueId,
+    String? code,
+  });
+
+  /// Quem não tem o e-mail oficial pede ao Admin. Não vira dono.
+  Future<AdoptionResult> declineEmail({required String venueId});
 }

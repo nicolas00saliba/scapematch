@@ -71,8 +71,16 @@ AdoptionResult adoptionFromRpc(Object? raw) {
   if (id.isEmpty) {
     throw const AdoptionFailure('Não foi possível seguir com esta casa.');
   }
+  final outcome = '${row['outcome'] ?? ''}';
+  if (outcome.startsWith('code_')) {
+    throw AdoptionFailure(
+      outcome == 'code_required'
+          ? 'Falta o código do e-mail oficial.'
+          : 'Código incorreto ou vencido.',
+    );
+  }
   return AdoptionResult(
-    outcome: '${row['outcome'] ?? ''}',
+    outcome: outcome,
     venueId: id,
     name: '${row['venue_name'] ?? ''}',
     place: '${row['place'] ?? ''}',
@@ -133,9 +141,38 @@ class LiveVenueAdoption implements VenueAdoption {
   }
 
   @override
+  Future<AdoptCodeChallenge> sendCode({required String venueId}) async {
+    if (!scapeUsesLiveBackend) {
+      return const AdoptCodeChallenge(
+        status: 'otp',
+        maskedEmail: 'm***@minos.example',
+      );
+    }
+    try {
+      final response = await scapeSupabase.functions.invoke(
+        'venue-claim',
+        body: {'action': 'adopt-send', 'venue_id': venueId},
+      );
+      final data = response.data;
+      if (data is! Map) {
+        throw const AdoptionFailure('Não foi possível enviar o código.');
+      }
+      return AdoptCodeChallenge(
+        status: '${data['status'] ?? 'not_found'}',
+        maskedEmail: '${data['hint'] ?? ''}',
+      );
+    } on AdoptionFailure {
+      rethrow;
+    } on Object catch (error) {
+      throw AdoptionFailure(adoptionFailureText(error));
+    }
+  }
+
+  @override
   Future<AdoptionResult> adopt({
     required VenueDraft draft,
     String? venueId,
+    String? code,
   }) async {
     if (!scapeUsesLiveBackend) {
       return AdoptionResult(
@@ -164,9 +201,37 @@ class LiveVenueAdoption implements VenueAdoption {
           'p_phone': draft.phone,
           'p_document': draft.documentNumber,
           'p_income': income,
+          'p_code': code,
         },
       );
       return adoptionFromRpc(raw);
+    } on AdoptionFailure {
+      rethrow;
+    } on Object catch (error) {
+      throw AdoptionFailure(adoptionFailureText(error));
+    }
+  }
+
+  @override
+  Future<AdoptionResult> declineEmail({required String venueId}) async {
+    if (!scapeUsesLiveBackend) {
+      return AdoptionResult(
+        outcome: 'admin',
+        venueId: venueId,
+        name: '',
+        place: '',
+        status: 'approved',
+        pendingAdmin: true,
+      );
+    }
+    try {
+      final raw = await scapeSupabase.rpc<Object?>(
+        'decline_adopt_email',
+        params: {'p_venue_id': venueId},
+      );
+      return adoptionFromRpc(raw);
+    } on AdoptionFailure {
+      rethrow;
     } on Object catch (error) {
       throw AdoptionFailure(adoptionFailureText(error));
     }

@@ -111,11 +111,22 @@ void main() {
     await tester.tap(find.byKey(PartnerKeys.partnerHouseOk));
     await tester.pumpAndSettle();
 
+    expect(adoption.sends, 1);
+    expect(find.text('m***@minos.example'), findsOneWidget);
+    expect(find.text(PartnerMessages.houseCodeResend), findsOneWidget);
+    expect(find.text(PartnerMessages.houseCodeNoAccess), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '482193');
+    await tester.pumpAndSettle();
+    await _shot(tester, '05-codigo-email');
+    await tester.tap(find.byKey(PartnerKeys.partnerAdoptConfirm));
+    await tester.pumpAndSettle();
+
     expect(adoption.adopts, 1);
+    expect(adoption.lastCode, '482193');
     expect(adoption.lastVenueId, 'minos');
     expect(find.text(PartnerMessages.houseSuccessYours), findsOneWidget);
     expect(find.textContaining('continua publicada'), findsOneWidget);
-    await _shot(tester, '05-sucesso-lista');
+    await _shot(tester, '06-sucesso-lista');
   });
 
   testWidgets('casa nova reconhece a ficha e o OK não abre outra', (
@@ -143,7 +154,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(PartnerKeys.partnerVenueName), findsOneWidget);
     await tester.ensureVisible(find.byKey(PartnerKeys.partnerVenueName));
-    await _shot(tester, '06-formulario-casa-nova');
+    await _shot(tester, '07-formulario-casa-nova');
 
     await tester.enterText(
       find.byKey(PartnerKeys.partnerVenueName),
@@ -165,15 +176,23 @@ void main() {
     expect(find.text(PartnerMessages.houseExistingTitle), findsOneWidget);
     expect(find.text(PartnerMessages.submitAnyway), findsNothing);
     await tester.ensureVisible(find.byKey(PartnerKeys.partnerExistingOk));
-    await _shot(tester, '07-aviso-casa-existente');
+    await _shot(tester, '08-aviso-casa-existente');
     await tester.tap(find.byKey(PartnerKeys.partnerExistingOk));
+    await tester.pumpAndSettle();
+    expect(find.text('m***@minos.example'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '482193');
+    await tester.pumpAndSettle();
+    await _shot(tester, '09-codigo-casa-nova');
+    await tester.tap(find.byKey(PartnerKeys.partnerAdoptConfirm));
     await tester.pumpAndSettle();
 
     expect(adoption.finds, 1);
+    expect(adoption.sends, 1);
     expect(adoption.adopts, 1);
+    expect(adoption.lastCode, '482193');
     expect(adoption.lastVenueId, 'minos');
     expect(find.text(PartnerMessages.houseSuccessYours), findsOneWidget);
-    await _shot(tester, '08-sucesso-casa-nova');
+    await _shot(tester, '10-sucesso-casa-nova');
   });
 
   testWidgets('sucesso pendente e pedido ao Admin ficam explícitos', (
@@ -192,7 +211,7 @@ void main() {
     );
     expect(find.text(PartnerMessages.houseSuccessPending), findsOneWidget);
     expect(find.textContaining('Não deu erro'), findsOneWidget);
-    await _shot(tester, '09-sucesso-ainda-pendente');
+    await _shot(tester, '11-sucesso-ainda-pendente');
 
     await _pumpSuccess(
       tester,
@@ -207,7 +226,7 @@ void main() {
     );
     expect(find.text(PartnerMessages.houseSuccessAdmin), findsOneWidget);
     expect(find.textContaining('Não deu erro'), findsOneWidget);
-    await _shot(tester, '10-pedido-ao-admin');
+    await _shot(tester, '12-pedido-ao-admin');
   });
 }
 
@@ -310,8 +329,10 @@ class _MemoryAdoption implements VenueAdoption {
   final AdoptionResult result;
   final ExistingVenue? found;
   var finds = 0;
+  var sends = 0;
   var adopts = 0;
   String? lastVenueId;
+  String? lastCode;
 
   @override
   Future<ExistingVenue?> find(VenueDraft draft) async {
@@ -322,13 +343,40 @@ class _MemoryAdoption implements VenueAdoption {
   }
 
   @override
+  Future<AdoptCodeChallenge> sendCode({required String venueId}) async {
+    sends += 1;
+    lastVenueId = venueId;
+    return const AdoptCodeChallenge(
+      status: 'otp',
+      maskedEmail: 'm***@minos.example',
+    );
+  }
+
+  @override
   Future<AdoptionResult> adopt({
     required VenueDraft draft,
     String? venueId,
+    String? code,
   }) async {
     adopts += 1;
     lastVenueId = venueId;
+    lastCode = code;
+    if (code != '482193') {
+      throw const AdoptionFailure('Código incorreto ou vencido.');
+    }
     return result;
+  }
+
+  @override
+  Future<AdoptionResult> declineEmail({required String venueId}) async {
+    return AdoptionResult(
+      outcome: 'admin',
+      venueId: venueId,
+      name: result.name,
+      place: result.place,
+      status: 'approved',
+      pendingAdmin: true,
+    );
   }
 }
 

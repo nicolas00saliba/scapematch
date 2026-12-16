@@ -18,6 +18,10 @@ abstract final class PartnerKeys {
   static const partnerHouseOk = Key('partner-house-ok');
   static const partnerExistingOk = Key('partner-existing-ok');
   static const partnerAdoptSuccess = Key('partner-adopt-success');
+  static const partnerAdoptCode = Key('partner-adopt-code');
+  static const partnerAdoptResend = Key('partner-adopt-resend');
+  static const partnerAdoptNoEmail = Key('partner-adopt-no-email');
+  static const partnerAdoptConfirm = Key('partner-adopt-confirm');
   static const partnerTermsDemo = Key('partner-terms-demo');
   static const partnerAdminDemo = Key('partner-admin-demo');
   static const partnerSignUp = Key('partner-sign-up');

@@ -31,7 +31,10 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
   final _phone = TextEditingController();
   final _document = TextEditingController();
   final _income = TextEditingController();
+  final _code = TextEditingController();
   CatalogHouse? _selected;
+  VenueDraft? _draft;
+  AdoptCodeChallenge? _challenge;
   AdoptionResult? _done;
   List<CatalogHouse>? _remote;
   String? _error;
@@ -60,6 +63,7 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
     _phone.dispose();
     _document.dispose();
     _income.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -115,6 +119,56 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
       setState(() => _error = invalid);
       return;
     }
+    if (house.ownedByOther) {
+      await _finish(draft, house.id, code: null);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _draft = draft;
+    });
+    try {
+      final challenge = await ref
+          .read(venueAdoptionProvider)
+          .sendCode(venueId: house.id);
+      if (!mounted) return;
+      if (challenge.sentToAdmin) {
+        setState(() {
+          _busy = false;
+          _done = AdoptionResult(
+            outcome: 'admin',
+            venueId: house.id,
+            name: house.name,
+            place: house.place,
+            status: house.status,
+            pendingAdmin: true,
+          );
+        });
+        return;
+      }
+      if (challenge.waiting) {
+        setState(() {
+          _busy = false;
+          _error = PartnerMessages.claimRate;
+        });
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _challenge = challenge;
+        _code.clear();
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = adoptionFailureText(error);
+      });
+    }
+  }
+
+  Future<void> _finish(VenueDraft draft, String venueId, {String? code}) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -122,11 +176,71 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
     try {
       final result = await ref
           .read(venueAdoptionProvider)
-          .adopt(draft: draft, venueId: house.id);
+          .adopt(draft: draft, venueId: venueId, code: code);
       if (!mounted) return;
       setState(() {
         _busy = false;
         _done = result;
+        _challenge = null;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = adoptionFailureText(error);
+      });
+    }
+  }
+
+  Future<void> _confirmCode() async {
+    final draft = _draft;
+    final house = _selected;
+    if (draft == null || house == null) return;
+    await _finish(draft, house.id, code: _code.text);
+  }
+
+  Future<void> _resend() async {
+    final house = _selected;
+    if (house == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final challenge = await ref
+          .read(venueAdoptionProvider)
+          .sendCode(venueId: house.id);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _challenge = challenge;
+        if (challenge.waiting) _error = PartnerMessages.claimRate;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = adoptionFailureText(error);
+      });
+    }
+  }
+
+  Future<void> _noAccess() async {
+    final house = _selected;
+    if (house == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await ref
+          .read(venueAdoptionProvider)
+          .declineEmail(venueId: house.id);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _done = result;
+        _challenge = null;
       });
     } on Object catch (error) {
       if (!mounted) return;
@@ -146,6 +260,30 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
   @override
   Widget build(BuildContext context) {
     final done = _done;
+    final challenge = _challenge;
+    if (challenge != null && challenge.needsCode && done == null) {
+      return Scaffold(
+        backgroundColor: housePaper,
+        appBar: AppBar(
+          backgroundColor: housePaper,
+          foregroundColor: houseInk,
+          elevation: 0,
+          title: const Text(PartnerMessages.houseCodeTitle),
+        ),
+        body: SafeArea(
+          top: false,
+          child: HouseCodeStep(
+            maskedEmail: challenge.maskedEmail,
+            code: _code,
+            busy: _busy,
+            error: _error,
+            onConfirm: _confirmCode,
+            onResend: _resend,
+            onNoAccess: _noAccess,
+          ),
+        ),
+      );
+    }
     if (done != null) {
       return Scaffold(
         backgroundColor: housePaper,

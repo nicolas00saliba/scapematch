@@ -232,3 +232,135 @@ class HouseAdoptSuccess extends StatelessWidget {
     );
   }
 }
+
+/// Código do e-mail oficial. O app só mostra o endereço mascarado.
+class HouseCodeStep extends StatelessWidget {
+  const HouseCodeStep({
+    super.key,
+    required this.maskedEmail,
+    required this.code,
+    required this.busy,
+    required this.error,
+    required this.onConfirm,
+    required this.onResend,
+    required this.onNoAccess,
+  });
+
+  final String maskedEmail;
+  final TextEditingController code;
+  final bool busy;
+  final String? error;
+  final VoidCallback? onConfirm;
+  final VoidCallback? onResend;
+  final VoidCallback? onNoAccess;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+      children: [
+        const Text(
+          PartnerMessages.houseCodeKicker,
+          style: TextStyle(
+            color: houseClay,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          PartnerMessages.houseCodeTitle,
+          style: TextStyle(
+            color: houseInk,
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            height: 1.05,
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          PartnerMessages.houseCodeBody,
+          style: TextStyle(color: houseInk, height: 1.4, fontSize: 15),
+        ),
+        const SizedBox(height: 16),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Text(
+              maskedEmail,
+              key: PartnerKeys.partnerAdoptCode,
+              style: const TextStyle(
+                color: houseTeal,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: code,
+          keyboardType: TextInputType.number,
+          style: const TextStyle(
+            color: houseInk,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 6,
+          ),
+          decoration: const InputDecoration(
+            hintText: PartnerMessages.claimCodeHint,
+            filled: true,
+            fillColor: Colors.white,
+          ),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 10),
+          Text(error!, style: const TextStyle(color: Color(0xFF8C2F39))),
+        ],
+        const SizedBox(height: 16),
+        FilledButton(
+          key: PartnerKeys.partnerAdoptConfirm,
+          onPressed: busy ? null : onConfirm,
+          style: FilledButton.styleFrom(
+            backgroundColor: houseTeal,
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            textStyle: const TextStyle(
+              fontFamily: 'Roboto',
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          child: const Text(PartnerMessages.houseOk),
+        ),
+        TextButton(
+          key: PartnerKeys.partnerAdoptResend,
+          onPressed: busy ? null : onResend,
+          style: TextButton.styleFrom(foregroundColor: houseTeal),
+          child: const Text(PartnerMessages.houseCodeResend),
+        ),
+        OutlinedButton(
+          key: PartnerKeys.partnerAdoptNoEmail,
+          onPressed: busy ? null : onNoAccess,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: houseInk,
+            side: const BorderSide(color: houseInk),
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: const Text(PartnerMessages.houseCodeNoAccess),
+        ),
+      ],
+    );
+  }
+}

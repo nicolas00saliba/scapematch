@@ -275,6 +275,13 @@ abstract final class PartnerMessages {
       'Aceite os termos do Parceiro, a privacidade e a política de cancelamento para seguir.';
   static const houseTerms =
       'Li e aceito os termos do Parceiro, a privacidade e o reembolso.';
+  static const houseCodeKicker = 'E-MAIL OFICIAL DA CASA';
+  static const houseCodeTitle = 'Código da casa';
+  static const houseCodeBody =
+      'Enviamos um código de uso único para o e-mail oficial desta casa. Ele vale por 10 minutos. Sem o código, a casa não muda de dono.';
+  static const houseCodeResend = 'Reenviar';
+  static const houseCodeNoAccess = 'Não tenho acesso a esse e-mail';
+  static const houseCodeWrong = 'Código incorreto ou vencido.';
   static const catalogSearch = 'Nome ou cidade';
   static const houseNotListed =
       'Minha casa não está na lista / estou abrindo agora';

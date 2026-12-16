@@ -27,7 +27,7 @@ on conflict (id) do nothing;
 
 insert into public.venues (
   id, owner_id, city_id, name, neighborhood, street_address, address_number,
-  latitude, longitude, status, is_partner, is_test
+  latitude, longitude, status, is_partner, is_test, official_email
 ) values (
   '33333333-3333-4333-8333-333333333333',
   private.catalog_owner_id(),
@@ -40,7 +40,27 @@ insert into public.venues (
   -49.2733,
   'approved',
   true,
-  false
+  false,
+  'oficial@catalise.example'
+);
+
+insert into public.venues (
+  id, owner_id, city_id, name, neighborhood, street_address, address_number,
+  latitude, longitude, status, is_partner, is_test, official_email
+) values (
+  '66666666-6666-4666-8666-666666666666',
+  private.catalog_owner_id(),
+  'curitiba',
+  'Oficina do Nacar',
+  'Centro',
+  'Rua do Nacar',
+  '7',
+  -25.43,
+  -49.28,
+  'approved',
+  true,
+  false,
+  'oficial@nacar.example'
 );
 
 insert into public.venues (
@@ -88,24 +108,113 @@ declare
   v_claimed timestamptz;
   v_doc text;
   v_claims integer;
+  v_code text;
+  v_other_house uuid := '66666666-6666-4666-8666-666666666666';
+  v_sig text := 'public.adopt_precreated_venue(uuid, text, text, text, text, text, text, text, text, numeric, text)';
 begin
-  if has_function_privilege(
-    'anon',
-    'public.adopt_precreated_venue(uuid, text, text, text, text, text, text, text, text, numeric)',
-    'execute'
-  ) then
+  if has_function_privilege('anon', v_sig, 'execute') then
     raise exception 'anon executa a adoção';
   end if;
-  if not has_function_privilege(
+  if not has_function_privilege('authenticated', v_sig, 'execute') then
+    raise exception 'authenticated não executa a adoção';
+  end if;
+  if has_function_privilege(
     'authenticated',
-    'public.adopt_precreated_venue(uuid, text, text, text, text, text, text, text, text, numeric)',
+    'public.issue_adopt_code(uuid, uuid)',
     'execute'
   ) then
-    raise exception 'authenticated não executa a adoção';
+    raise exception 'authenticated emite o código';
   end if;
 
   perform set_config('request.jwt.claim.sub', v_uid::text, true);
   select count(*) into v_before from public.venues;
+
+  select result.outcome
+    into v_outcome
+  from public.adopt_precreated_venue(
+    v_free, 'Catalise', 'curitiba', 'Batel', 'Rua Que Nao Entra', '999',
+    '80010000', '41988880001', '51230487000166', 8000, null
+  ) as result;
+  if v_outcome is distinct from 'code_required' then
+    raise exception 'adoção sem código não foi recusada: %', v_outcome;
+  end if;
+  select venue.owner_id into v_owner from public.venues venue where venue.id = v_free;
+  if v_owner is distinct from private.catalog_owner_id() then
+    raise exception 'sem código a casa aprovada mudou de dono';
+  end if;
+
+  v_code := private.issue_adopt_code(v_free, v_uid) ->> 'code';
+  select result.outcome
+    into v_outcome
+  from public.adopt_precreated_venue(
+    v_free, 'Catalise', 'curitiba', 'Centro', 'Av. Sete de Setembro', '2131',
+    '80010000', '41988880001', '51230487000166', 8000, '000000'
+  ) as result;
+  if v_outcome is distinct from 'code_mismatch' then
+    raise exception 'código errado não foi recusado: %', v_outcome;
+  end if;
+  select venue.owner_id into v_owner from public.venues venue where venue.id = v_free;
+  if v_owner is distinct from private.catalog_owner_id() then
+    raise exception 'código errado mudou o dono';
+  end if;
+
+  update private.venue_claim_codes
+  set created_at = pg_catalog.now() - interval '2 hours';
+  v_code := private.issue_adopt_code(v_free, v_uid) ->> 'code';
+  update private.venue_claim_codes
+  set expires_at = pg_catalog.now() - interval '1 minute'
+  where venue_id = v_free
+    and claimant_id = v_uid
+    and consumed_at is null;
+  select result.outcome
+    into v_outcome
+  from public.adopt_precreated_venue(
+    v_free, 'Catalise', 'curitiba', 'Centro', 'Av. Sete de Setembro', '2131',
+    '80010000', '41988880001', '51230487000166', 8000, v_code
+  ) as result;
+  if v_outcome is distinct from 'code_expired' then
+    raise exception 'código vencido não foi recusado: %', v_outcome;
+  end if;
+
+  update private.venue_claim_codes
+  set created_at = pg_catalog.now() - interval '2 hours';
+  v_code := private.issue_adopt_code(v_other_house, v_uid) ->> 'code';
+  select result.outcome
+    into v_outcome
+  from public.adopt_precreated_venue(
+    v_free, 'Catalise', 'curitiba', 'Centro', 'Av. Sete de Setembro', '2131',
+    '80010000', '41988880001', '51230487000166', 8000, v_code
+  ) as result;
+  if v_outcome is distinct from 'code_mismatch' then
+    raise exception 'código de outra casa foi aceito: %', v_outcome;
+  end if;
+  select venue.owner_id into v_owner from public.venues venue where venue.id = v_other_house;
+  if v_owner is distinct from private.catalog_owner_id() then
+    raise exception 'código cruzado mudou a outra casa';
+  end if;
+
+  perform set_config('request.jwt.claim.sub', v_other::text, true);
+  select result.outcome
+    into v_outcome
+  from public.adopt_precreated_venue(
+    v_other_house, 'Oficina do Nacar', 'curitiba', 'Centro', 'Rua do Nacar', '7',
+    '80010000', '41988880001', '51230487000166', 8000, v_code
+  ) as result;
+  if v_outcome is distinct from 'code_mismatch' then
+    raise exception 'código de outra conta foi aceito: %', v_outcome;
+  end if;
+  perform set_config('request.jwt.claim.sub', v_uid::text, true);
+  select venue.owner_id into v_owner from public.venues venue where venue.id = v_other_house;
+  if v_owner is distinct from private.catalog_owner_id() then
+    raise exception 'outra conta ficou dona';
+  end if;
+
+  update private.venue_claim_codes
+  set created_at = pg_catalog.now() - interval '2 hours';
+  v_code := private.issue_adopt_code(v_free, v_uid) ->> 'code';
+  if v_code is null or v_code !~ '^[0-9]{6}$' then
+    raise exception 'código certo não foi emitido: %', v_code;
+  end if;
 
   select result.outcome, result.venue_id, result.pending_admin
     into v_outcome, v_id, v_pending
@@ -119,7 +228,8 @@ begin
     '80010-000',
     '(41) 98888-0001',
     '51.230.487/0001-66',
-    8000
+    8000,
+    v_code
   ) as result;
 
   if v_outcome is distinct from 'adopted' or v_id is distinct from v_free then
@@ -184,7 +294,8 @@ begin
     '80010000',
     '41988880001',
     '51230487000166',
-    8000
+    8000,
+    null
   ) as result;
   if v_outcome is distinct from 'already_yours' then
     raise exception 'segunda adoção não reconheceu o dono: %', v_outcome;
@@ -207,7 +318,8 @@ begin
     '80030000',
     '41988880003',
     '19000000000353',
-    7000
+    7000,
+    null
   ) as result;
   if v_outcome is distinct from 'admin' or not v_pending then
     raise exception 'casa com dono não foi ao Admin: %', v_outcome;
@@ -244,7 +356,7 @@ begin;
 alter table public.venues alter column owner_id drop not null;
 insert into public.venues (
   id, owner_id, city_id, name, neighborhood, street_address, address_number,
-  latitude, longitude, status, is_partner, is_test
+  latitude, longitude, status, is_partner, is_test, official_email
 ) values (
   '55555555-5555-4555-8555-555555555555',
   null,
@@ -257,16 +369,24 @@ insert into public.venues (
   -49.27,
   'pending',
   false,
-  false
+  false,
+  'oficial@oca.example'
 );
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+update private.venue_claim_codes
+set created_at = pg_catalog.now() - interval '2 hours';
 do $$
 declare
   v_outcome text;
   v_pending boolean;
   v_owner uuid;
   v_count integer;
+  v_code text;
 begin
+  v_code := private.issue_adopt_code(
+    '55555555-5555-4555-8555-555555555555',
+    '11111111-1111-4111-8111-111111111111'
+  ) ->> 'code';
   select count(*) into v_count from public.venues;
   select result.outcome, result.pending_admin
     into v_outcome, v_pending
@@ -280,7 +400,8 @@ begin
     '80040000',
     '41988880004',
     '19000000000434',
-    6000
+    6000,
+    v_code
   ) as result;
   if v_outcome is distinct from 'adopted' then
     raise exception 'dono nulo não reivindicou: %', v_outcome;
