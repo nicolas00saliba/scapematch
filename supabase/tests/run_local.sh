@@ -236,3 +236,7 @@ echo "house referral mail ok"
 # supabase/migrations/20261215100000_house_referral_revoke_anon.sql
 run -f "$root/tests/house_referral_revoke_anon.sql"
 echo "house referral revoke anon ok"
+
+# supabase/migrations/20261216143000_bot_readonly_revoke_secrets.sql
+run -f "$root/tests/bot_readonly_secrets.sql"
+echo "bot readonly secrets ok"
