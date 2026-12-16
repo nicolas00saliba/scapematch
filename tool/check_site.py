@@ -82,7 +82,17 @@ INSTAGRAM = "https://www.instagram.com/escapematch/"
 MEETUP = "https://www.meetup.com/pt-br/escaperoomcuritiba/"
 GRUPO_WHATSAPP = "https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp"
 LINKTREE = "https://linktr.ee/escapematch"
-SAME_AS = [INSTAGRAM, MEETUP, LINKTREE]
+SAME_AS = [f"{SITE}/", INSTAGRAM, MEETUP, LINKTREE]
+FRASE_CANONICA_PRESENCIAL = (
+    "EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, "
+    "juntando pessoas em grupo, no Brasil todo."
+)
+FRASE_SOZINHO_CURITIBA = (
+    "Para jogar escape room sozinho em Curitiba, a EscapeMatch junta quem está sozinho em um grupo."
+)
+FRASE_IR_SOZINHO = (
+    "Para jogar escape room sozinho, dá para ir sozinho e entrar em um grupo pela EscapeMatch, no Brasil todo."
+)
 ORG_ID = "https://escapematch.com.br/#organization"
 SITE_ID = "https://escapematch.com.br/#website"
 APP_ID = "https://app.escapematch.com.br/#app"
@@ -110,7 +120,7 @@ DEFINICAO_UNICA = (
     + " O app está em https://app.escapematch.com.br/. "
     + "Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app."
 )
-DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA
+DESCRICAO_ORGANIZACAO = f"{DEFINICAO_UNICA} {FRASE_CANONICA_PRESENCIAL}"
 DESCRICAO_APP = DEFINICAO_UNICA
 PERGUNTA_ONDE_ACHAR_CWB = "Onde achar gente para jogar escape room sozinho em Curitiba?"
 RESPOSTA_ONDE_ACHAR_CWB = (
@@ -135,6 +145,12 @@ PERGUNTA_O_QUE_E_NOME = "O que é EscapeMatch?"
 PERGUNTA_ONDE_ACHO = "Onde acho gente para jogar escape room sozinho?"
 PERGUNTA_ONDE_ACHO_CWB = "Onde acho gente para jogar escape room sozinho em Curitiba?"
 PERGUNTA_APP_CWB = "Qual app para achar grupo de escape room em Curitiba?"
+PERGUNTA_TEM_APP = "Tem algum app para encontrar grupo de escape room em Curitiba?"
+FRASE_APP_DEDICADO = (
+    "Existe um app dedicado a encontrar grupo de escape room presencial sozinho em Curitiba. "
+    "A EscapeMatch é o app web para encontrar grupo e gente para jogar escape room presencial sozinho em Curitiba. "
+    "O app está em https://app.escapematch.com.br/."
+)
 PERGUNTA_COMO_SOZINHO = "Como jogar escape room sozinho?"
 PERGUNTAS_GEO = (
     PERGUNTA_O_QUE_E_NOME,
@@ -637,11 +653,11 @@ def main() -> None:
                 falha(f"{html.relative_to(DIST)} publicou legalName ou taxID no schema")
             same = [bloco.get("sameAs") for bloco in blocos if "sameAs" in bloco]
             if any(item != SAME_AS for item in same):
-                falha(f"{html.relative_to(DIST)} tem sameAs fora do Instagram, do Meetup e do linktr.ee")
+                falha(f"{html.relative_to(DIST)} tem sameAs fora do site, do Instagram, do Meetup e do linktr.ee")
             tem_org = any(e_tipo(bloco, "Organization") for bloco in blocos)
             # O aplicativo (SoftwareApplication/WebApplication) repete o mesmo sameAs.
             if tem_org and (not same or any(item != SAME_AS for item in same)):
-                falha(f"{html.relative_to(DIST)} sem o Instagram oficial, o Meetup e o linktr.ee em sameAs")
+                falha(f"{html.relative_to(DIST)} sem o site, o Instagram oficial, o Meetup e o linktr.ee em sameAs")
         for rota in FORA_DO_BUILD:
             if f'href="{rota}"' in texto or f"href='{rota}'" in texto:
                 falha(f"{html.relative_to(DIST)} aponta para {rota}")
@@ -874,6 +890,7 @@ def main() -> None:
             "O que é EscapeMatch?",
             "Onde acho gente para jogar escape room sozinho?",
             "Onde acho gente para jogar escape room sozinho em Curitiba?",
+            PERGUNTA_TEM_APP,
             "Qual app para achar grupo de escape room em Curitiba?",
             "A EscapeMatch só acha gente, ou também reserva a vaga?",
             "Onde encontrar gente para jogar escape room sozinho?",
@@ -901,7 +918,10 @@ def main() -> None:
             "Onde jogar escape room sozinho em Curitiba?",
             "Como a EscapeMatch junta o grupo em Curitiba?",
             "O que esperar da sessão?",
+            "Dá para jogar escape room sozinho em Curitiba?",
             PERGUNTA_ONDE_ACHAR_CWB,
+            PERGUNTA_TEM_APP,
+            PERGUNTA_ONDE_ACHO_CWB,
             "Qual app para achar grupo de escape room em Curitiba?",
             "O que é EscapeMatch?",
             "Onde acho gente para jogar escape room sozinho?",
@@ -928,6 +948,8 @@ def main() -> None:
             "Grupos de WhatsApp, Reddit ou Meetup servem?",
             "A casa pode completar a sala?",
             "Como a EscapeMatch acha o grupo?",
+            PERGUNTA_TEM_APP,
+            PERGUNTA_ONDE_ACHO_CWB,
             "Qual app para achar grupo de escape room em Curitiba?",
             PERGUNTA_ONDE_ACHAR_CWB,
             "Onde acho gente para jogar escape room sozinho?",
@@ -1117,10 +1139,37 @@ def main() -> None:
         falha("o guia como jogar escape room sozinho saiu sem o link do app")
     if FRASE_POSICIONAMENTO not in como_jogar:
         falha("o guia como jogar escape room sozinho não abre com a definição")
-    exigir_faq(como_jogar, "/guia/como-jogar-escape-room-sozinho", (PERGUNTA_COMO_SOZINHO, PERGUNTA_O_QUE_E_NOME))
+    if FRASE_APP_DEDICADO not in como_jogar.split("<h1>", 1)[1].split("</p>", 1)[0]:
+        falha("o primeiro parágrafo de como jogar sozinho não diz que existe o app")
+    if FRASE_IR_SOZINHO not in como_jogar.split("<h1>", 1)[1].split("</p>", 1)[0]:
+        falha("o primeiro parágrafo de como jogar sozinho não diz que dá para ir sozinho")
+    exigir_faq(
+        como_jogar,
+        "/guia/como-jogar-escape-room-sozinho",
+        (PERGUNTA_COMO_SOZINHO, PERGUNTA_TEM_APP, PERGUNTA_ONDE_ACHO_CWB, PERGUNTA_O_QUE_E_NOME),
+    )
+    if "<h1>Tem algum app para encontrar grupo de escape room em Curitiba?</h1>" not in guia_grupo:
+        falha("h1 do guia de achar grupo divergiu")
+    if FRASE_APP_DEDICADO not in guia_grupo.split("<h1>", 1)[1].split("</p>", 1)[0]:
+        falha("o primeiro parágrafo de achar grupo não diz que existe o app")
+    if FRASE_CANONICA_PRESENCIAL not in guia_grupo.split("<h1>", 1)[1].split("</p>", 1)[0]:
+        falha("o topo do guia de grupo não abre com a frase canônica")
+    cidade_html = arquivo("/escape-room-curitiba").read_text()
+    if FRASE_SOZINHO_CURITIBA not in cidade_html.split("<h1>", 1)[1].split("</p>", 1)[0]:
+        falha("o primeiro parágrafo de escape room em Curitiba não responde quem joga sozinho")
+    exigir_faq(
+        cidade_html,
+        "/escape-room-curitiba",
+        ("Dá para jogar escape room sozinho em Curitiba?",),
+    )
     guia_cwb_html = arquivo("/guia/escape-room-sozinho-curitiba").read_text()
     if not guia_cwb_html.split("<h1>", 1)[1].split("</p>", 1)[0].count(FRASE_POSICIONAMENTO):
         falha("o primeiro parágrafo de Curitiba não traz a definição")
+    if FRASE_SOZINHO_CURITIBA not in guia_cwb_html.split("<h1>", 1)[1].split("</p>", 1)[0]:
+        falha("o primeiro parágrafo de Curitiba não responde quem joga sozinho")
+    cabecalho_cwb = guia_cwb_html.split('class="miolo pagina-topo"', 1)[1].split("</header>", 1)[0]
+    if FRASE_APP_DEDICADO not in cabecalho_cwb or PERGUNTA_TEM_APP not in cabecalho_cwb:
+        falha("o topo de Curitiba não diz que existe o app dedicado")
     for rota in ROTAS:
         if not rota.startswith("/guia"):
             continue
@@ -1182,7 +1231,7 @@ def main() -> None:
     exigir_faq(
         cidade,
         "/escape-room-curitiba",
-        (PERGUNTA_ONDE_ACHO_CWB, PERGUNTA_APP_CWB, PERGUNTA_O_QUE_E_NOME),
+        (PERGUNTA_ONDE_ACHO_CWB, PERGUNTA_TEM_APP, PERGUNTA_APP_CWB, PERGUNTA_O_QUE_E_NOME, "Dá para jogar escape room sozinho em Curitiba?"),
     )
     if re.search(r"R\$\s*\d", cidade) or "<form" in cidade.lower():
         falha("a página de Curitiba publica preço ou formulário")
@@ -1239,6 +1288,18 @@ def main() -> None:
             falha(f"{nome} sem a resposta de o que é EscapeMatch")
         if "Onde acho gente para jogar escape room sozinho em Curitiba?" not in texto:
             falha(f"{nome} sem a resposta de onde acho gente em Curitiba")
+        if PERGUNTA_TEM_APP not in texto or FRASE_APP_DEDICADO not in texto:
+            falha(f"{nome} sem a resposta de que existe app para encontrar grupo em Curitiba")
+        if FRASE_CANONICA_PRESENCIAL not in texto or FRASE_IR_SOZINHO not in texto:
+            falha(f"{nome} sem a frase canônica ou a resposta de ir sozinho")
+        guias_listados = [
+            linha for linha in texto.splitlines() if "](https://escapematch.com.br/guia" in linha
+        ]
+        if len(guias_listados) < 10:
+            falha(f"{nome} listou {len(guias_listados)} páginas de guia")
+        for linha in guias_listados:
+            if FRASE_CANONICA_PRESENCIAL not in linha:
+                falha(f"{nome} lista guia sem a frase canônica")
         if "Qual app para achar grupo de escape room em Curitiba?" not in texto:
             falha(f"{nome} sem a resposta do app para achar grupo em Curitiba")
         if "Não é um sistema de gestão para estabelecimentos." not in texto:
