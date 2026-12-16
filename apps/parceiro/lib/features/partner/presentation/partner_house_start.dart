@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/data/venue_adoption_client.dart';
@@ -350,7 +351,7 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
         body: SafeArea(
           top: false,
           child: ListView(
-            cacheExtent: 8000,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(8000),
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             children: [
               const Text(
