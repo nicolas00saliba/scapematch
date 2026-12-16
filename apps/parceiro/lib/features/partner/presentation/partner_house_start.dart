@@ -350,6 +350,7 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
         body: SafeArea(
           top: false,
           child: ListView(
+            cacheExtent: 8000,
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             children: [
               const Text(

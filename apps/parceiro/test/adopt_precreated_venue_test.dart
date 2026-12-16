@@ -87,8 +87,11 @@ void main() {
     expect(find.byKey(PartnerKeys.partnerVenueName), findsNothing);
     expect(find.text('Minos Escape Room'), findsOneWidget);
     expect(find.text('Ninja Escape'), findsOneWidget);
-    expect(find.text(PartnerMessages.houseListNew), findsOneWidget);
     await _shot(tester, '01-lista-casas');
+    expect(
+      find.text(PartnerMessages.houseListNew, skipOffstage: false),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byKey(PartnerKeys.catalogSearch), 'minos');
     await tester.pumpAndSettle();
@@ -150,6 +153,7 @@ void main() {
       ),
     );
     await _pump(tester, adoption, const Size(400, 900));
+    await tester.ensureVisible(find.byKey(PartnerKeys.partnerNewHouse));
     await tester.tap(find.byKey(PartnerKeys.partnerNewHouse));
     await tester.pumpAndSettle();
     expect(find.byKey(PartnerKeys.partnerVenueName), findsOneWidget);
