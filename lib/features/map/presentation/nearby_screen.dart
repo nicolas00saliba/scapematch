@@ -24,6 +24,7 @@ import 'package:scapematch/features/cities/domain/city.dart';
 import 'package:scapematch/features/cities/presentation/cities_provider.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/domain/one_seat_call.dart';
 import 'package:scapematch/features/map/data/sample_live_presence.dart';
 import 'package:scapematch/features/map/data/user_location.dart';
 import 'package:scapematch/features/map/domain/nearby_group.dart';
@@ -750,6 +751,11 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      _NearbyOneSeat(
+                        group: item.group,
+                        now: now,
+                        onJoin: () => context.push('/groups/${item.group.id}'),
+                      ),
                     ],
                   ),
                 ),
@@ -783,6 +789,61 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
 /// O lugar da casa não muda. Só o círculo anda na tela, o bastante para
 /// o ponto e a foto aparecerem juntos. Com o zoom da ficha, 250 m já
 /// separam os dois e o pino volta para o ponto.
+class _NearbyOneSeat extends StatelessWidget {
+  const _NearbyOneSeat({
+    required this.group,
+    required this.now,
+    required this.onJoin,
+  });
+
+  final Group group;
+  final DateTime now;
+  final VoidCallback onJoin;
+
+  @override
+  Widget build(BuildContext context) {
+    final call = oneSeatCallFor(group, now);
+    if (call == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            OneSeatCall.badge,
+            key: Key('one-seat-badge-${group.id}'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: const Color(0xFFF08A4B),
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            call.deadline,
+            key: Key('one-seat-deadline-${group.id}'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          FilledButton(
+            key: Key('one-seat-join-${group.id}'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF0F4C4A),
+              foregroundColor: const Color(0xFFE7E1D6),
+              minimumSize: const Size.fromHeight(40),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: onJoin,
+            child: const Text(OneSeatCall.button),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Faixa de tipos sobre o mapa. A escolha é a mesma da introdução e da Home.
 class _GameTypeBar extends StatelessWidget {
   const _GameTypeBar();

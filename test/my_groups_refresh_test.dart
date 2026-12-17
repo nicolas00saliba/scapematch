@@ -4,6 +4,7 @@ import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 
+import 'support/choose_pix.dart';
 import 'support/pick_open_slot.dart';
 import 'support/pump_app.dart';
 
@@ -90,6 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.payMyShare));
     await tester.pumpAndSettle();
+    await choosePixIfUnset(tester);
     await tester.tap(find.byKey(AppKeys.paySimulate));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.payDone));

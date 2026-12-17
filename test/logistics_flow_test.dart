@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+
+import 'support/choose_pix.dart';
 import 'package:scapematch/features/groups/data/fake_group_repository.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/create_group_request.dart';
@@ -440,6 +442,7 @@ Future<void> _openGroup(
 Future<void> _pay(WidgetTester tester) async {
   await tester.tap(find.byKey(AppKeys.payMyShare));
   await tester.pumpAndSettle();
+  await choosePixIfUnset(tester);
   await tester.tap(find.byKey(AppKeys.paySimulate));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(AppKeys.payDone));

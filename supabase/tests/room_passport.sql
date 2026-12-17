@@ -45,8 +45,17 @@ begin
   ) <> 11 then
     raise exception 'funcao do passaporte sem security definer ou search_path vazio';
   end if;
-  if public.passport_program_enabled() then
+  if (
+    select column_default
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'referral_program_settings'
+      and column_name = 'passport_enabled'
+  ) is distinct from 'false' then
     raise exception 'a flag do passaporte nao nasceu desligada';
+  end if;
+  if not public.passport_program_enabled() then
+    raise exception 'a onda 1 nao ligou o passaporte na linha vigente';
   end if;
 end $$;
 

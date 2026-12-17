@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:scapematch/core/formatting/money_format.dart';
+import 'package:scapematch/features/payments/presentation/seat_price_view.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
@@ -222,11 +222,15 @@ class _RoomDetailState extends State<_RoomDetail> {
                   RoomReviewsSection(room: room),
                   const SizedBox(height: 8),
                   Text(
-                    '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)} · ${formatPrice(room.priceCents)} por pessoa',
+                    '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
+                  if (room.pricePublished) ...[
+                    const SizedBox(height: 8),
+                    SeatPriceView(priceCents: room.priceCents),
+                  ],
                   RoomTimeSlot(roomId: room.id),
                   const SizedBox(height: 18),
                   Text(
@@ -414,13 +418,7 @@ class _RoomDetailState extends State<_RoomDetail> {
             ),
             const SizedBox(height: 4),
             if (listing.bookingsOpen && room.pricePublished)
-              Text(
-                '${formatPrice(room.priceCents)} por pessoa',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              SeatPriceView(priceCents: room.priceCents),
             if (!listing.bookingsOpen)
               Text(
                 listing.bookingsClosedLabel,
