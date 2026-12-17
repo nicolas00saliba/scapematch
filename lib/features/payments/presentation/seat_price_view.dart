@@ -5,7 +5,14 @@ import 'package:scapematch/features/payments/domain/card_installments.dart';
 /// Papel quente do destaque. O restante da tela continua no tema.
 const seatPricePaper = Color(0xFFE7E1D6);
 const seatPriceInk = Color(0xFF161513);
-const seatPriceEmber = Color(0xFFF08A4B);
+
+/// Mesmo tom de #F08A4B, mais escuro. O laranja claro sobre este papel
+/// fica em ~1,9:1. Este valor passa de 4,5:1.
+const seatPriceEmber = Color(0xFF824B29);
+
+/// Opacidade do valor cheio sobre o papel. Com a tinta #161513, 0,72
+/// ainda fica acima de 4,5:1.
+const seatPriceFullOpacity = 0.72;
 
 /// Preço da vaga. Com parcela de 3x a partir de R$ 5, o parcelamento
 /// fica em destaque e o valor cheio desce. Abaixo disso, só o preço.
@@ -76,7 +83,7 @@ class SeatPriceView extends StatelessWidget {
             key: const Key('seat-price-full'),
             textAlign: textAlign,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: seatPriceInk.withValues(alpha: 0.72),
+              color: seatPriceInk.withValues(alpha: seatPriceFullOpacity),
               fontWeight: FontWeight.w600,
               height: 1.2,
             ),
