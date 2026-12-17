@@ -56,9 +56,11 @@ class _PartnerReauthDialogState extends State<PartnerReauthDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TextField(
             key: PartnerKeys.withdrawalPassword,
@@ -68,15 +70,20 @@ class _PartnerReauthDialogState extends State<PartnerReauthDialog> {
               labelText: PartnerMessages.withdrawalPassword,
             ),
           ),
-          if (widget.needsTotp)
+          if (widget.needsTotp) ...[
+            const SizedBox(height: 12),
+            const Text(PartnerMessages.pagbankMfaCodeHelp),
+            const SizedBox(height: 8),
             TextField(
               key: PartnerKeys.withdrawalTotp,
               controller: _totp,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
                 labelText: PartnerMessages.withdrawalTotp,
+                hintText: PartnerMessages.pagbankMfaCodeHint,
               ),
             ),
+          ],
           if (_error != null) ...[const SizedBox(height: 8), Text(_error!)],
         ],
       ),

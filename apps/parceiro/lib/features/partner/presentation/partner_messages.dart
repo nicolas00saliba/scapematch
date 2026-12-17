@@ -531,11 +531,49 @@ abstract final class PartnerMessages {
   static const pagbankMfaEnroll =
       'Cadastre o autenticador antes de trocar a conta PagBank.';
   static const pagbankMfaSecret = 'Chave do autenticador';
-  static const pagbankMfaCopySecret = 'Copiar';
+  static const pagbankMfaCopySecret = 'Copiar chave';
   static const pagbankMfaCopySecretTooltip = 'Copiar a chave do autenticador';
   static const pagbankMfaSecretCopied = 'Código copiado';
   static const pagbankMfaSecretCopyFailed =
       'Não foi possível copiar. Selecione a chave e copie.';
+  static const pagbankMfaEnrollIntro =
+      'O autenticador protege a conta PagBank da casa com um código temporário de 6 números gerado no celular, e este cadastro é feito uma única vez.';
+  static const pagbankMfaCodeHelp =
+      'Abra o seu app autenticador — Google Authenticator, Microsoft Authenticator ou Authy — e digite o código de 6 números do EscapeMatch.';
+  static const pagbankMfaCodeHint = '000000';
+  static const pagbankMfaStepApps =
+      'Passo 1 — Baixe um aplicativo autenticador (gratuito)';
+  static const pagbankMfaStepAdd =
+      'Passo 2 — Adicione o EscapeMatch no autenticador';
+  static const pagbankMfaStepCode =
+      'Passo 3 — Digite o código de 6 números aqui';
+  static const pagbankMfaAppGoogle = 'Google Authenticator';
+  static const pagbankMfaAppGoogleLine = 'Recomendado · Android e iPhone';
+  static const pagbankMfaAppMicrosoft = 'Microsoft Authenticator';
+  static const pagbankMfaAppMicrosoftLine = 'Android e iPhone';
+  static const pagbankMfaAppAuthy = 'Authy';
+  static const pagbankMfaAppAuthyLine =
+      'Android e iPhone · guarda uma cópia na nuvem';
+  static const pagbankMfaIphonePasswords =
+      'No iPhone, o app Senhas (iCloud) também guarda esse código.';
+  static const pagbankMfaPlay = 'Google Play';
+  static const pagbankMfaAppStore = 'App Store';
+  static const pagbankMfaStoreFailed =
+      'Não foi possível abrir a loja. Procure o aplicativo pelo nome.';
+  static const pagbankMfaSamePhone = 'No mesmo celular (o mais comum)';
+  static const pagbankMfaScanQr = 'Escanear QR Code';
+  static const pagbankMfaScanQrHelp =
+      'Se você está no computador, abra o autenticador no celular, toque em + e aponte a câmera para este código.';
+  static const pagbankMfaGuidePlus =
+      'Abra o aplicativo autenticador e toque no botão +.';
+  static const pagbankMfaGuideManual =
+      'Escolha "Inserir chave de configuração" (ou "Digitar chave").';
+  static const pagbankMfaGuideSave =
+      'Em Nome da conta, digite EscapeMatch, cole a chave copiada e salve.';
+  static const pagbankMfaCodeSampleCaption =
+      'Não é a chave longa — é o código de 6 números que muda a cada 30 segundos.';
+  static const pagbankMfaCodeSampleNote =
+      'Exemplo de como o código aparece no aplicativo. O seu número é outro e muda sozinho.';
   static const pagbankMfaUnavailable =
       'Não foi possível confirmar o autenticador. Tente de novo.';
   static const pagbankAccountInUse =
