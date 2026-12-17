@@ -110,6 +110,49 @@ create trigger members_copy_avatar
   before insert on public.group_members
   for each row execute function private.sync_profile_avatar();
 
+-- O Postgres do CI não traz storage.foldername/filename. No Supabase real
+-- as funções oficiais ficam. O predicado da policy continua o mesmo:
+-- a primeira pasta do objeto é o auth.uid().
+do $stub$
+begin
+  if to_regprocedure('storage.foldername(text)') is null then
+    execute $fn$
+      create function storage.foldername(name text)
+      returns text[]
+      language sql
+      immutable
+      as $body$
+        select case
+          when name is null or position('/' in name) = 0 then '{}'::text[]
+          else (
+            select parts[1:array_length(parts, 1) - 1]
+            from (select pg_catalog.string_to_array(name, '/') as parts) as parsed
+          )
+        end
+      $body$
+    $fn$;
+    execute 'grant execute on function storage.foldername(text) to anon, authenticated, service_role';
+  end if;
+  if to_regprocedure('storage.filename(text)') is null then
+    execute $fn$
+      create function storage.filename(name text)
+      returns text
+      language sql
+      immutable
+      as $body$
+        select case
+          when name is null or name = '' then null
+          else (
+            pg_catalog.string_to_array(name, '/')
+          )[pg_catalog.array_length(pg_catalog.string_to_array(name, '/'), 1)]
+        end
+      $body$
+    $fn$;
+    execute 'grant execute on function storage.filename(text) to anon, authenticated, service_role';
+  end if;
+end
+$stub$;
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'avatars',
@@ -176,7 +219,7 @@ returns table (
 language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
   select
     f.id,
@@ -218,7 +261,7 @@ returns table (
 language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
   select
     c.id,
