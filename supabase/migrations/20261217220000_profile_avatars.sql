@@ -19,14 +19,11 @@ alter table public.profiles
 alter table public.profiles
   add constraint profiles_avatar_url_shape check (
     avatar_url is null
-    or (
-      char_length(avatar_url) <= 400
-      and avatar_url ~ '^https?://[^[:space:]]+/storage/v1/object/public/avatars/[0-9a-f-]{36}/avatar\.jpg(\?v=[0-9]{1,16})?$'
-    )
+    or avatar_url ~ '^https://eujlhicairvksvmssruz\.supabase\.co/storage/v1/object/public/avatars/[0-9a-f-]{36}/avatar\.jpg(\?v=[0-9]{1,16})?$'
   );
 
 comment on column public.profiles.avatar_url is
-  'URL pública da foto em avatars/<uid>/avatar.jpg, com ?v= para o cache. Nula sem foto.';
+  'URL pública no host do projeto, avatars/<uid>/avatar.jpg, com ?v= para o cache. Nula sem foto.';
 
 alter table public.group_members
   add column if not exists profile_avatar_url text;
@@ -59,7 +56,7 @@ begin
       new.avatar_url := old.avatar_url;
     elsif new.avatar_url is not null
       and new.avatar_url !~ (
-        '^https?://[^[:space:]]+/storage/v1/object/public/avatars/'
+        '^https://eujlhicairvksvmssruz\.supabase\.co/storage/v1/object/public/avatars/'
         || (select auth.uid())::text
         || '/avatar\.jpg(\?v=[0-9]{1,16})?$'
       )
@@ -167,10 +164,17 @@ set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+-- Bucket público: o arquivo abre pela URL conhecida, sem SELECT para anon.
+-- SELECT amplo listaria o bucket e enumeraria o UUID de quem tem foto.
 drop policy if exists avatars_public_read on storage.objects;
-create policy avatars_public_read on storage.objects
-  for select to anon, authenticated
-  using (bucket_id = 'avatars');
+
+drop policy if exists avatars_owner_select on storage.objects;
+create policy avatars_owner_select on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
 
 drop policy if exists avatars_owner_insert on storage.objects;
 create policy avatars_owner_insert on storage.objects
@@ -305,8 +309,7 @@ returns table (
   created_at timestamptz,
   reply text,
   reply_at timestamptz,
-  total_count bigint,
-  avatar_url text
+  total_count bigint
 )
 language plpgsql
 stable
@@ -329,8 +332,7 @@ begin
     review.created_at,
     reply.body,
     reply.created_at,
-    count(*) over (),
-    profile.avatar_url
+    count(*) over ()
   from public.room_reviews review
   join public.profiles profile on profile.id = review.author_id
   join public.rooms room on room.id = review.room_id
@@ -348,7 +350,7 @@ end;
 $$;
 
 comment on function public.room_public_reviews(uuid, integer, integer) is
-  'Avaliação visível com o primeiro nome, a nota e a foto, se houver. Sem o id de quem avaliou.';
+  'Avaliação visível com o primeiro nome e a nota. Sem foto e sem o id de quem avaliou.';
 
 revoke all on function public.room_public_reviews(uuid, integer, integer)
   from public, anon, authenticated, service_role;

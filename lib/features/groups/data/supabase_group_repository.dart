@@ -1,4 +1,5 @@
 import 'package:dominio/dominio.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
@@ -848,14 +849,8 @@ Participant participantFromRow(
     payment: paymentOf(textOf(row['payment_status'])),
     refund: refundOf(textOf(row['refund_status'])),
     refundReason: refundReasonOf(textOf(row['refund_reason'])),
-    avatarUrl: _https(textOf(row['profile_avatar_url'])),
+    avatarUrl: trustedAvatarUrl(textOf(row['profile_avatar_url'])),
   );
-}
-
-String? _https(String raw) {
-  final value = raw.trim();
-  if (value.startsWith('https://')) return value;
-  return null;
 }
 
 AttendanceStatus attendanceOf(String raw) {

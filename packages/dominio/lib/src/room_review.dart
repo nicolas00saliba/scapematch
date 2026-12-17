@@ -214,7 +214,6 @@ class PublicReviewComment {
     required this.body,
     required this.overall,
     this.reply,
-    this.avatarUrl,
   });
 
   final String id;
@@ -222,9 +221,6 @@ class PublicReviewComment {
   final String body;
   final double overall;
   final String? reply;
-
-  /// Foto própria, quando a lista pública a entrega. Nula vira o boneco.
-  final String? avatarUrl;
 }
 
 /// Agregado que o Parceiro mostra. Sem identidade por categoria.

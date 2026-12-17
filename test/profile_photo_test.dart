@@ -8,6 +8,7 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/features/account/data/profile_photo_bytes.dart';
 import 'package:scapematch/features/account/domain/current_user.dart';
 import 'package:scapematch/features/account/data/profile_photo_service.dart';
@@ -42,14 +43,19 @@ void main() {
     );
   });
 
-  test('the public url points at the owner folder and busts the cache', () {
+  test('the public url is only the project host', () {
+    const userId = 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1';
+    final url = profileAvatarUrl(userId: userId, version: 7);
     expect(
-      profileAvatarUrl(
-        supabaseUrl: 'https://projeto.supabase.co/',
-        userId: 'abc',
-        version: 7,
+      url,
+      'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/$userId/avatar.jpg?v=7',
+    );
+    expect(trustedAvatarUrl(url), url);
+    expect(
+      trustedAvatarUrl(
+        'https://servidor-dela.com/storage/v1/object/public/avatars/$userId/avatar.jpg?v=7',
       ),
-      'https://projeto.supabase.co/storage/v1/object/public/avatars/abc/avatar.jpg?v=7',
+      isNull,
     );
   });
 
@@ -65,7 +71,8 @@ void main() {
               UserAvatar(name: 'Nícolas'),
               UserAvatar(
                 name: 'João Vitor',
-                imageUrl: 'https://invalid.invalid/avatar.jpg',
+                imageUrl:
+                    'https://servidor-dela.com/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg?v=1',
               ),
               ScapePhoto(asset: 'assets/images/news/terror.jpg'),
             ],
@@ -100,7 +107,8 @@ void main() {
   });
 
   testWidgets('a valid photo url is the image', (tester) async {
-    const url = 'https://projeto.supabase.co/storage/v1/object/public/avatars/u/avatar.jpg?v=1';
+    const url =
+        'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg?v=1';
     await tester.pumpWidget(
       const MaterialApp(home: UserAvatar(name: 'Nícolas', imageUrl: url)),
     );
@@ -141,7 +149,7 @@ void main() {
     final auth = FakeAuthRepository(
       signedIn: sampleCurrentUser.copyWith(
         avatarUrl:
-            'https://projeto.supabase.co/storage/v1/object/public/avatars/user-local/avatar.jpg?v=1',
+            'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg?v=1',
       ),
     );
     await pumpScapeMatch(

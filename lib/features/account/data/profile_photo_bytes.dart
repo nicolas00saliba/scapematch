@@ -21,18 +21,6 @@ class ProfilePhotoException implements Exception {
   String toString() => message;
 }
 
-/// URL pública com cache-buster. O arquivo no bucket continua `avatar.jpg`.
-String profileAvatarUrl({
-  required String supabaseUrl,
-  required String userId,
-  required int version,
-}) {
-  final base = supabaseUrl.endsWith('/')
-      ? supabaseUrl.substring(0, supabaseUrl.length - 1)
-      : supabaseUrl;
-  return '$base/storage/v1/object/public/avatars/$userId/avatar.jpg?v=$version';
-}
-
 /// JPG, PNG ou WebP pelos primeiros bytes. O resto é recusado.
 bool looksLikeProfilePhoto(Uint8List bytes) {
   if (bytes.length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8) return true;

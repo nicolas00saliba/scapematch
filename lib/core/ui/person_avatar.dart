@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
 import 'package:scapematch/core/ui/capped_network.dart';
@@ -26,9 +27,9 @@ class UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = radius * 2;
-    final url = imageUrl?.trim() ?? '';
+    final url = trustedAvatarUrl(imageUrl) ?? '';
     final provider = image ??
-        (url.startsWith('https://')
+        (url.isNotEmpty
             ? cappedNetworkImage(
                 url,
                 maxWidth: photoDecodeWidth(

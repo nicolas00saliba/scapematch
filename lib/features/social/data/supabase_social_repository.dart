@@ -1,3 +1,4 @@
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/social/data/social_repository.dart';
 import 'package:scapematch/features/social/domain/social_models.dart';
@@ -209,7 +210,7 @@ class SupabaseSocialRepository implements SocialRepository {
         userId: '${row['user_id']}',
         username: '${row['username'] ?? ''}',
         displayName: '${row['display_name'] ?? ''}',
-        avatarUrl: _https(row['avatar_url']),
+        avatarUrl: trustedAvatarUrl('${row['avatar_url'] ?? ''}'),
         status: switch (row['status']) {
           'accepted' => FriendshipStatus.accepted,
           'blocked' => FriendshipStatus.blocked,
@@ -249,7 +250,7 @@ class SupabaseSocialRepository implements SocialRepository {
                 userId: '${row['member_id']}',
                 displayName: '${row['member_name'] ?? ''}',
                 username: '${row['member_username'] ?? ''}',
-                avatarUrl: _https(row['member_avatar_url']),
+                avatarUrl: trustedAvatarUrl('${row['member_avatar_url'] ?? ''}'),
                 status: _memberStatus(row['member_status']),
               ),
           ],
@@ -310,8 +311,3 @@ class SupabasePartyGateway {
   }
 }
 
-String? _https(Object? raw) {
-  final value = raw is String ? raw.trim() : '';
-  if (value.startsWith('https://')) return value;
-  return null;
-}

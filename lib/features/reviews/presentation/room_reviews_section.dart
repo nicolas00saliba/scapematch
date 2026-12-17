@@ -96,11 +96,7 @@ class _ReviewTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                UserAvatar(
-                  name: comment.firstName,
-                  radius: 16,
-                  imageUrl: comment.avatarUrl,
-                ),
+                UserAvatar(name: comment.firstName, radius: 16),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -195,14 +191,7 @@ PublicReviewComment reviewFromPublicRow(Map<String, dynamic> row) {
     body: row['comment']?.toString() ?? '',
     overall: overall is num ? overall.toDouble() : 0,
     reply: row['reply']?.toString(),
-    avatarUrl: _https(row['avatar_url']),
   );
-}
-
-String? _https(Object? raw) {
-  final value = raw?.toString().trim() ?? '';
-  if (value.startsWith('https://')) return value;
-  return null;
 }
 
 /// Três comentários cuja média fica perto da nota da sala.

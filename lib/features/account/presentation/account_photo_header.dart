@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/features/account/data/profile_photo_service.dart';
@@ -23,8 +24,7 @@ class _AccountPhotoHeaderState extends ConsumerState<AccountPhotoHeader> {
   var _busy = false;
 
   bool get _hasPhoto {
-    final url = widget.user.avatarUrl?.trim() ?? '';
-    return url.startsWith('https://');
+    return trustedAvatarUrl(widget.user.avatarUrl) != null;
   }
 
   @override

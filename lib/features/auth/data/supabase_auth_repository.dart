@@ -1,4 +1,5 @@
 import 'package:dominio/dominio.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/features/account/domain/current_user.dart';
 import 'package:scapematch/core/device/install_id.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
@@ -356,9 +357,7 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   static String? _avatarUrl(Object? raw) {
-    final value = raw is String ? raw.trim() : '';
-    if (value.startsWith('https://')) return value;
-    return null;
+    return trustedAvatarUrl(raw is String ? raw : null);
   }
 
   static String _isoDate(DateTime date) {

@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/features/account/data/profile_photo_bytes.dart';
 import 'package:scapematch/features/auth/domain/auth_repository.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
@@ -67,11 +67,7 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
       );
       final version = DateTime.now().millisecondsSinceEpoch;
       return await auth.saveAvatarUrl(
-        profileAvatarUrl(
-          supabaseUrl: scapeSupabaseUrl,
-          userId: userId,
-          version: version,
-        ),
+        profileAvatarUrl(userId: userId, version: version),
       );
     } on ProfilePhotoException catch (error) {
       return error.message;
