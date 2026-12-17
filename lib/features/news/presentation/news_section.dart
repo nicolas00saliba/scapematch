@@ -272,13 +272,7 @@ class _NewsStripCard extends StatelessWidget {
             SizedBox(
               height: newsCarouselImageExtent(context),
               width: double.infinity,
-              child: Image(
-                image: _image(item),
-                fit: BoxFit.cover,
-                semanticLabel: item.title,
-                errorBuilder: (context, error, stackTrace) =>
-                    ColoredBox(color: theme.colorScheme.primaryContainer),
-              ),
+              child: _NewsPicture(item: item),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -326,11 +320,19 @@ class _NewsStripCard extends StatelessWidget {
     );
   }
 
-  ImageProvider _image(NewsItem item) {
-    final path = item.image;
-    if (path != null && path.startsWith('assets/')) {
-      return ResizeImage(AssetImage(path), width: NewsArtwork.decodeWidth);
-    }
-    return const AssetImage('assets/images/news/grupo.jpg');
+}
+
+class _NewsPicture extends StatelessWidget {
+  const _NewsPicture({required this.item});
+
+  final NewsItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    return NewsArtwork(
+      image: item.image,
+      category: item.category,
+      semanticLabel: item.title,
+    );
   }
 }

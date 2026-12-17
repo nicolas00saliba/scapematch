@@ -73,6 +73,9 @@ abstract class AuthRepository {
     required DateTime now,
   });
 
+  /// Grava ou apaga a foto do perfil. Nulo quando a linha foi atualizada.
+  Future<String?> saveAvatarUrl(String? url);
+
   Future<void> signOut();
 
   /// Aceites desta sessão de exemplo. A conta real grava pela função accept_terms.

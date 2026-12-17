@@ -10,6 +10,8 @@
 	<string>EscapeMatch</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>O mapa mostra grupos se formando perto de você.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>A foto de perfil sai das imagens deste aparelho.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

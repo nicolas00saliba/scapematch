@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
-import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
@@ -77,24 +76,23 @@ class GroupCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (group.coverAsset.isNotEmpty || group.coverUrl.isNotEmpty)
-                    HeroMode(
-                      enabled: scapeAnimationsEnabled(context),
-                      child: Hero(
-                        tag: groupHeroTag(group.id),
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: SizedBox(
-                            width: coverWidth,
-                            child: ScapePhoto(
-                              asset: group.coverAsset,
-                              url: group.coverUrl,
-                              semanticLabel: group.roomName,
-                            ),
+                  HeroMode(
+                    enabled: scapeAnimationsEnabled(context),
+                    child: Hero(
+                      tag: groupHeroTag(group.id),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: SizedBox(
+                          width: coverWidth,
+                          child: ScapePhoto(
+                            asset: group.coverAsset,
+                            url: group.coverUrl,
+                            semanticLabel: group.roomName,
                           ),
                         ),
                       ),
                     ),
+                  ),
                   Expanded(
                     child: Padding(
                       padding: pad,
@@ -288,7 +286,6 @@ class _AvatarRow extends StatelessWidget {
                       index: index,
                       child: _Avatar(
                         person: shown[index],
-                        portrait: index,
                         radius: radius,
                       ),
                     ),
@@ -324,26 +321,14 @@ class _AvatarRow extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({
-    required this.person,
-    required this.portrait,
-    required this.radius,
-  });
+  const _Avatar({required this.person, required this.radius});
 
   final Participant person;
-  final int portrait;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
-    if (person.isGuest) {
-      return SeatFace(person: person, radius: radius);
-    }
-    return PersonAvatar(
-      name: person.displayName,
-      radius: radius,
-      portrait: portrait,
-    );
+    return SeatFace(person: person, radius: radius);
   }
 }
 

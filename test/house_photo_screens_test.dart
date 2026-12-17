@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/app/theme.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
@@ -56,7 +57,7 @@ void main() {
       _app(
         const SizedBox(
           height: 120,
-          child: ScapePhoto(url: _cover, asset: 'assets/images/news/scifi.jpg'),
+          child: ScapePhoto(url: _cover),
         ),
       ),
     );
@@ -72,22 +73,22 @@ void main() {
           height: 120,
           child: ScapePhoto(
             url: 'http://x.test/a.jpg',
-            asset: 'assets/images/news/scifi.jpg',
           ),
         ),
       ),
     );
-    expect(_provider(tester), isA<AssetImage>());
+    expect(find.byType(MediaPlaceholder), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
   });
 
-  testWidgets('a photo that fails to load falls back to the theme image', (
+  testWidgets('a photo that fails to load shows the placeholder', (
     tester,
   ) async {
     await tester.pumpWidget(
       _app(
         const SizedBox(
           height: 120,
-          child: ScapePhoto(url: _cover, asset: 'assets/images/news/scifi.jpg'),
+          child: ScapePhoto(url: _cover),
         ),
       ),
     );
@@ -97,14 +98,14 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    final fallback = find.byWidgetPredicate(
-      (widget) =>
-          widget is Image &&
-          widget.image is AssetImage &&
-          (widget.image as AssetImage).assetName ==
-              'assets/images/news/scifi.jpg',
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MediaPlaceholder &&
+            widget.kind == MediaPlaceholderKind.room,
+      ),
+      findsWidgets,
     );
-    expect(fallback, findsOneWidget);
   });
 
   testWidgets('a failed URL without a theme image leaves the color block', (
@@ -125,13 +126,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(
-      find.descendant(
-        of: find.byType(Image),
-        matching: find.byType(DecoratedBox),
-      ),
-      findsWidgets,
-    );
+    expect(find.byType(MediaPlaceholder), findsWidgets);
   });
 
   testWidgets('the room card shows the house photo, not the theme image', (
@@ -157,7 +152,7 @@ void main() {
     expect(_provider(tester), isA<NetworkImage>());
   });
 
-  testWidgets('without a house photo the room card keeps the theme image', (
+  testWidgets('without a house photo the room card shows the placeholder', (
     tester,
   ) async {
     final room = _room();
@@ -176,8 +171,9 @@ void main() {
     );
     final photo = tester.widget<ScapePhoto>(find.byType(ScapePhoto));
     expect(photo.url, isEmpty);
-    expect(photo.asset, roomCoverAsset(room));
-    expect(_provider(tester), isA<AssetImage>());
+    expect(photo.asset, isEmpty);
+    expect(roomCoverAsset(room), isEmpty);
+    expect(find.byType(MediaPlaceholder), findsWidgets);
   });
 
   test('the house cover takes the first room that has a house photo', () {
@@ -251,13 +247,14 @@ void main() {
     final own = await photosOf([_cover, _second, _cover]);
     expect(own.first.url, _cover);
     expect(own.skip(1).map((photo) => photo.url), [_second, _cover]);
-    expect(own.every((photo) => photo.asset == base.coverAsset), isTrue);
+    expect(own.first.asset, base.coverAsset);
+    expect(own.skip(1).every((photo) => photo.asset.isEmpty), isTrue);
 
     final single = await photosOf([_cover]);
     expect(single.map((photo) => photo.url), [_cover]);
 
     final themed = await photosOf(const []);
-    expect(themed.every((photo) => photo.url.isEmpty), isTrue);
-    expect(themed.first.asset, base.coverAsset);
+    expect(themed.map((photo) => photo.url), [''],);
+    expect(themed.single.asset, base.coverAsset);
   });
 }

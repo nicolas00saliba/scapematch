@@ -202,7 +202,7 @@ void main() {
       findsWidgets,
     );
     expect(
-      find.descendant(of: phoneCard, matching: find.byType(PersonAvatar)),
+      find.descendant(of: phoneCard, matching: find.byType(UserAvatar)),
       findsWidgets,
     );
 
@@ -236,7 +236,7 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(of: webCard, matching: find.byType(PersonAvatar)),
+      find.descendant(of: webCard, matching: find.byType(UserAvatar)),
       findsNothing,
     );
     expect(

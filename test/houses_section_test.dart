@@ -9,6 +9,7 @@ import 'package:scapematch/core/data/fake_database.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
@@ -116,7 +117,14 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: card, matching: find.text('AP')),
+      find.descendant(
+        of: card,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is MediaPlaceholder &&
+              widget.kind == MediaPlaceholderKind.house,
+        ),
+      ),
       findsOneWidget,
     );
 

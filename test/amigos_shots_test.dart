@@ -120,7 +120,6 @@ Future<void> _createCrew(WidgetTester tester) async {
   await tester.tap(find.byKey(AppKeys.createCrew));
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(AppKeys.crewName), 'Dupla do centro');
-  await tester.tap(find.byKey(AppKeys.crewPhoto('Foto 1')));
   final luna = find.byKey(AppKeys.crewFriend(sampleLuna));
   await tester.ensureVisible(luna);
   await tester.tap(luna);

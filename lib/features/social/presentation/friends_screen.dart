@@ -6,6 +6,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
@@ -265,7 +267,11 @@ class _Body extends ConsumerWidget {
             for (final card in view.incoming)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: PersonAvatar(name: card.displayName, radius: 20),
+                leading: UserAvatar(
+                  name: card.displayName,
+                  radius: 20,
+                  imageUrl: card.avatarUrl,
+                ),
                 title: Text(card.displayName),
                 subtitle: Text('@${card.username}'),
                 trailing: Wrap(
@@ -322,7 +328,11 @@ class _Body extends ConsumerWidget {
               ListTile(
                 key: AppKeys.friendRow(card.userId),
                 contentPadding: EdgeInsets.zero,
-                leading: PersonAvatar(name: card.displayName, radius: 20),
+                leading: UserAvatar(
+                  name: card.displayName,
+                  radius: 20,
+                  imageUrl: card.avatarUrl,
+                ),
                 title: Text(card.displayName),
                 subtitle: Text('@${card.username}'),
                 trailing: PopupMenuButton<String>(
@@ -513,9 +523,17 @@ class _CrewPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = asset;
-    if (photo == null || photo.isEmpty) {
-      return CircleAvatar(child: Text(name.isEmpty ? '?' : name[0]));
+    final raw = asset;
+    final photo = raw == null || raw.isEmpty ? '' : realPhotoAsset(raw);
+    if (photo.isEmpty) {
+      return const SizedBox(
+        width: 44,
+        height: 44,
+        child: ClipRRect(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+          child: MediaPlaceholder(kind: MediaPlaceholderKind.crew),
+        ),
+      );
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),

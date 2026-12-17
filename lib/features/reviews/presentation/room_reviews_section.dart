@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/features/reviews/presentation/review_stars.dart';
 
 /// Comentários da sala. Na demonstração, exemplos coerentes com a média.
@@ -95,6 +96,12 @@ class _ReviewTile extends StatelessWidget {
           children: [
             Row(
               children: [
+                UserAvatar(
+                  name: comment.firstName,
+                  radius: 16,
+                  imageUrl: comment.avatarUrl,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     comment.firstName,
@@ -188,7 +195,14 @@ PublicReviewComment reviewFromPublicRow(Map<String, dynamic> row) {
     body: row['comment']?.toString() ?? '',
     overall: overall is num ? overall.toDouble() : 0,
     reply: row['reply']?.toString(),
+    avatarUrl: _https(row['avatar_url']),
   );
+}
+
+String? _https(Object? raw) {
+  final value = raw?.toString().trim() ?? '';
+  if (value.startsWith('https://')) return value;
+  return null;
 }
 
 /// Três comentários cuja média fica perto da nota da sala.

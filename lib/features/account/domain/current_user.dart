@@ -12,6 +12,7 @@ class CurrentUser {
     this.birthDate,
     this.cityId,
     this.googleProfilePending = false,
+    this.avatarUrl,
   });
 
   /// Stable id for this person. Today it is local. Tomorrow it is the
@@ -33,7 +34,26 @@ class CurrentUser {
   /// Conta só do Google que ainda não tem nascimento no perfil e no metadado.
   /// O app não abre o resto enquanto isto for verdadeiro.
   final bool googleProfilePending;
+
+  /// Foto própria. Nula mostra o boneco branco.
+  final String? avatarUrl;
+
+  CurrentUser copyWith({Object? avatarUrl = _keepAvatar}) {
+    return CurrentUser(
+      id: id,
+      displayName: displayName,
+      username: username,
+      birthDate: birthDate,
+      cityId: cityId,
+      googleProfilePending: googleProfilePending,
+      avatarUrl: identical(avatarUrl, _keepAvatar)
+          ? this.avatarUrl
+          : avatarUrl as String?,
+    );
+  }
 }
+
+const _keepAvatar = Object();
 
 /// Fictional signed-in user used until login replaces the provider.
 const sampleCurrentUser = CurrentUser(

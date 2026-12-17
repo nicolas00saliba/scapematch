@@ -209,6 +209,7 @@ class SupabaseSocialRepository implements SocialRepository {
         userId: '${row['user_id']}',
         username: '${row['username'] ?? ''}',
         displayName: '${row['display_name'] ?? ''}',
+        avatarUrl: _https(row['avatar_url']),
         status: switch (row['status']) {
           'accepted' => FriendshipStatus.accepted,
           'blocked' => FriendshipStatus.blocked,
@@ -248,6 +249,7 @@ class SupabaseSocialRepository implements SocialRepository {
                 userId: '${row['member_id']}',
                 displayName: '${row['member_name'] ?? ''}',
                 username: '${row['member_username'] ?? ''}',
+                avatarUrl: _https(row['member_avatar_url']),
                 status: _memberStatus(row['member_status']),
               ),
           ],
@@ -306,4 +308,10 @@ class SupabasePartyGateway {
       'p_companion_ids': companionIds,
     });
   }
+}
+
+String? _https(Object? raw) {
+  final value = raw is String ? raw.trim() : '';
+  if (value.startsWith('https://')) return value;
+  return null;
 }

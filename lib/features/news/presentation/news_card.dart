@@ -50,7 +50,6 @@ class NewsCard extends StatelessWidget {
                   image: item.image,
                   category: item.category,
                   semanticLabel: item.title,
-                  illustration: item.illustration,
                 ),
               ),
             ),

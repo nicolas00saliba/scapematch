@@ -1,3 +1,4 @@
+import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
@@ -125,6 +126,7 @@ String houseCoverAssetFromRooms(Iterable<EscapeRoom> rooms) {
   String fallback = '';
   for (final room in rooms) {
     for (final asset in room.photoAssets) {
+      if (realPhotoAsset(asset).isEmpty) continue;
       if (!_isRoomPhoto(asset, room)) continue;
       if (room.name == 'Missão Ninja') return asset;
       if (fallback.isEmpty) fallback = asset;

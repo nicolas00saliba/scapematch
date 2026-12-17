@@ -6,7 +6,6 @@ import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
-import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/social/domain/social_models.dart';
 import 'package:scapematch/features/social/presentation/social_providers.dart';
@@ -23,7 +22,6 @@ class CreateCrewScreen extends ConsumerStatefulWidget {
 class _CreateCrewScreenState extends ConsumerState<CreateCrewScreen> {
   final _name = TextEditingController();
   final _picked = <String>{};
-  String? _photo;
   var _saving = false;
   String? _error;
 
@@ -66,41 +64,6 @@ class _CreateCrewScreenState extends ConsumerState<CreateCrewScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Foto, se quiser',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 72,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                _PhotoChoice(
-                  selected: _photo == null,
-                  label: 'Sem foto',
-                  onTap: () => setState(() => _photo = null),
-                  child: const Icon(Icons.hide_image_outlined),
-                ),
-                for (var index = 0; index < 4; index++)
-                  _PhotoChoice(
-                    selected:
-                        _photo == 'assets/images/people/0${index + 1}.jpg',
-                    label: 'Foto ${index + 1}',
-                    onTap: () => setState(
-                      () => _photo = 'assets/images/people/0${index + 1}.jpg',
-                    ),
-                    child: ScapePhoto(
-                      asset: 'assets/images/people/0${index + 1}.jpg',
-                      semanticLabel: 'Foto ${index + 1}',
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
             'Amigos',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
@@ -116,7 +79,11 @@ class _CreateCrewScreenState extends ConsumerState<CreateCrewScreen> {
               CheckboxListTile(
                 key: AppKeys.crewFriend(friend.userId),
                 contentPadding: EdgeInsets.zero,
-                secondary: PersonAvatar(name: friend.displayName, radius: 18),
+                secondary: UserAvatar(
+                  name: friend.displayName,
+                  radius: 18,
+                  imageUrl: friend.avatarUrl,
+                ),
                 value: _picked.contains(friend.userId),
                 title: Text(friend.displayName),
                 subtitle: Text('@${friend.username}'),
@@ -166,7 +133,7 @@ class _CreateCrewScreenState extends ConsumerState<CreateCrewScreen> {
           actorId: session.id,
           name: _name.text,
           friendIds: _picked.toList(),
-          photoAsset: _photo,
+          photoAsset: null,
         );
     if (!mounted) {
       return;
@@ -181,45 +148,5 @@ class _CreateCrewScreenState extends ConsumerState<CreateCrewScreen> {
       case SocialFailure(:final message):
         setState(() => _error = message);
     }
-  }
-}
-
-class _PhotoChoice extends StatelessWidget {
-  const _PhotoChoice({
-    required this.selected,
-    required this.label,
-    required this.onTap,
-    required this.child,
-  });
-
-  final bool selected;
-  final String label;
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        key: AppKeys.crewPhoto(label),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 72,
-          height: 72,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? scheme.primary : scheme.outline,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: child,
-        ),
-      ),
-    );
   }
 }
