@@ -244,7 +244,12 @@ abstract final class PartnerMessages {
   static const houseListLoading = 'Carregando as casas…';
   static const houseListError =
       'Não foi possível carregar as casas. Dá para cadastrar uma nova, ou tentar de novo.';
+  static const houseFiscalHint =
+      'CEP, telefone, documento, número e renda mensal entram no pedido quando a ficha ainda não tem esses dados.';
   static const houseConfirmTitle = 'Esta é a sua casa?';
+  static const claimReviewTitle = 'Pedido em análise';
+  static const claimReviewBody =
+      'Recebemos o pedido desta casa. O painel abre quando um admin aprovar. Não precisa cadastrar de novo.';
   static const houseConfirmFree =
       'OK junta telefone, endereço e documento ao que estava vazio. A conta passa a ser a dona. O que já estava preenchido continua. A casa já publicada segue no ar.';
   static const houseConfirmPending =

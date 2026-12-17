@@ -54,6 +54,9 @@ class PartnerAccount {
   bool get hasApprovedHouse => houseId.isNotEmpty && venueStatus == 'approved';
 }
 
+/// Reivindicação ainda na fila. A conta ainda não é dona da casa.
+const partnerClaimUnderReview = 'claim_pending';
+
 const partnerDemoPassword = 'demo';
 
 /// Atalho da mesma casa de exemplo. Não entra no build de produção.

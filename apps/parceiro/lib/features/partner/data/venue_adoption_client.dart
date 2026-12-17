@@ -104,6 +104,22 @@ class AdoptionFailure implements Exception {
   String toString() => message;
 }
 
+Map<String, Object?>? _fiscalBody(VenueDraft? draft) {
+  if (draft == null) return null;
+  return draft.fiscalClaimFields();
+}
+
+Map<String, Object?> _fiscalRpc(VenueDraft draft) {
+  final fields = draft.fiscalClaimFields();
+  return {
+    'p_document': fields['document_number'],
+    'p_phone': fields['phone'],
+    'p_postal_code': fields['postal_code'],
+    'p_income': fields['income_value'],
+    'p_address_number': fields['address_number'],
+  };
+}
+
 String adoptionFailureText(Object error) {
   if (error is AdoptionFailure) return error.message;
   final text = error.toString().toLowerCase();
@@ -151,7 +167,11 @@ class LiveVenueAdoption implements VenueAdoption {
     try {
       final response = await scapeSupabase.functions.invoke(
         'venue-claim',
-        body: {'action': 'adopt-send', 'venue_id': venueId},
+        body: {
+          'action': 'adopt-send',
+          'venue_id': venueId,
+          ...?_fiscalBody(AdoptionRequest.draft),
+        },
       );
       final data = response.data;
       if (data is! Map) {
@@ -224,10 +244,14 @@ class LiveVenueAdoption implements VenueAdoption {
         pendingAdmin: true,
       );
     }
+    final draft = AdoptionRequest.draft;
     try {
       final raw = await scapeSupabase.rpc<Object?>(
-        'decline_adopt_email',
-        params: {'p_venue_id': venueId},
+        draft == null ? 'decline_adopt_email' : 'decline_adopt_email_fiscal',
+        params: {
+          'p_venue_id': venueId,
+          if (draft != null) ..._fiscalRpc(draft),
+        },
       );
       return adoptionFromRpc(raw);
     } on AdoptionFailure {

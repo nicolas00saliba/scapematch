@@ -73,6 +73,65 @@ function normalizeStatus(status: string): ClaimDispatch["status"] {
   return "not_found";
 }
 
+export type ClaimFiscal = {
+  document: string | null;
+  phone: string | null;
+  postalCode: string | null;
+  income: number | null;
+  addressNumber: string | null;
+};
+
+function digitsOf(value: unknown): string {
+  return text(value).replace(/\D/g, "");
+}
+
+/// O que o Parceiro digitou na ficha. Só segue o que o banco aceita.
+export function claimFiscalFromBody(body: {
+  document_number?: unknown;
+  phone?: unknown;
+  postal_code?: unknown;
+  income_value?: unknown;
+  address_number?: unknown;
+}): ClaimFiscal {
+  const document = digitsOf(body.document_number);
+  const phone = digitsOf(body.phone);
+  const postalCode = digitsOf(body.postal_code);
+  const rawIncome = body.income_value;
+  const income = typeof rawIncome === "number"
+    ? rawIncome
+    : typeof rawIncome === "string" && rawIncome.trim() !== ""
+    ? Number(rawIncome.trim().replace(",", "."))
+    : Number.NaN;
+  const addressNumber = typeof body.address_number === "string"
+    ? body.address_number.trim()
+    : "";
+  return {
+    document: document.length === 11 || document.length === 14 ? document : null,
+    phone: /^[0-9]{10,13}$/.test(phone) ? phone : null,
+    postalCode: postalCode.length === 8 ? postalCode : null,
+    income: Number.isFinite(income) && income > 0 ? income : null,
+    addressNumber: addressNumber === ""
+      ? null
+      : addressNumber.slice(0, 30),
+  };
+}
+
+export function claimFiscalRpc(fiscal: ClaimFiscal): {
+  p_document: string | null;
+  p_phone: string | null;
+  p_postal_code: string | null;
+  p_income: number | null;
+  p_address_number: string | null;
+} {
+  return {
+    p_document: fiscal.document,
+    p_phone: fiscal.phone,
+    p_postal_code: fiscal.postalCode,
+    p_income: fiscal.income,
+    p_address_number: fiscal.addressNumber,
+  };
+}
+
 export function claimMessage(code: string, venueName: string): string {
   return `Código para reivindicar ${venueName} no EscapeMatch: ${code}. Ele vale por 10 minutos.`;
 }

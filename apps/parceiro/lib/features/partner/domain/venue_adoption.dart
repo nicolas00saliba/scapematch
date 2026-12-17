@@ -61,6 +61,15 @@ class AdoptCodeChallenge {
   bool get waiting => status == 'rate';
 }
 
+/// Rascunho do OK que está em curso.
+///
+/// [VenueAdoption.sendCode] e [VenueAdoption.declineEmail] não mudam de
+/// assinatura. A implementação ao vivo lê este rascunho e manda os dados
+/// fiscais no pedido. Quem só implementa a interface continua igual.
+class AdoptionRequest {
+  static VenueDraft? draft;
+}
+
 /// Acha a ficha pré-criada e junta os dados dela à conta logada.
 abstract class VenueAdoption {
   Future<ExistingVenue?> find(VenueDraft draft);
