@@ -248,3 +248,7 @@ echo "adopt precreated venue ok"
 # supabase/migrations/20261217170000_claim_keeps_fiscal.sql
 run -f "$root/tests/claim_keeps_fiscal.sql"
 echo "claim keeps fiscal ok"
+
+# supabase/migrations/20261217220000_profile_avatars.sql
+run -f "$root/tests/profile_avatars.sql"
+echo "profile avatars ok"

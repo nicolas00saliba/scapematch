@@ -54,6 +54,8 @@ dependencies:
   http: ^1.4.0
   web: ^1.1.2
   sentry_flutter: ^10.3.0
+  file_picker: ^13.3.2
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:
@@ -86,13 +88,9 @@ flutter:
     - assets/demo/parceiros/puzzle/
     - assets/demo/parceiros/escapemaster/
     - assets/demo/parceiros/elementar/
-    - assets/images/news/
-    - assets/images/rooms/
-    - assets/images/rooms/gallery/
     - assets/images/onboarding/
     - assets/images/landmarks/
     - assets/images/promos/
-    - assets/images/people/
     - assets/brand/
 
   fonts:

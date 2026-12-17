@@ -17,8 +17,6 @@ import 'package:scapematch/features/theme/data/theme_choice_store.dart';
 import 'package:scapematch/features/theme/domain/theme_choice.dart';
 import 'package:scapematch/features/theme/presentation/theme_choice_controller.dart';
 import 'package:scapematch/core/ui/person_avatar.dart';
-import 'package:scapematch/features/catalog/domain/room_category.dart';
-import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/core/data/sample_data.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/geo/geo_point.dart';
@@ -284,7 +282,7 @@ void main() {
     expect(find.textContaining('km'), findsWidgets);
     expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
     expect(find.byIcon(Icons.speed), findsOneWidget);
-    expect(find.byType(PersonAvatar), findsWidgets);
+    expect(find.byType(UserAvatar), findsWidgets);
 
     await tester.ensureVisible(find.byKey(AppKeys.groupPinOpen));
     await tester.pumpAndSettle();
@@ -568,19 +566,6 @@ Future<void> _saveMapShots(WidgetTester tester) async {
 }
 
 Future<void> _precacheMapPhotos(WidgetTester tester) async {
-  final context = tester.element(find.byKey(AppKeys.appFrame));
-  final assets = <String>{
-    ...PersonPortraits.assets,
-    for (final category in RoomCategory.values) ...[
-      roomCategoryImage(category),
-      ...roomGallery(category),
-    ],
-  };
-  await tester.runAsync(() async {
-    for (final asset in assets) {
-      await precacheImage(AssetImage(asset), context);
-    }
-  });
   await tester.pump();
 }
 

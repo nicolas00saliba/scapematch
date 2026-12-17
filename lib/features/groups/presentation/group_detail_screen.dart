@@ -31,7 +31,8 @@ import 'package:scapematch/features/scape_points/presentation/passport_book_prov
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
-import 'package:scapematch/features/catalog/presentation/room_labels.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/features/account/presentation/cpf_screen.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
@@ -216,13 +217,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final roster = group.isCancelled
         ? group.participants
         : group.participants.where((person) => person.occupiesSeat).toList();
-    final category = categoryForCover(group.coverAsset);
-    final photos = category == null
-        ? (group.coverAsset.isEmpty
-              ? const <String>[]
-              : <String>[group.coverAsset])
-        : roomGallery(category);
-    final categoryLabel = category == null ? null : roomCategoryLabel(category);
+    final localCover = realPhotoAsset(group.coverAsset);
+    final photos = localCover.isEmpty ? const <String>[] : <String>[localCover];
     final started = !now.isBefore(group.startsAt);
     final addressQuery =
         '${group.streetAddress}, ${group.neighborhood}, ${group.cityName}';
@@ -233,7 +229,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         physics: pullToRefreshPhysics,
         padding: const EdgeInsets.only(bottom: 28),
         children: [
-          _GroupCover(group: group, categoryLabel: categoryLabel),
+          _GroupCover(group: group),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Column(
@@ -1482,25 +1478,22 @@ class _Banner extends StatelessWidget {
 
 /// Capa da sala escolhida. O Hero continua a foto do cartão.
 class _GroupCover extends StatelessWidget {
-  const _GroupCover({required this.group, this.categoryLabel});
+  const _GroupCover({required this.group});
 
   final Group group;
-  final String? categoryLabel;
 
   static const height = 300.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cover = group.coverAsset;
+    final cover = realPhotoAsset(group.coverAsset);
     final hasCover = cover.isNotEmpty || group.coverUrl.isNotEmpty;
-    final photo = !hasCover
-        ? const ColoredBox(color: Color(0xFF0E1716))
-        : ScapePhoto(
-            asset: cover,
-            url: group.coverUrl,
-            semanticLabel: group.roomName,
-          );
+    final photo = ScapePhoto(
+      asset: cover,
+      url: group.coverUrl,
+      semanticLabel: group.roomName,
+    );
     final framed = !hasCover
         ? photo
         : HeroMode(
@@ -1544,10 +1537,6 @@ class _GroupCover extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (categoryLabel != null) ...[
-                  _CoverChip(label: categoryLabel!),
-                  const SizedBox(height: 8),
-                ],
                 Text(
                   group.roomName,
                   maxLines: 2,
@@ -1579,32 +1568,6 @@ class _GroupCover extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CoverChip extends StatelessWidget {
-  const _CoverChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: scheme.onSurface,
-          fontWeight: FontWeight.w800,
-          fontSize: 12,
-        ),
       ),
     );
   }
@@ -1679,39 +1642,51 @@ class _RoomProfile extends StatelessWidget {
         key: AppKeys.roomProfile,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (group.photoUrls.isNotEmpty || photos.isNotEmpty) ...[
-            SizedBox(
-              key: AppKeys.groupRoomGallery,
-              height: 112,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                // Fotos que a casa subiu vêm primeiro. Sem elas, a galeria
-                // do tema, como antes.
-                itemCount: group.photoUrls.isNotEmpty
-                    ? group.photoUrls.length
-                    : photos.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+          SizedBox(
+            key: AppKeys.groupRoomGallery,
+            height: 112,
+            child: group.photoUrls.isEmpty && photos.isEmpty
+                ? const Align(
+                    alignment: Alignment.centerLeft,
                     child: SizedBox(
                       width: 148,
-                      child: ScapePhoto(
-                        asset: group.photoUrls.isNotEmpty
-                            ? group.coverAsset
-                            : photos[index],
-                        url: group.photoUrls.isNotEmpty
-                            ? group.photoUrls[index]
-                            : '',
-                        semanticLabel: '${group.roomName}, foto ${index + 1}',
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                        child: MediaPlaceholder(
+                          kind: MediaPlaceholderKind.room,
+                        ),
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
+                  )
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: group.photoUrls.isNotEmpty
+                        ? group.photoUrls.length
+                        : photos.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final local = index < photos.length
+                          ? realPhotoAsset(photos[index])
+                          : '';
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          width: 148,
+                          child: ScapePhoto(
+                            asset: group.photoUrls.isNotEmpty ? '' : local,
+                            url: group.photoUrls.isNotEmpty
+                                ? group.photoUrls[index]
+                                : '',
+                            semanticLabel:
+                                '${group.roomName}, foto ${index + 1}',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(height: 14),
           if (group.roomTheme.isNotEmpty) ...[
             Text(
               'História',
@@ -1953,7 +1928,7 @@ class _PaymentCard extends StatelessWidget {
         const SizedBox(height: 12),
         for (var index = 0; index < seated.length; index++) ...[
           if (index > 0) const SizedBox(height: 8),
-          _PayerRow(person: seated[index], portrait: index),
+          _PayerRow(person: seated[index]),
         ],
         if (mine != null) ...[
           const SizedBox(height: 12),
@@ -1995,10 +1970,9 @@ class _InvoiceSlot extends StatelessWidget {
 }
 
 class _PayerRow extends StatelessWidget {
-  const _PayerRow({required this.person, required this.portrait});
+  const _PayerRow({required this.person});
 
   final Participant person;
-  final int portrait;
 
   @override
   Widget build(BuildContext context) {
@@ -2008,9 +1982,7 @@ class _PayerRow extends StatelessWidget {
     final tone = paid ? scheme.primary : scheme.secondary;
     return Row(
       children: [
-        person.isLocalUser
-            ? _AccountAvatar(name: person.displayName)
-            : SeatFace(person: person, radius: 18, portrait: portrait),
+        SeatFace(person: person, radius: 18),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -2035,25 +2007,6 @@ class _PayerRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Quem está usando o app. Iniciais, para não herdar a foto de outra pessoa.
-class _AccountAvatar extends StatelessWidget {
-  const _AccountAvatar({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final letter = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
-    return CircleAvatar(
-      radius: 18,
-      backgroundColor: scheme.primaryContainer,
-      foregroundColor: scheme.onPrimaryContainer,
-      child: Text(letter, style: const TextStyle(fontWeight: FontWeight.w800)),
     );
   }
 }

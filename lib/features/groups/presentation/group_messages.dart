@@ -79,33 +79,45 @@ abstract final class GroupMessages {
   }
 
   static String paidProgress(int paid, int seated) {
-    if (seated <= 0 || paid <= 0) {
+    if (paid <= 0) {
       return 'Ninguém pagou ainda';
     }
+    final total = seated < paid ? paid : seated;
     if (paid == 1) {
-      return '1 de $seated pagou';
+      return '1 de $total pagou';
     }
-    return '$paid de $seated pagaram';
+    return '$paid de $total pagaram';
   }
 
   static String reservedProgress(int reserved, int seated) {
-    if (seated <= 0 || reserved <= 0) {
+    if (reserved <= 0) {
       return 'Ninguém reservou ainda';
     }
-    return '$reserved de $seated reservaram';
+    final total = seated < reserved ? reserved : seated;
+    return '$reserved de $total reservaram';
   }
 
-  /// Aberto: quem separou o valor. Fechado: quem já foi cobrado.
+  /// Aberto: quem separou o valor ou já pagou. O Pix fica `paid` antes de
+  /// o grupo lotar, então não entra em [reserved]. "Ninguém reservou ainda"
+  /// só quando ninguém separou valor nem pagou.
+  /// Fechado: quem já foi cobrado. Se a captura ainda não chegou, mostra
+  /// quem reservou em vez de dizer que ninguém pagou.
   static String shareProgress({
     required bool closed,
     required int paid,
     required int reserved,
     required int seated,
   }) {
-    if (closed) {
-      return paidProgress(paid, seated);
+    if (!closed) {
+      if (paid > 0 && reserved <= 0) {
+        return paidProgress(paid, seated);
+      }
+      return reservedProgress(paid + reserved, seated);
     }
-    return reservedProgress(reserved, seated);
+    if (paid <= 0 && reserved > 0) {
+      return reservedProgress(reserved, seated);
+    }
+    return paidProgress(paid, seated);
   }
 
   static String paymentPolicy({required bool closed, required int hours}) {

@@ -558,7 +558,7 @@ class MemorySocialRepository implements SocialRepository {
         id: sampleCrewId,
         name: 'Sábado à noite',
         createdBy: sampleLocalUserId,
-        photoAsset: 'assets/images/people/03.jpg',
+        photoAsset: null,
       ),
     );
     for (final id in [

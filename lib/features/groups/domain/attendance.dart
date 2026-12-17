@@ -5,8 +5,9 @@
 /// organizer cancelled the group. A cancelled seat does not fill a spot.
 enum AttendanceStatus { joined, confirmed, cancelled }
 
-/// Pagamento simulado. Entrar deixa a parte pendente. Pagar reserva o valor.
-/// [paid] é a captura, só quando o grupo fecha. [released] não cobrou nada.
+/// Entrar deixa a parte pendente. [reserved] é o cartão só autorizado.
+/// [paid] é Pix pago ou cartão capturado: o Pix pode estar pago antes de
+/// o grupo lotar. [released] não cobrou nada.
 enum PaymentStatus { pending, reserved, paid, released }
 
 /// What happened to the simulated payment after the person left the seat.

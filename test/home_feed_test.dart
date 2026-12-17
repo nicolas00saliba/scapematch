@@ -9,6 +9,7 @@ import 'package:scapematch/app/scapematch_app.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/features/cities/data/selected_city_store.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -184,7 +185,14 @@ void main() {
     );
 
     await _openNewsBrowse(tester);
-    expect(find.text('Ilustração fictícia'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MediaPlaceholder &&
+            widget.semanticLabel == 'A grade desta versão é de exemplo',
+      ),
+      findsOneWidget,
+    );
     await _tapNewsChip(
       tester,
       AppKeys.newsCategory(NewsCategory.promotion.name),

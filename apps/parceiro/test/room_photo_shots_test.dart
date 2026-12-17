@@ -35,7 +35,7 @@ void main() {
     final dir = Directory('/opt/cursor/artifacts/parceiro-fotos')
       ..createSync(recursive: true);
     await tester.runAsync(_loadFonts);
-    final portrait = File('../../assets/images/rooms/gallery/egito.jpg')
+    final portrait = File('../../assets/demo/parceiros/minos/freak.jpg')
         .readAsBytesSync();
     await _parceiro(tester, dir, const Size(390, 844), '390', portrait);
     await tester.pumpWidget(const SizedBox.shrink());

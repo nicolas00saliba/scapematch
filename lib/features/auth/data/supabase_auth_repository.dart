@@ -1,4 +1,5 @@
 import 'package:dominio/dominio.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/features/account/domain/current_user.dart';
 import 'package:scapematch/core/device/install_id.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
@@ -42,7 +43,7 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       final row = await _client
           .from('profiles')
-          .select('display_name, birth_date, username')
+          .select('display_name, birth_date, username, avatar_url')
           .eq('id', user.id)
           .maybeSingle();
       if (row == null) {
@@ -66,6 +67,7 @@ class SupabaseAuthRepository implements AuthRepository {
         googleProfilePending:
             googleOnlyUser(user) &&
             (profileBirth == null || fromAuth.birthDate == null),
+        avatarUrl: _avatarUrl(row['avatar_url']),
       );
     } on Object {
       _profile = currentUserFromAuth(user);
@@ -329,9 +331,33 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String?> saveAvatarUrl(String? url) async {
+    final user = _client.auth.currentUser;
+    if (user == null) return 'Entre na conta para trocar a foto.';
+    final clean = url?.trim();
+    try {
+      await _client
+          .from('profiles')
+          .update({'avatar_url': clean == null || clean.isEmpty ? null : clean})
+          .eq('id', user.id);
+      await refresh();
+      return null;
+    } on Object catch (error) {
+      return authErrorMessage(
+        error,
+        fallback: 'Não foi possível salvar a foto. Tente de novo.',
+      );
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     _profile = null;
     await _client.auth.signOut();
+  }
+
+  static String? _avatarUrl(Object? raw) {
+    return trustedAvatarUrl(raw is String ? raw : null);
   }
 
   static String _isoDate(DateTime date) {
