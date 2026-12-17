@@ -10,27 +10,19 @@ import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 
-/// Quantos cartões a grade da Home no site precisa para fechar as linhas.
+/// Quantos cartões a grade da Home no site mostra.
 ///
-/// Abaixo de duas colunas a lista fica como está. Com duas ou mais, completa
-/// pelo menos [minRows] e, se já passou disso, só a última linha incompleta.
-int homeGridSlotCount({
-  required int itemCount,
-  required int columns,
-  int minRows = 3,
-}) {
+/// Abaixo de duas colunas a lista fica como está. Com duas ou mais, sem
+/// grupo real ficam só as quatro chamadas. Com grupos, as chamadas entram
+/// depois deles. Não há linha de esqueleto para fechar a grade.
+int homeGridSlotCount({required int itemCount, required int columns}) {
   if (columns < 2) {
     return itemCount;
   }
-  final minimum = columns * minRows;
-  if (itemCount <= minimum) {
-    return minimum;
+  if (itemCount <= 0) {
+    return _slotKinds.length;
   }
-  final remainder = itemCount % columns;
-  if (remainder == 0) {
-    return itemCount;
-  }
-  return itemCount + (columns - remainder);
+  return itemCount + _slotKinds.length;
 }
 
 /// Colunas da grade de grupos no site. A partir de 1280 são quatro,
@@ -63,7 +55,7 @@ HomeGridSlotKind homeGridSlotKind(int index) {
   return _slotKinds[safe % _slotKinds.length];
 }
 
-/// Cada frase entra uma vez. O restante da grade é esqueleto.
+/// Cada frase entra uma vez. Índice fora disso não é cartão da grade.
 bool homeGridSlotIsMessage(int index) {
   return index >= 0 && index < _slotKinds.length;
 }
@@ -107,13 +99,11 @@ class HomeGroupGrid extends StatelessWidget {
     required this.children,
     required this.placeholderBuilder,
     this.gap = 12,
-    this.minRows = 3,
   });
 
   final List<Widget> children;
   final Widget Function(int index) placeholderBuilder;
   final double gap;
-  final int minRows;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +116,6 @@ class HomeGroupGrid extends StatelessWidget {
         final total = homeGridSlotCount(
           itemCount: children.length,
           columns: columns,
-          minRows: minRows,
         );
         final cells = <Widget>[
           ...children,
@@ -136,6 +125,13 @@ class HomeGroupGrid extends StatelessWidget {
         return _layOut(cells, columns, constraints.maxWidth);
       },
     );
+  }
+
+  Widget _cellAt(List<Widget> cells, int index) {
+    if (index < 0 || index >= cells.length) {
+      return const SizedBox.shrink();
+    }
+    return cells[index];
   }
 
   Widget _layOut(List<Widget> cells, int columns, double maxWidth) {
@@ -166,7 +162,7 @@ class HomeGroupGrid extends StatelessWidget {
                   if (column > 0) SizedBox(width: gap),
                   SizedBox(
                     width: itemWidth,
-                    child: cells[row * columns + column],
+                    child: _cellAt(cells, row * columns + column),
                   ),
                 ],
               ],
@@ -369,66 +365,6 @@ class HomeGridSlotCard extends StatelessWidget {
   void _snack(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
-  }
-}
-
-/// Vaga sem frase. O tracejado e as barras mantêm o tamanho do cartão.
-class HomeGridSkeletonCard extends StatelessWidget {
-  const HomeGridSkeletonCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final quiet = scheme.primary.withValues(alpha: 0.22);
-    return Material(
-      color: scheme.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      clipBehavior: Clip.antiAlias,
-      child: CustomPaint(
-        foregroundPainter: _DashedRRectPainter(
-          color: scheme.primary.withValues(alpha: 0.35),
-          radius: 24,
-        ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: groupCardDenseCoverWidth,
-                child: ColoredBox(
-                  color: scheme.primaryContainer.withValues(alpha: 0.55),
-                  child: Icon(Icons.hourglass_empty, color: quiet, size: 22),
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _SoftBar(color: quiet, widthFactor: 0.72, height: 14),
-                      const SizedBox(height: 6),
-                      _SoftBar(color: quiet, widthFactor: 0.46, height: 14),
-                      const SizedBox(height: 8),
-                      _SoftBar(color: quiet, widthFactor: 0.62, height: 15),
-                      const SizedBox(height: 8),
-                      _SoftBar(color: quiet, widthFactor: 0.4, height: 15),
-                      const SizedBox(height: 8),
-                      _SoftBar(
-                        color: scheme.primary.withValues(alpha: 0.16),
-                        widthFactor: 1,
-                        height: 4,
-                      ),
-                      const SizedBox(height: 32),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 

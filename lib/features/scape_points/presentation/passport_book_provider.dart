@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/features/scape_points/data/player_wallet_gateway.dart';
 import 'package:scapematch/features/scape_points/domain/passport_book.dart';
 import 'package:scapematch/providers/repositories.dart';
 
@@ -12,9 +13,9 @@ final passportBookProvider = FutureProvider<PassportBook?>((ref) async {
     return live ? null : PassportBook.sample;
   }
   try {
-    final data = await scapeSupabase.rpc('my_passport');
-    if (data is Map) {
-      return PassportBook.fromJson(Map<String, dynamic>.from(data));
+    final data = await ref.watch(playerWalletGatewayProvider).myPassport();
+    if (data != null) {
+      return PassportBook.fromJson(data);
     }
   } on Object {
     return null;

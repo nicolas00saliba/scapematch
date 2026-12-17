@@ -77,6 +77,17 @@ class ScapeWallet {
   int get availableCents => availablePoints * pointValueCents;
   int get pendingCents => pendingPoints * pointValueCents;
 
+  /// Visitante ou sessão ainda vazia. Não é o extrato de exemplo.
+  static const empty = ScapeWallet(
+    referralCode: '',
+    availablePoints: 0,
+    pendingPoints: 0,
+    pointValueCents: 1,
+    attributed: false,
+    canClaim: false,
+    entries: [],
+  );
+
   static const sample = ScapeWallet(
     referralCode: 'SCAPEDEMO',
     availablePoints: 1800,

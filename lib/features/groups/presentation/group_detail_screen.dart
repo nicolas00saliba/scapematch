@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:scapematch/app/desktop_nav.dart';
+import 'package:scapematch/app/app_shell.dart';
 import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/window_class.dart';
@@ -25,6 +25,7 @@ import 'package:scapematch/features/groups/presentation/my_groups_view_model.dar
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
 import 'package:scapematch/features/growth/domain/next_escape.dart';
 import 'package:scapematch/features/scape_points/domain/free_session_progress.dart';
+import 'package:scapematch/features/scape_points/data/player_wallet_gateway.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
 import 'package:scapematch/features/scape_points/presentation/passport_book_provider.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
@@ -184,20 +185,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         orElse: () => null,
       ),
     );
-    if (!isScapeDesktop(context)) {
-      return page;
-    }
-    return Scaffold(
-      body: Column(
-        children: [
-          ScapeDesktopBar(
-            selectedIndex: -1,
-            onSelected: (index) => goScapeTab(context, index),
-          ),
-          Expanded(child: page),
-        ],
-      ),
-    );
+    return ScapeOutsideShellTabs(child: page);
   }
 
   /// Puxar para atualizar: relê o grupo e as fotos. Não mexe em nada
@@ -541,7 +529,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   }
 
   Future<PointSpendChoice?> _pointSpend(String groupId, int points) async {
-    if (!scapeUsesLiveBackend) return null;
+    if (!scapeUsesLiveBackend || ref.read(authSessionProvider) == null) {
+      return null;
+    }
     try {
       final data = await scapeSupabase.rpc(
         'quote_my_point_subsidy',
@@ -634,13 +624,13 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     if (!live) {
       points = ScapeWallet.sample.availablePoints;
       sample = true;
-    } else if (scapeUsesLiveBackend) {
+    } else if (scapeUsesLiveBackend && ref.read(authSessionProvider) != null) {
       try {
-        final data = await scapeSupabase.rpc('my_scape_wallet');
-        if (data is Map) {
-          final wallet = ScapeWallet.fromJson(
-            Map<String, dynamic>.from(data),
-          );
+        final data = await ref
+            .read(playerWalletGatewayProvider)
+            .myScapeWallet();
+        if (data != null) {
+          final wallet = ScapeWallet.fromJson(data);
           points = wallet.availablePoints;
           pointValue = wallet.pointValueCents;
         }

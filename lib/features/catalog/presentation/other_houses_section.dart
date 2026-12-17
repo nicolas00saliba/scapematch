@@ -11,9 +11,7 @@ import 'package:scapematch/features/groups/presentation/find_groups_view_model.d
 import 'package:scapematch/providers/repositories.dart';
 
 /// Casas do catálogo nacional que ainda não são parceiras.
-final otherHousesProvider = FutureProvider.autoDispose<List<UnclaimedHouse>>((
-  ref,
-) async {
+final otherHousesProvider = FutureProvider<List<UnclaimedHouse>>((ref) async {
   final cityId = ref.watch(selectedCityIdProvider);
   return ref.watch(catalogRepositoryProvider).listUnclaimedByCity(cityId);
 });

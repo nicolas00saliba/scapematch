@@ -288,14 +288,12 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
             gap: 12,
             placeholderBuilder: (index) => StaggerIn(
               index: shown.length + index,
-              child: homeGridSlotIsMessage(index)
-                  ? HomeGridSlotCard(
-                      key: AppKeys.homeGridSlot(index),
-                      kind: homeGridSlotKind(index),
-                      cityName: cityName,
-                      gameTypeId: gameTypeId,
-                    )
-                  : HomeGridSkeletonCard(key: AppKeys.homeGridSlot(index)),
+              child: HomeGridSlotCard(
+                key: AppKeys.homeGridSlot(index),
+                kind: homeGridSlotKind(index),
+                cityName: cityName,
+                gameTypeId: gameTypeId,
+              ),
             ),
             children: [
               for (var index = 0; index < shown.length; index++)

@@ -13,6 +13,6 @@ class RoomCatalogViewModel extends AsyncNotifier<List<RoomListing>> {
 }
 
 final roomCatalogViewModelProvider =
-    AsyncNotifierProvider.autoDispose<RoomCatalogViewModel, List<RoomListing>>(
+    AsyncNotifierProvider<RoomCatalogViewModel, List<RoomListing>>(
       RoomCatalogViewModel.new,
     );
