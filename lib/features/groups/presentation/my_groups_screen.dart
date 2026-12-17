@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:scapematch/core/formatting/money_format.dart';
-import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
@@ -13,7 +11,7 @@ import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
-import 'package:scapematch/features/groups/domain/participant.dart';
+import 'package:scapematch/features/groups/presentation/my_group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
@@ -192,10 +190,11 @@ class _GroupList extends ConsumerWidget {
             maxColumns: 2,
             children: [
               for (final group in groups)
-                _MyGroupCard(
+                MyGroupCard(
                   group: group,
                   member: group.participantForUser(userId),
                   onTap: () => context.push('/groups/${group.id}'),
+                  onHouse: () => openHouseProfile(context, group.houseId),
                   onInvite: () => showInviteSheet(context, group),
                   onReview: _canReview(group)
                       ? () => showRoomReviewSheet(
@@ -211,130 +210,6 @@ class _GroupList extends ConsumerWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MyGroupCard extends StatelessWidget {
-  const _MyGroupCard({
-    required this.group,
-    required this.member,
-    required this.onTap,
-    required this.onInvite,
-    this.onReview,
-  });
-
-  final Group group;
-  final Participant? member;
-  final VoidCallback onTap;
-  final VoidCallback onInvite;
-  final VoidCallback? onReview;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final refund = member == null ? null : GroupMessages.refundLabel(member!);
-    final attendance = member == null
-        ? null
-        : GroupMessages.attendanceLabel(member!.attendance);
-
-    return Card(
-      child: InkWell(
-        key: AppKeys.groupCard(group.id),
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                group.roomName,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              HouseLink(
-                houseId: group.houseId,
-                scope: 'meus-${group.id}',
-                label: '${group.houseName} · ${group.cityName}',
-                maxLines: 2,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(formatSession(group.startsAt)),
-              const SizedBox(height: 8),
-              Text('${formatPrice(group.priceCents)} por pessoa'),
-              const SizedBox(height: 4),
-              Text(
-                GroupMessages.shareProgress(
-                  closed: group.isFull && !group.isCancelled,
-                  paid: group.paidSeats,
-                  reserved: group.reservedSeats,
-                  seated: group.seatedCount,
-                ),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              if (member != null && member!.occupiesSeat) ...[
-                const SizedBox(height: 4),
-                Text(GroupMessages.yourShare(member!.payment)),
-              ],
-              if (attendance != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  attendance,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ],
-              if (refund != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  refund,
-                  key: AppKeys.refundStatus,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ],
-              if (group.isCancelled) ...[
-                const SizedBox(height: 4),
-                const Text(
-                  'Grupo cancelado',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ],
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton(
-                      key: AppKeys.inviteOnCard(group.id),
-                      onPressed: onInvite,
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text('Convidar'),
-                    ),
-                    if (onReview != null)
-                      TextButton(
-                        key: AppKeys.reviewInvite(group.id),
-                        onPressed: onReview,
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text('Avaliar'),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
