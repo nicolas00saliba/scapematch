@@ -29,6 +29,8 @@ import 'package:scapematch/features/reviews/presentation/review_stars.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
 import 'package:scapematch/features/scape_points/presentation/rewards_program_view.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_referral_code.dart';
+import 'package:scapematch_parceiro/features/partner/data/venue_tax_client.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_house_data_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_invoices_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_ranking_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_reviews_screen.dart';
@@ -63,6 +65,19 @@ class PartnerHome extends ConsumerWidget {
       ),
       PartnerSection.ranking => PartnerRankingSection(snapshot: snapshot),
       PartnerSection.rewards => _PartnerRewards(snapshot: snapshot),
+      PartnerSection.houseData => PartnerHouseDataScreen(
+        key: ValueKey(snapshot.house.id),
+        houseName: snapshot.house.name,
+        initial: snapshot.taxRegistration,
+        onSave: (registration) async {
+          await saveVenueTaxRegistration(
+            venueId: snapshot.house.id,
+            registration: registration,
+          );
+          if (!scapeUsesLiveBackend) return;
+          ref.invalidate(partnerDeskProvider);
+        },
+      ),
     };
     return Scaffold(
       body: Column(
@@ -231,6 +246,7 @@ String _sectionLabel(PartnerSection section) {
     PartnerSection.reviews => PartnerMessages.reviews,
     PartnerSection.ranking => PartnerMessages.ranking,
     PartnerSection.rewards => PartnerMessages.rewards,
+    PartnerSection.houseData => PartnerMessages.houseData,
   };
 }
 
@@ -319,6 +335,11 @@ class _PartnerRail extends ConsumerWidget {
           icon: Icon(Icons.card_giftcard_outlined),
           selectedIcon: Icon(Icons.card_giftcard),
           label: Text(PartnerMessages.rewards),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.apartment_outlined),
+          selectedIcon: Icon(Icons.apartment),
+          label: Text(PartnerMessages.houseData),
         ),
       ],
     );

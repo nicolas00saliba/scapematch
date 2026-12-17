@@ -199,6 +199,7 @@ class SupabasePartnerRepository implements PartnerDesk {
       houseId,
       documentKind: textOf(venue['document_kind']),
     );
+    final tax = await _taxRegistration(houseId);
     final invoices = await _invoices(
       houseId: houseId,
       houseName: house.name,
@@ -231,6 +232,7 @@ class SupabasePartnerRepository implements PartnerDesk {
       standings: standings,
       invoices: invoices,
       fiscal: storedFiscal,
+      taxRegistration: tax,
     );
   }
 
@@ -245,6 +247,23 @@ class SupabasePartnerRepository implements PartnerDesk {
       return reservationCustodyOf(raw);
     } on Object {
       return null;
+    }
+  }
+
+  Future<VenueTaxRegistration> _taxRegistration(String houseId) async {
+    try {
+      final row = await scapeSupabase
+          .from('venue_tax_registrations')
+          .select('regime, emits_full_operation_invoice')
+          .eq('venue_id', houseId)
+          .maybeSingle();
+      if (row == null) return defaultVenueTaxRegistration;
+      return VenueTaxRegistration(
+        regime: taxRegimeFromWire(textOf(row['regime'])),
+        emitsFullOperationInvoice: row['emits_full_operation_invoice'] == true,
+      );
+    } on Object {
+      return defaultVenueTaxRegistration;
     }
   }
 
