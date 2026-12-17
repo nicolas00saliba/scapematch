@@ -104,6 +104,8 @@ abstract class AdminApi {
     required int year,
     required int month,
     String? venueId,
+    int limit = intermediationReportPageSize,
+    int offset = 0,
   });
 }
 
@@ -1518,12 +1520,16 @@ class SupabaseAdminApi implements AdminApi {
     required int year,
     required int month,
     String? venueId,
+    int limit = intermediationReportPageSize,
+    int offset = 0,
   }) async {
     final row = _map(
       await _rpc('admin_intermediation_report', {
         'p_year': year,
         'p_month': month,
         'p_venue_id': venueId,
+        'p_limit': limit,
+        'p_offset': offset,
       }),
     );
     return IntermediationReport(
@@ -2670,6 +2676,8 @@ class MemoryAdminApi implements AdminApi {
     required int year,
     required int month,
     String? venueId,
+    int limit = intermediationReportPageSize,
+    int offset = 0,
   }) async {
     final rows = <({String venueId, IntermediationOperation op})>[
       (
@@ -2708,7 +2716,15 @@ class MemoryAdminApi implements AdminApi {
             (venueId == null || venueId.isEmpty || row.venueId == venueId))
           row.op,
     ];
-    return IntermediationReport(count: visible.length, rows: visible);
+    final start = offset < 0 ? 0 : offset;
+    if (start >= visible.length || limit < 1) {
+      return IntermediationReport(count: visible.length, rows: const []);
+    }
+    final end = start + limit;
+    return IntermediationReport(
+      count: visible.length,
+      rows: visible.sublist(start, end > visible.length ? visible.length : end),
+    );
   }
 
   void _note(String action, String id, String after) {

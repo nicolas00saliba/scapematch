@@ -274,8 +274,52 @@ String _csvLine(IntermediationOperation row) {
   return cells.map(_csvCell).join(';');
 }
 
+/// Tamanho de cada página do informe. A tela pede uma. O CSV pede até o fim.
+const intermediationReportPageSize = 500;
+
+/// Uma página do informe mensal. [count] é o mês inteiro, não só esta página.
+class IntermediationSlice {
+  const IntermediationSlice({required this.count, required this.rows});
+
+  final int count;
+  final List<IntermediationOperation> rows;
+}
+
+/// Junta as páginas do informe até a última.
+///
+/// Para quando a página vem curta ou quando o acumulado alcança [IntermediationSlice.count].
+Future<List<IntermediationOperation>> allIntermediationRows({
+  required Future<IntermediationSlice> Function(int offset, int limit) load,
+  int pageSize = intermediationReportPageSize,
+}) async {
+  if (pageSize < 1) {
+    throw ArgumentError('A página do informe precisa de ao menos uma linha.');
+  }
+  final all = <IntermediationOperation>[];
+  var offset = 0;
+  while (true) {
+    final page = await load(offset, pageSize);
+    all.addAll(page.rows);
+    if (page.rows.length < pageSize || page.count <= all.length) {
+      return all;
+    }
+    offset += page.rows.length;
+  }
+}
+
 String _csvCell(String value) {
-  return '"${value.replaceAll('"', '""')}"';
+  final guarded = _guardCsvFormula(value);
+  return '"${guarded.replaceAll('"', '""')}"';
+}
+
+/// Excel abre fórmula em célula que começa com =, +, - ou @.
+/// Tab e CR no início também disparam, inclusive quando escondem um desses.
+String _guardCsvFormula(String value) {
+  if (value.isEmpty) return value;
+  final first = value.codeUnitAt(0);
+  const risky = {0x3D, 0x2B, 0x2D, 0x40, 0x09, 0x0D};
+  if (risky.contains(first)) return "'$value";
+  return value;
 }
 
 /// Confere que 25% deixa 75% com a casa, o mesmo corte de [houseSplitPercent].

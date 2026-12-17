@@ -100,12 +100,35 @@ class _FiscalPageState extends ConsumerState<FiscalPage> {
   }
 
   Future<void> _export() async {
-    final report = _report;
-    if (report == null || report.rows.isEmpty) return;
+    final shown = _report;
+    if (shown == null || shown.rows.isEmpty || _busyReport) return;
+    setState(() => _busyReport = true);
+    late final List<IntermediationOperation> rows;
+    try {
+      rows = await allIntermediationRows(
+        load: (offset, limit) async {
+          final page = await ref.read(adminApiProvider).intermediationReport(
+            year: _year,
+            month: _month,
+            venueId: _venueId,
+            limit: limit,
+            offset: offset,
+          );
+          return IntermediationSlice(count: page.count, rows: page.rows);
+        },
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _error = '$error');
+      return;
+    } finally {
+      if (mounted) setState(() => _busyReport = false);
+    }
+    if (!mounted || rows.isEmpty) return;
     final name = intermediationCsvFilename(_year, _month);
     final saved = await saveBytes(
       filename: name,
-      bytes: utf8.encode(intermediationCsv(report.rows)),
+      bytes: utf8.encode(intermediationCsv(rows)),
       mime: 'text/csv;charset=utf-8',
     );
     if (!mounted) return;
@@ -525,7 +548,7 @@ class _ReportBlock extends StatelessWidget {
         else ...[
           Text(
             report!.truncated
-                ? '${report!.rows.length} de ${report!.count} operações. O arquivo traz as que estão na tela.'
+                ? '${report!.rows.length} de ${report!.count} operações nesta tela. O CSV baixa o mês inteiro.'
                 : '${report!.count} operações.',
           ),
           if (report!.rows.any((row) => row.commissionSource == 'snapshot'))
