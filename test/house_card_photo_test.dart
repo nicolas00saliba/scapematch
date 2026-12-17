@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/app/theme.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
@@ -138,22 +139,40 @@ void main() {
     expect((images.single as AssetImage).assetName, _logo);
   });
 
-  testWidgets('sem logo e sem foto, o cartão mostra as iniciais', (
+  testWidgets('sem logo e sem foto, o cartão mostra a casa em branco', (
     tester,
   ) async {
     final listing = _listings(_house(), [_room('sem-foto')]).single;
     await tester.pumpWidget(_app(listing));
     expect(find.byType(Image), findsNothing);
-    expect(find.text('NE'), findsOneWidget);
+    expect(find.text('NE'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MediaPlaceholder &&
+            widget.kind == MediaPlaceholderKind.house,
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('foto da casa que não carrega cai nas iniciais', (tester) async {
+  testWidgets('foto da casa que não carrega cai no ícone da casa', (
+    tester,
+  ) async {
     // Nos testes, toda imagem de rede falha (HTTP 400).
     final listing = _listings(_house(), [
       _room('missao', photoUrls: [_signed]),
     ]).single;
     await tester.pumpWidget(_app(listing));
     await tester.pumpAndSettle();
-    expect(find.text('NE'), findsOneWidget);
+    expect(find.text('NE'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MediaPlaceholder &&
+            widget.kind == MediaPlaceholderKind.house,
+      ),
+      findsOneWidget,
+    );
   });
 }

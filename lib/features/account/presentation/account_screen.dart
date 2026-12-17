@@ -11,6 +11,7 @@ import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/account/presentation/account_destination.dart';
+import 'package:scapematch/features/account/presentation/account_photo_header.dart';
 import 'package:scapematch/features/account/presentation/account_list_tile.dart';
 import 'package:scapematch/features/account/presentation/account_messages.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
@@ -92,6 +93,8 @@ class AccountScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+            const SizedBox(height: 16),
+            AccountPhotoHeader(user: session),
             const SizedBox(height: 16),
             if (isScapeDesktop(context))
               Row(

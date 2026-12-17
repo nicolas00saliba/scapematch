@@ -241,6 +241,18 @@ class FakeAuthRepository implements AuthRepository {
       birthDate: birthDate,
       cityId: current.cityId,
       googleProfilePending: current.googleProfilePending,
+      avatarUrl: current.avatarUrl,
+    );
+    return null;
+  }
+
+  @override
+  Future<String?> saveAvatarUrl(String? url) async {
+    final current = _user;
+    if (current == null) return 'Entre na conta para trocar a foto.';
+    final clean = url?.trim();
+    _user = current.copyWith(
+      avatarUrl: clean == null || clean.isEmpty ? null : clean,
     );
     return null;
   }

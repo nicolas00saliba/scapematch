@@ -78,7 +78,6 @@ class _Detail extends StatelessWidget {
                 image: item.image,
                 category: item.category,
                 semanticLabel: item.title,
-                illustration: item.illustration,
               ),
             ),
             const SizedBox(height: 16),

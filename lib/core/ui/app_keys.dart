@@ -167,6 +167,9 @@ abstract final class AppKeys {
   static const accountSettings = Key('account-settings');
   static Key themeChoice(String name) => Key('theme-choice-$name');
   static const accountGreeting = Key('account-greeting');
+  static const accountAvatar = Key('account-avatar');
+  static const accountPhotoAdd = Key('account-photo-add');
+  static const accountPhotoRemove = Key('account-photo-remove');
   static const accountWallet = Key('account-wallet');
   static const accountSignOut = Key('account-sign-out');
   static const accountSignIn = Key('account-sign-in');

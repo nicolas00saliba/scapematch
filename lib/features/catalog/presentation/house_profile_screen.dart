@@ -2,6 +2,7 @@ import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/sharing/external_places.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
@@ -10,6 +11,7 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
@@ -177,17 +179,18 @@ class _Cover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final height = tall ? 280.0 : 200.0;
     return SizedBox(
       height: height,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (asset.isEmpty && url.isEmpty)
-            ColoredBox(color: scheme.primaryContainer)
-          else
-            ScapePhoto(asset: asset, url: url, semanticLabel: house.name),
+          ScapePhoto(
+            asset: asset,
+            url: url,
+            semanticLabel: house.name,
+            placeholder: MediaPlaceholderKind.house,
+          ),
           const Positioned(
             left: 4,
             top: 4,
@@ -407,13 +410,11 @@ class _RoomTile extends StatelessWidget {
                   child: SizedBox(
                     width: 96,
                     height: 72,
-                    child: thumb.isEmpty && thumbUrl.isEmpty
-                        ? ColoredBox(color: scheme.primaryContainer)
-                        : ScapePhoto(
-                            asset: thumb,
-                            url: thumbUrl,
-                            semanticLabel: room.name,
-                          ),
+                    child: ScapePhoto(
+                      asset: thumb,
+                      url: thumbUrl,
+                      semanticLabel: room.name,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -479,10 +480,16 @@ String houseCoverUrl(List<EscapeRoom> rooms) {
 /// Foto da sala. Se a única imagem for a logo, ela entra como miniatura.
 String roomThumbAsset(EscapeRoom room) {
   for (final asset in room.photoAssets) {
+    if (realPhotoAsset(asset).isEmpty) continue;
     if (_isRoomPhoto(asset, room)) return asset;
   }
-  if (room.logoAsset.isNotEmpty) return room.logoAsset;
-  if (room.photoAssets.isNotEmpty) return room.photoAssets.first;
+  if (room.logoAsset.isNotEmpty && realPhotoAsset(room.logoAsset).isNotEmpty) {
+    return room.logoAsset;
+  }
+  for (final asset in room.photoAssets) {
+    final real = realPhotoAsset(asset);
+    if (real.isNotEmpty) return real;
+  }
   return '';
 }
 

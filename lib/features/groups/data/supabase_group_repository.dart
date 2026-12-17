@@ -1,4 +1,5 @@
 import 'package:dominio/dominio.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
@@ -30,6 +31,8 @@ const groupColumns =
 const memberColumns =
     'id, group_id, user_id, display_name, is_creator, attendance, '
     'payment_status, refund_status, refund_reason, invited_by';
+
+const memberColumnsWithAvatar = '$memberColumns, profile_avatar_url';
 
 /// Grupos lidos de `groups_with_counts`. Escrita só pelas funções.
 class SupabaseGroupRepository implements GroupRepository {
@@ -698,6 +701,22 @@ class SupabaseGroupRepository implements GroupRepository {
     }
   }
 
+  /// A coluna nova pode ainda não existir no banco. Sem ela, o grupo abre
+  /// com o boneco branco em vez de derrubar a lista.
+  Future<List<dynamic>> _memberRows(List<String> groupIds) async {
+    try {
+      return await client
+          .from('group_members')
+          .select(memberColumnsWithAvatar)
+          .inFilter('group_id', groupIds);
+    } on PostgrestException {
+      return client
+          .from('group_members')
+          .select(memberColumns)
+          .inFilter('group_id', groupIds);
+    }
+  }
+
   Future<List<Group>> _hydrate(
     List<dynamic> rawRows, {
     bool hideWithoutPayout = false,
@@ -723,10 +742,7 @@ class SupabaseGroupRepository implements GroupRepository {
         .select('id, name, state_code, state_name')
         .inFilter('id', cityIds.toList());
     final photoUrls = await photos.forRooms(roomIds);
-    final members = await client
-        .from('group_members')
-        .select(memberColumns)
-        .inFilter('group_id', groupIds);
+    final members = await _memberRows(groupIds);
     final blockedVenues = <String>{
       for (final row in venues)
         if (!venueReceivesGroups(row)) row['id'] as String,
@@ -809,7 +825,7 @@ class SupabaseGroupRepository implements GroupRepository {
       ),
       streetAddress: house?.streetAddress ?? '',
       houseAcceptsPayment: house?.financeReady ?? true,
-      coverAsset: room == null ? '' : roomCategoryImage(room.category),
+      coverAsset: room == null ? '' : roomCoverAsset(room),
       photoUrls: photoUrls,
     );
   }
@@ -833,6 +849,7 @@ Participant participantFromRow(
     payment: paymentOf(textOf(row['payment_status'])),
     refund: refundOf(textOf(row['refund_status'])),
     refundReason: refundReasonOf(textOf(row['refund_reason'])),
+    avatarUrl: trustedAvatarUrl(textOf(row['profile_avatar_url'])),
   );
 }
 

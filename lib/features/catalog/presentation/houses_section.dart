@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
 import 'package:scapematch/core/ui/capped_network.dart';
@@ -344,15 +346,17 @@ class _HousePhoto extends StatelessWidget {
     final house = listing.house;
     final url = listing.coverUrl.startsWith('https://') ? listing.coverUrl : '';
     final asset = listing.coverAsset;
-    final initials = _HouseFallback(name: house.name);
-    if (url.isEmpty && asset.isEmpty) return initials;
+    final missing = const MediaPlaceholder(kind: MediaPlaceholderKind.house);
+    if (url.isEmpty && realPhotoAsset(asset).isEmpty) {
+      return const MediaPlaceholder(kind: MediaPlaceholderKind.house);
+    }
     Widget assetOrInitials() {
-      if (asset.isEmpty) return initials;
+      if (realPhotoAsset(asset).isEmpty) return missing;
       return Image(
-        image: CappedAssetImage(asset),
+        image: CappedAssetImage(realPhotoAsset(asset)),
         fit: BoxFit.cover,
         semanticLabel: 'Foto da ${house.name}',
-        errorBuilder: (context, error, stackTrace) => initials,
+        errorBuilder: (context, error, stackTrace) => missing,
       );
     }
 
@@ -365,9 +369,9 @@ class _HousePhoto extends StatelessWidget {
       // Enquanto baixa, as iniciais. Se falhar, a foto do app ou as iniciais.
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (wasSynchronouslyLoaded || frame != null) return child;
-        return initials;
+        return missing;
       },
-      errorBuilder: (context, error, stackTrace) => assetOrInitials(),
+      errorBuilder: (context, error, stackTrace) => missing,
     );
   }
 }

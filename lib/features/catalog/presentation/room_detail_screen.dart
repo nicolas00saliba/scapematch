@@ -300,18 +300,19 @@ class _RoomDetailState extends State<_RoomDetail> {
   ) {
     final pictures = room.pictures;
     if (pictures.isEmpty && room.photoUrls.isNotEmpty) {
-      // Fotos que a casa subiu. Se uma não carregar, entra a foto do tema.
       return [
         for (var index = 0; index < room.photoUrls.length; index++)
           _GalleryShot(
             url: room.photoUrls[index],
-            asset: roomCategoryImage(room.category),
             label: '${room.name}, foto ${index + 1}',
           ),
       ];
     }
     if (pictures.isEmpty) {
       final assets = roomPhotoGallery(room);
+      if (assets.isEmpty) {
+        return [_GalleryShot(label: room.name)];
+      }
       return [
         for (var index = 0; index < assets.length; index++)
           _GalleryShot(
@@ -325,7 +326,6 @@ class _RoomDetailState extends State<_RoomDetail> {
         _GalleryShot(
           heroBytes: pictures[index].bytesFor(heroFrame),
           thumbBytes: pictures[index].bytesFor(thumbFrame),
-          asset: roomCategoryImage(room.category),
           label: '${room.name}, foto ${index + 1}',
         ),
     ];

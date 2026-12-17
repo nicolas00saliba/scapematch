@@ -47,6 +47,7 @@ class FriendCard {
     required this.displayName,
     required this.status,
     required this.incoming,
+    this.avatarUrl,
   });
 
   final String friendshipId;
@@ -57,6 +58,9 @@ class FriendCard {
 
   /// Verdadeiro quando o pedido chegou para a pessoa que está olhando.
   final bool incoming;
+
+  /// Foto própria. Nula mostra o boneco branco.
+  final String? avatarUrl;
 }
 
 enum CrewMemberStatus { invited, accepted, left }
@@ -67,12 +71,14 @@ class CrewPerson {
     required this.displayName,
     required this.username,
     required this.status,
+    this.avatarUrl,
   });
 
   final String userId;
   final String displayName;
   final String username;
   final CrewMemberStatus status;
+  final String? avatarUrl;
 }
 
 class CrewView {

@@ -12,12 +12,10 @@ import 'package:scapematch/features/onboarding/presentation/onboarding_messages.
 import 'support/pump_app.dart';
 
 void main() {
-  test('each room theme has a cover and two more gallery photos', () {
+  test('room themes no longer ship a stock gallery', () {
     for (final category in RoomCategory.values) {
-      final photos = roomGallery(category);
-      expect(photos, hasLength(3));
-      expect(photos.toSet(), hasLength(3));
-      expect(photos.first, roomCategoryImage(category));
+      expect(roomGallery(category), isEmpty);
+      expect(roomCategoryImage(category), isEmpty);
     }
   });
 
