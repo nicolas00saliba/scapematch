@@ -2,6 +2,20 @@ import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_claim.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_draft.dart';
 
+Map<String, Object?> claimRequestBody({
+  required String action,
+  required String venueId,
+  String? code,
+  VenueDraft? draft,
+}) {
+  return {
+    'action': action,
+    'venue_id': venueId,
+    'code': ?code,
+    if (draft != null) ...draft.fiscalClaimFields(),
+  };
+}
+
 class VenueClaimClient {
   const VenueClaimClient();
 
@@ -14,22 +28,23 @@ class VenueClaimClient {
     return ClaimableVenue.fromJson(Map<String, dynamic>.from(raw));
   }
 
-  Future<ClaimDispatch> send(String venueId) async {
+  Future<ClaimDispatch> send(String venueId, {VenueDraft? draft}) async {
     final response = await scapeSupabase.functions.invoke(
       'venue-claim',
-      body: {'action': 'send', 'venue_id': venueId},
+      body: claimRequestBody(action: 'send', venueId: venueId, draft: draft),
     );
     return _dispatch(response.data);
   }
 
-  Future<bool> confirm(String venueId, String code) async {
+  Future<bool> confirm(String venueId, String code, {VenueDraft? draft}) async {
     final response = await scapeSupabase.functions.invoke(
       'venue-claim',
-      body: {
-        'action': 'confirm',
-        'venue_id': venueId,
-        'code': code.trim(),
-      },
+      body: claimRequestBody(
+        action: 'confirm',
+        venueId: venueId,
+        code: code.trim(),
+        draft: draft,
+      ),
     );
     final data = response.data;
     return data is Map && data['status'] == 'confirmed';

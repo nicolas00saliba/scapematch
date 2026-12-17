@@ -1,6 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 import { bindJson, corsHeadersFor } from "../_shared/http.ts";
 import {
+  claimFiscalFromBody,
+  claimFiscalRpc,
   deliverClaimCode,
   publicClaimResult,
   sendClaimMail,
@@ -42,7 +44,13 @@ Deno.serve(async (req) => {
       action?: string;
       venue_id?: string;
       code?: string;
+      document_number?: unknown;
+      phone?: unknown;
+      postal_code?: unknown;
+      income_value?: unknown;
+      address_number?: unknown;
     };
+    const fiscal = claimFiscalRpc(claimFiscalFromBody(body));
     const venueId = (body.venue_id ?? "").trim();
     if (!/^[0-9a-f-]{36}$/i.test(venueId)) {
       return json({ error: "valor" }, 400);
@@ -51,9 +59,10 @@ Deno.serve(async (req) => {
     const claimant = userData.user.id;
 
     if (body.action === "adopt-send") {
-      const { data, error } = await admin.rpc("issue_adopt_code", {
+      const { data, error } = await admin.rpc("issue_adopt_code_fiscal", {
         p_venue_id: venueId,
         p_claimant: claimant,
+        ...fiscal,
       });
       if (error) return json({ error: "erro" }, 400);
       const issued = (data ?? {}) as Issued;
@@ -71,9 +80,10 @@ Deno.serve(async (req) => {
           },
         );
         if (delivery !== "sent") {
-          const aborted = await admin.rpc("abort_venue_claim_code", {
+          const aborted = await admin.rpc("abort_venue_claim_code_fiscal", {
             p_code_id: issued.code_id,
             p_claimant: claimant,
+            ...fiscal,
           });
           if (aborted.error) return json({ error: "erro" }, 400);
           return json(publicClaimResult({ status: "manual" }));
@@ -86,9 +96,10 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "send") {
-      const { data, error } = await admin.rpc("issue_venue_claim_code", {
+      const { data, error } = await admin.rpc("issue_venue_claim_code_fiscal", {
         p_venue_id: venueId,
         p_claimant: claimant,
+        ...fiscal,
       });
       if (error) return json({ error: "erro" }, 400);
       const issued = (data ?? {}) as Issued;
@@ -106,9 +117,10 @@ Deno.serve(async (req) => {
           },
         );
         if (delivery !== "sent") {
-          const aborted = await admin.rpc("abort_venue_claim_code", {
+          const aborted = await admin.rpc("abort_venue_claim_code_fiscal", {
             p_code_id: issued.code_id,
             p_claimant: claimant,
+            ...fiscal,
           });
           if (aborted.error) return json({ error: "erro" }, 400);
           return json(publicClaimResult({ status: "manual" }));
@@ -124,10 +136,11 @@ Deno.serve(async (req) => {
     if (body.action === "confirm") {
       const code = (body.code ?? "").trim();
       if (!/^[0-9]{6}$/.test(code)) return json({ error: "valor" }, 400);
-      const { data, error } = await admin.rpc("confirm_venue_claim_code", {
+      const { data, error } = await admin.rpc("confirm_venue_claim_code_fiscal", {
         p_venue_id: venueId,
         p_claimant: claimant,
         p_code: code,
+        ...fiscal,
       });
       if (error) return json({ error: "erro" }, 400);
       const status = (data as { status?: string } | null)?.status ?? "fail";

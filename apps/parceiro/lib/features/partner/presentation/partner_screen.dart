@@ -82,9 +82,11 @@ class _PartnerSignedIn extends ConsumerWidget {
     }
     if (!session.hasApprovedHouse) {
       if (session.venueStatus == 'pending' ||
-          session.venueStatus == 'rejected') {
+          session.venueStatus == 'rejected' ||
+          session.venueStatus == partnerClaimUnderReview) {
         return PartnerPendingScreen(
           rejected: session.venueStatus == 'rejected',
+          claimReview: session.venueStatus == partnerClaimUnderReview,
         );
       }
       return const PartnerHouseStart();

@@ -130,9 +130,7 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
       _draft = draft;
     });
     try {
-      final challenge = await ref
-          .read(venueAdoptionProvider)
-          .sendCode(venueId: house.id);
+      final challenge = await _sendCode(draft, house.id);
       if (!mounted) return;
       if (challenge.sentToAdmin) {
         setState(() {
@@ -208,10 +206,23 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
       _error = null;
     });
     try {
-      final challenge = await ref
-          .read(venueAdoptionProvider)
-          .sendCode(venueId: house.id);
+      final challenge = await _sendCode(_draft, house.id);
       if (!mounted) return;
+      if (challenge.sentToAdmin) {
+        setState(() {
+          _busy = false;
+          _challenge = null;
+          _done = AdoptionResult(
+            outcome: 'admin',
+            venueId: house.id,
+            name: house.name,
+            place: house.place,
+            status: house.status,
+            pendingAdmin: true,
+          );
+        });
+        return;
+      }
       setState(() {
         _busy = false;
         _challenge = challenge;
@@ -234,9 +245,7 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
       _error = null;
     });
     try {
-      final result = await ref
-          .read(venueAdoptionProvider)
-          .declineEmail(venueId: house.id);
+      final result = await _decline(house.id);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -249,6 +258,30 @@ class _PartnerHouseStartState extends ConsumerState<PartnerHouseStart> {
         _busy = false;
         _error = adoptionFailureText(error);
       });
+    }
+  }
+
+  Future<AdoptCodeChallenge> _sendCode(VenueDraft? draft, String venueId) {
+    return _withDraft(
+      draft,
+      () => ref.read(venueAdoptionProvider).sendCode(venueId: venueId),
+    );
+  }
+
+  Future<AdoptionResult> _decline(String venueId) {
+    return _withDraft(
+      _draft,
+      () => ref.read(venueAdoptionProvider).declineEmail(venueId: venueId),
+    );
+  }
+
+  Future<T> _withDraft<T>(VenueDraft? draft, Future<T> Function() action) async {
+    final previous = AdoptionRequest.draft;
+    AdoptionRequest.draft = draft ?? previous;
+    try {
+      return await action();
+    } finally {
+      AdoptionRequest.draft = previous;
     }
   }
 
@@ -650,6 +683,11 @@ class _ConfirmCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(note, style: const TextStyle(color: houseInk, height: 1.4)),
+            const SizedBox(height: 8),
+            const Text(
+              PartnerMessages.houseFiscalHint,
+              style: TextStyle(color: houseInk, height: 1.35),
+            ),
             const SizedBox(height: 14),
             TextField(
               controller: neighborhood,
