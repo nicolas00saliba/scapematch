@@ -8,12 +8,49 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PartnerTotpEnrollment {
-  const PartnerTotpEnrollment({required this.factorId, required this.secret});
+  const PartnerTotpEnrollment({
+    required this.factorId,
+    required this.secret,
+    this.qrCode,
+    this.uri,
+  });
 
   final String factorId;
 
   /// Chave para digitar no autenticador. Não é conta PagBank.
+  /// Não registrar em log.
   final String secret;
+
+  /// SVG do QR devolvido por `mfa.enroll`. Pode ser nulo. Não registrar em log.
+  final String? qrCode;
+
+  /// URI `otpauth://` devolvida pelo servidor. Pode ser nula. Não registrar em log.
+  final String? uri;
+
+  /// URI para desenhar o QR quando o servidor não manda [uri].
+  /// Não registrar o retorno em log.
+  String? get setupUri {
+    final given = uri?.trim() ?? '';
+    if (given.startsWith('otpauth://')) return given;
+    if (secret.trim().isEmpty) return null;
+    return partnerTotpSetupUri(secret);
+  }
+}
+
+/// Monta `otpauth://totp/...` a partir da chave. Não registrar o retorno em log.
+String partnerTotpSetupUri(String secret) {
+  final label = Uri.encodeComponent('EscapeMatch:Parceiro');
+  final query = <String, String>{
+    'secret': secret.trim(),
+    'issuer': 'EscapeMatch',
+    'algorithm': 'SHA1',
+    'digits': '6',
+    'period': '30',
+  };
+  final params = query.entries
+      .map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}')
+      .join('&');
+  return 'otpauth://totp/$label?$params';
 }
 
 abstract class PartnerAccountMfa {
@@ -125,6 +162,7 @@ class MemoryPartnerAccountMfa implements PartnerAccountMfa {
     return const PartnerTotpEnrollment(
       factorId: 'factor-teste',
       secret: 'TESTSECRETO',
+      uri: 'otpauth://totp/EscapeMatch:Parceiro?secret=TESTSECRETO&issuer=EscapeMatch&digits=6&period=30',
     );
   }
 
@@ -317,10 +355,17 @@ class SupabasePartnerAccountMfa implements PartnerAccountMfa {
         issuer: 'EscapeMatch',
         friendlyName: 'EscapeMatch Parceiro',
       );
-      final secret = enrolled.totp?.secret.trim() ?? '';
-      if (secret.isEmpty) return null;
+      final totp = enrolled.totp;
+      final secret = totp?.secret.trim() ?? '';
+      if (totp == null || secret.isEmpty) return null;
       await _clearGoogleMark();
-      return PartnerTotpEnrollment(factorId: enrolled.id, secret: secret);
+      // qrCode e uri carregam a mesma chave. Não entram em log.
+      return PartnerTotpEnrollment(
+        factorId: enrolled.id,
+        secret: secret,
+        qrCode: totp.qrCode,
+        uri: totp.uri,
+      );
     } on Object {
       return null;
     }
