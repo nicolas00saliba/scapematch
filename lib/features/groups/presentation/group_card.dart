@@ -56,6 +56,7 @@ class GroupCard extends StatelessWidget {
       for (final person in group.participants)
         if (person.occupiesSeat) person,
     ];
+    final oneSeat = oneSeatCallFor(group, now);
     final coverWidth = dense ? groupCardDenseCoverWidth : groupCardCoverWidth;
     final pad = dense
         ? const EdgeInsets.fromLTRB(8, 0, 8, 0)
@@ -166,6 +167,7 @@ class GroupCard extends StatelessWidget {
                             group: group,
                             compact: true,
                             dense: dense,
+                            hideStatusLine: oneSeat != null,
                           ),
                           _OneSeatBanner(
                             group: group,

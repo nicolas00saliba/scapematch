@@ -11,6 +11,7 @@ class GroupSeatFacts extends StatelessWidget {
     required this.group,
     this.compact = false,
     this.dense = false,
+    this.hideStatusLine = false,
   });
 
   final Group group;
@@ -18,6 +19,10 @@ class GroupSeatFacts extends StatelessWidget {
 
   /// Grade da Home no site: só vagas e progresso, numa faixa curta.
   final bool dense;
+
+  /// O box de última vaga já mostra "Falta 1 para confirmar".
+  /// A linha marrom some só nesse caso.
+  final bool hideStatusLine;
 
   @override
   Widget build(BuildContext context) {
@@ -55,13 +60,19 @@ class GroupSeatFacts extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(count, maxLines: 1, overflow: TextOverflow.ellipsis, style: line),
           Text(
-            status,
+            count,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: line?.copyWith(color: scheme.secondary),
+            style: line,
           ),
+          if (!hideStatusLine)
+            Text(
+              status,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: line?.copyWith(color: scheme.secondary),
+            ),
           const SizedBox(height: 2),
           bar,
         ],
@@ -97,16 +108,18 @@ class GroupSeatFacts extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: secondary,
         ),
-        const SizedBox(height: 2),
-        Text(
-          status,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.secondary,
-            fontWeight: FontWeight.w800,
+        if (!hideStatusLine) ...[
+          const SizedBox(height: 2),
+          Text(
+            status,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.secondary,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

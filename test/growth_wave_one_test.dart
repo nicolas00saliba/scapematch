@@ -17,6 +17,7 @@ import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/one_seat_call.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
+import 'package:scapematch/features/groups/presentation/group_seat_facts.dart';
 import 'package:scapematch/features/groups/presentation/invite_card.dart';
 import 'package:scapematch/features/groups/presentation/invite_card_png.dart';
 import 'package:scapematch/features/groups/presentation/invite_sheet.dart';
@@ -89,19 +90,50 @@ void main() {
     );
   });
 
-  testWidgets('o cartão mostra o selo, o prazo e o botão', (tester) async {
+  testWidgets('o cartão mostra o selo uma vez, dentro do box', (tester) async {
+    final group = _group(filled: 3, minimum: 4);
+    await _pumpCard(tester, group, now);
+    expect(find.text(OneSeatCall.badge), findsOneWidget);
+    expect(find.byKey(Key('one-seat-badge-${group.id}')), findsOneWidget);
+    expect(find.textContaining('confirma até'), findsOneWidget);
+    expect(find.text(OneSeatCall.button), findsOneWidget);
+  });
+
+  testWidgets('a grade densa também não duplica o selo', (tester) async {
+    final group = _group(filled: 3, minimum: 4);
+    await _pumpCard(tester, group, now, dense: true);
+    expect(find.text(OneSeatCall.badge), findsOneWidget);
+    expect(find.byKey(Key('one-seat-${group.id}')), findsOneWidget);
+  });
+
+  testWidgets('sem o box, o selo marrom continua', (tester) async {
+    final expired = _group(
+      filled: 3,
+      minimum: 4,
+      closesAt: now.subtract(const Duration(hours: 1)),
+    );
+    await _pumpCard(tester, expired, now);
+    expect(find.byKey(Key('one-seat-${expired.id}')), findsNothing);
+    expect(find.text(OneSeatCall.button), findsNothing);
+    expect(find.text(OneSeatCall.badge), findsOneWidget);
+
+    final short = _group(filled: 2, minimum: 4);
+    await _pumpCard(tester, short, now);
+    expect(find.text('Faltam 2 para confirmar'), findsOneWidget);
+    expect(find.text(OneSeatCall.badge), findsNothing);
+    expect(find.text(OneSeatCall.button), findsNothing);
+  });
+
+  testWidgets('a faixa de vagas sem box mantém o selo', (tester) async {
     final group = _group(filled: 3, minimum: 4);
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(Brightness.light),
-        home: Scaffold(
-          body: GroupCard(group: group, now: now, onTap: () {}),
-        ),
+        home: Scaffold(body: GroupSeatFacts(group: group, compact: true)),
       ),
     );
-    expect(find.text(OneSeatCall.badge), findsWidgets);
-    expect(find.textContaining('confirma até'), findsOneWidget);
-    expect(find.text(OneSeatCall.button), findsOneWidget);
+    expect(find.text(OneSeatCall.badge), findsOneWidget);
+    expect(find.byKey(Key('one-seat-${group.id}')), findsNothing);
   });
 
   test('a faixa de cashback não promete um percentual fechado', () {
@@ -313,6 +345,22 @@ void main() {
     expect(find.text('1 vaga restante'), findsOneWidget);
     expect(find.text('EscapeMatch'), findsWidgets);
   });
+}
+
+Future<void> _pumpCard(
+  WidgetTester tester,
+  Group group,
+  DateTime now, {
+  bool dense = false,
+}) {
+  return tester.pumpWidget(
+    MaterialApp(
+      theme: buildAppTheme(Brightness.light),
+      home: Scaffold(
+        body: GroupCard(group: group, now: now, dense: dense, onTap: () {}),
+      ),
+    ),
+  );
 }
 
 Group _group({
