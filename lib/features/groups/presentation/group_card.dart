@@ -6,6 +6,7 @@ import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/domain/one_seat_call.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_seat_facts.dart';
 import 'package:scapematch/features/groups/presentation/seat_face.dart';
@@ -165,6 +166,12 @@ class GroupCard extends StatelessWidget {
                             group: group,
                             compact: true,
                             dense: dense,
+                          ),
+                          _OneSeatBanner(
+                            group: group,
+                            now: now,
+                            dense: dense,
+                            onPressed: onTap,
                           ),
                           if (!dense) ...[
                             const SizedBox(height: 6),
@@ -334,6 +341,77 @@ class _Avatar extends StatelessWidget {
       name: person.displayName,
       radius: radius,
       portrait: portrait,
+    );
+  }
+}
+
+class _OneSeatBanner extends StatelessWidget {
+  const _OneSeatBanner({
+    required this.group,
+    required this.now,
+    required this.dense,
+    required this.onPressed,
+  });
+
+  final Group group;
+  final DateTime now;
+  final bool dense;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final call = oneSeatCallFor(group, now);
+    if (call == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.only(top: dense ? 4 : 8),
+      child: Material(
+        key: Key('one-seat-${group.id}'),
+        color: const Color(0xFF0F4C4A),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(12, dense ? 8 : 10, 12, dense ? 8 : 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                OneSeatCall.badge,
+                key: Key('one-seat-badge-${group.id}'),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: const Color(0xFFF08A4B),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                call.deadline,
+                key: Key('one-seat-deadline-${group.id}'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFFE7E1D6),
+                  fontWeight: FontWeight.w700,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                key: Key('one-seat-join-${group.id}'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFF08A4B),
+                  foregroundColor: const Color(0xFF161513),
+                  minimumSize: Size.fromHeight(dense ? 40 : 44),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  textStyle: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                onPressed: onPressed,
+                child: const Text(OneSeatCall.button),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

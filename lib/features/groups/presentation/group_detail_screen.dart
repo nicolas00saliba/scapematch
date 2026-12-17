@@ -20,8 +20,13 @@ import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/fiscal/presentation/service_invoice_card.dart';
+import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
+import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
+import 'package:scapematch/features/growth/domain/next_escape.dart';
+import 'package:scapematch/features/scape_points/domain/free_session_progress.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_book_provider.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
@@ -47,7 +52,6 @@ import 'package:scapematch/features/groups/presentation/payment_confirmed_view.d
 import 'package:scapematch/features/payments/data/payment_confirmation_ledger.dart';
 import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
 import 'package:scapematch/features/groups/presentation/invite_sheet.dart';
-import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
 import 'package:scapematch/features/social/presentation/party_join_sheet.dart';
 import 'package:scapematch/features/social/presentation/social_providers.dart';
 import 'package:scapematch/features/ranking/presentation/room_time_view.dart';
@@ -614,12 +618,81 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     _snack(GroupMessages.removeFailure(reason));
   }
 
+  Future<
+    ({
+      int? points,
+      bool sample,
+      FreeSessionQuote? quote,
+      List<NextEscapeRoom> rooms,
+    })
+  >
+  _paymentFollowUp(Group group) async {
+    final live = ref.read(backendPlanProvider).connectsSupabase;
+    int? points;
+    var sample = false;
+    var pointValue = ScapeWallet.sample.pointValueCents;
+    if (!live) {
+      points = ScapeWallet.sample.availablePoints;
+      sample = true;
+    } else if (scapeUsesLiveBackend) {
+      try {
+        final data = await scapeSupabase.rpc('my_scape_wallet');
+        if (data is Map) {
+          final wallet = ScapeWallet.fromJson(
+            Map<String, dynamic>.from(data),
+          );
+          points = wallet.availablePoints;
+          pointValue = wallet.pointValueCents;
+        }
+      } on Object {
+        points = null;
+      }
+    }
+    final catalog = ref.read(roomCatalogViewModelProvider);
+    final mine = ref.read(myGroupsViewModelProvider);
+    FreeSessionQuote? quote;
+    var rooms = const <NextEscapeRoom>[];
+    if (catalog.hasValue) {
+      final listings = catalog.requireValue;
+      quote = quoteFreeSession(
+        read: RoomPriceRead.ready,
+        priceCents: [for (final listing in listings) listing.room.priceCents],
+        pointValueCents: pointValue,
+      );
+      if (mine.hasValue) {
+        final played = playedRoomIds(
+          groups: mine.requireValue,
+          now: ref.read(clockProvider).now(),
+          passport: ref.read(passportBookProvider).asData?.value,
+          userId: ref.read(authSessionProvider)?.id,
+        );
+        rooms = nextEscapeRooms(
+          rooms: listings,
+          playedRoomIds: played,
+          skipRoomId: group.roomId,
+        );
+      }
+    }
+    return (points: points, sample: sample, quote: quote, rooms: rooms);
+  }
+
   Future<void> _payGuest(Group group, Participant person) async {
     if (!await ensurePlayerCpf(context, ref) || !mounted) return;
+    final follow = await _paymentFollowUp(group);
+    if (!mounted) return;
     final model = groupDetailViewModelProvider(widget.groupId);
     final outcome = await showPayShareSheet(
       context: context,
       title: GroupMessages.payGuestTitle(person.displayName),
+      availablePoints: follow.points,
+      pointsAreSample: follow.sample,
+      freeSessionQuote: follow.quote,
+      nextRooms: follow.rooms,
+      onInvite: () => showInviteSheet(context, group),
+      onOpenRoom: (roomId) {
+        Navigator.of(context).pop();
+        context.push('/sala/$roomId');
+      },
       startsAt: group.startsAt,
       isShareSettled: scapeUsesLiveBackend
           ? () => ref.read(model.notifier).isGuestShareSettled(person.id)
@@ -675,6 +748,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     if (!await ensurePlayerCpf(context, ref) || !mounted) return;
     final spend = await _pointSpend(group.id, 100000000);
     if (!mounted) return;
+    final follow = await _paymentFollowUp(group);
+    if (!mounted) return;
     _pixWatch?.stop();
     _pixChargedCents = null;
     _openChargeId = null;
@@ -695,6 +770,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       houseName: group.houseName,
       houseId: group.houseId,
       roomName: group.roomName,
+      availablePoints: follow.points,
+      pointsAreSample: follow.sample,
+      freeSessionQuote: follow.quote,
+      nextRooms: follow.rooms,
+      onInvite: () => showInviteSheet(context, group),
+      onOpenRoom: (roomId) {
+        Navigator.of(context).pop();
+        context.push('/sala/$roomId');
+      },
       points: spend,
       discountCents: spend?.discountCents ?? 0,
       requotePoints: (points) => _pointSpend(group.id, points),

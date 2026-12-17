@@ -15,6 +15,7 @@ import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
 
+import 'support/choose_pix.dart';
 import 'support/pump_app.dart';
 import 'support/sample_clock.dart';
 
@@ -221,6 +222,7 @@ void main() {
       find.text(GroupMessages.payGuestTitle('Prima Luna')),
       findsOneWidget,
     );
+    await choosePixIfUnset(tester);
     final simulate = find.byKey(AppKeys.paySimulate);
     await tester.scrollUntilVisible(
       simulate,

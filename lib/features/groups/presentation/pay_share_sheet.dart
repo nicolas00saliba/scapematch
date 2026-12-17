@@ -15,7 +15,11 @@ import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
 import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/features/payments/data/payment_confirmation_ledger.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
+import 'package:scapematch/features/growth/domain/next_escape.dart';
 import 'package:scapematch/features/payments/presentation/installment_summary.dart';
+import 'package:scapematch/features/payments/presentation/seat_price_view.dart';
+import 'package:scapematch/features/scape_points/domain/free_session_progress.dart';
+import 'package:scapematch/features/scape_points/presentation/free_session_progress_bar.dart';
 import 'package:scapematch/features/payments/domain/live_charge.dart';
 import 'package:scapematch/features/payments/domain/payment_method.dart';
 import 'package:scapematch/features/payments/presentation/card_entry_fields.dart';
@@ -124,6 +128,12 @@ Future<PaySheetOutcome> showPayShareSheet({
   String title = 'Pagar minha parte',
   String groupId = '',
   String? guestMemberId,
+  int? availablePoints,
+  bool pointsAreSample = false,
+  FreeSessionQuote? freeSessionQuote,
+  List<NextEscapeRoom> nextRooms = const [],
+  VoidCallback? onInvite,
+  void Function(String roomId)? onOpenRoom,
 }) async {
   final outcome = await showModalBottomSheet<PaySheetOutcome>(
     context: context,
@@ -156,6 +166,12 @@ Future<PaySheetOutcome> showPayShareSheet({
         title: title,
         groupId: groupId,
         guestMemberId: guestMemberId,
+        availablePoints: availablePoints,
+        pointsAreSample: pointsAreSample,
+        freeSessionQuote: freeSessionQuote,
+        nextRooms: nextRooms,
+        onInvite: onInvite,
+        onOpenRoom: onOpenRoom,
       );
     },
   );
@@ -186,6 +202,12 @@ class PayShareSheet extends ConsumerStatefulWidget {
     this.title = 'Pagar minha parte',
     this.groupId = '',
     this.guestMemberId,
+    this.availablePoints,
+    this.pointsAreSample = false,
+    this.freeSessionQuote,
+    this.nextRooms = const [],
+    this.onInvite,
+    this.onOpenRoom,
   });
 
   final int amountCents;
@@ -211,6 +233,12 @@ class PayShareSheet extends ConsumerStatefulWidget {
   final String groupId;
   final String? guestMemberId;
   final String title;
+  final int? availablePoints;
+  final bool pointsAreSample;
+  final FreeSessionQuote? freeSessionQuote;
+  final List<NextEscapeRoom> nextRooms;
+  final VoidCallback? onInvite;
+  final void Function(String roomId)? onOpenRoom;
   final PointSpendChoice? points;
   final Future<PointSpendChoice?> Function(int points)? requotePoints;
   final int discountCents;
@@ -235,7 +263,7 @@ class PayShareSheet extends ConsumerStatefulWidget {
 }
 
 class _PayShareSheetState extends ConsumerState<PayShareSheet> {
-  var _method = PaymentMethodKind.pix;
+  PaymentMethodKind? _method;
   var _busy = false;
   PaySheetOutcome? _seat;
   var _copied = false;
@@ -528,12 +556,18 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
     final live = ref.read(backendPlanProvider).connectsSupabase;
     _entry.requireHolderDocument = live;
     final pointsOnly = _chargedCents == 0 && widget.points?.use == true;
+    final method = _method;
+    if (!pointsOnly && method == null) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      return;
+    }
     final draft =
-        !pointsOnly && _method == PaymentMethodKind.card && _entry.started
+        !pointsOnly && method == PaymentMethodKind.card && _entry.started
         ? _entry.draft
         : null;
     if (!pointsOnly &&
-        _method == PaymentMethodKind.card &&
+        method == PaymentMethodKind.card &&
         _entry.started &&
         draft == null) {
       if (!mounted) return;
@@ -560,7 +594,7 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
               expectedAmountCents: chosen.totalCents,
             );
     } else if (live &&
-        _method == PaymentMethodKind.card &&
+        method == PaymentMethodKind.card &&
         _savedCardId(_savedCards()) == null) {
       if (!mounted) return;
       setState(() {
@@ -570,12 +604,12 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
       return;
     } else {
       view = await widget.onPay(
-        _method,
-        savedCardId: _method == PaymentMethodKind.card
+        method!,
+        savedCardId: method == PaymentMethodKind.card
             ? _savedCardId(_savedCards())
             : null,
-        installments: _method == PaymentMethodKind.card ? chosen.count : 1,
-        expectedAmountCents: _method == PaymentMethodKind.card
+        installments: method == PaymentMethodKind.card ? chosen.count : 1,
+        expectedAmountCents: method == PaymentMethodKind.card
             ? chosen.totalCents
             : null,
       );
@@ -668,6 +702,13 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                   footnote: live && !(_pixPaid || _seat == PaySheetOutcome.paid)
                       ? GroupMessages.chargeOnlyIfCloses
                       : null,
+                  onInvite: widget.onInvite,
+                  availablePoints: widget.availablePoints,
+                  pointsAreSample: widget.pointsAreSample,
+                  freeSessionQuote: widget.freeSessionQuote,
+                  cashbackLine: checkoutCashbackLine(rules),
+                  nextRooms: widget.nextRooms,
+                  onOpenRoom: widget.onOpenRoom,
                   onClose: () => Navigator.pop(
                     context,
                     !live ? PaySheetOutcome.reserved : _seat,
@@ -694,16 +735,22 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                         letterSpacing: -0.3,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      formatPrice(_chargedCents),
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
-                      ),
+                    const SizedBox(height: 8),
+                    SeatPriceView(
+                      priceCents: _chargedCents,
+                      perPerson: false,
                     ),
+                    if (widget.availablePoints != null &&
+                        widget.freeSessionQuote != null) ...[
+                      const SizedBox(height: 12),
+                      FreeSessionGoalView(
+                        points: widget.availablePoints!,
+                        quote: widget.freeSessionQuote,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
                     Text(
-                      'Cashback sorteado de ${formatBasisPoints(rules.cashbackMinBps)} a ${formatBasisPoints(rules.cashbackMaxBps)} quando o pagamento confirma. O percentual sai no extrato.',
+                      checkoutCashbackLine(rules),
                       key: AppKeys.payCashbackRange,
                     ),
                     const SizedBox(height: 8),
@@ -817,7 +864,15 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                           context,
                           const Duration(milliseconds: 240),
                         ),
-                        child: _method == PaymentMethodKind.pix
+                        child: _method == null
+                            ? const Padding(
+                                key: Key('pay-method-unset'),
+                                padding: EdgeInsets.only(top: 4),
+                                child: Text(
+                                  'Escolha Pix ou cartão. Nada fica marcado antes.',
+                                ),
+                              )
+                            : _method == PaymentMethodKind.pix
                             ? live
                                   ? const _LivePixHint(
                                       key: Key('pay-pix-panel'),
@@ -875,7 +930,12 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                     const SizedBox(height: 18),
                     FilledButton(
                       key: live ? AppKeys.payCharge : AppKeys.paySimulate,
-                      onPressed: _busy ? null : _confirm,
+                      onPressed: _busy ||
+                              (_method == null &&
+                                  !(_chargedCents == 0 &&
+                                      widget.points?.use == true))
+                          ? null
+                          : _confirm,
                       child: _busy
                           ? const SizedBox(
                               width: 22,
@@ -887,6 +947,8 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                           : Text(
                               _chargedCents == 0 && widget.points?.use == true
                                   ? 'Pagar com pontos'
+                                  : _method == null
+                                  ? 'Escolha como pagar'
                                   : live
                                   ? (_method == PaymentMethodKind.pix
                                         ? GroupMessages.generatePix
@@ -936,6 +998,8 @@ class _MethodTile extends StatelessWidget {
           child: Column(
             children: [
               Icon(icon, color: selected ? scheme.primary : scheme.onSurface),
+              if (selected)
+                const SizedBox.shrink(key: Key('pay-method-selected')),
               const SizedBox(height: 6),
               Text(
                 label,

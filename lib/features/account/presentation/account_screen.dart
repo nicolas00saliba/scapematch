@@ -15,6 +15,10 @@ import 'package:scapematch/features/account/presentation/account_list_tile.dart'
 import 'package:scapematch/features/account/presentation/account_messages.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
+import 'package:scapematch/features/scape_points/domain/passport_book.dart';
+import 'package:scapematch/features/scape_points/domain/passport_callout.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_book_provider.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_callout_view.dart';
 import 'package:scapematch/features/wallet/presentation/real_account_wallet.dart';
 import 'package:scapematch/features/wallet/presentation/wallet_providers.dart';
 
@@ -128,6 +132,10 @@ class AccountScreen extends ConsumerWidget {
               const SizedBox(height: 10),
               _SignOutTile(onPressed: () => _signOut(context, ref)),
             ],
+            const SizedBox(height: 16),
+            _AccountPassport(
+              book: ref.watch(passportBookProvider).asData?.value,
+            ),
           ],
         ),
       ),
@@ -323,6 +331,23 @@ class _WalletCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AccountPassport extends StatelessWidget {
+  const _AccountPassport({required this.book});
+
+  final PassportBook? book;
+
+  @override
+  Widget build(BuildContext context) {
+    if (book == null || passportProgressLine(book!) == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PassportCalloutView(book: book),
     );
   }
 }

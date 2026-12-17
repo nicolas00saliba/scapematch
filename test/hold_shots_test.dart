@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+
+import 'support/choose_pix.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/groups/data/fake_group_repository.dart';
 import 'package:scapematch/features/groups/domain/create_group_request.dart';
@@ -69,6 +71,7 @@ Future<void> _flow(
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(AppKeys.payMyShare));
   await tester.pumpAndSettle();
+  await choosePixIfUnset(tester);
   await tester.tap(find.byKey(AppKeys.paySimulate));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(AppKeys.payDone));

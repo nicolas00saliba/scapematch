@@ -3,20 +3,81 @@ import 'package:flutter/services.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/sharing/group_link.dart';
 import 'package:scapematch/core/sharing/invite_message.dart';
+import 'package:scapematch/core/sharing/share_png.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/invite_card.dart';
+import 'package:scapematch/features/groups/presentation/invite_card_png.dart';
 
-/// Opções de convite: link, WhatsApp, share do sistema e o cartão visual.
-Future<void> showInviteSheet(BuildContext context, Group group) {
+/// Opções de convite: link, WhatsApp, share do sistema e o cartão em PNG.
+Future<void> showInviteSheet(
+  BuildContext context,
+  Group group, {
+  Future<bool> Function(Uint8List bytes, String filename)? deliverPng,
+}) {
   final message = inviteMessage(group);
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (context) {
-      return Padding(
+      return _InviteSheetBody(
+        group: group,
+        message: message,
+        deliverPng: deliverPng,
+      );
+    },
+  );
+}
+
+class _InviteSheetBody extends StatefulWidget {
+  const _InviteSheetBody({
+    required this.group,
+    required this.message,
+    this.deliverPng,
+  });
+
+  final Group group;
+  final String message;
+  final Future<bool> Function(Uint8List bytes, String filename)? deliverPng;
+
+  @override
+  State<_InviteSheetBody> createState() => _InviteSheetBodyState();
+}
+
+class _InviteSheetBodyState extends State<_InviteSheetBody> {
+  final _boundary = GlobalKey();
+  var _saving = false;
+
+  Future<void> _shareCard() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    await WidgetsBinding.instance.endOfFrame;
+    final deliver = widget.deliverPng ?? _platformPng;
+    final saved = await publishInvitePng(key: _boundary, deliver: deliver);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível compartilhar o cartão. Use o link.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<bool> _platformPng(Uint8List bytes, String filename) {
+    return sharePng(filename: filename, bytes: bytes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final group = widget.group;
+    final message = widget.message;
+    return Padding(
         padding: EdgeInsets.fromLTRB(
           20,
           0,
@@ -34,7 +95,10 @@ Future<void> showInviteSheet(BuildContext context, Group group) {
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
-              InviteCard(group: group),
+              RepaintBoundary(
+                key: _boundary,
+                child: InviteCard(group: group, withPhoto: true),
+              ),
               const SizedBox(height: 12),
               SelectableText(message, key: AppKeys.inviteMessage),
               const SizedBox(height: 12),
@@ -96,19 +160,12 @@ Future<void> showInviteSheet(BuildContext context, Group group) {
               const SizedBox(height: 8),
               TextButton(
                 key: AppKeys.inviteImage,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(GroupMessages.inviteImageLater),
-                    ),
-                  );
-                },
-                child: const Text('Compartilhar cartão'),
+                onPressed: _saving ? null : _shareCard,
+                child: Text(_saving ? 'Gerando cartão…' : 'Compartilhar cartão'),
               ),
             ],
           ),
         ),
-      );
-    },
-  );
+    );
+  }
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/features/scape_points/domain/passport_callout.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_book_provider.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_callout_view.dart';
 import 'package:scapematch/features/scape_points/presentation/rewards_program_view.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
@@ -73,6 +76,8 @@ class HomeScreen extends ConsumerWidget {
                     RewardsBanner(
                       onTap: () => context.push('/account/rewards'),
                     ),
+                    const SizedBox(height: 12),
+                    const _PassportSlot(),
                     if (!desktop) ...const [
                       SizedBox(height: 12),
                       NewsSection(),
@@ -123,6 +128,22 @@ class _DesktopHighlights extends ConsumerWidget {
         SizedBox(width: 20),
         Expanded(child: NewsSection()),
       ],
+    );
+  }
+}
+
+class _PassportSlot extends ConsumerWidget {
+  const _PassportSlot();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final book = ref.watch(passportBookProvider).asData?.value;
+    if (book == null || passportProgressLine(book) == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PassportCalloutView(book: book),
     );
   }
 }

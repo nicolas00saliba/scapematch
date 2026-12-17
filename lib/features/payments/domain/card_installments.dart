@@ -60,6 +60,27 @@ List<CardInstallmentOption> cardInstallmentOptions({
 bool _parcelTooSmall(int totalCents, int count) =>
     count > 1 && totalCents < minCardInstallmentParcelCents * count;
 
+/// Destaque "3x sem juros" só quando a 3ª parcela cabe no piso da PagBank.
+///
+/// Abaixo de R$ 15,00 a parcela de 3x fica menor que R$ 5,00 e a opção
+/// nem existe. A tela mostra só o preço cheio.
+bool showsThreeInterestFreeInstallments(int priceCents) {
+  if (priceCents <= 0) return false;
+  for (final option in cardInstallmentOptions(principalCents: priceCents)) {
+    if (option.count != maxCardInstallments) continue;
+    return option.enabled &&
+        option.interestFree &&
+        option.installmentCents >= minCardInstallmentParcelCents;
+  }
+  return false;
+}
+
+/// Centavos de cada parcela de 3x. Nulo quando o destaque não cabe.
+int? threeInterestFreeInstallmentCents(int priceCents) {
+  if (!showsThreeInterestFreeInstallments(priceCents)) return null;
+  return cardInstallmentCents(priceCents, maxCardInstallments);
+}
+
 CardInstallmentOption _option({
   required int count,
   required int principalCents,

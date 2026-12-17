@@ -18,6 +18,8 @@ import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmation_listener.dart';
+
+import 'support/choose_pix.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
 import 'package:scapematch/features/payments/data/payment_confirmation_ledger.dart';
 import 'package:scapematch/features/payments/data/player_payments_repository.dart';
@@ -745,6 +747,7 @@ Future<void> _pumpPay(
   await tester.pump();
   await tester.tap(find.text('abrir'));
   await tester.pumpAndSettle();
+  await choosePixIfUnset(tester);
 }
 
 Future<void> _shot(WidgetTester tester, Directory dir, String name) async {

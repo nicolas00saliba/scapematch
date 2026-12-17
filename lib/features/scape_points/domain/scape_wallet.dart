@@ -330,6 +330,13 @@ String rewardProgramLine(PublicRewardRules rules) {
       'Sem código: ${formatBasisPoints(rules.organicFirstBookingDiscountBps)}.';
 }
 
+/// Faixa sorteada, sem valor garantido. Os percentuais vêm da regra vigente.
+String checkoutCashbackLine(PublicRewardRules rules) {
+  final low = formatBasisPoints(rules.cashbackMinBps);
+  final high = formatBasisPoints(rules.cashbackMaxBps);
+  return 'Esta reserva rende de $low a $high de cashback em pontos';
+}
+
 String formatBasisPoints(int bps) {
   final whole = bps ~/ 100;
   final frac = (bps.abs() % 100)
