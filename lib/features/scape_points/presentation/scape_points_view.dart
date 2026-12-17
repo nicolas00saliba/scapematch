@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/features/scape_points/data/player_wallet_gateway.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
 import 'package:scapematch/features/scape_points/domain/free_session_progress.dart';
@@ -53,6 +55,11 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
     if (widget.preview != null || !scapeUsesLiveBackend) return;
     _loading = true;
     Future<void>(() async {
+      if (ref.read(authSessionProvider) == null) {
+        if (!mounted) return;
+        setState(() => _loading = false);
+        return;
+      }
       await _load();
     });
   }
@@ -64,14 +71,23 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
   }
 
   Future<void> _load() async {
-    try {
-      final data = await scapeSupabase.rpc('my_scape_wallet');
-      final book = await _readPassport();
+    final gateway = ref.read(playerWalletGatewayProvider);
+    if (!gateway.signedIn) {
       if (!mounted) return;
       setState(() {
-        _wallet = data is Map
-            ? ScapeWallet.fromJson(Map<String, dynamic>.from(data))
-            : null;
+        _loading = false;
+        _wallet = null;
+        _passport = null;
+        _error = null;
+      });
+      return;
+    }
+    try {
+      final data = await gateway.myScapeWallet();
+      final book = await _readPassport(gateway);
+      if (!mounted) return;
+      setState(() {
+        _wallet = data == null ? null : ScapeWallet.fromJson(data);
         _passport = book;
         _loading = false;
         _error = _wallet == null
@@ -87,11 +103,11 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
     }
   }
 
-  Future<PassportBook?> _readPassport() async {
+  Future<PassportBook?> _readPassport(PlayerWalletGateway gateway) async {
     try {
-      final data = await scapeSupabase.rpc('my_passport');
-      if (data is Map) {
-        return PassportBook.fromJson(Map<String, dynamic>.from(data));
+      final data = await gateway.myPassport();
+      if (data != null) {
+        return PassportBook.fromJson(data);
       }
     } on Object {
       return null;
@@ -135,6 +151,9 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
         rules: previewRules,
         freeSessionQuote: widget.freeSessionQuote,
       );
+    }
+    if (scapeUsesLiveBackend && ref.watch(authSessionProvider) == null) {
+      return Text(_error ?? 'Entre para ver seus Scape Points.');
     }
     if (!scapeUsesLiveBackend) {
       return ScapePointsView(

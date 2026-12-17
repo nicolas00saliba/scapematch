@@ -19,9 +19,7 @@ import 'package:scapematch/providers/repositories.dart';
 ///
 /// O tipo de jogo não entra: uma casa sem sala não tem tipo, e o mapa
 /// "Perto de você" também lista a casa inteira.
-final homeHousesProvider = FutureProvider.autoDispose<List<HouseListing>>((
-  ref,
-) async {
+final homeHousesProvider = FutureProvider<List<HouseListing>>((ref) async {
   final cityId = ref.watch(selectedCityIdProvider);
   return ref.watch(catalogRepositoryProvider).listHouseListings(cityId);
 });

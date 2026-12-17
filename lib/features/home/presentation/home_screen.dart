@@ -118,8 +118,15 @@ class _DesktopHighlights extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(visiblePromoFlyersProvider).isEmpty) {
+    final promos = ref.watch(visiblePromoFlyersProvider).isNotEmpty;
+    final newsEmpty =
+        ref.watch(homeNewsProvider).asData?.value.isEmpty ?? false;
+    if (!promos) {
       return const NewsSection();
+    }
+    // Sem novidade na cidade, a coluna vazia não come metade da faixa.
+    if (newsEmpty) {
+      return const PromoCarousel();
     }
     return const Row(
       crossAxisAlignment: CrossAxisAlignment.start,

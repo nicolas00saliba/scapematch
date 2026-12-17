@@ -17,9 +17,7 @@ import 'package:scapematch/features/news/presentation/news_artwork.dart';
 import 'package:scapematch/providers/repositories.dart';
 
 /// Novidades da cidade e do tipo de jogo. O chip de categoria fica em “Ver tudo”.
-final homeNewsProvider = FutureProvider.autoDispose<List<NewsItem>>((
-  ref,
-) async {
+final homeNewsProvider = FutureProvider<List<NewsItem>>((ref) async {
   final cityId = ref.watch(selectedCityIdProvider);
   final gameTypeId = ref.watch(selectedGameTypeIdProvider);
   final items = await ref.watch(newsRepositoryProvider).list(cityId: cityId);

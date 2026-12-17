@@ -277,6 +277,8 @@ abstract final class AppKeys {
   static const mapPinSelected = Key('map-pin-selected');
   static const nearNotice = Key('near-notice');
   static const nearRetry = Key('near-retry');
+  static const nearbyMapFallback = Key('nearby-map-fallback');
+  static const nearbyMapRetry = Key('nearby-map-retry');
   static const nearEmpty = Key('near-empty');
   static const nearEmptyCity = Key('near-empty-city');
   static const groupPinSheet = Key('group-pin-sheet');

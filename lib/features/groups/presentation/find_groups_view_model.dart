@@ -7,9 +7,8 @@ import 'package:scapematch/providers/repositories.dart';
 
 /// Texto da busca compacta da Home. Não dispara outra ida ao repositório.
 ///
-/// AutoDispose: a busca zera quando a Home sai da árvore. Trocar para a aba
-/// Meus grupos não apaga o texto, porque o shell mantém a Home montada. O
-/// campo e este provider somem juntos.
+/// AutoDispose: a busca zera quando a Home sai da árvore. A lista da cidade
+/// fica em [findGroupsViewModelProvider], que sobrevive à troca de aba.
 class GroupSearchController extends Notifier<String> {
   @override
   String build() => '';
@@ -39,8 +38,10 @@ class FindGroupsViewModel extends AsyncNotifier<List<Group>> {
   }
 }
 
+/// A lista fica na memória da sessão. Voltar para a Home não espera de
+/// novo o repositório; cidade, tipo e o gesto de atualizar é que relêem.
 final findGroupsViewModelProvider =
-    AsyncNotifierProvider.autoDispose<FindGroupsViewModel, List<Group>>(
+    AsyncNotifierProvider<FindGroupsViewModel, List<Group>>(
       FindGroupsViewModel.new,
     );
 

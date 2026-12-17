@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/app/app_shell.dart';
 import 'package:scapematch/features/payments/presentation/seat_price_view.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
@@ -31,45 +32,47 @@ class RoomDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rooms = ref.watch(roomCatalogViewModelProvider);
-    return rooms.when(
-      skipError: true,
-      loading: () => AppScaffold(
-        appBar: AppBar(
-          leading: const ScapeBackButton(),
-          title: const Text('Sala'),
+    return ScapeOutsideShellTabs(
+      child: rooms.when(
+        skipError: true,
+        loading: () => AppScaffold(
+          appBar: AppBar(
+            leading: const ScapeBackButton(),
+            title: const Text('Sala'),
+          ),
+          body: const LoadingView(message: 'Carregando sala...'),
         ),
-        body: const LoadingView(message: 'Carregando sala...'),
-      ),
-      error: (error, stackTrace) => AppScaffold(
-        appBar: AppBar(leading: ScapeBackButton(), title: Text('Sala')),
-        body: ErrorView(
-          message: 'Não foi possível carregar esta sala.',
-          onRetry: () => ref.invalidate(roomCatalogViewModelProvider),
+        error: (error, stackTrace) => AppScaffold(
+          appBar: AppBar(leading: ScapeBackButton(), title: Text('Sala')),
+          body: ErrorView(
+            message: 'Não foi possível carregar esta sala.',
+            onRetry: () => ref.invalidate(roomCatalogViewModelProvider),
+          ),
         ),
-      ),
-      data: (listings) {
-        RoomListing? listing;
-        for (final item in listings) {
-          if (item.room.id == roomId) {
-            listing = item;
-            break;
+        data: (listings) {
+          RoomListing? listing;
+          for (final item in listings) {
+            if (item.room.id == roomId) {
+              listing = item;
+              break;
+            }
           }
-        }
-        if (listing == null) {
-          return AppScaffold(
-            appBar: AppBar(
-              leading: const ScapeBackButton(),
-              title: const Text('Sala'),
-            ),
-            body: const EmptyView(
-              title: 'Sala não encontrada',
-              message: 'Essa sala não está no catálogo desta cidade.',
-              icon: Icons.meeting_room_outlined,
-            ),
-          );
-        }
-        return _RoomDetail(listing: listing);
-      },
+          if (listing == null) {
+            return AppScaffold(
+              appBar: AppBar(
+                leading: const ScapeBackButton(),
+                title: const Text('Sala'),
+              ),
+              body: const EmptyView(
+                title: 'Sala não encontrada',
+                message: 'Essa sala não está no catálogo desta cidade.',
+                icon: Icons.meeting_room_outlined,
+              ),
+            );
+          }
+          return _RoomDetail(listing: listing);
+        },
+      ),
     );
   }
 }

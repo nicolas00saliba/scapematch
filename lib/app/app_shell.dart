@@ -6,6 +6,33 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 
+/// No site, telas fora do shell repetem o menu. Dentro dele a barra já
+/// está no [AppShell], então o filho segue sem uma segunda faixa.
+class ScapeOutsideShellTabs extends StatelessWidget {
+  const ScapeOutsideShellTabs({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isScapeDesktop(context)) return child;
+    if (context.findAncestorWidgetOfExactType<AppShell>() != null) {
+      return child;
+    }
+    return Scaffold(
+      body: Column(
+        children: [
+          ScapeDesktopBar(
+            selectedIndex: -1,
+            onSelected: (index) => goScapeTab(context, index),
+          ),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
 /// Navegação do jogador.
 ///
 /// No celular, a barra fica embaixo: Home, Perto de você, Meus grupos, Conta.
@@ -16,11 +43,8 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  void _go(int index) {
-    navigationShell.goBranch(
-      index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
+  void _go(BuildContext context, int index) {
+    goScapeTab(context, index);
   }
 
   @override
@@ -35,7 +59,7 @@ class AppShell extends StatelessWidget {
                 children: [
                   ScapeDesktopBar(
                     selectedIndex: navigationShell.currentIndex,
-                    onSelected: _go,
+                    onSelected: (index) => _go(context, index),
                   ),
                   Expanded(child: navigationShell),
                 ],
@@ -58,7 +82,7 @@ class AppShell extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: AppScaffold.maxWidth),
             child: NavigationBar(
               selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: _go,
+              onDestinationSelected: (index) => _go(context, index),
               destinations: [
                 for (final tab in scapeTabs)
                   NavigationDestination(

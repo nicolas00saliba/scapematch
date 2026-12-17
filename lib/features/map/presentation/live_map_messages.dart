@@ -17,6 +17,11 @@ abstract final class LiveMapMessages {
 
   static const loading = 'Carregando o mapa...';
   static const loadError = 'Não foi possível carregar o mapa.';
+  static const tryMapAgain = 'Tentar mapa novamente';
+  static const houseListTitle = 'Casas nesta cidade';
+  static const loadingHouses = 'Carregando casas...';
+
+  static String noHouses(String city) => 'Nenhuma casa listada em $city.';
 
   static const osmCopyright = 'https://www.openstreetmap.org/copyright';
 
