@@ -3,10 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
-import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
-import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
+import 'package:scapematch/features/home/presentation/home_cache.dart';
 import 'package:scapematch/providers/repositories.dart';
 
 /// Entra no grupo guardado. Limpa a intenção mesmo se a vaga sumiu.
@@ -38,8 +37,7 @@ Future<({String? groupId, String? notice})> consumePendingInvite(
         participantUserId: user.id,
         participantName: user.displayName,
       );
-  ref.invalidate(findGroupsViewModelProvider);
-  ref.invalidate(myGroupsViewModelProvider);
+  ref.refreshHomeAfterMembership();
   ref.invalidate(groupDetailViewModelProvider(groupId));
   return switch (result) {
     JoinSuccess() => (groupId: groupId, notice: null),

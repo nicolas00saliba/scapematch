@@ -44,7 +44,7 @@ import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/add_guest_sheet.dart';
 import 'package:scapematch/features/groups/presentation/edit_group_sheet.dart';
 import 'package:scapematch/features/groups/presentation/seat_face.dart';
-import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
+import 'package:scapematch/features/home/presentation/home_cache.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
@@ -1195,8 +1195,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         return;
       }
       ref.invalidate(groupDetailViewModelProvider(group.id));
-      ref.invalidate(findGroupsViewModelProvider);
-      ref.invalidate(myGroupsViewModelProvider);
+      ref.refreshHomeAfterMembership();
       final message = switch (result) {
         JoinSuccess() => 'Você entrou no grupo.',
         JoinFailure(:final reason) => GroupMessages.joinFailure(reason),

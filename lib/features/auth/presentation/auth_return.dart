@@ -53,3 +53,8 @@ final _catalogHousePath = RegExp(r'^/catalogo/[A-Za-z0-9_-]+$');
 String loginLocation(String next) {
   return '/login?next=${Uri.encodeQueryComponent(next)}';
 }
+
+/// Cadastro que, ao concluir, volta para [next] se ele for um destino seguro.
+String signupLocation(String next) {
+  return '/cadastro?next=${Uri.encodeQueryComponent(next)}';
+}

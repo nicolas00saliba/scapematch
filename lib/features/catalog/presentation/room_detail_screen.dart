@@ -13,7 +13,6 @@ import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
-import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
@@ -107,6 +106,7 @@ class _RoomDetailState extends State<_RoomDetail> {
       return AppScaffold(body: story);
     }
     return AppScaffold(
+      desktopMaxWidth: AppScaffold.listingMax,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -155,8 +155,8 @@ class _RoomDetailState extends State<_RoomDetail> {
           key: AppKeys.roomDetail(room.id),
           padding: EdgeInsets.zero,
           children: [
-            SizedBox(
-              key: AppKeys.roomHero,
+            _HeroFrame(
+              wide: wideGallery,
               height: heroFrame.height.toDouble(),
               child: Stack(
                 fit: StackFit.expand,
@@ -190,20 +190,10 @@ class _RoomDetailState extends State<_RoomDetail> {
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.4,
+                      height: 1.15,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    GroupMessages.roomBounds(
-                      minimum: room.minimumPlayers,
-                      maximum: room.capacity,
-                    ),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   HouseLink(
                     houseId: listing.houseId,
                     scope: 'detalhe-${room.id}',
@@ -215,25 +205,36 @@ class _RoomDetailState extends State<_RoomDetail> {
                             asset: room.logoAsset,
                             onDark: room.logoOnDark,
                           ),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(room.theme, style: theme.textTheme.bodyLarge),
-                  const SizedBox(height: 12),
-                  RoomReviewsSection(room: room),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
-                    '${room.durationMinutes} min · ${playerRangeLabel(minimum: room.minimumPlayers, maximum: room.capacity)}',
+                    GroupMessages.roomBounds(
+                      minimum: room.minimumPlayers,
+                      maximum: room.capacity,
+                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${room.durationMinutes} min',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  if (room.pricePublished) ...[
-                    const SizedBox(height: 8),
-                    SeatPriceView(priceCents: room.priceCents),
-                  ],
+                  const SizedBox(height: 12),
+                  Text(
+                    room.theme,
+                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
+                  RoomReviewsSection(room: room),
                   RoomTimeSlot(roomId: room.id),
                   const SizedBox(height: 18),
                   Text(
@@ -282,7 +283,7 @@ class _RoomDetailState extends State<_RoomDetail> {
                     ),
                   if (actions) ...[
                     const SizedBox(height: 20),
-                    _actions(context),
+                    _priceAndActions(context),
                   ],
                 ],
               ),
@@ -404,7 +405,6 @@ class _RoomDetailState extends State<_RoomDetail> {
 
   Widget _actionCard(BuildContext context) {
     final theme = Theme.of(context);
-    final room = listing.room;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
@@ -419,22 +419,35 @@ class _RoomDetailState extends State<_RoomDetail> {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 4),
-            if (listing.bookingsOpen && room.pricePublished)
-              SeatPriceView(priceCents: room.priceCents),
-            if (!listing.bookingsOpen)
+            const SizedBox(height: 8),
+            if (!listing.bookingsOpen) ...[
               Text(
                 listing.bookingsClosedLabel,
                 style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            const SizedBox(height: 16),
-            _actions(context),
+              const SizedBox(height: 12),
+            ],
+            _priceAndActions(context),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _priceAndActions(BuildContext context) {
+    final room = listing.room;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (room.pricePublished) ...[
+          SeatPriceView(priceCents: room.priceCents),
+          const SizedBox(height: 12),
+        ],
+        _actions(context),
+      ],
     );
   }
 
@@ -462,6 +475,37 @@ class _RoomDetailState extends State<_RoomDetail> {
           child: const Text('Criar grupo'),
         ),
       ],
+    );
+  }
+}
+
+/// No celular a capa ocupa a largura. No site ela entra em 16:9,
+/// com canto arredondado, dentro da coluna.
+class _HeroFrame extends StatelessWidget {
+  const _HeroFrame({
+    required this.wide,
+    required this.height,
+    required this.child,
+  });
+
+  final bool wide;
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!wide) {
+      return SizedBox(key: AppKeys.roomHero, height: height, child: child);
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: AspectRatio(
+          aspectRatio: 16 / 9,
+          child: SizedBox(key: AppKeys.roomHero, child: child),
+        ),
+      ),
     );
   }
 }

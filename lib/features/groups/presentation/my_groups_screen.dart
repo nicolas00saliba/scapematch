@@ -45,6 +45,7 @@ class MyGroupsScreen extends ConsumerWidget {
     final session = ref.watch(authSessionProvider);
     if (session == null) {
       return AppScaffold(
+        desktopMaxWidth: AppScaffold.listingMax,
         appBar: AppBar(title: const Text('Meus grupos')),
         body: EmptyView(
           title: GroupMessages.signInToSeeGroups,
@@ -64,6 +65,7 @@ class MyGroupsScreen extends ConsumerWidget {
         ref.watch(venueInvitesProvider).asData?.value ?? const <VenueInvite>[];
 
     return AppScaffold(
+      desktopMaxWidth: AppScaffold.listingMax,
       appBar: AppBar(title: const Text('Meus grupos')),
       body: groups.when(
         skipError: true,

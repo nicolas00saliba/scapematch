@@ -6,8 +6,12 @@ abstract final class AccountMessages {
       'A sessão de exemplo termina neste aparelho. Dá para entrar de novo com o mesmo e-mail.';
   static const signOutConfirm = 'Sair';
   static const signOutStay = 'Ficar';
-  static const signedOutTitle = 'Você saiu da conta';
+  static const signedOutTitle = 'Bem-vindo ao EscapeMatch';
   static const signedOutBody =
-      'A carteira e os dados de exemplo ficam para quando você entrar de novo.';
+      'A primeira reserva sai com 10% de desconto. Os pontos e o Passaporte EscapeMatch ficam na sua conta.';
   static const signInAgain = 'Entrar';
+  static const createAccount = 'Criar conta';
+  static const perkDiscount = '10% na primeira reserva';
+  static const perkPoints = 'Pontos que pagam a vaga';
+  static const perkPassport = 'Passaporte EscapeMatch';
 }

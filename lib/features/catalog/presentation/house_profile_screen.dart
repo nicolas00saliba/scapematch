@@ -120,6 +120,7 @@ class _HouseBody extends StatelessWidget {
     final info = _HouseInfo(page: page);
     final lists = _HouseLists(page: page);
     return AppScaffold(
+      desktopMaxWidth: AppScaffold.listingMax,
       key: AppKeys.houseProfile,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
