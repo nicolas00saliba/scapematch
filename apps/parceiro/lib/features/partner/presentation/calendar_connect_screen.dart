@@ -951,7 +951,7 @@ class _OffstationSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text(
-      'Para a casa que agenda na Offstation. O EscapeMatch lê os horários livres e ocupados. Não envia reserva de volta e não publica uma sala nova que aparecer lá.',
+      'Para a casa que agenda na Offstation. O EscapeMatch lê os horários livres e ocupados. Não envia reserva de volta e não publica uma sala nova que aparecer lá. Se a casa desligar ou trocar essa agenda, o horário que ela abriu sai da vitrine, menos o que já tem reserva.',
       style: TextStyle(height: 1.4),
     );
   }

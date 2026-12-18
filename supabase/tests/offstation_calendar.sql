@@ -456,3 +456,214 @@ begin
   end if;
 end $$;
 rollback;
+
+-- Pausar, trocar o provedor ou desligar não deixa horário integrated
+-- futuro vendável. Manual e sessão com grupo ficam. Passado fica.
+
+do $$
+declare
+  v_free uuid;
+  v_manual uuid;
+  v_held uuid;
+  v_past uuid;
+  v_held_at timestamptz := date_trunc('minute', pg_catalog.now() + interval '12 days');
+begin
+  insert into public.room_sessions (room_id, starts_at, availability)
+  values (
+    'a1100000-0000-4000-8000-000000000021',
+    date_trunc('minute', pg_catalog.now() + interval '10 days'),
+    'integrated'
+  )
+  returning id into v_free;
+  insert into public.room_sessions (room_id, starts_at, availability)
+  values (
+    'a1100000-0000-4000-8000-000000000021',
+    date_trunc('minute', pg_catalog.now() + interval '11 days'),
+    'partner_grid'
+  )
+  returning id into v_manual;
+  insert into public.room_sessions (room_id, starts_at, availability)
+  values (
+    'a1100000-0000-4000-8000-000000000021',
+    v_held_at,
+    'integrated'
+  )
+  returning id into v_held;
+  insert into public.groups (
+    id, city_id, venue_id, room_id, session_id, starts_at,
+    total_spots, minimum_spots, price_cents, created_by
+  ) values (
+    'a1100000-0000-4000-8000-000000000042',
+    'curitiba',
+    'a1100000-0000-4000-8000-000000000011',
+    'a1100000-0000-4000-8000-000000000021',
+    v_held,
+    v_held_at,
+    4,
+    2,
+    9000,
+    'a1100000-0000-4000-8000-000000000003'
+  );
+  insert into public.room_sessions (room_id, starts_at, availability)
+  values (
+    'a1100000-0000-4000-8000-000000000021',
+    date_trunc('minute', pg_catalog.now() - interval '2 days'),
+    'integrated'
+  )
+  returning id into v_past;
+
+  update public.calendar_connections
+    set last_synced_at = pg_catalog.now(),
+        last_error = null
+  where id = 'a1100000-0000-4000-8000-000000000031';
+  if (
+    select cancelled_at from public.room_sessions where id = v_free
+  ) is not null then
+    raise exception 'a busca cancelou o horário integrated';
+  end if;
+
+  update public.calendar_connections
+    set enabled = false
+  where id = 'a1100000-0000-4000-8000-000000000031';
+
+  if (select cancelled_at from public.room_sessions where id = v_free) is null then
+    raise exception 'pausar deixou o horário integrated vendável';
+  end if;
+  if (select cancelled_at from public.room_sessions where id = v_manual) is not null then
+    raise exception 'pausar cancelou o horário manual';
+  end if;
+  if (select cancelled_at from public.room_sessions where id = v_held) is not null then
+    raise exception 'pausar cancelou a sessão com grupo';
+  end if;
+  if (
+    select cancelled_at from public.groups
+    where id = 'a1100000-0000-4000-8000-000000000042'
+  ) is not null then
+    raise exception 'pausar cancelou o grupo';
+  end if;
+  if (select cancelled_at from public.room_sessions where id = v_past) is not null then
+    raise exception 'pausar cancelou horário que já passou';
+  end if;
+
+  update public.calendar_connections
+    set enabled = true
+  where id = 'a1100000-0000-4000-8000-000000000031';
+  perform set_config('offstation.manual_session', v_manual::text, false);
+end $$;
+
+do $$
+declare
+  v_free uuid;
+begin
+  insert into public.room_sessions (room_id, starts_at, availability)
+  values (
+    'a1100000-0000-4000-8000-000000000021',
+    date_trunc('minute', pg_catalog.now() + interval '13 days'),
+    'integrated'
+  )
+  returning id into v_free;
+  perform set_config('offstation.free_after_pause', v_free::text, false);
+end $$;
+
+begin;
+select set_config(
+  'request.jwt.claim.sub',
+  'a1100000-0000-4000-8000-000000000001',
+  true
+);
+set local role authenticated;
+select public.connect_room_calendar(
+  'a1100000-0000-4000-8000-000000000021',
+  'ical',
+  'https://casa.example/agenda.ics',
+  15,
+  false,
+  30,
+  '{}'::jsonb
+);
+commit;
+
+do $$
+declare
+  v_free uuid := current_setting('offstation.free_after_pause')::uuid;
+  v_manual uuid;
+begin
+  if (select cancelled_at from public.room_sessions where id = v_free) is null then
+    raise exception 'trocar o provedor deixou o horário integrated vendável';
+  end if;
+  v_manual := current_setting('offstation.manual_session')::uuid;
+  if (
+    select cancelled_at from public.room_sessions where id = v_manual
+  ) is not null then
+    raise exception 'trocar o provedor mexeu no horário manual';
+  end if;
+  if (
+    select cancelled_at from public.room_sessions
+    where id = (
+      select session_id from public.groups
+      where id = 'a1100000-0000-4000-8000-000000000042'
+    )
+  ) is not null then
+    raise exception 'trocar o provedor cancelou a sessão com grupo';
+  end if;
+end $$;
+
+update public.calendar_connections
+  set provider = 'offstation_adrena',
+      public_config = '{"fantasyName":"puzzle-room-curitiba","pkAdventure":"9"}'::jsonb,
+      enabled = true,
+      sync_interval_minutes = 15
+where room_id = 'a1100000-0000-4000-8000-000000000021';
+
+do $$
+declare
+  v_free uuid;
+begin
+  insert into public.room_sessions (room_id, starts_at, availability)
+  values (
+    'a1100000-0000-4000-8000-000000000021',
+    date_trunc('minute', pg_catalog.now() + interval '14 days'),
+    'integrated'
+  )
+  returning id into v_free;
+  perform set_config('offstation.free_before_disconnect', v_free::text, false);
+end $$;
+
+begin;
+select set_config(
+  'request.jwt.claim.sub',
+  'a1100000-0000-4000-8000-000000000001',
+  true
+);
+set local role authenticated;
+select public.disconnect_room_calendar(
+  'a1100000-0000-4000-8000-000000000031'
+);
+commit;
+
+do $$
+declare
+  v_free uuid := current_setting('offstation.free_before_disconnect')::uuid;
+begin
+  if exists (
+    select 1 from public.calendar_connections
+    where room_id = 'a1100000-0000-4000-8000-000000000021'
+  ) then
+    raise exception 'a agenda continuou ligada';
+  end if;
+  if (select cancelled_at from public.room_sessions where id = v_free) is null then
+    raise exception 'desligar deixou o horário integrated vendável';
+  end if;
+  if (
+    select cancelled_at from public.room_sessions
+    where id = current_setting('offstation.manual_session')::uuid
+  ) is not null then
+    raise exception 'desligar cancelou o horário manual';
+  end if;
+  if (
+    select cancelled_at from public.groups
+    where id = 'a1100000-0000-4000-8000-000000000042'
+  ) is not null then
+    raise exception 'desligar cancelou o grupo';
+  end if;
+end $$;
