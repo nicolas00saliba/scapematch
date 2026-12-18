@@ -285,6 +285,8 @@ abstract final class PartnerKeys {
   static const agendaConnect = Key('agenda-connect');
   static const calendarConnectScreen = Key('calendar-connect-screen');
   static const calendarFeedField = Key('calendar-feed-field');
+  static const calendarOffstationName = Key('calendar-offstation-name');
+  static const calendarOffstationPk = Key('calendar-offstation-pk');
   static const calendarConnectSubmit = Key('calendar-connect-submit');
   static const calendarExportLink = Key('calendar-export-link');
   static const calendarUrlError = Key('calendar-url-error');

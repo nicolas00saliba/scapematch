@@ -254,3 +254,7 @@ echo "claim keeps fiscal ok"
 # supabase/migrations/20261217220000_profile_avatars.sql
 run -f "$root/tests/profile_avatars.sql"
 echo "profile avatars ok"
+
+# supabase/migrations/20261218203000_offstation_adrena.sql
+run -f "$root/tests/offstation_calendar.sql"
+echo "offstation calendar ok"

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/time/region_time.dart';
 import 'package:scapematch/features/calendar_sync/domain/import_url.dart';
+import 'package:scapematch/features/calendar_sync/domain/offstation_schedule.dart';
 import 'package:scapematch_parceiro/features/partner/data/calendar_sync_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/domain/room_calendar.dart';
@@ -22,6 +23,7 @@ class CalendarConnectPage extends ConsumerStatefulWidget {
 
 class _CalendarConnectPageState extends ConsumerState<CalendarConnectPage> {
   List<CalendarRoomChoice>? _rooms;
+  List<CalendarUnmappedActivity> _unmapped = const [];
   String? _error;
   var _loading = true;
 
@@ -37,9 +39,14 @@ class _CalendarConnectPageState extends ConsumerState<CalendarConnectPage> {
       _error = null;
     });
     try {
-      final links = await ref
-          .read(calendarSyncRepositoryProvider)
-          .list(widget.snapshot.house.id);
+      final repo = ref.read(calendarSyncRepositoryProvider);
+      final links = await repo.list(widget.snapshot.house.id);
+      var unmapped = const <CalendarUnmappedActivity>[];
+      try {
+        unmapped = await repo.unmapped(widget.snapshot.house.id);
+      } on Object {
+        unmapped = const [];
+      }
       if (!mounted) return;
       final byRoom = {for (final link in links) link.roomId: link};
       final rooms = <CalendarRoomChoice>[];
@@ -71,6 +78,7 @@ class _CalendarConnectPageState extends ConsumerState<CalendarConnectPage> {
       if (!mounted) return;
       setState(() {
         _rooms = rooms;
+        _unmapped = unmapped;
         _loading = false;
       });
     } on Object catch (error) {
@@ -106,6 +114,7 @@ class _CalendarConnectPageState extends ConsumerState<CalendarConnectPage> {
       live: live,
       notice: _error,
       rooms: _rooms ?? const [],
+      unmapped: _unmapped,
       onConnect: (draft, hadExport) async {
         final repo = ref.read(calendarSyncRepositoryProvider);
         try {
@@ -144,6 +153,7 @@ class CalendarConnectScreen extends StatefulWidget {
     required this.houseName,
     required this.live,
     required this.rooms,
+    this.unmapped = const [],
     required this.onConnect,
     required this.onRotate,
     required this.onSync,
@@ -155,6 +165,7 @@ class CalendarConnectScreen extends StatefulWidget {
   final bool live;
   final String? notice;
   final List<CalendarRoomChoice> rooms;
+  final List<CalendarUnmappedActivity> unmapped;
   final Future<RoomCalendarLink> Function(
     CalendarConnectDraft draft,
     bool hadExport,
@@ -181,6 +192,8 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
   final _project = TextEditingController();
   final _roomKey = TextEditingController();
   final _apiKey = TextEditingController();
+  final _fantasy = TextEditingController();
+  final _pk = TextEditingController();
 
   @override
   void initState() {
@@ -204,6 +217,8 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
     _project.dispose();
     _roomKey.dispose();
     _apiKey.dispose();
+    _fantasy.dispose();
+    _pk.dispose();
     super.dispose();
   }
 
@@ -219,12 +234,19 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
     _source = switch (link?.provider) {
       'ical' => _Source.ical,
       'elementar_firestore' => _Source.elementar,
+      'offstation_adrena' => _Source.offstation,
       _ => _Source.google,
     };
     _interval = link?.intervalMinutes ?? 15;
+    if (_source == _Source.offstation &&
+        _interval < offstationMinIntervalMinutes) {
+      _interval = offstationMinIntervalMinutes;
+    }
     _horizon = link?.horizonDays ?? 90;
     _allDay = link?.importAllDay ?? false;
     _error = link?.lastError;
+    _fantasy.text = link?.publicConfig['fantasyName'] ?? '';
+    _pk.text = link?.publicConfig['pkAdventure'] ?? '';
   }
 
   Future<void> _submit() async {
@@ -234,8 +256,19 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
       _Source.google => 'google_calendar',
       _Source.ical => 'ical',
       _Source.elementar => 'elementar_firestore',
+      _Source.offstation => 'offstation_adrena',
     };
-    if (_source != _Source.elementar) {
+    if (_source == _Source.offstation) {
+      final problem = validateOffstationLink(
+        fantasyName: _fantasy.text,
+        pkAdventure: _pk.text,
+        intervalMinutes: _interval,
+      );
+      if (problem != null) {
+        setState(() => _error = problem);
+        return;
+      }
+    } else if (_source != _Source.elementar) {
       final problem = validateFeedUrl(
         _source == _Source.google
             ? CalendarFeedKind.googleCalendar
@@ -261,16 +294,25 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
         CalendarConnectDraft(
           roomId: room.id,
           provider: provider,
-          secret: _source == _Source.elementar ? _apiKey.text : _url.text,
+          secret: switch (_source) {
+            _Source.elementar => _apiKey.text,
+            _Source.offstation => '',
+            _ => _url.text,
+          },
           intervalMinutes: _interval,
-          importAllDay: _allDay,
+          importAllDay: _source == _Source.offstation ? false : _allDay,
           horizonDays: _horizon,
-          publicConfig: _source == _Source.elementar
-              ? {
-                  'projectId': _project.text.trim(),
-                  'roomKey': _roomKey.text.trim(),
-                }
-              : const <String, String>{},
+          publicConfig: switch (_source) {
+            _Source.elementar => {
+              'projectId': _project.text.trim(),
+              'roomKey': _roomKey.text.trim(),
+            },
+            _Source.offstation => {
+              'fantasyName': _fantasy.text.trim(),
+              'pkAdventure': _pk.text.trim(),
+            },
+            _ => const <String, String>{},
+          },
         ),
         room.link?.hasExport ?? false,
       );
@@ -331,6 +373,14 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
                   if (widget.notice != null) ...[
                     const SizedBox(height: 12),
                     _Note(text: widget.notice!, warn: true),
+                  ],
+                  if (widget.unmapped.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _Note(
+                      warn: true,
+                      text:
+                          'A Offstation tem atividades sem sala no EscapeMatch. Nada foi publicado: ${widget.unmapped.map((item) => '${item.title} (código ${item.externalId})').join(', ')}.',
+                    ),
                   ],
                   const SizedBox(height: 18),
                   if (_rooms.isEmpty)
@@ -415,7 +465,13 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
                 ChoiceChip(
                   label: Text(source.label),
                   selected: _source == source,
-                  onSelected: (_) => setState(() => _source = source),
+                  onSelected: (_) => setState(() {
+                    _source = source;
+                    if (source == _Source.offstation &&
+                        _interval < offstationMinIntervalMinutes) {
+                      _interval = offstationMinIntervalMinutes;
+                    }
+                  }),
                 ),
             ],
           ),
@@ -426,8 +482,30 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
               'Cole o link do arquivo .ics que a agenda publica. Serve para qualquer sistema que entregue um calendário nesse formato.',
             ),
           if (_source == _Source.elementar) const _ElementarSteps(),
+          if (_source == _Source.offstation) const _OffstationSteps(),
           const SizedBox(height: 12),
-          if (_source == _Source.elementar) ...[
+          if (_source == _Source.offstation) ...[
+            TextField(
+              key: PartnerKeys.calendarOffstationName,
+              controller: _fantasy,
+              decoration: const InputDecoration(
+                labelText: 'Nome da casa na Offstation',
+                hintText: 'puzzle-room-curitiba',
+                helperText: 'O trecho do endereço, em letras minúsculas.',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: PartnerKeys.calendarOffstationPk,
+              controller: _pk,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Código da sala',
+                hintText: '9',
+                helperText: 'O pkAdventure dessa sala. A busca espera no mínimo 15 minutos.',
+              ),
+            ),
+          ] else if (_source == _Source.elementar) ...[
             TextField(
               controller: _project,
               decoration: const InputDecoration(
@@ -474,7 +552,9 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
               _Menu<int>(
                 label: 'Buscar de novo a cada',
                 value: _interval,
-                items: const [5, 15, 30, 60, 180, 1440],
+                items: _source == _Source.offstation
+                    ? const [15, 30, 60, 180, 1440]
+                    : const [5, 15, 30, 60, 180, 1440],
                 caption: (value) => value == 1440 ? '24 h' : '$value min',
                 onChanged: (value) => setState(() => _interval = value),
               ),
@@ -487,31 +567,32 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
               ),
             ],
           ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Switch(
-                value: _allDay,
-                onChanged: (value) => setState(() => _allDay = value),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Bloquear o dia inteiro'),
-                      SizedBox(height: 2),
-                      Text(
-                        'Desligado, aniversário e feriado marcados o dia todo não tiram a grade. Ligue se a casa fecha o dia assim.',
-                      ),
-                    ],
+          if (_source != _Source.offstation)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Switch(
+                  value: _allDay,
+                  onChanged: (value) => setState(() => _allDay = value),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Bloquear o dia inteiro'),
+                        SizedBox(height: 2),
+                        Text(
+                          'Desligado, aniversário e feriado marcados o dia todo não tiram a grade. Ligue se a casa fecha o dia assim.',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -692,7 +773,8 @@ class _CalendarConnectScreenState extends State<CalendarConnectScreen> {
 enum _Source {
   google('Google Agenda'),
   ical('Link iCal'),
-  elementar('Firebase');
+  elementar('Firebase'),
+  offstation('Offstation');
 
   const _Source(this.label);
   final String label;
@@ -734,10 +816,8 @@ class _Lead extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'A casa segue no sistema de sempre.',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800, height: 1.2),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -861,6 +941,18 @@ class _GoogleSteps extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _OffstationSteps extends StatelessWidget {
+  const _OffstationSteps();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Text(
+      'Para a casa que agenda na Offstation. O EscapeMatch lê os horários livres e ocupados. Não envia reserva de volta e não publica uma sala nova que aparecer lá.',
+      style: TextStyle(height: 1.4),
     );
   }
 }
@@ -1016,8 +1108,8 @@ class _PlatformNotes extends StatelessWidget {
         'Ligue a sincronização do Wix com o Google Agenda e cole aqui o endereço secreto iCal. Não há API pública sem o aplicativo OAuth deles.',
       ),
       (
-        'Adrena',
-        'Não há feed iCal nem API pública confirmada. Se a conta espelha numa agenda Google, use o endereço secreto.',
+        'Offstation',
+        'Escolha Offstation, o nome da casa e o código da sala. A busca espera no mínimo 15 minutos. Reserva paga no EscapeMatch ainda não volta para a Offstation.',
       ),
       (
         'Site próprio',
