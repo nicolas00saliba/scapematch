@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
@@ -264,5 +265,32 @@ class _Desk implements PartnerDesk {
     required String houseId,
     required String groupId,
     required String memberId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<CheckinRedeemResult> redeemCheckin({
+    required String houseId,
+    required String code,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<String?> recordSessionRecap({
+    required String houseId,
+    required String groupId,
+    required int elapsedSeconds,
+    required bool escaped,
+    Uint8List? photoJpeg,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<SessionRecapDraft?> loadSessionRecap({
+    required String houseId,
+    required String groupId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
   }) => throw UnimplementedError();
 }

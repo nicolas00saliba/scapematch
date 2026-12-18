@@ -33,6 +33,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_invoic
 import 'package:scapematch_parceiro/features/partner/presentation/partner_ranking_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_reviews_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/new_slot_sheet.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/checkin_scan_sheet.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_money.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_palette.dart';
@@ -711,6 +712,16 @@ class _ReservationsSectionState extends State<_ReservationsSection> {
                 PartnerMessages.reservationsTitle,
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                key: PartnerKeys.checkinScan,
+                onPressed: () => showCheckinScanSheet(
+                  context,
+                  houseId: snapshot.house.id,
+                ),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text(PartnerMessages.scanCheckin),
               ),
               const SizedBox(height: 12),
               Wrap(

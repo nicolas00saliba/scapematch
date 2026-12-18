@@ -341,6 +341,16 @@ abstract final class AppKeys {
       Key('venue-invite-accept-$venueId');
   static Key venueInviteDecline(String venueId) =>
       Key('venue-invite-decline-$venueId');
+  static const checkinCard = Key('checkin-card');
+  static const checkinQr = Key('checkin-qr');
+  static const checkinHint = Key('checkin-hint');
+  static const checkinShortCode = Key('checkin-short-code');
+  static const checkinCopy = Key('checkin-copy');
+  static const checkinStatus = Key('checkin-status');
+  static const checkinElapsed = Key('checkin-elapsed');
+  static const checkinResult = Key('checkin-result');
+  static const checkinPhoto = Key('checkin-photo');
+  static const checkinDownload = Key('checkin-download');
   static const installBanner = Key('install-banner');
   static const installBannerAction = Key('install-banner-action');
   static const installBannerDismiss = Key('install-banner-dismiss');
