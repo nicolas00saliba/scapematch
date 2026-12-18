@@ -181,6 +181,14 @@ abstract final class PartnerMessages {
   static const markAbsence = 'Marcar falta';
   static const confirmAttendance = 'Confirmar comparecimento';
   static const attended = 'Compareceu';
+  static const scanCheckin = 'Ler check-in';
+  static const scanCheckinTitle = 'Check-in';
+  static const scanCheckinBody =
+      'Aponte a câmera para o QR do jogador ou digite o código curto.';
+  static const scanCheckinSubmit = 'Validar código';
+  static const recapTitle = 'Depois da sessão';
+  static const recapBody =
+      'O tempo, o resultado e a foto aparecem na reserva de quem jogou.';
   static const pastSlots = 'horários já encerrados';
   static const noFutureSlots = 'Nenhum horário futuro nesta sala.';
   static const openGroup = 'Aberto';
