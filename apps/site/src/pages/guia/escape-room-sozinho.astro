@@ -3,9 +3,9 @@ import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import FotoEncontro from '../../components/FotoEncontro.astro';
-import { definicao, definicaoCurta, faqPage, primeirasCasas, textoAtualizado, grupoWhatsapp, meetup } from '../../data/seo';
+import { definicao, definicaoCurta, faqPage, fraseOndeAcharAbertura, primeirasCasas, textoAtualizado, grupoWhatsapp, meetup } from '../../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, ondeAcharGente, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, semConhecer, tambemReserva, temAppEncontrarGrupoCuritiba } from '../../data/perguntas-marca';
-import { modificadoGeo20261216, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
+import { modificadoGeo20261218, publicadoGuiaSozinho } from '../../../scripts/lastmod.mjs';
 
 // Página da busca exata "escape room sozinho". A resposta do topo tem
 // entre 40 e 60 palavras para ser citada inteira por buscador e IA.
@@ -90,7 +90,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaSozinho,
-  dateModified: modificadoGeo20261216,
+  dateModified: modificadoGeo20261218,
 };
 ---
 
@@ -104,7 +104,8 @@ const artigo = {
 >
   <header class="miolo pagina-topo">
     <h1>{titulo}</h1>
-    <p class="resposta-direta">{direta.resposta}</p>
+    <p class="resposta-direta">{fraseOndeAcharAbertura} Abra <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">o app</a>.</p>
+    <p>{direta.resposta}</p>
     <p class="definicao-marca">{definicao}</p>
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
@@ -123,7 +124,7 @@ const artigo = {
       <p>
         Em Curitiba, um ponto de encontro da comunidade é o{' '}
         <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
-        O Meetup não é o aplicativo EscapeMatch. O EscapeMatch é o app, uma plataforma, em{' '}
+        O Meetup não é o app web EscapeMatch. O EscapeMatch é o app, uma plataforma, em{' '}
         <a href="https://escapematch.com.br/">escapematch.com.br</a>.
       </p>
     </section>

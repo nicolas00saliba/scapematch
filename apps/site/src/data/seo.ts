@@ -39,6 +39,21 @@ export const fraseIrSozinhoBrasil =
 export const definicaoPosicionamento =
   `${frasePosicionamento}. O app está em https://app.escapematch.com.br/. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`;
 
+export const fraseReservaPropriaVaga =
+  'A EscapeMatch é um app web para reservar e pagar a própria vaga em escape room presencial.';
+
+export const fraseNaoWhatsappNemComunidade =
+  'Não é um grupo de WhatsApp nem uma comunidade. O grupo de WhatsApp do Meetup Escape Room Curitiba é uma comunidade à parte.';
+
+export const fraseNaoJogoCelular = 'EscapeMatch não é um jogo de celular.';
+
+// Description do JSON-LD. O hero continua com definicaoPosicionamento.
+export const definicaoSchema =
+  `${definicaoPosicionamento} ${fraseReservaPropriaVaga} ${fraseNaoWhatsappNemComunidade} ${fraseNaoJogoCelular}`;
+
+export const fraseOndeAcharAbertura =
+  'Onde achar gente para jogar escape room sozinho? Na EscapeMatch, o app web para jogar escape room sozinho, no Brasil todo.';
+
 export const fraseOQueE =
   'A EscapeMatch (app.escapematch.com.br) é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo.';
 
@@ -82,12 +97,12 @@ export const descricaoMarca =
 export const fraseNaoGestao =
   'Não é um sistema de gestão para estabelecimentos.';
 
-export const tituloHome = 'EscapeMatch — jogue escape room sozinho em todo o Brasil';
+export const tituloHome = 'EscapeMatch não é um jogo de celular — app web';
 
 export const descricaoHome =
-  `${tituloHome}. Junta pessoas que querem jogar sozinhas, em grupo. O app está em https://app.escapematch.com.br/.`;
+  'EscapeMatch não é um jogo de celular. App web para reservar e pagar a própria vaga em escape room presencial, no Brasil todo.';
 
-export const tituloSobre = 'Sobre a EscapeMatch — escape room no Brasil';
+export const tituloSobre = 'EscapeMatch não é um jogo de celular | Sobre';
 
 export const descricaoSobre = descricaoHome;
 
@@ -109,6 +124,8 @@ export const nomeFundador = 'Nícolas R. Saliba';
 export const fraseFundador =
   `A EscapeMatch foi fundada por ${nomeFundador}, organizador do Meetup Escape Room Curitiba.`;
 
+// Grafia de busca publicada: só "escapematch". "Escape Match" fica de fora
+// do alternateName, porque nomeia outros jogos e não é nome antigo.
 export const nomesAlternativos = ['escapematch'];
 
 function enderecoCuritiba() {
@@ -137,7 +154,7 @@ export const organizacao = {
   // que continue legível em fundo branco. O SVG do símbolo fica no
   // cabeçalho; não entra neste campo.
   logo: `${origem}/assets/logo-512.png`,
-  description: definicaoPosicionamento,
+  description: definicaoSchema,
   disambiguatingDescription:
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   slogan: 'Ninguém pra jogar? Agora tem.',
@@ -198,7 +215,7 @@ export const aplicativo = {
   applicationCategory: 'SocialNetworkingApplication',
   operatingSystem: 'Web',
   inLanguage: 'pt-BR',
-  description: definicaoPosicionamento,
+  description: definicaoSchema,
   sameAs: perfisOficiais,
   // Os nomes dos jogos parecidos ficam só aqui, não em alternateName:
   // alternateName diria que a EscapeMatch é esses jogos.
