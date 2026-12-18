@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dominio/dominio.dart';
@@ -106,6 +107,22 @@ void main() {
     expect(find.byKey(Key('one-seat-${group.id}')), findsOneWidget);
     expect(find.text(OneSeatCall.button), findsNothing);
     expect(find.textContaining('confirma até'), findsNothing);
+  });
+
+  testWidgets('o selo denso passa de 4,5:1', (tester) async {
+    final group = _group(filled: 3, minimum: 4);
+    await _pumpCard(tester, group, now, dense: true);
+    final box = tester.widget<DecoratedBox>(
+      find.byKey(Key('one-seat-${group.id}')),
+    );
+    final text = tester.widget<Text>(
+      find.byKey(Key('one-seat-badge-${group.id}')),
+    );
+    final background = (box.decoration as BoxDecoration).color;
+    final ink = text.style?.color;
+    expect(background, const Color(0xFFF08A4B));
+    expect(ink, const Color(0xFF161513));
+    expect(_contrast(ink!, background!), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('sem o box, o selo marrom continua', (tester) async {
@@ -425,4 +442,23 @@ RoomListing _listing(String id, String name) {
     cityId: 'c',
     cityName: 'Curitiba',
   );
+}
+
+/// Razão WCAG entre duas cores opacas. O canal claro fica no numerador.
+double _contrast(Color foreground, Color background) {
+  final lighter = math.max(_luminance(foreground), _luminance(background));
+  final darker = math.min(_luminance(foreground), _luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+double _luminance(Color color) {
+  double channel(double value) {
+    return value <= 0.04045
+        ? value / 12.92
+        : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  return 0.2126 * channel(color.r) +
+      0.7152 * channel(color.g) +
+      0.0722 * channel(color.b);
 }

@@ -356,10 +356,14 @@ class _OneSeatBanner extends StatelessWidget {
     // O selo fica na linha do status que ele substitui. O toque no
     // cartão abre o grupo.
     if (dense) {
+      // O mesmo par do botão "Garantir a última vaga". Laranja sobre
+      // petróleo fica em 3,92:1, abaixo dos 4,5:1 do texto pequeno.
+      const background = Color(0xFFF08A4B);
+      const ink = Color(0xFF161513);
       return DecoratedBox(
         key: Key('one-seat-${group.id}'),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F4C4A),
+          color: background,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Padding(
@@ -370,7 +374,7 @@ class _OneSeatBanner extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: const Color(0xFFF08A4B),
+              color: ink,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.2,
               height: 1.05,
