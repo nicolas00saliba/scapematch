@@ -104,6 +104,8 @@ void main() {
     await _pumpCard(tester, group, now, dense: true);
     expect(find.text(OneSeatCall.badge), findsOneWidget);
     expect(find.byKey(Key('one-seat-${group.id}')), findsOneWidget);
+    expect(find.text(OneSeatCall.button), findsNothing);
+    expect(find.textContaining('confirma até'), findsNothing);
   });
 
   testWidgets('sem o box, o selo marrom continua', (tester) async {
