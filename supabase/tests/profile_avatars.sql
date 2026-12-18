@@ -1,5 +1,5 @@
 -- Bucket avatars, formato da URL e dono da foto.
--- supabase/migrations/20261217220000_profile_avatars.sql
+-- supabase/migrations/20261217235300_20261217220000_profile_avatars.sql
 
 \set ON_ERROR_STOP on
 
