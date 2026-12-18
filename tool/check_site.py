@@ -96,9 +96,9 @@ FRASE_IR_SOZINHO = (
 ORG_ID = "https://escapematch.com.br/#organization"
 SITE_ID = "https://escapematch.com.br/#website"
 APP_ID = "https://app.escapematch.com.br/#app"
-PREFIXO_HOME = "EscapeMatch não é um jogo de celular"
-TITULO_HOME = PREFIXO_HOME + " — app web"
-FRASE_NAO_JOGO = PREFIXO_HOME + "."
+PREFIXO_HOME = "EscapeMatch — jogue escape room sozinho em todo o Brasil"
+TITULO_HOME = PREFIXO_HOME
+FRASE_NAO_JOGO = "EscapeMatch não é um jogo de celular."
 FRASE_RESERVA_VAGA = (
     "A EscapeMatch é um app web para reservar e pagar a própria vaga em escape room presencial."
 )
@@ -162,7 +162,8 @@ DESCRICAO_MARCA = (
 NOMES_ALTERNATIVOS = ["escapematch"]
 HOME_DESCRICAO = (
     PREFIXO_HOME
-    + ". App web para reservar e pagar a própria vaga em escape room presencial, no Brasil todo."
+    + ". Junta pessoas que querem jogar sozinhas, em grupo. "
+    + "O app está em https://app.escapematch.com.br/."
 )
 PERGUNTA_O_QUE_E = "O que é a EscapeMatch?"
 PERGUNTA_O_QUE_E_NOME = "O que é EscapeMatch?"
@@ -488,8 +489,10 @@ def main() -> None:
         falha("a faixa Começando por Curitiba ainda está na home")
     if DEFINICAO_UNICA not in home:
         falha("a home não mostra a definição única")
+    if "jogo de celular" in TITULO_HOME.lower() or "jogo de celular" in HOME_DESCRICAO.lower():
+        falha("title ou description da home citam jogo de celular")
     if FRASE_NAO_JOGO not in home or FRASE_NAO_WHATSAPP not in home or FRASE_RESERVA_VAGA not in home:
-        falha("a home não separa jogo de celular, grupo de WhatsApp e comunidade")
+        falha("a home não separa jogo de celular, grupo de WhatsApp e comunidade no JSON-LD ou nas FAQs")
     if "app de namoro" in home.lower() or "joguinho" in home.lower():
         falha("a home ainda nega app de namoro ou chama de joguinho")
     if home.find("<h1>") > home.find("hero-badge"):

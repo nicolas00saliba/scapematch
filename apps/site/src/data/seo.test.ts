@@ -33,7 +33,7 @@ import {
   website,
 } from './seo.ts';
 
-const prefixo = 'EscapeMatch não é um jogo de celular';
+const prefixo = 'EscapeMatch — jogue escape room sozinho em todo o Brasil';
 
 function chaves(valor: unknown, acc = new Set<string>()): Set<string> {
   if (Array.isArray(valor)) {
@@ -249,18 +249,17 @@ test('título e descrição da home cabem e começam pela marca', () => {
   assert.equal(definicao.includes('reserva e paga só a sua vaga no app'), true);
   assert.equal(
     descricaoHome,
-    `${prefixo}. App web para reservar e pagar a própria vaga em escape room presencial, no Brasil todo.`,
+    `${prefixo}. Junta pessoas que querem jogar sozinhas, em grupo. O app está em https://app.escapematch.com.br/.`,
   );
-  assert.equal(tituloHome, `${prefixo} — app web`);
-  assert.equal(tituloSobre, `${prefixo} | Sobre`);
   const desambiguacaoEsperada =
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`;
   assert.equal(organizacao.disambiguatingDescription, desambiguacaoEsperada);
   assert.equal(aplicativo.disambiguatingDescription, desambiguacaoEsperada);
   assert.equal(organizacao.knowsAbout.includes('onde acho gente para jogar escape room sozinho'), true);
-  assert.equal(descricaoHome.includes('EscapeMatch não é um jogo de celular.'), true);
-  assert.equal(descricaoSobre.includes('EscapeMatch não é um jogo de celular.'), true);
+  assert.equal(descricaoHome.includes('Não é jogo de celular'), false);
   assert.equal(descricaoHome.includes('joguinho'), false);
+  assert.equal(tituloHome.includes('jogo de celular'), false);
+  assert.equal(tituloSobre.includes('jogo de celular'), false);
   assert.equal(definicaoPosicionamento.includes('Não é um grupo de WhatsApp'), false);
   assert.equal(fraseCanonicaPresencial, 'EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo.');
   assert.equal(fraseCanonicaPresencial.includes('ScapeMatch'), false);
