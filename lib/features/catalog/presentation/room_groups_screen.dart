@@ -34,6 +34,7 @@ class RoomGroupsScreen extends ConsumerWidget {
 
     return ScapeOutsideShellTabs(
       child: AppScaffold(
+        desktopMaxWidth: AppScaffold.listingMax,
         appBar: AppBar(leading: const ScapeBackButton(), title: Text(title)),
         body: groups.when(
           skipError: true,

@@ -37,7 +37,14 @@ class HomeScreen extends ConsumerWidget {
     // No site a faixa substitui os 60px do selo de demonstração.
     // No celular ela entra no lugar do respiro de 8px e dos vãos de 6px,
     // para promoções continuarem aparecendo na primeira tela.
+    // Até 1280 a Home continua na largura da janela: a primeira fileira
+    // de grupos precisa caber sem rolar. Acima disso, a coluna para em
+    // [AppScaffold.listingMax] e fica no centro.
+    final window = MediaQuery.sizeOf(context).width;
     return AppScaffold(
+      desktopMaxWidth: window > homeWebGridFourColumns
+          ? AppScaffold.listingMax
+          : null,
       body: PullToRefresh(
         onRefresh: () => _reload(ref),
         child: SingleChildScrollView(

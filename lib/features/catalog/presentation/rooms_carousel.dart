@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
+import 'package:scapematch/core/ui/compact_cards.dart';
 import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/room_card.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
@@ -28,6 +30,22 @@ List<RoomListing> filterRoomsByGameType(
   ];
 }
 
+/// Reserváveis primeiro. "Reservas em breve" fica numa lista à parte.
+({List<RoomListing> open, List<RoomListing> soon}) splitRoomsForShowcase(
+  List<RoomListing> rooms,
+) {
+  final open = <RoomListing>[];
+  final soon = <RoomListing>[];
+  for (final room in rooms) {
+    if (room.bookingsOpen) {
+      open.add(room);
+    } else {
+      soon.add(room);
+    }
+  }
+  return (open: open, soon: soon);
+}
+
 bool _matchesRoomQuery(RoomListing listing, String query) {
   final text = query.trim().toLowerCase();
   if (text.isEmpty) return true;
@@ -42,7 +60,6 @@ class RoomsCarousel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final rooms = ref.watch(roomCatalogViewModelProvider);
     final gameTypeId = ref.watch(selectedGameTypeIdProvider);
 
@@ -50,13 +67,6 @@ class RoomsCarousel extends ConsumerWidget {
       key: AppKeys.roomsCarousel,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Salas',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 8),
         rooms.when(
           skipError: true,
           skipLoadingOnReload: true,
@@ -68,6 +78,7 @@ class RoomsCarousel extends ConsumerWidget {
             onAction: () => ref.invalidate(roomCatalogViewModelProvider),
           ),
           data: (listings) {
+            final theme = Theme.of(context);
             final query = ref.watch(groupSearchQueryProvider);
             final filtered = [
               for (final listing in filterRoomsByGameType(listings, gameTypeId))
@@ -86,43 +97,84 @@ class RoomsCarousel extends ConsumerWidget {
                   : 'Nenhuma sala com "$query" nesta cidade.';
               return InlineNotice(message: message);
             }
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final minItemWidth = roomCardMinWidth(context);
-                final layout = CarouselLayout.fit(
-                  viewport: constraints.maxWidth,
-                  itemCount: filtered.length,
-                  preferredItemWidth: carouselPreferredItemWidth,
-                  minItemWidth: minItemWidth,
-                );
-                final height = filtered
-                    .map(
-                      (listing) => roomCardHeight(
-                        context,
-                        listing,
-                        width: layout.itemWidth,
-                      ),
-                    )
-                    .reduce(math.max)
-                    .ceilToDouble();
-                return ArrowCarousel(
-                  id: 'rooms',
-                  height: height,
-                  itemCount: filtered.length,
-                  preferredItemWidth: carouselPreferredItemWidth,
-                  minItemWidth: minItemWidth,
-                  itemBuilder: (context, index) {
-                    return StaggerIn(
-                      index: index,
-                      child: RoomCard(listing: filtered[index]),
-                    );
-                  },
-                );
-              },
+            final showcase = splitRoomsForShowcase(filtered);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showcase.open.isNotEmpty) ...[
+                  Text(
+                    'Salas',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _OpenRooms(rooms: showcase.open),
+                ],
+                if (showcase.soon.isNotEmpty) ...[
+                  if (showcase.open.isNotEmpty) const SizedBox(height: 16),
+                  Text(
+                    reservasEmBreveLabel,
+                    key: const Key('rooms-soon-title'),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  CompactCardGrid(
+                    children: [
+                      for (final listing in showcase.soon)
+                        RoomCard(listing: listing),
+                    ],
+                  ),
+                ],
+              ],
             );
           },
         ),
       ],
+    );
+  }
+}
+
+class _OpenRooms extends StatelessWidget {
+  const _OpenRooms({required this.rooms});
+
+  final List<RoomListing> rooms;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minItemWidth = roomCardMinWidth(context);
+        final layout = CarouselLayout.fit(
+          viewport: constraints.maxWidth,
+          itemCount: rooms.length,
+          preferredItemWidth: carouselPreferredItemWidth,
+          minItemWidth: minItemWidth,
+        );
+        final height = rooms
+            .map(
+              (listing) =>
+                  roomCardHeight(context, listing, width: layout.itemWidth),
+            )
+            .reduce(math.max)
+            .ceilToDouble();
+        return ArrowCarousel(
+          id: 'rooms',
+          height: height,
+          itemCount: rooms.length,
+          preferredItemWidth: carouselPreferredItemWidth,
+          minItemWidth: minItemWidth,
+          itemBuilder: (context, index) {
+            return StaggerIn(
+              index: index,
+              child: RoomCard(listing: rooms[index]),
+            );
+          },
+        );
+      },
     );
   }
 }

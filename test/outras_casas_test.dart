@@ -42,7 +42,7 @@ void main() {
     expect(partners, lessThan(others));
 
     final card = find.byKey(AppKeys.unclaimedCard('cat-escape-60-cwb'));
-    await revealCarouselItem(tester, 'other-houses', card);
+    await tester.scrollUntilVisible(card, 400, scrollable: verticalScrollable);
     expect(find.text('Escape 60'), findsOneWidget);
     expect(find.text('Curitiba'), findsWidgets);
     expect(find.text(aindaNaoEstaLabel), findsWidgets);
@@ -88,7 +88,11 @@ void main() {
     expect(find.text(aindaNaoEstaLabel), findsWidgets);
 
     final hidden = find.byKey(AppKeys.unclaimedCard('cat-sem-link-sp'));
-    await revealCarouselItem(tester, 'other-houses', hidden);
+    await tester.scrollUntilVisible(
+      hidden,
+      400,
+      scrollable: verticalScrollable,
+    );
     await tester.tap(hidden);
     await tester.pumpAndSettle();
     expect(find.text('Casa sem página'), findsOneWidget);
@@ -153,7 +157,7 @@ void main() {
       ],
     );
     final card = find.byKey(AppKeys.unclaimedCard('cat-escape-60-cwb'));
-    await revealCarouselItem(tester, 'other-houses', card);
+    await tester.scrollUntilVisible(card, 400, scrollable: verticalScrollable);
     await tester.tap(card);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.unclaimedPlay('cat-escape-60-cwb')));

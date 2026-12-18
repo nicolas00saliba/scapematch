@@ -27,6 +27,7 @@ class NewsBrowseScreen extends ConsumerWidget {
     final cityName = _cityName(ref);
 
     return AppScaffold(
+      desktopMaxWidth: AppScaffold.listingMax,
       appBar: AppBar(leading: ScapeBackButton(), title: Text('Novidades')),
       body: PullToRefresh(
         onRefresh: () => reloadProviders(ref, [

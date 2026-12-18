@@ -173,6 +173,7 @@ abstract final class AppKeys {
   static const accountWallet = Key('account-wallet');
   static const accountSignOut = Key('account-sign-out');
   static const accountSignIn = Key('account-sign-in');
+  static const accountCreateAccount = Key('account-create-account');
   static const accountAddBalance = Key('account-add-balance');
   static const myPayments = Key('my-payments');
   static Key removeSavedCard(String id) => Key('remove-saved-card-$id');
