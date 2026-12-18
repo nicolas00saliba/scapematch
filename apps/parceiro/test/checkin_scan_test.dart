@@ -39,6 +39,11 @@ void main() {
     );
 
     expect(find.byKey(const Key('checkin-camera-fallback')), findsOneWidget);
+    expect(
+      find.text('Este navegador não lê QR pela câmera. Digite o código curto.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Chrome'), findsNothing);
 
     await _submit(tester, 'AB23CD45');
     expect(find.text('Check-in feito. Ana está na sessão.'), findsOneWidget);

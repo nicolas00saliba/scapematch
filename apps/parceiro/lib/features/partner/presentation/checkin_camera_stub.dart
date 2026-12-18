@@ -8,7 +8,7 @@ class CheckinCamera extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text(
-      'A câmera abre no Chrome da casa. Digite o código curto se preferir.',
+      'Este navegador não lê QR pela câmera. Digite o código curto.',
       key: Key('checkin-camera-fallback'),
     );
   }

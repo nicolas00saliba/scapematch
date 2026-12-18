@@ -30,7 +30,6 @@ void main() {
       houseId: 'casa',
       rawCode: code,
       groups: [house, other],
-      now: start,
       checkedIn: {},
     );
     expect(first.status, CheckinRedeemStatus.checkedIn);
@@ -41,7 +40,6 @@ void main() {
       houseId: 'casa',
       rawCode: demoCheckinShortCode(token),
       groups: [house, other],
-      now: start,
       checkedIn: {first.markKey!},
     );
     expect(again.status, CheckinRedeemStatus.already);
@@ -50,7 +48,6 @@ void main() {
       houseId: 'casa',
       rawCode: checkinPayload(demoCheckinToken(house.id, 'bia')),
       groups: [house, other],
-      now: start,
       checkedIn: {},
     );
     expect(refunded.status, CheckinRedeemStatus.refunded);
@@ -59,19 +56,39 @@ void main() {
       houseId: 'casa',
       rawCode: checkinPayload(demoCheckinToken(other.id, 'lia')),
       groups: [house, other],
-      now: start,
       checkedIn: {},
     );
     expect(wrong.status, CheckinRedeemStatus.wrongHouse);
 
+    final future = _group(
+      id: 'grupo-cedo',
+      houseId: 'casa',
+      startsAt: start.add(const Duration(days: 2)),
+      people: [_person('ana', paid: true)],
+    );
     final early = decideDemoCheckin(
       houseId: 'casa',
-      rawCode: code,
-      groups: [house],
-      now: start.subtract(const Duration(minutes: 5)),
+      rawCode: checkinPayload(demoCheckinToken(future.id, 'ana')),
+      groups: [future],
       checkedIn: {},
     );
-    expect(early.status, CheckinRedeemStatus.sessionNotStarted);
+    expect(early.status, CheckinRedeemStatus.checkedIn);
+    expect(early.markKey, 'grupo-cedo|ana');
+
+    final unpaid = decideDemoCheckin(
+      houseId: 'casa',
+      rawCode: checkinPayload(demoCheckinToken('grupo-aberto', 'nara')),
+      groups: [
+        _group(
+          id: 'grupo-aberto',
+          houseId: 'casa',
+          startsAt: start,
+          people: [_person('nara', paid: false)],
+        ),
+      ],
+      checkedIn: {},
+    );
+    expect(unpaid.status, CheckinRedeemStatus.unpaid);
   });
 }
 

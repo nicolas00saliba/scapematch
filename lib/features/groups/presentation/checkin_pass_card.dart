@@ -227,18 +227,7 @@ class CheckinPassView extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            if (pass.hasPhoto) ...[
-              const SizedBox(height: 10),
-              const Text(
-                'Foto do grupo',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: _Photo(pass: pass),
-              ),
-            ],
+            if (pass.hasPhoto) _GroupPhoto(pass: pass),
             if (pass.hasResult) ...[
               const SizedBox(height: 12),
               _Detail(
@@ -294,33 +283,50 @@ class CheckinPassView extends StatelessWidget {
   }
 }
 
-class _Photo extends StatelessWidget {
-  const _Photo({required this.pass});
+class _GroupPhoto extends StatelessWidget {
+  const _GroupPhoto({required this.pass});
 
   final CheckinPass pass;
 
   @override
   Widget build(BuildContext context) {
     final bytes = pass.photoBytes;
-    if (bytes != null && bytes.isNotEmpty) {
-      return Image.memory(
-        bytes,
-        key: AppKeys.checkinPhoto,
-        height: 180,
-        width: double.infinity,
-        fit: BoxFit.cover,
-      );
+    final url = pass.photoUrl;
+    final ImageProvider? provider = bytes != null && bytes.isNotEmpty
+        ? MemoryImage(bytes)
+        : url != null && url.isNotEmpty
+        ? NetworkImage(url)
+        : null;
+    if (provider == null) {
+      return const SizedBox.shrink();
     }
-    return Image.network(
-      pass.photoUrl!,
+    return Image(
       key: AppKeys.checkinPhoto,
+      image: provider,
       height: 180,
       width: double.infinity,
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => const SizedBox(
-        height: 120,
-        child: Center(child: Text('A foto não abriu.')),
-      ),
+      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (frame == null) {
+          return const SizedBox(height: 180);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 10),
+            const Text(
+              'Foto do grupo',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: child,
+            ),
+          ],
+        );
+      },
     );
   }
 }

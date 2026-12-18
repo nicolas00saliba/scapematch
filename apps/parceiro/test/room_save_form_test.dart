@@ -287,4 +287,10 @@ class _Desk implements PartnerDesk {
     required String houseId,
     required String groupId,
   }) => throw UnimplementedError();
+
+  @override
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
+  }) => throw UnimplementedError();
 }

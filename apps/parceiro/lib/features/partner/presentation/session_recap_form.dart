@@ -96,6 +96,14 @@ class _SessionRecapPanelState extends ConsumerState<SessionRecapPanel> {
                   photoJpeg: photo,
                 );
           },
+      onClearPhoto: () {
+        return ref
+            .read(partnerRepositoryProvider)
+            .clearSessionPhoto(
+              houseId: widget.houseId,
+              groupId: widget.groupId,
+            );
+      },
       onSaved: () => ref.read(partnerRevisionProvider.notifier).bump(),
     );
   }
@@ -111,6 +119,7 @@ class SessionRecapForm extends StatefulWidget {
     this.initialSeconds = '',
     this.initialEscaped,
     this.hasPhoto = false,
+    this.onClearPhoto,
     this.onSaved,
   });
 
@@ -119,6 +128,7 @@ class SessionRecapForm extends StatefulWidget {
   final String initialSeconds;
   final bool? initialEscaped;
   final bool hasPhoto;
+  final Future<String?> Function()? onClearPhoto;
   final Future<Uint8List?> Function() onPickPhoto;
   final Future<String?> Function({
     required int elapsedSeconds,
@@ -137,6 +147,7 @@ class _SessionRecapFormState extends State<SessionRecapForm> {
   late final TextEditingController _seconds;
   bool? _escaped;
   Uint8List? _photo;
+  var _photoCleared = false;
   String? _error;
   var _busy = false;
   var _saved = false;
@@ -222,11 +233,20 @@ class _SessionRecapFormState extends State<SessionRecapForm> {
           onPressed: _busy ? null : _pick,
           icon: const Icon(Icons.photo_camera_outlined),
           label: Text(
-            _photo != null || widget.hasPhoto
+            _photo != null || (widget.hasPhoto && !_photoCleared)
                 ? 'Trocar foto do grupo'
                 : 'Foto do grupo',
           ),
         ),
+        if (widget.hasPhoto && !_photoCleared && widget.onClearPhoto != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: PartnerKeys.recapClearPhoto,
+              onPressed: _busy ? null : _clearPhoto,
+              child: const Text('Remover foto'),
+            ),
+          ),
         if (_error != null) ...[
           const SizedBox(height: 8),
           Text(
@@ -254,6 +274,26 @@ class _SessionRecapFormState extends State<SessionRecapForm> {
         ),
       ],
     );
+  }
+
+  Future<void> _clearPhoto() async {
+    final clear = widget.onClearPhoto;
+    if (clear == null) {
+      return;
+    }
+    setState(() => _busy = true);
+    final error = await clear();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = error;
+      if (error == null) {
+        _photoCleared = true;
+        _photo = null;
+      }
+    });
   }
 
   Future<void> _pick() async {

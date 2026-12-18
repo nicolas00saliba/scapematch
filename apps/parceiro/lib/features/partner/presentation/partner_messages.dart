@@ -184,7 +184,7 @@ abstract final class PartnerMessages {
   static const scanCheckin = 'Ler check-in';
   static const scanCheckinTitle = 'Check-in';
   static const scanCheckinBody =
-      'Aponte a câmera para o QR do jogador ou digite o código curto.';
+      'Se o navegador ler QR pela câmera, aponte para o código. Se não ler, digite o código curto.';
   static const scanCheckinSubmit = 'Validar código';
   static const recapTitle = 'Depois da sessão';
   static const recapBody =

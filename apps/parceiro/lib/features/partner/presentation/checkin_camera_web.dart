@@ -26,8 +26,7 @@ class _CheckinCameraState extends State<CheckinCamera> {
     super.initState();
     final detector = globalContext['BarcodeDetector'];
     if (detector == null || !detector.typeofEquals('function')) {
-      _note =
-          'Neste navegador, use o código curto. No Chrome, a câmera lê o QR.';
+      _note = 'Este navegador não lê QR pela câmera. Digite o código curto.';
       return;
     }
     _open(detector as JSFunction);

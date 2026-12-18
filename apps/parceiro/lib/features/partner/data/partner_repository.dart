@@ -63,6 +63,12 @@ abstract class PartnerDesk {
     required String groupId,
   });
 
+  /// Tira a foto da reserva. Nulo quando saiu.
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
+  });
+
   Future<String?> updatePrice({
     required String roomId,
     required int priceCents,
@@ -373,7 +379,6 @@ class PartnerRepository implements PartnerDesk {
       houseId: houseId,
       rawCode: code,
       groups: database.groups,
-      now: clock.now(),
       checkedIn: database.sessionCheckins,
     );
     final key = decision.markKey;
@@ -437,6 +442,25 @@ class PartnerRepository implements PartnerDesk {
       escaped: recap.escaped,
       hasPhoto: recap.photo != null && recap.photo!.isNotEmpty,
     );
+  }
+
+  @override
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
+  }) async {
+    if (_group(houseId, groupId) == null) {
+      return 'Grupo não encontrado nesta casa.';
+    }
+    final recap = database.sessionRecaps[groupId];
+    if (recap == null) {
+      return null;
+    }
+    database.sessionRecaps[groupId] = DemoSessionRecap(
+      elapsedSeconds: recap.elapsedSeconds,
+      escaped: recap.escaped,
+    );
+    return null;
   }
 
   @override

@@ -15,10 +15,13 @@ begin
     or has_function_privilege('anon', 'public.redeem_checkin_code(text)', 'execute')
     or has_function_privilege('anon', 'public.record_session_recap(uuid,integer,boolean)', 'execute')
     or has_function_privilege('anon', 'public.attach_session_photo(uuid)', 'execute')
+    or has_function_privilege('anon', 'public.clear_session_photo(uuid)', 'execute')
     or not has_function_privilege('authenticated', 'public.my_checkin_pass(uuid)', 'execute')
     or not has_function_privilege('authenticated', 'public.redeem_checkin_code(text)', 'execute')
     or not has_function_privilege('authenticated', 'public.record_session_recap(uuid,integer,boolean)', 'execute')
+    or not has_function_privilege('authenticated', 'public.clear_session_photo(uuid)', 'execute')
     or has_function_privilege('authenticated', 'private.issue_checkin_pass(public.groups,uuid)', 'execute')
+    or has_function_privilege('authenticated', 'private.apply_session_checkin(uuid,uuid,boolean)', 'execute')
   then
     raise exception 'privilegio do check-in saiu do combinado';
   end if;
@@ -31,11 +34,13 @@ begin
       and (
         (n.nspname = 'public' and p.proname in (
           'my_checkin_pass', 'redeem_checkin_code', 'record_session_recap',
-          'attach_session_photo', 'house_session_recap', 'confirm_session_attendance'
+          'attach_session_photo', 'clear_session_photo', 'house_session_recap',
+          'confirm_session_attendance'
         ))
         or (n.nspname = 'private' and p.proname in (
           'checkin_is_house', 'issue_checkin_pass', 'checkin_seat_paid',
-          'session_photo_access', 'checkin_require_recap_group'
+          'session_photo_access', 'checkin_require_recap_group',
+          'apply_session_checkin'
         ))
       )
   ) then
@@ -363,14 +368,47 @@ begin
     raise exception 'passaporte nao carimbou o check-in pago';
   end if;
 
-  select token into v_token
+  select token, short_code into v_token, v_short
   from public.checkin_passes
   where group_id = 'c9310001-0000-4000-8000-000000000003'
     and user_id = 'c9010001-0000-4000-8000-000000000001';
-  v_future := public.redeem_checkin_code('EM1.' || v_token);
-  if v_future ->> 'status' is distinct from 'session_not_started' then
-    raise exception 'check-in antes da hora: %', v_future;
+  v_future := public.redeem_checkin_code(v_short);
+  if v_future ->> 'status' is distinct from 'checked_in'
+    or v_future ->> 'player_name' is distinct from 'Ana Checkin'
+  then
+    raise exception 'check-in antes da sessao nao entrou: %', v_future;
   end if;
+  if (
+    select count(*)
+    from public.session_checkins
+    where group_id = 'c9310001-0000-4000-8000-000000000003'
+      and user_id = 'c9010001-0000-4000-8000-000000000001'
+  ) is distinct from 1 then
+    raise exception 'check-in antecipado nao gravou uma linha';
+  end if;
+  if exists (
+    select 1 from public.passport_plays
+    where payment_charge_id = 'c9410001-0000-4000-8000-000000000003'
+      and reversed_at is null
+  ) then
+    raise exception 'carimbo entrou antes do horario da sessao';
+  end if;
+  v_future := public.redeem_checkin_code('EM1.' || v_token);
+  if v_future ->> 'status' is distinct from 'already' then
+    raise exception 'segundo QR antes da sessao nao foi idempotente: %', v_future;
+  end if;
+  begin
+    perform public.confirm_session_attendance(
+      'c9310001-0000-4000-8000-000000000003',
+      'c9010001-0000-4000-8000-000000000001'
+    );
+    raise exception 'o botao manual confirmou antes da hora';
+  exception
+    when others then
+      if sqlerrm <> 'session not started' then
+        raise exception 'botao manual antes da hora: %', sqlerrm;
+      end if;
+  end;
   if public.redeem_checkin_code('ZZZZZZZZ') ->> 'status' is distinct from 'not_found' then
     raise exception 'codigo inexistente nao voltou not_found';
   end if;
@@ -510,6 +548,26 @@ begin
     or v_seen ->> 'photo_path' is distinct from v_photo ->> 'photo_path'
   then
     raise exception 'jogador nao viu o resultado: %', v_seen;
+  end if;
+
+  perform set_config(
+    'request.jwt.claim.sub',
+    'c9010001-0000-4000-8000-000000000002',
+    true
+  );
+  if public.clear_session_photo('c9310001-0000-4000-8000-000000000001')
+    ->> 'status' is distinct from 'saved'
+  then
+    raise exception 'a casa nao tirou a foto';
+  end if;
+  perform set_config(
+    'request.jwt.claim.sub',
+    'c9010001-0000-4000-8000-000000000001',
+    true
+  );
+  v_seen := public.my_checkin_pass('c9310001-0000-4000-8000-000000000001');
+  if v_seen ? 'photo_path' and v_seen ->> 'photo_path' is not null then
+    raise exception 'foto removida ainda aparece: %', v_seen;
   end if;
 
   perform set_config(

@@ -155,10 +155,13 @@ revoke all on function private.checkin_status_from_error(text)
   from public, anon, authenticated, service_role;
 
 -- Dono ou equipe aceita. Quem não é da casa continua 'not owner',
--- inclusive o próprio jogador.
-create or replace function public.confirm_session_attendance(
+-- inclusive o próprio jogador. p_require_started vale para o botão
+-- manual. O QR (redeem_checkin_code) passa false: pago já entra,
+-- antes do horário, no estilo do ingresso.
+create or replace function private.apply_session_checkin(
   p_group_id uuid,
-  p_user_id uuid
+  p_user_id uuid,
+  p_require_started boolean
 )
 returns jsonb
 language plpgsql
@@ -191,7 +194,7 @@ begin
   if v_group.cancelled_at is not null then
     raise exception 'group cancelled' using errcode = 'P0001';
   end if;
-  if v_group.starts_at > pg_catalog.now() then
+  if p_require_started and v_group.starts_at > pg_catalog.now() then
     raise exception 'session not started' using errcode = 'P0001';
   end if;
   select * into v_member
@@ -305,6 +308,23 @@ begin
     'already', v_already,
     'stamped', v_has and not v_had
   );
+end;
+$$;
+
+revoke all on function private.apply_session_checkin(uuid, uuid, boolean)
+  from public, anon, authenticated, service_role;
+
+create or replace function public.confirm_session_attendance(
+  p_group_id uuid,
+  p_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return private.apply_session_checkin(p_group_id, p_user_id, true);
 end;
 $$;
 
@@ -581,9 +601,10 @@ begin
   end if;
 
   begin
-    v_raw_result := public.confirm_session_attendance(
+    v_raw_result := private.apply_session_checkin(
       v_pass.group_id,
-      v_pass.user_id
+      v_pass.user_id,
+      false
     );
   exception
     when sqlstate '28000' then
@@ -794,6 +815,40 @@ $$;
 revoke all on function public.attach_session_photo(uuid)
   from public, anon, service_role;
 grant execute on function public.attach_session_photo(uuid) to authenticated;
+
+create or replace function public.clear_session_photo(p_group_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_group public.groups%rowtype;
+  v_actor uuid := auth.uid();
+begin
+  v_group := private.checkin_require_recap_group(p_group_id);
+  update public.session_recaps
+  set photo_at = null,
+      updated_at = pg_catalog.now(),
+      recorded_by = v_actor
+  where group_id = p_group_id
+    and photo_at is not null;
+  perform private.admin_audit(
+    v_actor,
+    'clear_session_photo',
+    'session_recaps',
+    p_group_id::text,
+    null,
+    pg_catalog.jsonb_build_object('photo_at', null)
+  );
+  return pg_catalog.jsonb_build_object('status', 'saved');
+end;
+$$;
+
+revoke all on function public.clear_session_photo(uuid)
+  from public, anon, service_role;
+grant execute on function public.clear_session_photo(uuid) to authenticated;
 
 create or replace function public.house_session_recap(p_group_id uuid)
 returns jsonb

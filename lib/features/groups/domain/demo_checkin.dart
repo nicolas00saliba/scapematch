@@ -72,12 +72,13 @@ class DemoCheckinDecision {
   final String? markKey;
 }
 
-/// Mesma ordem de [sessionCheckinBlock]. A frase pronta fica na tela.
+/// O QR entra assim que a reserva está paga. O horário da sessão não
+/// trava este caminho. Cancelado, estornado, não pago e outra casa
+/// continuam de fora.
 DemoCheckinDecision decideDemoCheckin({
   required String houseId,
   required String rawCode,
   required Iterable<Group> groups,
-  required DateTime now,
   required Set<String> checkedIn,
 }) {
   final parsed = parseCheckinCode(rawCode);
@@ -99,12 +100,6 @@ DemoCheckinDecision decideDemoCheckin({
       if (group.isCancelled) {
         return DemoCheckinDecision(
           status: CheckinRedeemStatus.cancelled,
-          playerName: person.displayName,
-        );
-      }
-      if (now.isBefore(group.startsAt)) {
-        return DemoCheckinDecision(
-          status: CheckinRedeemStatus.sessionNotStarted,
           playerName: person.displayName,
         );
       }

@@ -553,6 +553,37 @@ class SupabasePartnerRepository implements PartnerDesk {
   }
 
   @override
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
+  }) async {
+    try {
+      final raw = await scapeSupabase.rpc(
+        'clear_session_photo',
+        params: {'p_group_id': groupId},
+      );
+      final blocked = _recapStatus(raw);
+      if (blocked != null) {
+        return blocked;
+      }
+      try {
+        await scapeSupabase.storage.from('session-photos').remove([
+          '$houseId/$groupId.jpg',
+        ]);
+      } on Object {
+        // A reserva já não aponta para a foto. O arquivo órfão não aparece.
+      }
+      return null;
+    } on PostgrestException catch (error) {
+      final text = error.message.toLowerCase();
+      if (text.contains('not owner')) {
+        return 'Sua conta não lança o resultado desta casa.';
+      }
+      return 'Não foi possível tirar a foto.';
+    }
+  }
+
+  @override
   Future<String?> updatePrice({
     required String roomId,
     required int priceCents,

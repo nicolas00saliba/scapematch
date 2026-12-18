@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -41,6 +43,28 @@ void main() {
     await tester.tap(find.byKey(AppKeys.checkinDownload));
     await tester.pump();
     expect(find.text('Não consegui baixar a lembrança neste aparelho.'), findsOneWidget);
+  });
+
+  testWidgets('foto que não abre some sem ícone quebrado', (tester) async {
+    tester.view.physicalSize = const Size(900, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final pass = CheckinPass(
+      status: CheckinPassStatus.checkedIn,
+      payload: 'EM1.${'cd' * 32}',
+      shortCode: 'CD45EF67',
+      checkedIn: true,
+      elapsedSeconds: 90,
+      escaped: false,
+      photoBytes: Uint8List.fromList(const [1, 2, 3, 4]),
+    );
+    await tester.pumpWidget(_app(pass));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Foto do grupo'), findsNothing);
+    expect(find.byIcon(Icons.broken_image_outlined), findsNothing);
+    expect(find.text('Não escapou'), findsOneWidget);
   });
 
   testWidgets('ingresso estornado não mostra o QR', (tester) async {

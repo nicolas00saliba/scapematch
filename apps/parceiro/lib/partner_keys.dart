@@ -298,6 +298,7 @@ abstract final class PartnerKeys {
   static const recapEscaped = Key('session-recap-escaped');
   static const recapMissed = Key('session-recap-missed');
   static const recapPhoto = Key('session-recap-photo');
+  static const recapClearPhoto = Key('session-recap-clear-photo');
   static const recapSave = Key('session-recap-save');
   static const recapError = Key('session-recap-error');
 }
