@@ -252,4 +252,45 @@ void main() {
     expect(room.copyWith(name: 'Outra').featuredRank, 3);
     expect(roomFromRow({'id': 's', 'venue_id': 'c'}).photoUrls, isEmpty);
   });
+
+  test('roomFromRow lê vertical_image_path', () {
+    const asset =
+        'assets/demo/parceiros/verticais/minos-freak-circus-vertical.jpg';
+    final local = roomFromRow({
+      'id': 'sala',
+      'venue_id': 'casa',
+      'vertical_image_path': asset,
+    });
+    expect(local.verticalImagePath, asset);
+    expect(local.copyWith(name: 'Outra').verticalImagePath, asset);
+
+    final uploaded = roomFromRow(
+      {
+        'id': 'sala',
+        'venue_id': 'casa',
+        'vertical_image_path': 'casa/sala/vertical.jpg',
+      },
+      verticalImageUrl:
+          'https://x.supabase.co/storage/v1/object/sign/room-photos/casa/sala/vertical.jpg?token=t',
+    );
+    expect(uploaded.verticalImagePath, 'casa/sala/vertical.jpg');
+    expect(uploaded.verticalImageUrl, contains('vertical.jpg'));
+    expect(roomFromRow({'id': 's', 'venue_id': 'c'}).verticalImagePath, isEmpty);
+  });
+
+  test('resolvedVerticalArt separa asset local e URL assinada', () {
+    const asset =
+        'assets/demo/parceiros/verticais/minos-freak-circus-vertical.jpg';
+    final local = resolvedVerticalArt(asset, {asset: asset});
+    expect(local.asset, asset);
+    expect(local.url, isEmpty);
+
+    const path = 'casa/sala/vertical.jpg';
+    const signed =
+        'https://x.supabase.co/storage/v1/object/sign/room-photos/casa/sala/vertical.jpg?token=t';
+    final remote = resolvedVerticalArt(path, {path: signed});
+    expect(remote.asset, isEmpty);
+    expect(remote.url, signed);
+    expect(resolvedVerticalArt('', const {}).path, isEmpty);
+  });
 }

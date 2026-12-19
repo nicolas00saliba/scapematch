@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/imaging/room_framer.dart';
 import 'package:scapematch/core/observability/sentry_report.dart';
@@ -105,6 +106,14 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
   /// pode tirar foto. Sala nova começa verdadeiro.
   var _photosReady = false;
 
+  Uint8List? _verticalBytes;
+  var _verticalAsset = '';
+  var _verticalDirty = false;
+  var _verticalCleared = false;
+  var _loadingVerticalArt = false;
+  var _verticalReady = false;
+  var _preparingVertical = false;
+
   @override
   void initState() {
     super.initState();
@@ -126,7 +135,106 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
         ? agendaPalette[paletteIndex % agendaPalette.length]
         : roomAccentFromColumn(room.accent);
     _loadingSavedPhotos = room != null;
+    _loadingVerticalArt = room != null;
+    _verticalReady = room == null;
     _loadPictures();
+    _loadVerticalArt();
+  }
+
+  Future<void> _loadVerticalArt() async {
+    final room = widget.room;
+    final roomId = _roomId;
+    if (room == null || roomId == null) {
+      _verticalReady = true;
+      return;
+    }
+    final path = room.verticalImagePath;
+    if (path.startsWith('assets/')) {
+      try {
+        final data = await rootBundle.load(path);
+        if (!mounted) return;
+        setState(() {
+          _verticalAsset = path;
+          _verticalBytes = data.buffer.asUint8List();
+          _loadingVerticalArt = false;
+          _verticalReady = true;
+        });
+      } on Object {
+        try {
+          final data = await rootBundle.load('packages/scapematch/$path');
+          if (!mounted) return;
+          setState(() {
+            _verticalAsset = path;
+            _verticalBytes = data.buffer.asUint8List();
+            _loadingVerticalArt = false;
+            _verticalReady = true;
+          });
+        } on Object {
+          if (mounted) {
+            setState(() {
+              _verticalAsset = path;
+              _loadingVerticalArt = false;
+              _verticalReady = true;
+            });
+          }
+        }
+      }
+      return;
+    }
+    try {
+      final bytes = await ref
+          .read(partnerRepositoryProvider)
+          .loadVerticalArt(
+            houseId: widget.snapshot.house.id,
+            roomId: roomId,
+          );
+      if (!mounted) return;
+      setState(() {
+        _verticalBytes = bytes;
+        _loadingVerticalArt = false;
+        _verticalReady = true;
+      });
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _loadingVerticalArt = false;
+          _verticalReady = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _pickVerticalArt() async {
+    if (_preparingVertical || _busy || _loadingVerticalArt) return;
+    setState(() => _preparingVertical = true);
+    await Future<void>.delayed(Duration.zero);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    try {
+      final picked = await ref.read(photoPickerProvider).pick();
+      if (!mounted) return;
+      if (picked.error != null) {
+        setState(() => _error = picked.error);
+      }
+      if (picked.photos.isEmpty) return;
+      setState(() {
+        _verticalBytes = picked.photos.first;
+        _verticalAsset = '';
+        _verticalDirty = true;
+        _verticalCleared = false;
+      });
+    } finally {
+      if (mounted) setState(() => _preparingVertical = false);
+    }
+  }
+
+  void _clearVerticalArt() {
+    setState(() {
+      _verticalBytes = null;
+      _verticalAsset = '';
+      _verticalDirty = false;
+      _verticalCleared = true;
+    });
   }
 
   Future<void> _loadPictures() async {
@@ -374,6 +482,9 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
         accent: _accent,
         pictures: pictures,
         syncPhotos: _photosReady,
+        verticalArtBytes: _verticalDirty ? _verticalBytes : null,
+        clearVerticalArt: _verticalCleared,
+        syncVerticalArt: _verticalReady,
       );
       if (saved.roomId != null) {
         _roomId = saved.roomId;
@@ -618,6 +729,23 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
             setState(() => _photos[index].place(frame, placement));
           },
         ),
+        const SizedBox(height: 20),
+        _VerticalArtStudio(
+          bytes: _verticalBytes,
+          asset: _verticalAsset,
+          preparing: _preparingVertical || _loadingVerticalArt,
+          onAdd: _pickVerticalArt,
+          onRemove: (_verticalBytes != null || _verticalAsset.isNotEmpty)
+              ? _clearVerticalArt
+              : null,
+        ),
+        if (!_loadingVerticalArt && !_verticalReady) ...[
+          const SizedBox(height: 12),
+          Text(
+            PartnerMessages.roomVerticalArtNotLoaded,
+            key: PartnerKeys.roomVerticalNotLoaded,
+          ),
+        ],
         if (!_loadingSavedPhotos && !_photosReady) ...[
           const SizedBox(height: 12),
           Text(
@@ -635,13 +763,115 @@ class _PartnerRoomFormState extends ConsumerState<PartnerRoomForm> {
         const SizedBox(height: 16),
         FilledButton(
           key: PartnerKeys.agendaSaveRoom,
-          onPressed: _busy || _preparingPhotos || _loadingSavedPhotos
+          onPressed:
+              _busy ||
+                  _preparingPhotos ||
+                  _loadingSavedPhotos ||
+                  _preparingVertical ||
+                  _loadingVerticalArt
               ? null
               : _save,
           child: const Text(PartnerMessages.saveRoom),
         ),
         ],
       ),
+    );
+  }
+}
+
+/// Prévia da arte vertical na faixa 112×317 do card da Home.
+class _VerticalArtStudio extends StatelessWidget {
+  const _VerticalArtStudio({
+    required this.bytes,
+    required this.asset,
+    required this.preparing,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final Uint8List? bytes;
+  final String asset;
+  final bool preparing;
+  final VoidCallback onAdd;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final hasArt = bytes != null || asset.isNotEmpty;
+    return Column(
+      key: PartnerKeys.roomVerticalArt,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          PartnerMessages.roomVerticalArt,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          PartnerMessages.roomVerticalArtBody,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          key: PartnerKeys.roomVerticalPreview,
+          width: 112,
+          height: 317,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: ColoredBox(
+              color: scheme.surfaceContainerHighest,
+              child: preparing
+                  ? const Center(child: CircularProgressIndicator())
+                  : bytes != null
+                  ? Image.memory(bytes!, fit: BoxFit.cover)
+                  : asset.startsWith('assets/')
+                  ? Image.asset(
+                      asset,
+                      package: 'scapematch',
+                      fit: BoxFit.cover,
+                    )
+                  : Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(
+                          PartnerMessages.roomVerticalArtEmpty,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton(
+              key: PartnerKeys.roomVerticalAdd,
+              onPressed: preparing ? null : onAdd,
+              child: Text(
+                hasArt
+                    ? PartnerMessages.roomVerticalArtReplace
+                    : PartnerMessages.roomVerticalArtAdd,
+              ),
+            ),
+            if (onRemove != null)
+              TextButton(
+                key: PartnerKeys.roomVerticalRemove,
+                onPressed: preparing ? null : onRemove,
+                child: const Text(PartnerMessages.roomVerticalArtRemove),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

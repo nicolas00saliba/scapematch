@@ -25,6 +25,8 @@ class EscapeRoom {
     this.pictures = const [],
     this.photoAssets = const [],
     this.photoUrls = const [],
+    this.verticalImagePath = '',
+    this.verticalImageUrl = '',
     this.pricePublished = true,
     this.logoAsset = '',
     this.logoOnDark = false,
@@ -74,6 +76,14 @@ class EscapeRoom {
   /// privado). A primeira é a capa. Vazio, ou URL que não carrega, cai no tema.
   final List<String> photoUrls;
 
+  /// Caminho da arte vertical 9:16. `assets/...` ou objeto do bucket
+  /// `room-photos`. Vazio: o card do grupo usa a foto padrão.
+  final String verticalImagePath;
+
+  /// URL assinada da arte vertical, quando [verticalImagePath] é do bucket.
+  /// Vazio quando o caminho é um asset local ou a sala não tem arte vertical.
+  final String verticalImageUrl;
+
   /// Logo oficial da casa, para o detalhe da sala.
   final String logoAsset;
 
@@ -104,6 +114,8 @@ class EscapeRoom {
     int? accent,
     List<RoomPicture>? pictures,
     List<String>? photoUrls,
+    String? verticalImagePath,
+    String? verticalImageUrl,
   }) {
     return EscapeRoom(
       id: id,
@@ -122,6 +134,8 @@ class EscapeRoom {
       pictures: pictures ?? this.pictures,
       photoAssets: photoAssets,
       photoUrls: photoUrls ?? this.photoUrls,
+      verticalImagePath: verticalImagePath ?? this.verticalImagePath,
+      verticalImageUrl: verticalImageUrl ?? this.verticalImageUrl,
       pricePublished: pricePublished,
       logoAsset: logoAsset,
       logoOnDark: logoOnDark,
@@ -148,6 +162,8 @@ class EscapeRoom {
       pictures: pictures,
       photoAssets: photoAssets,
       photoUrls: photoUrls,
+      verticalImagePath: verticalImagePath,
+      verticalImageUrl: verticalImageUrl,
       pricePublished: pricePublished,
       logoAsset: logoAsset,
       logoOnDark: logoOnDark,
