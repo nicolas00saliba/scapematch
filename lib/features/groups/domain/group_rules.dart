@@ -253,10 +253,7 @@ class GroupRules {
     );
   }
 
-  /// 24 h antes do início, quando o grupo nasce com essa folga.
-  static const closeLead = Duration(hours: 24);
-
-  /// 1 h antes do início, quando falta menos de [closeLead] para a sessão.
+  /// 1 h antes do início. É o prazo padrão para o grupo atingir o mínimo.
   static const shortCloseLead = Duration(hours: 1);
 
   /// Lembrete "em até 24 h". O piso é [reminder2h], não a janela de reembolso.
@@ -267,17 +264,13 @@ class GroupRules {
 
   /// Prazo para atingir o mínimo. Nunca fica no passado.
   ///
-  /// Com mais de 24 h de antecedência, o prazo é 24 h antes. Com mais de
-  /// 1 h e até 24 h, é 1 h antes. Com 1 h ou menos, o prazo é o início:
-  /// a reserva entra assim mesmo e o grupo não nasce já cancelado.
+  /// Com mais de 1 h de antecedência, o prazo é 1 h antes do início.
+  /// Com 1 h ou menos, o prazo é o início: a reserva entra assim mesmo
+  /// e o grupo não nasce já cancelado.
   static DateTime closeDeadline({
     required DateTime startsAt,
     required DateTime now,
   }) {
-    final dayBefore = startsAt.subtract(closeLead);
-    if (dayBefore.isAfter(now)) {
-      return dayBefore;
-    }
     final hourBefore = startsAt.subtract(shortCloseLead);
     if (hourBefore.isAfter(now)) {
       return hourBefore;

@@ -414,6 +414,31 @@ abstract final class GroupMessages {
   static const leftBanner = 'Você já saiu deste grupo';
   static const cancelledBanner =
       'O organizador cancelou este grupo. Quem estava inscrito recebe reembolso integral.';
+
+  static const missedCloseReason = 'O grupo não confirmou a tempo';
+
+  static const cancelledOtherBanner =
+      'Este grupo foi cancelado. Quem pagou recebe reembolso integral.';
+
+  /// Faixa do grupo cancelado, pelo motivo gravado em `cancel_reason`.
+  static String cancelledBannerFor(String cancelReason) {
+    final reason = cancelReason.trim();
+    if (reason == missedCloseReason) {
+      return missedCloseBanner;
+    }
+    if (reason.isEmpty || reason == 'organizer') {
+      return cancelledBanner;
+    }
+    return cancelledOtherBanner;
+  }
+
+  static String minimumAboveRoom({
+    required int chosen,
+    required int roomMinimum,
+  }) {
+    return 'O mínimo deste grupo ($chosen) é maior que o mínimo da sala ($roomMinimum). '
+        'O grupo só confirma com $chosen pessoas.';
+  }
   static const linkCopied = 'Link do grupo copiado.';
   static const inviteBecameFull =
       'O grupo lotou antes de você entrar. A vaga não ficou sua.';
@@ -431,7 +456,7 @@ abstract final class GroupMessages {
 
   static const readyToReserve = 'Pronto para reservar';
   static const missedCloseBanner =
-      'O grupo não atingiu o mínimo até o prazo e foi cancelado. O reembolso simulado é integral.';
+      'O grupo não atingiu o mínimo até o prazo e foi cancelado. Quem pagou recebe reembolso integral.';
   static const waitlistJoin = 'Entrar na lista de espera';
   static const waitlistAccept = 'Aceitar a vaga';
   static const waitlistDecline = 'Recusar a vaga';

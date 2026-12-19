@@ -169,6 +169,45 @@ export async function expireUnconfirmedGroups(admin: Admin): Promise<string[]> {
   );
 }
 
+/// Cobranças ainda pagas em grupo já cancelado. O cron tenta de novo
+/// quando o estorno da rodada anterior falhou.
+export async function retryCancelledPaidCharges(
+  admin: Admin,
+  pagbank: PagBankProvider,
+): Promise<void> {
+  if (typeof admin?.from !== "function") return;
+  const { data, error } = await admin
+    .from("payment_charges")
+    .select("id, group_id, created_at, groups!inner(cancelled_at)")
+    .eq("status", "paid")
+    .not("groups.cancelled_at", "is", null)
+    .order("created_at", { ascending: true })
+    .limit(40);
+  if (error) {
+    console.error("release-charges", { group_id: "", charge_id: "" });
+    logCaught("release-charges", error);
+    return;
+  }
+  if (!Array.isArray(data)) return;
+  const seen = new Set<string>();
+  for (const row of data) {
+    const chargeId = (row as { id?: unknown }).id;
+    const groupId = (row as { group_id?: unknown }).group_id;
+    if (typeof groupId !== "string" || groupId.length === 0) continue;
+    if (seen.has(groupId)) continue;
+    seen.add(groupId);
+    try {
+      await settleGroup(admin, pagbank, groupId);
+    } catch (caught) {
+      console.error("release-charges", {
+        group_id: groupId,
+        charge_id: typeof chargeId === "string" ? chargeId : "",
+      });
+      logCaught("release-charges", caught);
+    }
+  }
+}
+
 /// Varre autorizações ainda abertas. O cron de reconcile chama isto.
 /// Um grupo que falha não impede o próximo.
 export async function settleAuthorizedCards(

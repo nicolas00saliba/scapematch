@@ -12,6 +12,7 @@ import { processMemberRefunds } from "../_shared/member_refund.ts";
 import { pollPendingPagBankCharges } from "../_shared/charge_notice.ts";
 import {
   expireUnconfirmedGroups,
+  retryCancelledPaidCharges,
   settleAuthorizedCards,
   settleGroup,
 } from "../_shared/settle_group.ts";
@@ -62,6 +63,7 @@ export async function handleReconcile(
       }
     }
     await settleAuthorizedCards(admin, pagbank);
+    await retryCancelledPaidCharges(admin, pagbank);
     await processMemberRefunds(admin, pagbank);
     await pollPendingPagBankCharges(admin, pagbank, Deno.env);
     await retryPendingCustodyReleases(admin, pagbank);
