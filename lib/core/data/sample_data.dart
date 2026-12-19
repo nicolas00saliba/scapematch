@@ -79,6 +79,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -25.4456229,
     -49.2701361,
     logoAsset: _asset('ninja', 'logo.png'),
+    coverImagePath: _cover('ninja'),
     website: 'https://ninjaescaperoom.com.br/',
   );
   final minos = _house(
@@ -90,6 +91,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -25.4406100,
     -49.2746436,
     logoAsset: _asset('minos', 'logo.png'),
+    coverImagePath: _cover('minos'),
     website: 'https://www.minosescaperoom.com.br/curitiba',
   );
   final puzzle = _house(
@@ -102,6 +104,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -49.2749104,
     logoAsset: _asset('puzzle', 'logo.png'),
     logoOnDark: true,
+    coverImagePath: _cover('puzzle'),
     website: 'https://www.puzzleroom.com.br/cenarios-curitiba/',
   );
   final synapse = _house(
@@ -113,6 +116,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -24.1406502,
     -49.8320539,
     logoAsset: _asset('synapse', 'logo.png'),
+    coverImagePath: _cover('synapse'),
     website: 'https://synapseescaperoom.com.br/room-lista.php',
   );
   final fabrica = _house(
@@ -125,6 +129,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -51.2031618,
     logoAsset: _asset('fabrica', 'logo.png'),
     logoOnDark: true,
+    coverImagePath: _cover('fabrica'),
     website: 'https://fabricaescape.com.br/',
   );
   final masterFloripa = _house(
@@ -137,6 +142,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -48.5213615,
     logoAsset: _asset('escapemaster', 'logo.png'),
     logoOnDark: true,
+    coverImagePath: _cover('escapemaster'),
     website: 'https://escapemaster.com.br/',
   );
   final masterSantaCruz = _house(
@@ -149,6 +155,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -52.4096451,
     logoAsset: _asset('escapemaster', 'logo.png'),
     logoOnDark: true,
+    coverImagePath: _cover('escapemaster'),
     website: 'https://escapemaster.com.br/',
   );
   final elementar = _house(
@@ -161,6 +168,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     -53.8013234,
     logoAsset: _asset('elementar', 'logo.png'),
     logoOnDark: true,
+    coverImagePath: _cover('elementar'),
     website: 'https://www.elementarescaperoom.com.br/',
   );
 
@@ -923,6 +931,7 @@ EscapeHouse _house(
   String logoAsset = '',
   bool logoOnDark = false,
   String website = '',
+  String coverImagePath = '',
 }) {
   return EscapeHouse(
     id: id,
@@ -935,8 +944,11 @@ EscapeHouse _house(
     logoAsset: logoAsset,
     logoOnDark: logoOnDark,
     website: website,
+    coverImagePath: coverImagePath,
   );
 }
+
+String _cover(String house) => 'assets/images/venues/$house-cover.jpg';
 
 EscapeRoom _room(
   String id,

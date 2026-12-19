@@ -293,4 +293,18 @@ class _Desk implements PartnerDesk {
     required String houseId,
     required String groupId,
   }) => throw UnimplementedError();
+
+  @override
+  Future<String?> saveVenueCover({
+    required String houseId,
+    required Uint8List jpeg,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<String?> clearVenueCover({required String houseId}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Uint8List?> loadVenueCoverBytes({required String houseId}) =>
+      throw UnimplementedError();
 }

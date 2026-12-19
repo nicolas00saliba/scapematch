@@ -258,3 +258,7 @@ echo "profile avatars ok"
 # supabase/migrations/20261218203000_offstation_adrena.sql
 run -f "$root/tests/offstation_calendar.sql"
 echo "offstation calendar ok"
+
+# supabase/migrations/20261219220000_venue_covers.sql
+run -f "$root/tests/venue_covers.sql"
+echo "venue covers ok"
