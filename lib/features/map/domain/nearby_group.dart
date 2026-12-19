@@ -3,7 +3,7 @@ import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_phase.dart';
 
-/// Um grupo se formando, com a distância até a pessoa.
+/// Um grupo aberto para entrada, com a distância até a pessoa.
 class NearbyGroup {
   const NearbyGroup({
     required this.group,
@@ -18,7 +18,25 @@ class NearbyGroup {
   GeoPoint get point => GeoPoint(house.latitude, house.longitude);
 }
 
-/// Grupos na fase “se formando”, dentro do raio, do mais perto ao mais longe.
+/// Grupo que o mapa ainda pode oferecer: formando ou confirmado com vaga.
+///
+/// Entra quem está em [GroupPhase.forming] ou [GroupPhase.readyToReserve],
+/// sem cancelamento, com sessão futura e pelo menos uma vaga livre.
+bool isOpenForNearbyMap(Group group, DateTime now) {
+  if (group.isCancelled) {
+    return false;
+  }
+  if (!now.isBefore(group.startsAt)) {
+    return false;
+  }
+  if (group.openSeats < 1 || group.isFull) {
+    return false;
+  }
+  final phase = group.phaseAt(now);
+  return phase == GroupPhase.forming || phase == GroupPhase.readyToReserve;
+}
+
+/// Grupos com vaga aberta, dentro do raio, do mais perto ao mais longe.
 List<NearbyGroup> formingWithinRadius({
   required List<Group> groups,
   required List<EscapeHouse> houses,
@@ -29,7 +47,7 @@ List<NearbyGroup> formingWithinRadius({
   final byHouse = {for (final house in houses) house.id: house};
   final nearby = <NearbyGroup>[];
   for (final group in groups) {
-    if (group.phaseAt(now) != GroupPhase.forming) {
+    if (!isOpenForNearbyMap(group, now)) {
       continue;
     }
     final house = byHouse[group.houseId];
@@ -49,22 +67,22 @@ List<NearbyGroup> formingWithinRadius({
   return nearby;
 }
 
-/// Cidade com grupo se formando cujo centro fica mais perto da pessoa.
+/// Cidade com grupo aberto para entrada cujo centro fica mais perto da pessoa.
 ///
-/// Nulo quando nenhuma cidade tem grupo se formando.
+/// Nulo quando nenhuma cidade tem grupo com vaga no mesmo critério do mapa.
 String? nearestCityWithFormingGroups({
   required GeoPoint origin,
   required Map<String, GeoPoint> centers,
   required Iterable<Group> groups,
   required DateTime now,
 }) {
-  final formingCities = <String>{
+  final openCities = <String>{
     for (final group in groups)
-      if (group.phaseAt(now) == GroupPhase.forming) group.cityId,
+      if (isOpenForNearbyMap(group, now)) group.cityId,
   };
   String? best;
   var bestKm = double.infinity;
-  for (final cityId in formingCities) {
+  for (final cityId in openCities) {
     final center = centers[cityId];
     if (center == null) {
       continue;

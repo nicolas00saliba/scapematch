@@ -736,9 +736,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          nearby.isEmpty
-              ? LiveMapMessages.emptyRadius
-              : '${nearby.length} ${nearby.length == 1 ? 'grupo se formando' : 'grupos se formando'}',
+          LiveMapMessages.nearbyCount(nearby.length),
           key: nearby.isEmpty ? AppKeys.nearEmpty : null,
           style: Theme.of(context).textTheme.titleMedium
               ?.copyWith(fontWeight: FontWeight.w800),
