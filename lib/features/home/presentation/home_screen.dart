@@ -34,9 +34,10 @@ class HomeScreen extends ConsumerWidget {
     final desktop = isScapeDesktop(context);
     final showPromos = ref.watch(visiblePromoFlyersProvider).isNotEmpty;
     final showLaunch = ref.watch(storeLaunchVisibleProvider);
-    // No site a faixa substitui os 60px do selo de demonstração.
-    // No celular ela entra no lugar do respiro de 8px e dos vãos de 6px,
-    // para promoções continuarem aparecendo na primeira tela.
+    // O cartão das lojas fica separado do cabeçalho por
+    // [StoreLaunchBanner.headerGap]. No celular os vãos de 6px do selo
+    // de demonstração continuam fechados, para as promoções caberem
+    // na primeira tela.
     // Até 1280 a Home continua na largura da janela: a primeira fileira
     // de grupos precisa caber sem rolar. Acima disso, a coluna para em
     // [AppScaffold.listingMax] e fica no centro.
@@ -58,7 +59,7 @@ class HomeScreen extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   16,
-                  showLaunch && !desktop ? 0 : 8,
+                  showLaunch ? StoreLaunchBanner.headerGap : 8,
                   16,
                   0,
                 ),
