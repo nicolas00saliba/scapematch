@@ -25,6 +25,27 @@ import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dar
 import 'package:scapematch_parceiro/features/partner/domain/partner_statement.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+String? _recapStatus(Object? raw, {bool photo = false}) {
+  if (raw is! Map) {
+    return 'Não foi possível lançar o resultado.';
+  }
+  final status = raw['status'];
+  if (status == 'saved') {
+    return null;
+  }
+  return switch (status) {
+    'cancelled' => 'Grupo cancelado não recebe resultado.',
+    'session_not_started' => 'A sessão ainda não começou.',
+    'no_checkin' =>
+      'Confirme o check-in de quem veio antes de lançar o resultado.',
+    'invalid_time' => 'O tempo fica entre 1 segundo e a duração da sala.',
+    'forbidden' => 'Sua conta não lança o resultado desta casa.',
+    _ => photo
+        ? 'O tempo entrou, mas a foto não.'
+        : 'Não foi possível lançar o resultado.',
+  };
+}
+
 String _cancelError(String text) {
   final lower = text.toLowerCase();
   if (lower.contains('pgrst202') || lower.contains('could not find')) {
@@ -429,6 +450,136 @@ class SupabasePartnerRepository implements PartnerDesk {
       return const SessionCheckinRejected(
         'Não foi possível confirmar o comparecimento.',
       );
+    }
+  }
+
+  @override
+  Future<CheckinRedeemResult> redeemCheckin({
+    required String houseId,
+    required String code,
+  }) async {
+    try {
+      final raw = await scapeSupabase.rpc(
+        'redeem_checkin_code',
+        params: {'p_code': code},
+      );
+      if (raw is! Map) {
+        return const CheckinRedeemResult(CheckinRedeemStatus.failed);
+      }
+      return CheckinRedeemResult(
+        checkinRedeemStatusFrom(raw['status'] as String?),
+        playerName: raw['player_name'] as String?,
+      );
+    } on PostgrestException {
+      return const CheckinRedeemResult(CheckinRedeemStatus.failed);
+    }
+  }
+
+  @override
+  Future<String?> recordSessionRecap({
+    required String houseId,
+    required String groupId,
+    required int elapsedSeconds,
+    required bool escaped,
+    Uint8List? photoJpeg,
+  }) async {
+    try {
+      final raw = await scapeSupabase.rpc(
+        'record_session_recap',
+        params: {
+          'p_group_id': groupId,
+          'p_elapsed_seconds': elapsedSeconds,
+          'p_escaped': escaped,
+        },
+      );
+      final saved = _recapStatus(raw);
+      if (saved != null) {
+        return saved;
+      }
+      if (photoJpeg == null) {
+        return null;
+      }
+      final path = '$houseId/$groupId.jpg';
+      await scapeSupabase.storage.from('session-photos').uploadBinary(
+        path,
+        photoJpeg,
+        fileOptions: const FileOptions(
+          upsert: true,
+          contentType: 'image/jpeg',
+        ),
+      );
+      final photo = await scapeSupabase.rpc(
+        'attach_session_photo',
+        params: {'p_group_id': groupId},
+      );
+      return _recapStatus(photo, photo: true);
+    } on PostgrestException catch (error) {
+      final text = error.message.toLowerCase();
+      if (text.contains('not owner') || text.contains('sem permissão')) {
+        return 'Sua conta não lança o resultado desta casa.';
+      }
+      return 'Não foi possível lançar o resultado.';
+    } on Object {
+      return 'Não foi possível lançar o resultado.';
+    }
+  }
+
+  @override
+  Future<SessionRecapDraft?> loadSessionRecap({
+    required String houseId,
+    required String groupId,
+  }) async {
+    try {
+      final raw = await scapeSupabase.rpc(
+        'house_session_recap',
+        params: {'p_group_id': groupId},
+      );
+      if (raw is! Map || raw['status'] == 'empty') {
+        return null;
+      }
+      final seconds = raw['elapsed_seconds'];
+      return SessionRecapDraft(
+        elapsedSeconds: seconds is int
+            ? seconds
+            : seconds is num
+            ? seconds.toInt()
+            : int.tryParse('$seconds'),
+        escaped: raw['escaped'] is bool ? raw['escaped'] as bool : null,
+        hasPhoto: raw['has_photo'] == true,
+      );
+    } on PostgrestException {
+      return null;
+    }
+  }
+
+  @override
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
+  }) async {
+    try {
+      final raw = await scapeSupabase.rpc(
+        'clear_session_photo',
+        params: {'p_group_id': groupId},
+      );
+      final blocked = _recapStatus(raw);
+      if (blocked != null) {
+        return blocked;
+      }
+      try {
+        await scapeSupabase.storage.from('session-photos').remove([
+          '$houseId/$groupId.jpg',
+        ]);
+      } on Object {
+        // A reserva já não aponta para a foto. O arquivo órfão não aparece.
+      }
+      return null;
+    } on PostgrestException catch (error) {
+      final text = error.message.toLowerCase();
+      if (text.contains('not owner')) {
+        return 'Sua conta não lança o resultado desta casa.';
+      }
+      return 'Não foi possível tirar a foto.';
     }
   }
 
