@@ -350,14 +350,47 @@ class _OneSeatBanner extends StatelessWidget {
     final call = oneSeatCallFor(group, now);
     if (call == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    // A fileira da Home no site já encosta na dobra de 720 px. O box
+    // com prazo e botão soma mais de 100 px e, depois das 20:00, a
+    // sessão de exemplo muda e um grupo a uma vaga entra nessa fileira.
+    // O selo fica na linha do status que ele substitui. O toque no
+    // cartão abre o grupo.
+    if (dense) {
+      // O mesmo par do botão "Garantir a última vaga". Laranja sobre
+      // petróleo fica em 3,92:1, abaixo dos 4,5:1 do texto pequeno.
+      const background = Color(0xFFF08A4B);
+      const ink = Color(0xFF161513);
+      return DecoratedBox(
+        key: Key('one-seat-${group.id}'),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            OneSeatCall.badge,
+            key: Key('one-seat-badge-${group.id}'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: ink,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+              height: 1.05,
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
-      padding: EdgeInsets.only(top: dense ? 4 : 8),
+      padding: const EdgeInsets.only(top: 8),
       child: Material(
         key: Key('one-seat-${group.id}'),
         color: const Color(0xFF0F4C4A),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(12, dense ? 8 : 10, 12, dense ? 8 : 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -385,7 +418,7 @@ class _OneSeatBanner extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFF08A4B),
                   foregroundColor: const Color(0xFF161513),
-                  minimumSize: Size.fromHeight(dense ? 40 : 44),
+                  minimumSize: const Size.fromHeight(44),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   textStyle: theme.textTheme.labelLarge?.copyWith(
