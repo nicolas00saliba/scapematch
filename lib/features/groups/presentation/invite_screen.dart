@@ -102,6 +102,8 @@ class _InviteBody extends ConsumerWidget {
             GroupMessages.closesAtLabel(formatSession(group.closesAtResolved)),
             key: AppKeys.closeDeadline,
           ),
+          const SizedBox(height: 4),
+          const Text(GroupMessages.closeDeadlineHint),
         ],
         const SizedBox(height: 8),
         Text(

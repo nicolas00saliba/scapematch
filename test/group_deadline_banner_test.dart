@@ -14,12 +14,24 @@ import 'support/pump_app.dart';
 import 'support/sample_clock.dart';
 
 void main() {
-  test('grupo com mais de 24 h fecha 1 h antes da sessão', () {
+  test('grupo fica aberto até o horário de início da sessão', () {
     final now = DateTime(2026, 10, 27, 12);
     final startsAt = now.add(const Duration(hours: 48));
     expect(
       GroupRules.closeDeadline(startsAt: startsAt, now: now),
-      startsAt.subtract(const Duration(hours: 1)),
+      startsAt,
+    );
+    expect(
+      GroupRules.missedMinimum(
+        alreadyCancelled: false,
+        portalOwned: false,
+        filledSpots: 2,
+        minimumSpots: 3,
+        closesAt: startsAt,
+        startsAt: startsAt,
+        now: startsAt,
+      ),
+      isTrue,
     );
   });
 
@@ -54,6 +66,7 @@ void main() {
     expect(find.byType(InviteScreen), findsOneWidget);
     expect(find.byKey(AppKeys.closeDeadline), findsOneWidget);
     expect(find.textContaining('Prazo para confirmar'), findsOneWidget);
+    expect(find.text(GroupMessages.closeDeadlineHint), findsOneWidget);
   });
 
   testWidgets('convite cancelado por prazo não culpa o organizador', (

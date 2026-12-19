@@ -414,14 +414,16 @@ Deno.test("retry acha cobrança paga de grupo cancelado mesmo com mais de 40 pag
   );
 });
 
-Deno.test("migration do prazo troca o corte de 24 h por 1 h", async () => {
+Deno.test("migration do prazo usa o horário de início da sessão", async () => {
   const sql = await Deno.readTextFile(
     new URL(
-      "../../migrations/20261219120000_close_deadline_one_hour.sql",
+      "../../migrations/20261219120000_close_deadline_at_session_start.sql",
       import.meta.url,
     ),
   );
-  assert(sql.includes("starts_at - interval '1 hour'"));
+  assert(sql.includes("v_closes := v_session.starts_at"));
+  assert(sql.includes("set closes_at = starts_at"));
+  assertEquals(sql.includes("interval '1 hour'"), false);
   assertEquals(sql.includes("interval '24 hours'"), false);
   assert(sql.includes("create or replace function public.create_group"));
 });

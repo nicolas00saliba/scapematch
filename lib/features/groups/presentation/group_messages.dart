@@ -573,6 +573,9 @@ abstract final class GroupMessages {
 
   static String closesAtLabel(String when) => 'Prazo para confirmar: $when';
 
+  static const closeDeadlineHint =
+      'O grupo fica aberto até o horário do jogo. Se o mínimo não for atingido até lá, ele é cancelado e quem pagou recebe reembolso automático.';
+
   static String cancelWindowLabel(int hours) {
     return 'Cancelar com $hours h ou mais de antecedência devolve o pagamento simulado. Menos que isso, não.';
   }

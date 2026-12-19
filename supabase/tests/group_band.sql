@@ -109,8 +109,8 @@ begin
   if v_starts - pg_catalog.now() <= interval '24 hours' then
     raise exception 'a sessão da faixa precisa nascer com mais de 24 h';
   end if;
-  if v_closes is distinct from v_starts - interval '1 hour' then
-    raise exception 'grupo com mais de 24 h não fechou 1 h antes % %',
+  if v_closes is distinct from v_starts then
+    raise exception 'grupo com mais de 24 h não usou o início como prazo % %',
       v_closes, v_starts;
   end if;
 end $$;

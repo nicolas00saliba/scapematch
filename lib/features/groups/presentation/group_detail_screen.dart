@@ -366,11 +366,18 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                       if (group.showCloseDeadline(now))
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            GroupMessages.closesAtLabel(
-                              formatSession(group.closesAtResolved),
-                            ),
-                            key: AppKeys.closeDeadline,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                GroupMessages.closesAtLabel(
+                                  formatSession(group.closesAtResolved),
+                                ),
+                                key: AppKeys.closeDeadline,
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(GroupMessages.closeDeadlineHint),
+                            ],
                           ),
                         ),
                       const SizedBox(height: 8),

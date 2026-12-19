@@ -1,7 +1,6 @@
--- O prazo para confirmar o grupo passa a ser 1 h antes do início,
--- mesmo quando a sessão ainda está a mais de 24 h. Grupos abertos
--- que nasceram com o corte antigo de 24 h ganham o prazo novo.
--- Não cria tabela. Não aplicado no remoto.
+-- O prazo para confirmar o grupo é o próprio horário da sessão.
+-- Sem corte de 1 h nem de 24 h. Grupos abertos não confirmados
+-- recebem closes_at = starts_at. Não cria tabela. Não aplicado no remoto.
 
 create or replace function public.create_group(
   p_session_id uuid,
@@ -72,11 +71,7 @@ begin
     raise exception 'note too long' using errcode = '22023';
   end if;
 
-  if v_session.starts_at - interval '1 hour' > pg_catalog.now() then
-    v_closes := v_session.starts_at - interval '1 hour';
-  else
-    v_closes := v_session.starts_at;
-  end if;
+  v_closes := v_session.starts_at;
 
   insert into public.groups (
     city_id, venue_id, room_id, session_id, starts_at,
@@ -107,15 +102,12 @@ revoke all on function public.create_group(uuid, integer, text, integer)
 grant execute on function public.create_group(uuid, integer, text, integer)
   to authenticated, service_role;
 
--- Grupos ainda abertos, sem confirmação, cujo prazo antigo caiu antes
--- de 1 h do início. Quem já passou desse horário novo permanece como está:
--- o cron de expire_unconfirmed_groups trata o prazo vencido.
+-- Grupos ainda abertos, sem confirmação, cuja sessão ainda não começou.
+-- O prazo antigo (24 h ou 1 h antes) passa a ser o horário do jogo.
+-- Sessão já iniciada fica para expire_unconfirmed_groups.
 update public.groups
-set closes_at = starts_at - interval '1 hour'
+set closes_at = starts_at
 where cancelled_at is null
   and confirmed_at is null
-  and starts_at - interval '1 hour' > pg_catalog.now()
-  and (
-    closes_at is null
-    or closes_at < starts_at - interval '1 hour'
-  );
+  and starts_at > pg_catalog.now()
+  and closes_at is distinct from starts_at;

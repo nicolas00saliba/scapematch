@@ -97,7 +97,7 @@ class Group {
   /// Quando o mínimo foi atingido. Não volta atrás se alguém sair depois.
   final DateTime? confirmedAt;
 
-  /// Prazo para atingir [minimumSpots]. Sem data, vale 1 h antes do início.
+  /// Prazo para atingir [minimumSpots]. Sem data, vale o horário de início.
   final DateTime? closesAt;
 
   /// Janela de cancelamento com reembolso, copiada da casa.
@@ -133,9 +133,8 @@ class Group {
 
   bool get isCancelled => cancelledAt != null;
 
-  /// Prazo gravado, ou 1 h antes do início quando o grupo não tem data.
-  DateTime get closesAtResolved =>
-      closesAt ?? startsAt.subtract(GroupRules.shortCloseLead);
+  /// Prazo gravado, ou o horário de início quando o grupo não tem data.
+  DateTime get closesAtResolved => closesAt ?? startsAt;
 
   /// "Faltam X" e o prazo só enquanto o grupo ainda está se formando.
   bool showCloseDeadline(DateTime now) {
