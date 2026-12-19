@@ -254,14 +254,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                     color: status.alertContainer,
                     foreground: status.onAlertContainer,
                     icon: Icons.event_busy,
-                    text:
-                        group.participants.any(
-                          (person) =>
-                              person.refundReason ==
-                              RefundReason.groupDidNotClose,
-                        )
-                        ? GroupMessages.missedCloseBanner
-                        : GroupMessages.cancelledBanner,
+                    text: GroupMessages.cancelledBannerFor(group.cancelReason),
                   ),
                 ],
                 if (me != null && me.occupiesSeat && !group.isCancelled) ...[

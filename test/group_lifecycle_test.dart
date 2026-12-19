@@ -444,7 +444,7 @@ void main() {
   );
 
   test(
-    'a group created inside 24 hours closes one hour before the start',
+    'a group closes one hour before the start, even with more than 24 hours',
     () async {
       final now = sampleNow;
       final database = buildSampleDatabase(now: now);
@@ -507,7 +507,7 @@ void main() {
       );
       expect(
         (far as CreateGroupSuccess).group.closesAt,
-        farStart.subtract(const Duration(hours: 24)),
+        farStart.subtract(const Duration(hours: 1)),
       );
 
       final atDeadline = FakeGroupRepository(

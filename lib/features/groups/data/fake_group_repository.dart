@@ -907,6 +907,7 @@ class FakeGroupRepository implements GroupRepository {
     );
     final updated = current.copyWith(
       cancelledAt: now,
+      cancelReason: 'organizer',
       filledSpots: 0,
       participants: await _closeOccupants(current, outcome),
     );
