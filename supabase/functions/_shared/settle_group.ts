@@ -178,8 +178,10 @@ export async function retryCancelledPaidCharges(
   if (typeof admin?.from !== "function") return;
   const { data, error } = await admin
     .from("payment_charges")
-    .select("id, group_id")
+    .select("id, group_id, created_at, groups!inner(cancelled_at)")
     .eq("status", "paid")
+    .not("groups.cancelled_at", "is", null)
+    .order("created_at", { ascending: true })
     .limit(40);
   if (error) {
     console.error("release-charges", { group_id: "", charge_id: "" });
@@ -195,20 +197,6 @@ export async function retryCancelledPaidCharges(
     if (seen.has(groupId)) continue;
     seen.add(groupId);
     try {
-      const { data: group, error: groupError } = await admin
-        .from("groups")
-        .select("cancelled_at")
-        .eq("id", groupId)
-        .maybeSingle();
-      if (groupError) {
-        console.error("release-charges", {
-          group_id: groupId,
-          charge_id: typeof chargeId === "string" ? chargeId : "",
-        });
-        logCaught("release-charges", groupError);
-        continue;
-      }
-      if (!group?.cancelled_at) continue;
       await settleGroup(admin, pagbank, groupId);
     } catch (caught) {
       console.error("release-charges", {
