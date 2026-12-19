@@ -14,6 +14,7 @@ import 'package:scapematch_parceiro/features/partner/data/partner_repository.dar
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/calendar_connect_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/cancel_guest_button.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/session_recap_form.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_ranking_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_money.dart';
@@ -1603,6 +1604,12 @@ class _SessionSheet extends ConsumerWidget {
                   canMark: started && !group.isCancelled,
                 ),
             if (started && !group.isCancelled) ...[
+              const SizedBox(height: 16),
+              SessionRecapPanel(
+                houseId: snapshot.house.id,
+                groupId: group.id,
+                durationMinutes: group.durationMinutes,
+              ),
               const SizedBox(height: 16),
               SessionTimeLaunch(group: group),
             ],

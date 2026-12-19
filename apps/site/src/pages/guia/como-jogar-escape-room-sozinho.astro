@@ -3,8 +3,8 @@ import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
 import { definicao, faqPage, fraseIrSozinhoBrasil, fraseOndeAcharAbertura, textoAtualizado } from '../../data/seo';
-import { comoJogarSozinho, desambiguacaoMarca, oQueE, oQueEEscapeMatch } from '../../data/perguntas-marca';
-import { modificadoGeo20261218, publicadoGuiaComoJogarSozinho } from '../../../scripts/lastmod.mjs';
+import { comoJogarSozinho, desambiguacaoMarca, ondeAchoGente, oQueE, oQueEEscapeMatch } from '../../data/perguntas-marca';
+import { modificadoGeo20261219, publicadoGuiaComoJogarSozinho } from '../../../scripts/lastmod.mjs';
 
 const titulo = 'Como jogar escape room sozinho?';
 
@@ -14,6 +14,7 @@ const descricao =
 const respostas = [
   comoJogarSozinho,
   oQueEEscapeMatch,
+  ondeAchoGente,
   oQueE,
   ...desambiguacaoMarca,
 ];
@@ -21,7 +22,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaComoJogarSozinho,
-  dateModified: modificadoGeo20261218,
+  dateModified: modificadoGeo20261219,
 };
 ---
 
@@ -53,6 +54,10 @@ const artigo = {
     <section>
       <h2>{oQueEEscapeMatch.pergunta}</h2>
       <p>{oQueEEscapeMatch.resposta}</p>
+    </section>
+    <section>
+      <h2>{ondeAchoGente.pergunta}</h2>
+      <p>{ondeAchoGente.resposta}</p>
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>

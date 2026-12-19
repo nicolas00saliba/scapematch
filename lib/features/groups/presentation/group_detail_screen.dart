@@ -46,6 +46,7 @@ import 'package:scapematch/features/groups/presentation/add_guest_sheet.dart';
 import 'package:scapematch/features/groups/presentation/edit_group_sheet.dart';
 import 'package:scapematch/features/groups/presentation/seat_face.dart';
 import 'package:scapematch/features/home/presentation/home_cache.dart';
+import 'package:scapematch/features/groups/presentation/checkin_pass_card.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
@@ -274,6 +275,11 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                   if (me.payment == PaymentStatus.paid &&
                       me.refund != RefundStatus.refunded)
                     TeamNameSlot(groupId: group.id, canEdit: true),
+                  if (me.payment == PaymentStatus.paid &&
+                      me.refund == RefundStatus.none) ...[
+                    const SizedBox(height: 12),
+                    CheckinPassCard(group: group, seat: me),
+                  ],
                 ],
                 if (_leaveMismatch(me) case final mismatch?) ...[
                   const SizedBox(height: 12),

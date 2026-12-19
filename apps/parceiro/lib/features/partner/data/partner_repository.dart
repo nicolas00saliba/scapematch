@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:dominio/dominio.dart';
+import 'package:scapematch/features/groups/domain/demo_checkin.dart';
 import 'package:scapematch/core/data/fake_database.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
@@ -37,6 +40,33 @@ abstract class PartnerDesk {
     required String houseId,
     required String groupId,
     required String playerId,
+  });
+
+  /// Lê o QR ou o código curto e confirma o comparecimento daquela pessoa.
+  Future<CheckinRedeemResult> redeemCheckin({
+    required String houseId,
+    required String code,
+  });
+
+  /// Tempo, resultado e, se vier, a foto do grupo.
+  /// Nulo quando gravou. A frase pronta quando não deu.
+  Future<String?> recordSessionRecap({
+    required String houseId,
+    required String groupId,
+    required int elapsedSeconds,
+    required bool escaped,
+    Uint8List? photoJpeg,
+  });
+
+  Future<SessionRecapDraft?> loadSessionRecap({
+    required String houseId,
+    required String groupId,
+  });
+
+  /// Tira a foto da reserva. Nulo quando saiu.
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
   });
 
   Future<String?> updatePrice({
@@ -125,7 +155,6 @@ class PartnerRepository implements PartnerDesk {
   final FakeCatalogRepository catalog;
   final FakeDatabase database;
   final Clock clock;
-  final Set<String> _attendance = {};
 
   @override
   Future<PartnerSnapshot> load(
@@ -194,7 +223,7 @@ class PartnerRepository implements PartnerDesk {
       absenceCounts: counts,
       absenceMarks: marks,
       attendanceMarks: {
-        for (final key in _attendance)
+        for (final key in database.sessionCheckins)
           if (houseGroups.any((group) => key.startsWith('${group.id}|'))) key,
       },
       standings: standings,
@@ -335,8 +364,103 @@ class PartnerRepository implements PartnerDesk {
     if (block != null) {
       return SessionCheckinRejected(block);
     }
-    final already = !_attendance.add('$groupId|$playerId');
+    final key = '$groupId|$playerId';
+    final already = database.sessionCheckins.contains(key);
+    database.sessionCheckins.add(key);
     return SessionCheckinRecorded(already: already);
+  }
+
+  @override
+  Future<CheckinRedeemResult> redeemCheckin({
+    required String houseId,
+    required String code,
+  }) async {
+    final decision = decideDemoCheckin(
+      houseId: houseId,
+      rawCode: code,
+      groups: database.groups,
+      checkedIn: database.sessionCheckins,
+    );
+    final key = decision.markKey;
+    if (key != null) {
+      database.sessionCheckins.add(key);
+    }
+    return CheckinRedeemResult(decision.status, playerName: decision.playerName);
+  }
+
+  @override
+  Future<String?> recordSessionRecap({
+    required String houseId,
+    required String groupId,
+    required int elapsedSeconds,
+    required bool escaped,
+    Uint8List? photoJpeg,
+  }) async {
+    final group = _group(houseId, groupId);
+    if (group == null) {
+      return 'Grupo não encontrado nesta casa.';
+    }
+    if (group.isCancelled) {
+      return 'Grupo cancelado não recebe resultado.';
+    }
+    if (clock.now().isBefore(group.startsAt)) {
+      return 'A sessão ainda não começou.';
+    }
+    final came = database.sessionCheckins.any(
+      (key) => key.startsWith('$groupId|'),
+    );
+    if (!came) {
+      return 'Confirme o check-in de quem veio antes de lançar o resultado.';
+    }
+    final limit = group.durationMinutes * 60;
+    if (elapsedSeconds < 1 || elapsedSeconds > limit) {
+      return 'O tempo fica entre 1 segundo e a duração da sala.';
+    }
+    final previous = database.sessionRecaps[groupId];
+    database.sessionRecaps[groupId] = DemoSessionRecap(
+      elapsedSeconds: elapsedSeconds,
+      escaped: escaped,
+      photo: photoJpeg ?? previous?.photo,
+    );
+    return null;
+  }
+
+  @override
+  Future<SessionRecapDraft?> loadSessionRecap({
+    required String houseId,
+    required String groupId,
+  }) async {
+    if (_group(houseId, groupId) == null) {
+      return null;
+    }
+    final recap = database.sessionRecaps[groupId];
+    if (recap == null) {
+      return null;
+    }
+    return SessionRecapDraft(
+      elapsedSeconds: recap.elapsedSeconds,
+      escaped: recap.escaped,
+      hasPhoto: recap.photo != null && recap.photo!.isNotEmpty,
+    );
+  }
+
+  @override
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
+  }) async {
+    if (_group(houseId, groupId) == null) {
+      return 'Grupo não encontrado nesta casa.';
+    }
+    final recap = database.sessionRecaps[groupId];
+    if (recap == null) {
+      return null;
+    }
+    database.sessionRecaps[groupId] = DemoSessionRecap(
+      elapsedSeconds: recap.elapsedSeconds,
+      escaped: recap.escaped,
+    );
+    return null;
   }
 
   @override
@@ -718,4 +842,26 @@ class SessionCheckinRejected extends SessionCheckin {
   const SessionCheckinRejected(this.message);
 
   final String message;
+}
+
+class CheckinRedeemResult {
+  const CheckinRedeemResult(this.status, {this.playerName});
+
+  final CheckinRedeemStatus status;
+  final String? playerName;
+
+  String get message =>
+      checkinRedeemMessage(status, playerName: playerName);
+}
+
+class SessionRecapDraft {
+  const SessionRecapDraft({
+    this.elapsedSeconds,
+    this.escaped,
+    this.hasPhoto = false,
+  });
+
+  final int? elapsedSeconds;
+  final bool? escaped;
+  final bool hasPhoto;
 }

@@ -289,4 +289,16 @@ abstract final class PartnerKeys {
   static const calendarExportLink = Key('calendar-export-link');
   static const calendarUrlError = Key('calendar-url-error');
   static const calendarSyncNow = Key('calendar-sync-now');
+  static const checkinScan = Key('checkin-scan');
+  static const checkinCode = Key('checkin-code');
+  static const checkinSubmit = Key('checkin-submit');
+  static const checkinResult = Key('checkin-result');
+  static const recapMinutes = Key('session-recap-minutes');
+  static const recapSeconds = Key('session-recap-seconds');
+  static const recapEscaped = Key('session-recap-escaped');
+  static const recapMissed = Key('session-recap-missed');
+  static const recapPhoto = Key('session-recap-photo');
+  static const recapClearPhoto = Key('session-recap-clear-photo');
+  static const recapSave = Key('session-recap-save');
+  static const recapError = Key('session-recap-error');
 }

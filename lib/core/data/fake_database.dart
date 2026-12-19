@@ -2,6 +2,7 @@ import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
 import 'package:scapematch/features/cities/domain/city.dart';
+import 'package:scapematch/features/groups/domain/demo_checkin.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 
 /// In-memory store for the sample version of the app.
@@ -28,6 +29,12 @@ class FakeDatabase {
   final List<EscapeRoom> rooms;
   final List<TimeSlot> slots;
   final List<Group> groups;
+
+  /// `grupo|cadeira` com comparecimento confirmado nesta sessão.
+  final Set<String> sessionCheckins = {};
+
+  /// Resultado e foto que a casa lançou, nesta sessão.
+  final Map<String, DemoSessionRecap> sessionRecaps = {};
 
   /// Group ids and participant ids have their own counters.
   ///
