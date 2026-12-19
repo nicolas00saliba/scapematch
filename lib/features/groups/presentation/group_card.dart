@@ -86,8 +86,8 @@ class GroupCard extends StatelessWidget {
                         child: SizedBox(
                           width: coverWidth,
                           child: ScapePhoto(
-                            asset: groupCoverAsset(group),
-                            url: group.coverUrl,
+                            asset: groupCardCover(group).asset,
+                            url: groupCardCover(group).url,
                             semanticLabel: group.roomName,
                           ),
                         ),

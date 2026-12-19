@@ -742,6 +742,8 @@ class FakeGroupRepository implements GroupRepository {
       coverAsset: roomCoverAsset(room),
       photoAssets: room.photoAssets,
       photoUrls: room.photoUrls,
+      verticalImagePath: room.verticalImagePath,
+      verticalImageUrl: room.verticalImageUrl,
       closesAt: GroupRules.closeDeadline(startsAt: slot.startsAt, now: now),
       participants: seated,
     );

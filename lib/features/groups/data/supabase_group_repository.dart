@@ -743,6 +743,9 @@ class SupabaseGroupRepository implements GroupRepository {
         .select('id, name, state_code, state_name')
         .inFilter('id', cityIds.toList());
     final roomPhotos = await photos.forRooms(roomIds);
+    final verticalResolved = await photos.resolvePaths([
+      for (final row in rooms) textOf(row['vertical_image_path']),
+    ]);
     final members = await _memberRows(groupIds);
     final blockedVenues = <String>{
       for (final row in venues)
@@ -754,7 +757,14 @@ class SupabaseGroupRepository implements GroupRepository {
           row['id'] as String: houseFromRow(row),
     };
     final roomById = <String, EscapeRoom>{
-      for (final row in rooms) row['id'] as String: roomFromRow(row),
+      for (final row in rooms)
+        row['id'] as String: roomFromRow(
+          row,
+          verticalImageUrl: resolvedVerticalArt(
+            textOf(row['vertical_image_path']),
+            verticalResolved,
+          ).url,
+        ),
     };
     final cityById = <String, City>{
       for (final row in cities) row['id'] as String: cityFromRow(row),
@@ -830,6 +840,8 @@ class SupabaseGroupRepository implements GroupRepository {
       coverAsset: photos.coverAsset,
       photoAssets: photos.photoAssets,
       photoUrls: photos.photoUrls,
+      verticalImagePath: room?.verticalImagePath ?? '',
+      verticalImageUrl: room?.verticalImageUrl ?? '',
     );
   }
 }

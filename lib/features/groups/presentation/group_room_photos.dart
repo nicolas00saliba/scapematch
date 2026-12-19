@@ -4,6 +4,22 @@ import 'package:scapematch/features/groups/domain/group.dart';
 /// Uma foto da sala no grupo: arquivo local ou URL assinada.
 typedef GroupRoomPhoto = ({String asset, String url});
 
+/// Capa do card de grupo: arte vertical quando existe, senão a foto padrão.
+({String asset, String url}) groupCardCover(Group group) {
+  final verticalAsset = realPhotoAsset(group.verticalImagePath);
+  if (verticalAsset.isNotEmpty) {
+    return (asset: verticalAsset, url: '');
+  }
+  if (group.verticalImageUrl.startsWith('https://')) {
+    return (asset: '', url: group.verticalImageUrl);
+  }
+  final verticalFromUrl = realPhotoAsset(group.verticalImageUrl);
+  if (verticalFromUrl.isNotEmpty) {
+    return (asset: verticalFromUrl, url: '');
+  }
+  return (asset: groupCoverAsset(group), url: group.coverUrl);
+}
+
 /// Capa local da sala. Prefere [Group.coverAsset], depois [Group.photoAssets].
 String groupCoverAsset(Group group) {
   final cover = realPhotoAsset(group.coverAsset);
