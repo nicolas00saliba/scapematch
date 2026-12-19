@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/sharing/external_url_launch.dart';
+import 'package:dominio/dominio.dart';
 import 'package:scapematch_admin/admin_api.dart';
+import 'package:scapematch_admin/admin_fiscal.dart';
 import 'package:scapematch_admin/admin_city_field.dart';
 import 'package:scapematch_admin/admin_confirm.dart';
 import 'package:scapematch_admin/admin_errors.dart';
@@ -34,6 +36,8 @@ class CasaPage extends ConsumerStatefulWidget {
 
 class _CasaPageState extends ConsumerState<CasaPage> {
   VenueProfile? _house;
+  VenueTaxRegistration? _tax;
+  var _taxFailed = false;
   String? _message;
   bool _messageIsError = false;
 
@@ -142,7 +146,19 @@ class _CasaPageState extends ConsumerState<CasaPage> {
       _officialEmail.text = house.officialEmail;
       _officialPhone.text = house.officialPhone;
     }
-    setState(() => _house = house);
+    VenueTaxRegistration? tax = _tax;
+    var taxFailed = false;
+    try {
+      tax = await ref.read(adminApiProvider).venueTax(widget.id);
+    } on Object {
+      taxFailed = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _house = house;
+      _tax = tax;
+      _taxFailed = taxFailed;
+    });
   }
 
   String _labelFor(VenueProfile house) {
@@ -280,6 +296,7 @@ class _CasaPageState extends ConsumerState<CasaPage> {
           '${house.documentKind.toUpperCase()} final ${house.documentLast4} · ${house.phone}',
         ),
         const SizedBox(height: 12),
+        AdminVenueTaxCard(registration: _tax, failed: _taxFailed),
         Wrap(
           spacing: 8,
           runSpacing: 8,

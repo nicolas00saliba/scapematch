@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:dominio/dominio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/features/cities/domain/city.dart';
@@ -96,6 +97,15 @@ abstract class AdminApi {
     required String cityId,
     String? badge,
     String? prefix,
+  });
+  Future<FiscalAttentionBoard> fiscalAttention();
+  Future<VenueTaxRegistration> venueTax(String venueId);
+  Future<IntermediationReport> intermediationReport({
+    required int year,
+    required int month,
+    String? venueId,
+    int limit = intermediationReportPageSize,
+    int offset = 0,
   });
 }
 
@@ -1490,6 +1500,167 @@ class SupabaseAdminApi implements AdminApi {
       ),
     );
   }
+
+  @override
+  Future<FiscalAttentionBoard> fiscalAttention() async {
+    return _fiscalAttention(_map(await _rpc('admin_fiscal_attention')));
+  }
+
+  @override
+  Future<VenueTaxRegistration> venueTax(String venueId) async {
+    final row = _map(await _rpc('admin_venue_tax', {'p_venue_id': venueId}));
+    return VenueTaxRegistration(
+      regime: taxRegimeFromWire(_text(row['regime'])),
+      emitsFullOperationInvoice: row['emits_full_operation_invoice'] == true,
+    );
+  }
+
+  @override
+  Future<IntermediationReport> intermediationReport({
+    required int year,
+    required int month,
+    String? venueId,
+    int limit = intermediationReportPageSize,
+    int offset = 0,
+  }) async {
+    final row = _map(
+      await _rpc('admin_intermediation_report', {
+        'p_year': year,
+        'p_month': month,
+        'p_venue_id': venueId,
+        'p_limit': limit,
+        'p_offset': offset,
+      }),
+    );
+    return IntermediationReport(
+      count: _int(row['count']),
+      rows: [
+        for (final item in _list(row['rows'])) _intermediation(item),
+      ],
+    );
+  }
+}
+
+class FiscalAttentionHouse {
+  const FiscalAttentionHouse({
+    required this.venueId,
+    required this.name,
+    required this.documentKind,
+    required this.documentLast4,
+    required this.regime,
+    required this.emitsFullOperationInvoice,
+    required this.hasFiscalData,
+    required this.reasons,
+  });
+
+  final String venueId;
+  final String name;
+  final String documentKind;
+  final String documentLast4;
+  final TaxRegime regime;
+  final bool emitsFullOperationInvoice;
+  final bool hasFiscalData;
+  final List<String> reasons;
+}
+
+class UninvoicedOperation {
+  const UninvoicedOperation({
+    required this.chargeId,
+    required this.venueId,
+    required this.venueName,
+    required this.paidOn,
+    required this.totalCents,
+    required this.billingType,
+    required this.serviceStatus,
+  });
+
+  final String chargeId;
+  final String venueId;
+  final String venueName;
+  final DateTime paidOn;
+  final int totalCents;
+  final String billingType;
+  final String serviceStatus;
+}
+
+class FiscalAttentionBoard {
+  const FiscalAttentionBoard({
+    required this.houses,
+    required this.operations,
+    required this.operationCount,
+  });
+
+  final List<FiscalAttentionHouse> houses;
+  final List<UninvoicedOperation> operations;
+  final int operationCount;
+}
+
+class IntermediationReport {
+  const IntermediationReport({required this.count, required this.rows});
+
+  final int count;
+  final List<IntermediationOperation> rows;
+
+  bool get truncated => count > rows.length;
+}
+
+FiscalAttentionBoard _fiscalAttention(Map<String, dynamic> row) {
+  return FiscalAttentionBoard(
+    houses: [
+      for (final item in _list(row['houses']))
+        FiscalAttentionHouse(
+          venueId: _text(item['venue_id']),
+          name: _text(item['name']),
+          documentKind: _text(item['document_kind']),
+          documentLast4: _text(item['document_last4']),
+          regime: taxRegimeFromWire(_text(item['regime'])),
+          emitsFullOperationInvoice: item['emits_full_operation_invoice'] == true,
+          hasFiscalData: item['has_fiscal_data'] == true,
+          reasons: _strings(item['reasons']),
+        ),
+    ],
+    operations: [
+      for (final item in _list(row['operations']))
+        UninvoicedOperation(
+          chargeId: _text(item['charge_id']),
+          venueId: _text(item['venue_id']),
+          venueName: _text(item['venue_name']),
+          paidOn: _calendarDay(item),
+          totalCents: _int(item['total_cents']),
+          billingType: _text(item['billing_type']),
+          serviceStatus: _text(item['service_status']),
+        ),
+    ],
+    operationCount: _int(row['operation_count']),
+  );
+}
+
+IntermediationOperation _intermediation(Map<String, dynamic> row) {
+  return IntermediationOperation(
+    venueName: _text(row['venue_name']),
+    documentKind: _text(row['document_kind']),
+    documentNumber: _text(row['document_number']),
+    paidAt: _calendarDay(row),
+    totalCents: _int(row['total_cents']),
+    billingType: _text(row['billing_type']),
+    commissionCents: _int(row['commission_cents']),
+    transferredCents: _int(row['transferred_cents']),
+    commissionSource: _text(row['commission_source'], 'snapshot'),
+  );
+}
+
+DateTime _calendarDay(Map<String, dynamic> row) {
+  final parts = _text(row['paid_on']).split('-');
+  if (parts.length == 3) {
+    final year = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final day = int.tryParse(parts[2]);
+    if (year != null && month != null && day != null) {
+      return DateTime(year, month, day);
+    }
+  }
+  return DateTime.tryParse(_text(row['paid_at']))?.toLocal() ??
+      DateTime(2026, 1, 1);
 }
 
 PartnerInvite _partnerInvite(Map<String, dynamic> row) {
@@ -2445,6 +2616,117 @@ class MemoryAdminApi implements AdminApi {
     return cleaned;
   }
 
+  @override
+  Future<FiscalAttentionBoard> fiscalAttention() async {
+    return FiscalAttentionBoard(
+      operationCount: 1,
+      houses: [
+        FiscalAttentionHouse(
+          venueId: 'casa-pendente',
+          name: 'Casa da Fila',
+          documentKind: 'cnpj',
+          documentLast4: '0199',
+          regime: TaxRegime.naoInformado,
+          emitsFullOperationInvoice: false,
+          hasFiscalData: false,
+          reasons: ['regime_nao_informado'],
+        ),
+        FiscalAttentionHouse(
+          venueId: 'casa-joao',
+          name: 'Sala do João',
+          documentKind: 'cpf',
+          documentLast4: '4705',
+          regime: TaxRegime.cpf,
+          emitsFullOperationInvoice: false,
+          hasFiscalData: false,
+          reasons: ['regime_cpf', 'sem_cnpj_sem_dados_fiscais'],
+        ),
+      ],
+      operations: [
+        UninvoicedOperation(
+          chargeId: 'cobranca-sem-nota',
+          venueId: 'casa-joao',
+          venueName: 'Sala do João',
+          paidOn: DateTime(2026, 12, 4),
+          totalCents: 9000,
+          billingType: 'PIX',
+          serviceStatus: 'sem_emissao',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<VenueTaxRegistration> venueTax(String venueId) async {
+    final known = houses.any((house) => house.id == venueId);
+    if (!known && venueId != 'casa-joao') {
+      throw const AdminRejected('casa nao encontrada');
+    }
+    if (venueId == 'casa-ninja') {
+      return const VenueTaxRegistration(
+        regime: TaxRegime.simplesHibrido,
+        emitsFullOperationInvoice: true,
+      );
+    }
+    return defaultVenueTaxRegistration;
+  }
+
+  @override
+  Future<IntermediationReport> intermediationReport({
+    required int year,
+    required int month,
+    String? venueId,
+    int limit = intermediationReportPageSize,
+    int offset = 0,
+  }) async {
+    final rows = <({String venueId, IntermediationOperation op})>[
+      (
+        venueId: 'casa-ninja',
+        op: IntermediationOperation(
+          venueName: 'Ninja Escape',
+          documentKind: 'cnpj',
+          documentNumber: '12345678000190',
+          paidAt: DateTime(2026, 12, 3),
+          totalCents: 16000,
+          billingType: 'PIX',
+          commissionCents: 4000,
+          transferredCents: 12000,
+          commissionSource: 'ledger',
+        ),
+      ),
+      (
+        venueId: 'casa-joao',
+        op: IntermediationOperation(
+          venueName: 'Sala do João',
+          documentKind: 'cpf',
+          documentNumber: '39053344705',
+          paidAt: DateTime(2026, 12, 10),
+          totalCents: 8000,
+          billingType: 'CREDIT_CARD',
+          commissionCents: 2000,
+          transferredCents: 6000,
+          commissionSource: 'snapshot',
+        ),
+      ),
+    ];
+    final visible = [
+      for (final row in rows)
+        if (row.op.paidAt.year == year &&
+            row.op.paidAt.month == month &&
+            (venueId == null || venueId.isEmpty || row.venueId == venueId))
+          row.op,
+    ];
+    final start = offset < 0 ? 0 : offset;
+    if (start >= visible.length || limit < 1) {
+      return IntermediationReport(count: visible.length, rows: const []);
+    }
+    final end = start + limit;
+    return IntermediationReport(
+      count: visible.length,
+      rows: visible.sublist(start, end > visible.length ? visible.length : end),
+    );
+  }
+
   void _note(String action, String id, String after) {
     audits.add(
       AuditRow(
@@ -2463,6 +2745,11 @@ Map<String, dynamic> _map(Object? value) {
   if (value is Map<String, dynamic>) return value;
   if (value is Map) return Map<String, dynamic>.from(value);
   return {};
+}
+
+List<String> _strings(Object? value) {
+  if (value is! List) return const [];
+  return [for (final item in value) item.toString()];
 }
 
 List<Map<String, dynamic>> _list(Object? value) {
