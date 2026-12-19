@@ -119,7 +119,6 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
     meetup,
     'https://linktr.ee/escapematch',
   ]);
-  assert.equal(organizacao.sameAs.some((url) => url.includes('chat.whatsapp.com')), false);
   assert.deepEqual(aplicativo.sameAs, [
     'https://escapematch.com.br/',
     'https://www.instagram.com/escapematch/',
