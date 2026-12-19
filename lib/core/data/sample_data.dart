@@ -27,6 +27,8 @@ const demoPriceCents = 10000;
 String _asset(String house, String file) =>
     'assets/demo/parceiros/$house/$file';
 
+String _vertical(String file) => 'assets/demo/parceiros/verticais/$file';
+
 FakeDatabase buildSampleDatabase({required DateTime now}) {
   final schedule = _SampleSchedule(now);
   final curitiba = _city(SampleIds.curitiba, 'Curitiba', 'PR', 'Paraná');
@@ -183,6 +185,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('ninja', 'missao-ninja.jpg')],
+    verticalImagePath: _vertical('ninja-missao-ninja-storage-vertical.jpg'),
   );
   final sayonara = _room(
     'room-cwb-lab',
@@ -207,6 +210,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('ninja', 'yakuza.jpg')],
+    verticalImagePath: _vertical('ninja-incriminados-pela-yakuza-vertical.jpg'),
   );
   // A faixa de jogadores da Minos não está no site. 8 e 6 cabem nos grupos
   // de exemplo e ficam registrados como demonstração.
@@ -221,6 +225,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('minos', 'andy.jpg')],
+    verticalImagePath: _vertical('minos-viagem-ao-quarto-de-andy-vertical.jpg'),
   );
   final billy = _room(
     'room-cwb-engrenagem',
@@ -233,6 +238,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('minos', 'billy.jpg')],
+    verticalImagePath: _vertical('minos-o-retorno-de-billy-vertical.jpg'),
   );
   final freak = _room(
     'room-cwb-tumba',
@@ -245,6 +251,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('minos', 'freak.jpg')],
+    verticalImagePath: _vertical('minos-freak-circus-vertical.jpg'),
   );
   final colecionador = _room(
     'room-cwb-colecionador',
@@ -257,6 +264,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 3,
     photoAssets: [_asset('puzzle', 'colecionador.jpg')],
+    verticalImagePath: _vertical('puzzle-o-colecionador-vertical.jpg'),
   );
   final hacker = _room(
     'room-cwb-hacker',
@@ -269,6 +277,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('puzzle', 'hacker.jpg')],
+    verticalImagePath: _vertical('puzzle-hacker-vertical.jpg'),
   );
   final acerto = _room(
     'room-cwb-acerto',
@@ -281,6 +290,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 4,
     photoAssets: [_asset('puzzle', 'acerto.jpg')],
+    verticalImagePath: _vertical('puzzle-acerto-de-contas-vertical.jpg'),
   );
   final russia = _room(
     'room-cwb-russia',
@@ -293,6 +303,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('puzzle', 'logo.png')],
+    verticalImagePath: _vertical('puzzle-operacao-russia-logo-vertical.jpg'),
   );
   final gama = _room(
     'room-apt-gama',
@@ -306,6 +317,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     minimumPlayers: 2,
     priceCents: 8000,
     photoAssets: [_asset('synapse', 'gama-lab.jpg')],
+    verticalImagePath: _vertical('synapse-gama-lab-vertical.jpg'),
   );
   final matrix = _room(
     SampleIds.roomSpIzakaya,
@@ -319,6 +331,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     minimumPlayers: 2,
     priceCents: 7000,
     photoAssets: [_asset('synapse', 'm4tr1x.jpg')],
+    verticalImagePath: _vertical('synapse-m4tr1x-vertical.jpg'),
   );
   final teerrifier = _room(
     'room-apt-teerrifier',
@@ -332,6 +345,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     minimumPlayers: 2,
     priceCents: 12000,
     photoAssets: [_asset('synapse', 'teerrifier.jpg')],
+    verticalImagePath: _vertical('synapse-teerrifier-vertical.jpg'),
   );
   final sequestro = _room(
     'room-apt-sequestro',
@@ -345,6 +359,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     minimumPlayers: 2,
     priceCents: 10000,
     photoAssets: [_asset('synapse', 'logo.png')],
+    verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final experimento = _room(
     'room-apt-experimento',
@@ -357,6 +372,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('synapse', 'logo.png')],
+    verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final reliquias = _room(
     'room-apt-reliquias',
@@ -369,6 +385,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('synapse', 'logo.png')],
+    verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final vector = _room(
     'room-ldn-vector',
@@ -382,6 +399,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     minimumPlayers: 2,
     priceCents: 7500,
     photoAssets: [_asset('fabrica', 'projeto-vector.jpg')],
+    verticalImagePath: _vertical('fabrica-projeto-vector-vertical.jpg'),
   );
   final sertao = _room(
     'room-ldn-sertao',
@@ -395,6 +413,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     minimumPlayers: 2,
     priceCents: 7500,
     photoAssets: [_asset('fabrica', 'crime-no-sertao.jpg')],
+    verticalImagePath: _vertical('fabrica-crime-no-sertao-vertical.jpg'),
   );
   // A Escape Master não publica duração nem faixa. 60 min e estes tetos
   // são de demonstração. O Açougueiro está em breve e não entra.
@@ -409,6 +428,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('escapemaster', 'volaris.jpg')],
+    verticalImagePath: _vertical('escapemaster-operacao-volaris-vertical.jpg'),
   );
   final boateFloripa = _room(
     SampleIds.roomSpCobertura,
@@ -421,6 +441,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('escapemaster', 'boate-319.jpg')],
+    verticalImagePath: _vertical('escapemaster-boate-319-vertical.jpg'),
   );
   final volarisSul = _room(
     'room-scs-volaris',
@@ -433,6 +454,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('escapemaster', 'volaris.jpg')],
+    verticalImagePath: _vertical('escapemaster-operacao-volaris-vertical.jpg'),
   );
   final boateSul = _room(
     'room-scs-boate',
@@ -445,6 +467,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('escapemaster', 'boate-319.jpg')],
+    verticalImagePath: _vertical('escapemaster-boate-319-vertical.jpg'),
   );
   final arquivado = _room(
     SampleIds.roomPoaEstufa,
@@ -458,6 +481,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     minimumPlayers: 2,
     priceCents: 7800,
     photoAssets: [_asset('elementar', 'projeto-arquivado.jpg')],
+    verticalImagePath: _vertical('elementar-projeto-arquivado-vertical.jpg'),
   );
   final selecao = _room(
     'room-sm-selecao',
@@ -471,6 +495,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     minimumPlayers: 2,
     priceCents: 7800,
     photoAssets: [_asset('elementar', 'a-selecao.jpg')],
+    verticalImagePath: _vertical('elementar-a-selecao-vertical.jpg'),
   );
 
   final slotMissaoSoon = schedule.soonSlot('slot-cwb-cofre-sat', missao.id);
@@ -963,6 +988,7 @@ EscapeRoom _room(
   int? minimumPlayers,
   int? priceCents,
   List<String> photoAssets = const [],
+  String verticalImagePath = '',
   Duration cancelWindow = const Duration(hours: 2),
 }) {
   final minimum = minimumPlayers ?? suggestedRoomMinimum(capacity);
@@ -981,6 +1007,7 @@ EscapeRoom _room(
     minimumPlayers: minimum,
     cancelWindow: cancelWindow,
     photoAssets: photoAssets,
+    verticalImagePath: verticalImagePath,
     logoAsset: house.logoAsset,
     logoOnDark: house.logoOnDark,
     rating: demoRoomRating(id),
@@ -1230,6 +1257,8 @@ Group _group({
     coverAsset: roomCoverAsset(room),
     photoAssets: room.photoAssets,
     photoUrls: room.photoUrls,
+    verticalImagePath: room.verticalImagePath,
+    verticalImageUrl: room.verticalImageUrl,
     participants: [
       for (var index = 0; index < names.length; index++)
         Participant(

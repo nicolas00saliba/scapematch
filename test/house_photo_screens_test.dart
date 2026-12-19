@@ -12,6 +12,7 @@ import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/room_card.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/map/domain/nearby_group.dart';
 import 'package:scapematch/features/map/presentation/group_pin_sheet.dart';
 import 'package:scapematch/features/map/presentation/map_pin.dart';
@@ -189,8 +190,9 @@ void main() {
       _app(GroupCard(group: group, onTap: () {}, now: sampleNow)),
     );
     final card = tester.widget<ScapePhoto>(find.byType(ScapePhoto).first);
-    expect(card.url, _cover);
-    expect(card.asset, group.coverAsset);
+    final cover = groupCardCover(group);
+    expect(card.url, cover.url);
+    expect(card.asset, cover.asset);
 
     await tester.pumpWidget(
       _app(

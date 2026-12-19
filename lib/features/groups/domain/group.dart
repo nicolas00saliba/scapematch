@@ -44,6 +44,8 @@ class Group {
     this.coverAsset = '',
     this.photoAssets = const [],
     this.photoUrls = const [],
+    this.verticalImagePath = '',
+    this.verticalImageUrl = '',
     this.houseAcceptsPayment = true,
   });
 
@@ -129,6 +131,12 @@ class Group {
     }
     return '';
   }
+
+  /// Caminho da arte vertical 9:16 da sala. Vazio usa a foto padrão no card.
+  final String verticalImagePath;
+
+  /// URL assinada da arte vertical. Vazio quando o caminho é asset local.
+  final String verticalImageUrl;
 
   /// Falso enquanto a casa não tem conta PagBank.
   final bool houseAcceptsPayment;
@@ -270,6 +278,8 @@ class Group {
     String? coverAsset,
     List<String>? photoAssets,
     List<String>? photoUrls,
+    String? verticalImagePath,
+    String? verticalImageUrl,
     bool? houseAcceptsPayment,
   }) {
     return Group(
@@ -311,6 +321,8 @@ class Group {
       coverAsset: coverAsset ?? this.coverAsset,
       photoAssets: photoAssets ?? this.photoAssets,
       photoUrls: photoUrls ?? this.photoUrls,
+      verticalImagePath: verticalImagePath ?? this.verticalImagePath,
+      verticalImageUrl: verticalImageUrl ?? this.verticalImageUrl,
       houseAcceptsPayment: houseAcceptsPayment ?? this.houseAcceptsPayment,
     );
   }

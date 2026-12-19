@@ -1,5 +1,5 @@
 -- Capa da casa: coluna, CHECK, vitrine, bucket e políticas.
--- supabase/migrations/20261219220000_venue_covers.sql
+-- supabase/migrations/20261219223000_venue_covers.sql
 
 \set ON_ERROR_STOP on
 

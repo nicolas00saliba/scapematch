@@ -19,6 +19,7 @@ import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
+import 'package:scapematch_parceiro/features/partner/data/room_photo_sync.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_statement.dart';
@@ -123,6 +124,9 @@ abstract class PartnerDesk {
     RoomCategory? category,
     List<RoomPicture>? pictures,
     bool syncPhotos = true,
+    Uint8List? verticalArtBytes,
+    bool clearVerticalArt = false,
+    bool syncVerticalArt = true,
   });
 
   /// Fotos já salvas da sala, na ordem de exibição (uma por posição, a mais
@@ -144,6 +148,13 @@ abstract class PartnerDesk {
   /// Bytes da capa enviada nesta sessão (demonstração) ou baixados do
   /// Storage. Nulo quando a capa é asset local ou ainda não existe.
   Future<Uint8List?> loadVenueCoverBytes({required String houseId});
+
+  /// Bytes da arte vertical já salva. Nulo quando a sala não tem arte, o
+  /// caminho é um asset local, ou a leitura falhou sem arquivo.
+  Future<Uint8List?> loadVerticalArt({
+    required String houseId,
+    required String roomId,
+  });
 }
 
 /// Gravou a sala, ou devolveu [error]. [roomId] vem preenchido assim que
@@ -169,6 +180,9 @@ class PartnerRepository implements PartnerDesk {
   final FakeDatabase database;
   final Clock clock;
   final Map<String, Uint8List> _coverBytes = {};
+
+  /// Bytes da arte vertical enviada nesta sessão de demonstração.
+  final _verticalArtBytes = <String, Uint8List>{};
 
   @override
   Future<PartnerSnapshot> load(
@@ -600,6 +614,8 @@ class PartnerRepository implements PartnerDesk {
         coverAsset: roomCoverAsset(room),
         photoAssets: room.photoAssets,
         photoUrls: room.photoUrls,
+        verticalImagePath: room.verticalImagePath,
+        verticalImageUrl: room.verticalImageUrl,
         participants: const [],
       ),
     );
@@ -660,6 +676,9 @@ class PartnerRepository implements PartnerDesk {
     RoomCategory? category,
     List<RoomPicture>? pictures,
     bool syncPhotos = true,
+    Uint8List? verticalArtBytes,
+    bool clearVerticalArt = false,
+    bool syncVerticalArt = true,
   }) async {
     final trimmed = name.trim();
     if (trimmed.length < 2) {
@@ -705,6 +724,13 @@ class PartnerRepository implements PartnerDesk {
           accent: shown,
         ),
       );
+      _applyDemoVerticalArt(
+        roomId: id,
+        houseId: houseId,
+        bytes: verticalArtBytes,
+        clear: clearVerticalArt,
+        sync: syncVerticalArt,
+      );
       return RoomSave(roomId: id);
     }
     final room = database.roomById(roomId);
@@ -725,7 +751,41 @@ class PartnerRepository implements PartnerDesk {
         pictures: syncPhotos ? pictures ?? room.pictures : room.pictures,
       ),
     );
+    _applyDemoVerticalArt(
+      roomId: roomId,
+      houseId: houseId,
+      bytes: verticalArtBytes,
+      clear: clearVerticalArt,
+      sync: syncVerticalArt,
+    );
     return RoomSave(roomId: roomId);
+  }
+
+  void _applyDemoVerticalArt({
+    required String roomId,
+    required String houseId,
+    required Uint8List? bytes,
+    required bool clear,
+    required bool sync,
+  }) {
+    if (!sync) return;
+    final room = database.roomById(roomId);
+    if (room == null) return;
+    if (clear) {
+      _verticalArtBytes.remove(roomId);
+      database.replaceRoom(
+        room.copyWith(verticalImagePath: '', verticalImageUrl: ''),
+      );
+      return;
+    }
+    if (bytes == null || bytes.isEmpty) return;
+    _verticalArtBytes[roomId] = bytes;
+    database.replaceRoom(
+      room.copyWith(
+        verticalImagePath: roomVerticalArtObjectPath(houseId, roomId),
+        verticalImageUrl: '',
+      ),
+    );
   }
 
   @override
@@ -764,6 +824,16 @@ class PartnerRepository implements PartnerDesk {
   @override
   Future<Uint8List?> loadVenueCoverBytes({required String houseId}) async {
     return _coverBytes[houseId];
+  }
+
+  @override
+  Future<Uint8List?> loadVerticalArt({
+    required String houseId,
+    required String roomId,
+  }) async {
+    final room = database.roomById(roomId);
+    if (room == null || room.houseId != houseId) return null;
+    return _verticalArtBytes[roomId];
   }
 
   Group? _group(String houseId, String groupId) {

@@ -27,7 +27,7 @@ const venueVitrineColumns =
 const roomColumns =
     'id, venue_id, name, theme, category, game_type, capacity, '
     'minimum_players, duration_minutes, difficulty, price_cents, '
-    'cancel_window_minutes, accent, featured_rank';
+    'cancel_window_minutes, accent, featured_rank, vertical_image_path';
 
 const sessionColumns = 'id, room_id, starts_at, availability, cancelled_at';
 
@@ -250,6 +250,9 @@ class SupabaseCatalogRepository implements CatalogRepository {
               .inFilter('room_id', roomIds.toList())
               .isFilter('cancelled_at', null);
     final photoUrls = await _photos.forRooms(roomIds);
+    final verticalResolved = await _photos.resolvePaths([
+      for (final row in rooms) textOf(row['vertical_image_path']),
+    ]);
     final built = <EscapeRoom>[
       for (final row in rooms)
         roomFromRow(
@@ -260,6 +263,10 @@ class SupabaseCatalogRepository implements CatalogRepository {
           photoAssets: splitRoomPhotoSources(
             photoUrls[row['id'] as String] ?? const <String>[],
           ).photoAssets,
+          verticalImageUrl: resolvedVerticalArt(
+            textOf(row['vertical_image_path']),
+            verticalResolved,
+          ).url,
         ),
     ];
     final rated = await attachRoomRatings(_client, built);
@@ -388,6 +395,7 @@ EscapeRoom roomFromRow(
   Map<String, dynamic> row, {
   List<String> photoUrls = const [],
   List<String> photoAssets = const [],
+  String verticalImageUrl = '',
 }) {
   return EscapeRoom(
     id: row['id'] as String,
@@ -412,6 +420,8 @@ EscapeRoom roomFromRow(
     featuredRank: optionalRank(row['featured_rank']),
     photoUrls: photoUrls,
     photoAssets: photoAssets,
+    verticalImagePath: textOf(row['vertical_image_path']),
+    verticalImageUrl: verticalImageUrl,
   );
 }
 

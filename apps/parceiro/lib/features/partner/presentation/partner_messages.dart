@@ -96,6 +96,18 @@ abstract final class PartnerMessages {
       'Não foi possível salvar a sala. Tente de novo em instantes.';
   static const roomSavedWithoutPhoto =
       'A sala foi salva, mas a foto não entrou.';
+  static const roomSavedWithoutVerticalArt =
+      'A sala foi salva, mas a arte vertical não entrou.';
+  static const roomVerticalArt = 'Arte vertical do card (9:16)';
+  static const roomVerticalArtBody =
+      'Esta imagem aparece na faixa vertical do card da Home. Mantenha letreiros e o título centralizados, porque a faixa corta as laterais.';
+  static const roomVerticalArtAdd = 'Enviar arte vertical';
+  static const roomVerticalArtReplace = 'Trocar arte vertical';
+  static const roomVerticalArtRemove = 'Remover arte vertical';
+  static const roomVerticalArtEmpty =
+      'Sem arte vertical, o card usa a foto padrão da sala.';
+  static const roomVerticalArtNotLoaded =
+      'Não consegui abrir a arte vertical já salva desta sala. Salvar agora não mexe nela. Feche e abra a sala de novo para editar.';
   static const editRoom = 'Editar sala';
   static const roomName = 'Nome';
   static const roomDuration = 'Duração (minutos)';

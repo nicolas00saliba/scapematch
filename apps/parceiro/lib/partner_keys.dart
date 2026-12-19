@@ -182,6 +182,11 @@ abstract final class PartnerKeys {
   static const roomStory = Key('room-story');
   static const roomAddPhotos = Key('room-add-photos');
   static const roomPhotosNotLoaded = Key('room-photos-not-loaded');
+  static const roomVerticalArt = Key('room-vertical-art');
+  static const roomVerticalPreview = Key('room-vertical-preview');
+  static const roomVerticalAdd = Key('room-vertical-add');
+  static const roomVerticalRemove = Key('room-vertical-remove');
+  static const roomVerticalNotLoaded = Key('room-vertical-not-loaded');
   static const roomExpand = Key('room-expand');
   static const roomFramePreview = Key('room-frame-preview');
   static const roomSimulated = Key('room-simulated');
