@@ -9,6 +9,7 @@ import 'package:scapematch/features/auth/presentation/password_change_dialog.dar
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
+import 'package:scapematch/core/ui/stacked_confirm_actions.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
@@ -1305,18 +1306,22 @@ class _RoomEditorState extends ConsumerState<_RoomEditor> {
         return AlertDialog(
           key: PartnerKeys.removeSlotDialog,
           title: const Text(PartnerMessages.removeSlotTitle),
-          content: Text(PartnerMessages.removeSlotBody(label)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text(PartnerMessages.removeSlotCancel),
-            ),
-            FilledButton(
-              key: PartnerKeys.confirmRemoveSlot,
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text(PartnerMessages.removeSlotConfirm),
-            ),
-          ],
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(PartnerMessages.removeSlotBody(label)),
+              const SizedBox(height: 20),
+              StackedConfirmActions(
+                cancelLabel: PartnerMessages.removeSlotCancel,
+                confirmLabel: PartnerMessages.removeSlotConfirm,
+                destructive: true,
+                confirmKey: PartnerKeys.confirmRemoveSlot,
+                onCancel: () => Navigator.pop(context, false),
+                onConfirm: () => Navigator.pop(context, true),
+              ),
+            ],
+          ),
         );
       },
     );

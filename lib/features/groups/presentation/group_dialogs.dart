@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/stacked_confirm_actions.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 
 Future<bool> showLeaveDialog(
@@ -113,27 +114,23 @@ Future<bool> _showConfirmDialog(
   final result = await showDialog<bool>(
     context: context,
     builder: (context) {
-      final scheme = Theme.of(context).colorScheme;
       return AlertDialog(
         title: Text(title),
-        content: Text(body, key: AppKeys.refundWarning),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(GroupMessages.keepSeatAction),
-          ),
-          FilledButton(
-            key: AppKeys.dialogConfirm,
-            style: destructive
-                ? FilledButton.styleFrom(
-                    backgroundColor: scheme.error,
-                    foregroundColor: scheme.onError,
-                  )
-                : null,
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(confirmLabel),
-          ),
-        ],
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(body, key: AppKeys.refundWarning),
+            const SizedBox(height: 20),
+            StackedConfirmActions(
+              cancelLabel: GroupMessages.keepSeatAction,
+              confirmLabel: confirmLabel,
+              destructive: destructive,
+              onCancel: () => Navigator.pop(context, false),
+              onConfirm: () => Navigator.pop(context, true),
+            ),
+          ],
+        ),
       );
     },
   );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/stacked_confirm_actions.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_units_repository.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_venue_choice.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
@@ -28,18 +29,22 @@ class _PartnerUnitsScreenState extends ConsumerState<PartnerUnitsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(PartnerMessages.removeUnitTitle(venue.name)),
-        content: Text(PartnerMessages.removeUnitBody(venue.cityName)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(PartnerMessages.cancel),
-          ),
-          FilledButton(
-            key: PartnerKeys.partnerConfirmRemoveUnit,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text(PartnerMessages.removeUnit),
-          ),
-        ],
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(PartnerMessages.removeUnitBody(venue.cityName)),
+            const SizedBox(height: 20),
+            StackedConfirmActions(
+              cancelLabel: PartnerMessages.cancel,
+              confirmLabel: PartnerMessages.removeUnit,
+              destructive: true,
+              confirmKey: PartnerKeys.partnerConfirmRemoveUnit,
+              onCancel: () => Navigator.of(context).pop(false),
+              onConfirm: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        ),
       ),
     );
     if (confirmed != true || !mounted) return;

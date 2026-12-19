@@ -122,6 +122,7 @@ abstract final class AppKeys {
   static Key inviteOnCard(String id) => Key('invite-card-$id');
   static const refundWarning = Key('refund-warning');
   static const dialogConfirm = Key('dialog-confirm');
+  static const dialogCancel = Key('dialog-cancel');
   static const confirmedCount = Key('confirmed-count');
   static const countdown = Key('countdown');
   static const priceLabel = Key('price-label');
