@@ -3,6 +3,7 @@ import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 
 /// Cartão visual do convite. [withPhoto] é o cartão que vira PNG.
 class InviteCard extends StatelessWidget {
@@ -102,7 +103,8 @@ class _PosterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final open = group.openSeats;
     final spots = open == 1 ? '1 vaga restante' : '$open vagas restantes';
-    final photo = group.coverAsset.isNotEmpty || group.coverUrl.isNotEmpty;
+    final photo =
+        groupCoverAsset(group).isNotEmpty || group.coverUrl.isNotEmpty;
     return Material(
       color: const Color(0xFFE7E1D6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -144,7 +146,7 @@ class _PosterCard extends StatelessWidget {
             SizedBox(
               height: 168,
               child: ScapePhoto(
-                asset: group.coverAsset,
+                asset: groupCoverAsset(group),
                 url: group.coverUrl,
                 semanticLabel: group.roomName,
               ),

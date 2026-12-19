@@ -189,3 +189,22 @@ class _PhotoRow {
 String _text(Object? value) => value is String ? value : '';
 
 int _int(Object? value) => value is num ? value.toInt() : 0;
+
+/// Separa o que [RoomPhotoUrls.forRooms] devolve.
+///
+/// Caminho `assets/` é arquivo do app. O restante é URL assinada da casa.
+({List<String> photoAssets, List<String> photoUrls}) splitRoomPhotoSources(
+  Iterable<String> paths,
+) {
+  final photoAssets = <String>[];
+  final photoUrls = <String>[];
+  for (final path in paths) {
+    if (path.isEmpty) continue;
+    if (path.startsWith('assets/')) {
+      photoAssets.add(path);
+    } else {
+      photoUrls.add(path);
+    }
+  }
+  return (photoAssets: photoAssets, photoUrls: photoUrls);
+}

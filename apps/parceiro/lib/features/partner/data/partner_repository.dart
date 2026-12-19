@@ -385,7 +385,10 @@ class PartnerRepository implements PartnerDesk {
     if (key != null) {
       database.sessionCheckins.add(key);
     }
-    return CheckinRedeemResult(decision.status, playerName: decision.playerName);
+    return CheckinRedeemResult(
+      decision.status,
+      playerName: decision.playerName,
+    );
   }
 
   @override
@@ -580,6 +583,8 @@ class PartnerRepository implements PartnerDesk {
         cancelWindow: room.cancelWindow,
         streetAddress: house.streetAddress,
         coverAsset: roomCoverAsset(room),
+        photoAssets: room.photoAssets,
+        photoUrls: room.photoUrls,
         participants: const [],
       ),
     );
@@ -850,8 +855,7 @@ class CheckinRedeemResult {
   final CheckinRedeemStatus status;
   final String? playerName;
 
-  String get message =>
-      checkinRedeemMessage(status, playerName: playerName);
+  String get message => checkinRedeemMessage(status, playerName: playerName);
 }
 
 class SessionRecapDraft {

@@ -46,10 +46,18 @@ class ScapePhoto extends StatelessWidget {
 
   String get _localAsset => realPhotoAsset(asset);
 
+  /// Caminho `assets/` em [url] conta como arquivo local. Sem isso, a capa
+  /// da sala parceira cai no placeholder quando o repositório mistura os dois.
+  String get _resolvedLocal {
+    if (_localAsset.isNotEmpty) return _localAsset;
+    if (url.startsWith('assets/')) return realPhotoAsset(url);
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
     final memory = bytes;
-    final local = _localAsset;
+    final local = _resolvedLocal;
     final Widget image;
     if (memory != null && memory.isNotEmpty) {
       image = Image(
@@ -100,18 +108,11 @@ class ScapePhoto extends StatelessWidget {
     return MediaPlaceholder(kind: placeholder, semanticLabel: semanticLabel);
   }
 
-  Widget _framed(
-    Widget child,
-    int? frame,
-    bool wasSynchronouslyLoaded,
-  ) {
+  Widget _framed(Widget child, int? frame, bool wasSynchronouslyLoaded) {
     final ready = wasSynchronouslyLoaded || frame != null;
     return Stack(
       fit: StackFit.expand,
-      children: [
-        _missing(),
-        if (ready) child,
-      ],
+      children: [_missing(), if (ready) child],
     );
   }
 }

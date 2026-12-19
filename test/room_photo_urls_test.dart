@@ -145,18 +145,21 @@ void main() {
       expect(signedBatches.single, hasLength(3));
     });
 
-    test('clearCache makes the next read sign new URLs (pull to refresh)', () async {
-      final photos = build(rows: [_row('a', 'a/capa.jpg')]);
-      await photos.forRooms(['a']);
-      await photos.forRooms(['a']);
-      expect(signedBatches, hasLength(1));
+    test(
+      'clearCache makes the next read sign new URLs (pull to refresh)',
+      () async {
+        final photos = build(rows: [_row('a', 'a/capa.jpg')]);
+        await photos.forRooms(['a']);
+        await photos.forRooms(['a']);
+        expect(signedBatches, hasLength(1));
 
-      photos.clearCache();
-      final renewed = (await photos.forRooms(['a']))['a']!.single;
+        photos.clearCache();
+        final renewed = (await photos.forRooms(['a']))['a']!.single;
 
-      expect(signedBatches, hasLength(2));
-      expect(renewed, contains('a/capa.jpg'));
-    });
+        expect(signedBatches, hasLength(2));
+        expect(renewed, contains('a/capa.jpg'));
+      },
+    );
 
     test('a short lived URL is reused until it is close to expiring', () async {
       final photos = build(rows: [_row('a', 'a/capa.jpg')]);
@@ -214,6 +217,23 @@ void main() {
       expect(reads, 0);
       expect(signedBatches, isEmpty);
     });
+
+    test('caminho assets da sala parceira não pede URL assinada', () async {
+      const path = 'assets/demo/parceiros/minos/freak.jpg';
+      final photos = build(rows: [_row('a', path)]);
+      final urls = await photos.forRooms(['a']);
+      expect(urls['a'], [path]);
+      expect(signedBatches, isEmpty);
+    });
+  });
+
+  test('splitRoomPhotoSources separa asset local e URL assinada', () {
+    const asset = 'assets/demo/parceiros/minos/freak.jpg';
+    const signed =
+        'https://x.supabase.co/storage/v1/object/sign/room-photos/ninja.jpg?token=t';
+    final split = splitRoomPhotoSources([asset, signed, '']);
+    expect(split.photoAssets, [asset]);
+    expect(split.photoUrls, [signed]);
   });
 
   test('roomFromRow keeps the house photos given by the catalog', () {

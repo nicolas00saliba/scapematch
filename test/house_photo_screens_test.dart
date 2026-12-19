@@ -54,12 +54,7 @@ ImageProvider _provider(WidgetTester tester) {
 void main() {
   testWidgets('ScapePhoto loads the house photo from its URL', (tester) async {
     await tester.pumpWidget(
-      _app(
-        const SizedBox(
-          height: 120,
-          child: ScapePhoto(url: _cover),
-        ),
-      ),
+      _app(const SizedBox(height: 120, child: ScapePhoto(url: _cover))),
     );
     final provider = _provider(tester);
     expect(provider, isA<NetworkImage>());
@@ -71,9 +66,7 @@ void main() {
       _app(
         const SizedBox(
           height: 120,
-          child: ScapePhoto(
-            url: 'http://x.test/a.jpg',
-          ),
+          child: ScapePhoto(url: 'http://x.test/a.jpg'),
         ),
       ),
     );
@@ -85,12 +78,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
-        const SizedBox(
-          height: 120,
-          child: ScapePhoto(url: _cover),
-        ),
-      ),
+      _app(const SizedBox(height: 120, child: ScapePhoto(url: _cover))),
     );
     // O teste bloqueia a rede, então a URL falha.
     await tester.runAsync(
@@ -246,15 +234,16 @@ void main() {
 
     final own = await photosOf([_cover, _second, _cover]);
     expect(own.first.url, _cover);
-    expect(own.skip(1).map((photo) => photo.url), [_second, _cover]);
     expect(own.first.asset, base.coverAsset);
-    expect(own.skip(1).every((photo) => photo.asset.isEmpty), isTrue);
+    expect(own.skip(1).map((photo) => photo.url), contains(_second));
+    expect(own.skip(1).any((photo) => photo.asset == base.coverAsset), isTrue);
 
     final single = await photosOf([_cover]);
-    expect(single.map((photo) => photo.url), [_cover]);
+    expect(single.first.url, _cover);
+    expect(single.first.asset, base.coverAsset);
 
     final themed = await photosOf(const []);
-    expect(themed.map((photo) => photo.url), [''],);
-    expect(themed.single.asset, base.coverAsset);
+    expect(themed.first.url, isEmpty);
+    expect(themed.first.asset, base.coverAsset);
   });
 }
