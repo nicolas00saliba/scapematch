@@ -77,6 +77,25 @@ revoke all on public.calendar_unmapped_activities
 grant select, insert, update, delete
   on public.calendar_unmapped_activities to service_role;
 
+-- O default privilege dá SELECT ao bot_readonly em tabela nova.
+-- A fila de atividade sem sala não é leitura de auditoria.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'bot_readonly') then
+    revoke all on table public.calendar_unmapped_activities from bot_readonly;
+  end if;
+end $$;
+
+-- Regra de 19/12: session_recaps também sai da leitura do bot_readonly.
+-- A migration do check-in revogou public, anon, authenticated e service_role.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'bot_readonly')
+     and to_regclass('public.session_recaps') is not null then
+    revoke all on table public.session_recaps from bot_readonly;
+  end if;
+end $$;
+
 create or replace function private.calendar_secret_error(
   p_provider text,
   p_secret text,
