@@ -17,6 +17,7 @@ import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/groups/presentation/game_type_chips.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/selected_game_type_controller.dart';
@@ -522,8 +523,8 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                       child: RoomPhotoPin(
                         markerId: item.group.id,
                         roomName: item.group.roomName,
-                        coverAsset: item.group.coverAsset,
-                        coverUrl: item.group.coverUrl,
+                        coverAsset: _nearbyCover(item.group).asset,
+                        coverUrl: _nearbyCover(item.group).url,
                         filled: item.group.filledSpots,
                         total: item.group.totalSpots,
                         selected: _selectedGroupId == item.group.id,
@@ -1088,3 +1089,7 @@ const _darkTiles = ColorFilter.matrix(<double>[
   1,
   0,
 ]);
+
+GroupRoomPhoto _nearbyCover(Group group) {
+  return (asset: groupCoverAsset(group), url: group.coverUrl);
+}

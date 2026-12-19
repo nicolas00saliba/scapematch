@@ -91,140 +91,142 @@ class PaymentConfirmedView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
       child: SingleChildScrollView(
         child: Semantics(
-        liveRegion: true,
-        container: true,
-        label: '$title $message',
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(child: _GreenCheck(key: AppKeys.payConfirmedCheck)),
-            const SizedBox(height: 18),
-            Text(
-              title,
-              key: AppKeys.payConfirmedTitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 18),
-            DecoratedBox(
-              key: AppKeys.payConfirmedSummary,
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (room.isNotEmpty)
-                      _SummaryRow(
-                        icon: Icons.meeting_room_outlined,
-                        text: house.isEmpty ? room : '$room · $house',
-                        strong: true,
-                      ),
-                    if (when != null)
-                      _SummaryRow(
-                        icon: Icons.event_outlined,
-                        text: formatSession(when),
-                      ),
-                    _SummaryRow(
-                      icon: Icons.payments_outlined,
-                      text: paid ? 'Pago: $amountLabel' : 'Reservado: $amountLabel',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (note != null && note.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                note,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.35,
-                ),
-              ),
-            ],
-            if (cashbackLine != null && cashbackLine!.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                cashbackLine!,
-                key: AppKeys.payCashbackRange,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
-              ),
-            ],
-            if (points != null && freeSessionQuote != null) ...[
-              const SizedBox(height: 12),
-              FreeSessionGoalView(points: points, quote: freeSessionQuote),
-            ],
-            const SizedBox(height: 18),
-            FilledButton(
-              key: AppKeys.payDone,
-              onPressed: onClose,
-              child: Text(closeLabel),
-            ),
-            if (onInvite != null) ...[
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('pay-invite-someone'),
-                onPressed: onInvite,
-                icon: const Icon(Icons.chat_outlined),
-                label: const Text('Chamar alguém para o grupo'),
-              ),
-            ],
-            if (rooms.isNotEmpty) ...[
+          liveRegion: true,
+          container: true,
+          label: '$title $message',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: _GreenCheck(key: AppKeys.payConfirmedCheck)),
               const SizedBox(height: 18),
               Text(
-                'Ver salas para a próxima fuga',
-                key: const Key('next-escape-title'),
-                style: theme.textTheme.titleMedium?.copyWith(
+                title,
+                key: AppKeys.payConfirmedTitle,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              if (points != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  'Você tem ${formatPoints(points)} pontos no bolso.',
-                  key: const Key('points-in-pocket'),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
                 ),
-                if (pointsAreSample)
+              ),
+              const SizedBox(height: 18),
+              DecoratedBox(
+                key: AppKeys.payConfirmedSummary,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (room.isNotEmpty)
+                        _SummaryRow(
+                          icon: Icons.meeting_room_outlined,
+                          text: house.isEmpty ? room : '$room · $house',
+                          strong: true,
+                        ),
+                      if (when != null)
+                        _SummaryRow(
+                          icon: Icons.event_outlined,
+                          text: formatSession(when),
+                        ),
+                      _SummaryRow(
+                        icon: Icons.payments_outlined,
+                        text: paid
+                            ? 'Pago: $amountLabel'
+                            : 'Reservado: $amountLabel',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (note != null && note.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  note,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+              if (cashbackLine != null && cashbackLine!.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  cashbackLine!,
+                  key: AppKeys.payCashbackRange,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
+                ),
+              ],
+              if (points != null && freeSessionQuote != null) ...[
+                const SizedBox(height: 12),
+                FreeSessionGoalView(points: points, quote: freeSessionQuote),
+              ],
+              const SizedBox(height: 18),
+              FilledButton(
+                key: AppKeys.payDone,
+                onPressed: onClose,
+                child: Text(closeLabel),
+              ),
+              if (onInvite != null) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('pay-invite-someone'),
+                  onPressed: onInvite,
+                  icon: const Icon(Icons.chat_outlined),
+                  label: const Text('Chamar alguém para o grupo'),
+                ),
+              ],
+              if (rooms.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text(
+                  'Ver salas para a próxima fuga',
+                  key: const Key('next-escape-title'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (points != null) ...[
+                  const SizedBox(height: 4),
                   Text(
-                    'Números de exemplo. Nada aqui é uma carteira real.',
-                    key: const Key('points-in-pocket-sample'),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    'Você tem ${formatPoints(points)} pontos no bolso.',
+                    key: const Key('points-in-pocket'),
+                  ),
+                  if (pointsAreSample)
+                    Text(
+                      'Números de exemplo. Nada aqui é uma carteira real.',
+                      key: const Key('points-in-pocket-sample'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 8),
+                for (final pick in rooms.take(3))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _NextRoomTile(
+                      room: pick,
+                      onTap: onOpenRoom == null
+                          ? null
+                          : () => onOpenRoom!(pick.roomId),
                     ),
                   ),
               ],
-              const SizedBox(height: 8),
-              for (final pick in rooms.take(3))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _NextRoomTile(
-                    room: pick,
-                    onTap: onOpenRoom == null
-                        ? null
-                        : () => onOpenRoom!(pick.roomId),
-                  ),
-                ),
             ],
-          ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -248,12 +250,13 @@ class _NextRoomTile extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            if (room.coverAsset.isNotEmpty)
+            if (room.coverAsset.isNotEmpty || room.coverUrl.isNotEmpty)
               SizedBox(
                 width: 72,
                 height: 72,
                 child: ScapePhoto(
                   asset: room.coverAsset,
+                  url: room.coverUrl,
                   semanticLabel: room.name,
                 ),
               ),

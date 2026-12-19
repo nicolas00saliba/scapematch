@@ -1,4 +1,4 @@
-import { eJogo } from './perguntas-marca';
+import { eJogo, ehComunidade, oQueEEscapeMatch } from './perguntas-marca';
 
 export type Pergunta = {
   pergunta: string;
@@ -55,6 +55,8 @@ export const temas: Tema[] = [
         resposta:
           'Pelo app: escolha a sala e o horário e entre no grupo. O guia de escape room sozinho descreve o caminho.',
       },
+      oQueEEscapeMatch,
+      ehComunidade,
       eJogo,
     ],
   },

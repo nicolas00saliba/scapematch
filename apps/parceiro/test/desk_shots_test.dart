@@ -55,6 +55,7 @@ Future<void> _capture(
     find.byKey(PartnerKeys.agendaRoomName),
   );
   await tester.enterText(find.byKey(PartnerKeys.agendaRoomName), 'Sala da Casa');
+  await tester.ensureVisible(find.byKey(PartnerKeys.agendaSaveRoom));
   await tester.tap(find.byKey(PartnerKeys.agendaSaveRoom));
   await tester.pumpAndSettle();
   await tester.pump(const Duration(seconds: 1));

@@ -221,6 +221,7 @@ abstract final class AppKeys {
   static Key gameTypeOption(String id) => Key('game-type-option-$id');
   static Key groupCard(String id) => Key('group-card-$id');
   static const houseProfile = Key('house-profile');
+  static const houseCover = Key('house-cover');
   static const houseWebsite = Key('house-website');
   static const houseMissing = Key('house-missing');
   static Key houseLink(String scope, String houseId) =>

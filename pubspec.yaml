@@ -88,9 +88,11 @@ flutter:
     - assets/demo/parceiros/puzzle/
     - assets/demo/parceiros/escapemaster/
     - assets/demo/parceiros/elementar/
+    - assets/demo/parceiros/verticais/
     - assets/images/onboarding/
     - assets/images/landmarks/
     - assets/images/promos/
+    - assets/images/venues/
     - assets/brand/
 
   fonts:

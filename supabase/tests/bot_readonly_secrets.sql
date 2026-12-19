@@ -17,7 +17,9 @@ begin
   -- Tabelas inteiras fechadas.
   foreach v_col in array array[
     'public.calendar_connection_secrets',
-    'public.account_deletion_requests'
+    'public.account_deletion_requests',
+    'public.calendar_unmapped_activities',
+    'public.session_recaps'
   ] loop
     if has_table_privilege('bot_readonly', v_col, 'select') then
       raise exception 'bot_readonly ainda lê a tabela %', v_col;

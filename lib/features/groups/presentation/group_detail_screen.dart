@@ -31,7 +31,6 @@ import 'package:scapematch/features/scape_points/presentation/passport_book_prov
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
-import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/features/account/presentation/cpf_screen.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
@@ -51,6 +50,7 @@ import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
 import 'package:scapematch/features/payments/data/payment_confirmation_ledger.dart';
 import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
@@ -218,8 +218,6 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final roster = group.isCancelled
         ? group.participants
         : group.participants.where((person) => person.occupiesSeat).toList();
-    final localCover = realPhotoAsset(group.coverAsset);
-    final photos = localCover.isEmpty ? const <String>[] : <String>[localCover];
     final started = !now.isBefore(group.startsAt);
     final addressQuery =
         '${group.streetAddress}, ${group.neighborhood}, ${group.cityName}';
@@ -437,11 +435,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                   ),
                 ],
                 const SizedBox(height: 12),
-                _RoomProfile(
-                  group: group,
-                  photos: photos,
-                  addressQuery: addressQuery,
-                ),
+                _RoomProfile(group: group, addressQuery: addressQuery),
                 const SizedBox(height: 20),
                 _SectionCard(
                   icon: Icons.people_outline,
@@ -694,8 +688,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       guestMemberId: person.id,
       amountCents: group.priceCents,
       reference: person.id,
-      coverAsset: group.coverAsset,
-      coverUrl: group.coverUrl,
+      coverAsset: _payCover(group).asset,
+      coverUrl: _payCover(group).url,
       houseName: group.houseName,
       houseId: group.houseId,
       roomName: group.roomName,
@@ -757,8 +751,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       groupId: group.id,
       amountCents: group.priceCents,
       reference: group.id,
-      coverAsset: group.coverAsset,
-      coverUrl: group.coverUrl,
+      coverAsset: _payCover(group).asset,
+      coverUrl: _payCover(group).url,
       houseName: group.houseName,
       houseId: group.houseId,
       roomName: group.roomName,
@@ -1482,6 +1476,10 @@ class _Banner extends StatelessWidget {
   }
 }
 
+GroupRoomPhoto _payCover(Group group) {
+  return (asset: groupCoverAsset(group), url: group.coverUrl);
+}
+
 /// Capa da sala escolhida. O Hero continua a foto do cartão.
 class _GroupCover extends StatelessWidget {
   const _GroupCover({required this.group});
@@ -1493,7 +1491,7 @@ class _GroupCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cover = realPhotoAsset(group.coverAsset);
+    final cover = groupCoverAsset(group);
     final hasCover = cover.isNotEmpty || group.coverUrl.isNotEmpty;
     final photo = ScapePhoto(
       asset: cover,
@@ -1625,14 +1623,9 @@ class _SectionCard extends StatelessWidget {
 
 /// Perfil da sala escolhida: fotos, história e a ficha, com o link completo.
 class _RoomProfile extends StatelessWidget {
-  const _RoomProfile({
-    required this.group,
-    required this.photos,
-    required this.addressQuery,
-  });
+  const _RoomProfile({required this.group, required this.addressQuery});
 
   final Group group;
-  final List<String> photos;
   final String addressQuery;
 
   @override
@@ -1641,6 +1634,7 @@ class _RoomProfile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final address =
         '${group.streetAddress} · ${group.neighborhood} · ${group.cityName}';
+    final shots = groupRoomPhotos(group);
     return _SectionCard(
       icon: Icons.meeting_room_outlined,
       title: 'Sobre a sala',
@@ -1651,7 +1645,7 @@ class _RoomProfile extends StatelessWidget {
           SizedBox(
             key: AppKeys.groupRoomGallery,
             height: 112,
-            child: group.photoUrls.isEmpty && photos.isEmpty
+            child: shots.isEmpty
                 ? const Align(
                     alignment: Alignment.centerLeft,
                     child: SizedBox(
@@ -1666,24 +1660,18 @@ class _RoomProfile extends StatelessWidget {
                   )
                 : ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: group.photoUrls.isNotEmpty
-                        ? group.photoUrls.length
-                        : photos.length,
+                    itemCount: shots.length,
                     separatorBuilder: (context, index) =>
                         const SizedBox(width: 10),
                     itemBuilder: (context, index) {
-                      final local = index < photos.length
-                          ? realPhotoAsset(photos[index])
-                          : '';
+                      final shot = shots[index];
                       return ClipRRect(
                         borderRadius: BorderRadius.circular(16),
                         child: SizedBox(
                           width: 148,
                           child: ScapePhoto(
-                            asset: group.photoUrls.isNotEmpty ? '' : local,
-                            url: group.photoUrls.isNotEmpty
-                                ? group.photoUrls[index]
-                                : '',
+                            asset: shot.asset,
+                            url: shot.url,
                             semanticLabel:
                                 '${group.roomName}, foto ${index + 1}',
                           ),

@@ -42,7 +42,10 @@ class Group {
     this.phaseOverride,
     this.streetAddress = '',
     this.coverAsset = '',
+    this.photoAssets = const [],
     this.photoUrls = const [],
+    this.verticalImagePath = '',
+    this.verticalImageUrl = '',
     this.houseAcceptsPayment = true,
   });
 
@@ -112,12 +115,28 @@ class Group {
   /// Capa da sala. Vazio quando o grupo de teste não trouxe foto.
   final String coverAsset;
 
+  /// Fotos oficiais já no app (`assets/demo/parceiros/...`). A primeira é a
+  /// capa local. Vazio usa [coverAsset].
+  final List<String> photoAssets;
+
   /// Fotos que a casa subiu para a sala, em URL assinada de curta duração.
   /// A primeira é a capa. Vazio usa [coverAsset].
   final List<String> photoUrls;
 
   /// Capa que a casa subiu. Vazio quando a sala não tem foto dela.
-  String get coverUrl => photoUrls.isEmpty ? '' : photoUrls.first;
+  /// Caminho `assets/` em [photoUrls] não entra: isso é arquivo local.
+  String get coverUrl {
+    for (final url in photoUrls) {
+      if (url.startsWith('https://')) return url;
+    }
+    return '';
+  }
+
+  /// Caminho da arte vertical 9:16 da sala. Vazio usa a foto padrão no card.
+  final String verticalImagePath;
+
+  /// URL assinada da arte vertical. Vazio quando o caminho é asset local.
+  final String verticalImageUrl;
 
   /// Falso enquanto a casa não tem conta PagBank.
   final bool houseAcceptsPayment;
@@ -256,7 +275,10 @@ class Group {
     Object? phaseOverride = _absent,
     String? streetAddress,
     String? coverAsset,
+    List<String>? photoAssets,
     List<String>? photoUrls,
+    String? verticalImagePath,
+    String? verticalImageUrl,
     bool? houseAcceptsPayment,
   }) {
     return Group(
@@ -296,7 +318,10 @@ class Group {
           : phaseOverride as GroupPhase?,
       streetAddress: streetAddress ?? this.streetAddress,
       coverAsset: coverAsset ?? this.coverAsset,
+      photoAssets: photoAssets ?? this.photoAssets,
       photoUrls: photoUrls ?? this.photoUrls,
+      verticalImagePath: verticalImagePath ?? this.verticalImagePath,
+      verticalImageUrl: verticalImageUrl ?? this.verticalImageUrl,
       houseAcceptsPayment: houseAcceptsPayment ?? this.houseAcceptsPayment,
     );
   }

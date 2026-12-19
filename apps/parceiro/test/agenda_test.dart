@@ -371,11 +371,13 @@ void main() {
     await tester.tap(find.byKey(PartnerKeys.agendaAddRoom));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(PartnerKeys.agendaRoomName), 'A');
+    await tester.ensureVisible(find.byKey(PartnerKeys.agendaSaveRoom));
     await tester.tap(find.byKey(PartnerKeys.agendaSaveRoom));
     await tester.pumpAndSettle();
     expect(find.text('Dê um nome para a sala.'), findsOneWidget);
 
     await tester.enterText(find.byKey(PartnerKeys.agendaRoomName), 'Sala Nova');
+    await tester.ensureVisible(find.byKey(PartnerKeys.agendaSaveRoom));
     await tester.tap(find.byKey(PartnerKeys.agendaSaveRoom));
     await tester.pumpAndSettle();
     expect(find.text(PartnerMessages.roomSaved), findsOneWidget);

@@ -21,6 +21,7 @@ class ScapePhoto extends StatelessWidget {
     this.alignment = Alignment.center,
     this.filterQuality = FilterQuality.low,
     this.placeholder = MediaPlaceholderKind.room,
+    this.assetPackage,
   });
 
   /// Foto local de verdade. Stock de tema é ignorado.
@@ -44,12 +45,23 @@ class ScapePhoto extends StatelessWidget {
   /// Ícone do espaço vazio: sala, casa ou turma.
   final MediaPlaceholderKind placeholder;
 
+  /// Pacote Flutter do [asset], quando a foto vem de outro app.
+  final String? assetPackage;
+
   String get _localAsset => realPhotoAsset(asset);
+
+  /// Caminho `assets/` em [url] conta como arquivo local. Sem isso, a capa
+  /// da sala parceira cai no placeholder quando o repositório mistura os dois.
+  String get _resolvedLocal {
+    if (_localAsset.isNotEmpty) return _localAsset;
+    if (url.startsWith('assets/')) return realPhotoAsset(url);
+    return '';
+  }
 
   @override
   Widget build(BuildContext context) {
     final memory = bytes;
-    final local = _localAsset;
+    final local = _resolvedLocal;
     final Widget image;
     if (memory != null && memory.isNotEmpty) {
       image = Image(
@@ -79,7 +91,7 @@ class ScapePhoto extends StatelessWidget {
       );
     } else if (local.isNotEmpty) {
       image = Image(
-        image: CappedAssetImage(local),
+        image: CappedAssetImage(local, package: assetPackage),
         fit: fit,
         alignment: alignment,
         filterQuality: filterQuality,
@@ -100,18 +112,11 @@ class ScapePhoto extends StatelessWidget {
     return MediaPlaceholder(kind: placeholder, semanticLabel: semanticLabel);
   }
 
-  Widget _framed(
-    Widget child,
-    int? frame,
-    bool wasSynchronouslyLoaded,
-  ) {
+  Widget _framed(Widget child, int? frame, bool wasSynchronouslyLoaded) {
     final ready = wasSynchronouslyLoaded || frame != null;
     return Stack(
       fit: StackFit.expand,
-      children: [
-        _missing(),
-        if (ready) child,
-      ],
+      children: [_missing(), if (ready) child],
     );
   }
 }

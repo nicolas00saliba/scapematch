@@ -9,11 +9,18 @@ import {
   elementarSlotStart,
   parseIcsEvents,
 } from "./ics_parse.ts";
+import {
+  loadOffstation,
+  offstationDue,
+  offstationManualAllowed,
+  type OffstationActivity,
+} from "./offstation_adrena.ts";
 
 export type BusyBlock = { uid: string; starts_at: string; ends_at: string };
 
 type ConnectionRow = {
   id: string;
+  venue_id?: string;
   room_id: string;
   provider: string;
   public_config: Record<string, unknown> | null;
@@ -63,6 +70,7 @@ export async function handleCalendarSync(
     now?: Date;
     fetch?: typeof fetch;
     budgetMs?: number;
+    offstationPaceMs?: number;
   },
 ): Promise<Response> {
   if (req.method !== "POST" && req.method !== "GET") {
@@ -86,12 +94,23 @@ export async function handleCalendarSync(
   const now = deps.now ?? new Date();
   const rows = await loadConnections(deps.admin);
   const deadline = Date.now() + (deps.budgetMs ?? cronBudgetMs);
+  const paceMs = deps.offstationPaceMs ?? 750;
+  const catalogCache = new Map<string, OffstationActivity[]>();
+  const catalogFailed = new Set<string>();
   let synced = 0;
   let failed = 0;
   for (const row of rows) {
     if (!isDue(row, now)) continue;
     if (Date.now() >= deadline) break;
-    const error = await syncOne(deps.admin, row, deps.fetch ?? fetch, now);
+    const error = await syncOne(
+      deps.admin,
+      row,
+      deps.fetch ?? fetch,
+      now,
+      paceMs,
+      catalogCache,
+      catalogFailed,
+    );
     if (error) failed++;
     else synced++;
   }
@@ -106,6 +125,7 @@ export async function handleCalendarSyncNow(
     user: CalendarDb;
     fetch?: typeof fetch;
     now?: Date;
+    offstationPaceMs?: number;
   },
 ): Promise<Response> {
   const json = bindJson(req, deps.env);
@@ -129,7 +149,25 @@ export async function handleCalendarSyncNow(
   }
   const row = await loadConnectionById(deps.admin, connectionId);
   if (!row) return json({ error: "Conexão não encontrada." }, 404);
-  const error = await syncOne(deps.admin, row, deps.fetch ?? fetch, deps.now ?? new Date());
+  const now = deps.now ?? new Date();
+  if (
+    row.provider === "offstation_adrena" &&
+    !offstationManualAllowed(row.last_synced_at, now)
+  ) {
+    return json(
+      { error: "A Offstation pede no mínimo 15 minutos entre buscas." },
+      422,
+    );
+  }
+  const error = await syncOne(
+    deps.admin,
+    row,
+    deps.fetch ?? fetch,
+    now,
+    deps.offstationPaceMs ?? 750,
+    new Map(),
+    new Set(),
+  );
   if (error) return json({ error }, 422);
   return json({ ok: true });
 }
@@ -223,7 +261,16 @@ async function syncOne(
   row: ConnectionRow,
   fetchImpl: typeof fetch,
   now: Date,
+  paceMs: number,
+  catalogCache: Map<string, OffstationActivity[]>,
+  catalogFailed: Set<string>,
 ): Promise<string | null> {
+  if (
+    row.provider === "offstation_adrena" &&
+    !offstationManualAllowed(row.last_synced_at, now)
+  ) {
+    return "A Offstation pede no mínimo 15 minutos entre buscas.";
+  }
   try {
     const secretRow = await admin
       .from("calendar_connection_secrets")
@@ -240,12 +287,48 @@ async function syncOne(
       p_error: "Busca em andamento.",
     });
     if (started.error) return "Não foi possível registrar a busca.";
-    const blocks = await pullBlocks(row, secret, duration, fetchImpl, now);
+    const pulled = await pullConnection(
+      admin,
+      row,
+      secret,
+      duration,
+      fetchImpl,
+      now,
+      paceMs,
+      catalogCache,
+      catalogFailed,
+    );
     const replaced = await admin.rpc("replace_calendar_busy", {
       p_connection_id: row.id,
-      p_blocks: blocks,
+      p_blocks: pulled.blocks,
     });
     if (replaced.error) return "Não foi possível guardar os horários ocupados.";
+    if (pulled.slots) {
+      const sessions = await admin.rpc("sync_integrated_room_sessions", {
+        p_connection_id: row.id,
+        p_slots: pulled.slots,
+      });
+      if (sessions.error) {
+        await admin.rpc("mark_calendar_sync_error", {
+          p_connection_id: row.id,
+          p_error: "Não foi possível atualizar os horários da sala.",
+        });
+        return "Não foi possível atualizar os horários da sala.";
+      }
+    }
+    if (pulled.unmapped) {
+      const noted = await admin.rpc("record_calendar_unmapped_activities", {
+        p_connection_id: row.id,
+        p_activities: pulled.unmapped,
+      });
+      if (noted.error) {
+        await admin.rpc("mark_calendar_sync_error", {
+          p_connection_id: row.id,
+          p_error: "Não foi possível anotar a atividade nova.",
+        });
+        return "Não foi possível anotar a atividade nova.";
+      }
+    }
     return null;
   } catch (error) {
     const message = error instanceof Error ? safeSyncError(error.message) : "A agenda não respondeu.";
@@ -255,6 +338,87 @@ async function syncOne(
     });
     return message;
   }
+}
+
+async function pullConnection(
+  admin: CalendarDb,
+  row: ConnectionRow,
+  secret: string,
+  durationMinutes: number,
+  fetchImpl: typeof fetch,
+  now: Date,
+  paceMs: number,
+  catalogCache: Map<string, OffstationActivity[]>,
+  catalogFailed: Set<string>,
+): Promise<{
+  blocks: BusyBlock[];
+  slots: { starts_at: string; open: boolean }[] | null;
+  unmapped: { external_id: string; title: string }[] | null;
+}> {
+  if (row.provider !== "offstation_adrena") {
+    return {
+      blocks: await pullBlocks(row, secret, durationMinutes, fetchImpl, now),
+      slots: null,
+      unmapped: null,
+    };
+  }
+  const config = row.public_config ?? {};
+  const fantasyName = typeof config.fantasyName === "string" ? config.fantasyName : "";
+  const pkAdventure = typeof config.pkAdventure === "string"
+    ? config.pkAdventure
+    : typeof config.pkAdventure === "number"
+    ? String(config.pkAdventure)
+    : "";
+  const mapped = await mappedOffstationPks(admin, row, fantasyName);
+  const loaded = await loadOffstation({
+    fantasyName,
+    pkAdventure,
+    horizonDays: row.horizon_days,
+    durationMinutes,
+    now,
+    fetchImpl,
+    paceMs,
+    mappedPks: mapped.pks,
+    skipCatalog: mapped.skipCatalog,
+    catalogCache,
+    catalogFailed,
+  });
+  return {
+    blocks: loaded.blocks,
+    slots: loaded.slots,
+    unmapped: loaded.unmapped,
+  };
+}
+
+async function mappedOffstationPks(
+  admin: CalendarDb,
+  row: ConnectionRow,
+  fantasyName: string,
+): Promise<{ pks: string[]; skipCatalog: boolean }> {
+  const own = pkOf(row.public_config);
+  if (!row.venue_id) return { pks: own ? [own] : [], skipCatalog: true };
+  const listed = await admin
+    .from("calendar_connections")
+    .select("provider, public_config")
+    .eq("venue_id", row.venue_id)
+    .eq("provider", "offstation_adrena")
+    .limit(200);
+  if (listed.error) return { pks: own ? [own] : [], skipCatalog: true };
+  const pks = new Set<string>();
+  if (own) pks.add(own);
+  for (const item of (listed.data as { public_config?: Record<string, unknown> }[] | null) ?? []) {
+    const config = item.public_config ?? {};
+    if (config.fantasyName !== fantasyName) continue;
+    const pk = pkOf(config);
+    if (pk) pks.add(pk);
+  }
+  return { pks: [...pks], skipCatalog: false };
+}
+
+function pkOf(config: Record<string, unknown> | null): string {
+  const value = config?.pkAdventure;
+  if (typeof value === "number" && Number.isInteger(value)) return String(value);
+  return typeof value === "string" ? value.trim() : "";
 }
 
 async function pullBlocks(
@@ -800,9 +964,12 @@ function parseIpv6(input: string): Uint8Array | null {
 
 function isDue(row: ConnectionRow, now: Date): boolean {
   if (!row.enabled) return false;
-  if (!row.last_synced_at) return true;
-  const elapsed = now.getTime() - new Date(row.last_synced_at).getTime();
-  return elapsed >= row.sync_interval_minutes * 60_000;
+  return offstationDue(
+    row.provider,
+    row.sync_interval_minutes,
+    row.last_synced_at,
+    now,
+  );
 }
 
 const connectionPageSize = 50;
@@ -814,7 +981,7 @@ async function loadConnectionById(
   const result = await admin
     .from("calendar_connections")
     .select(
-      "id, room_id, provider, public_config, import_all_day, horizon_days, sync_interval_minutes, last_synced_at, enabled",
+      "id, venue_id, room_id, provider, public_config, import_all_day, horizon_days, sync_interval_minutes, last_synced_at, enabled",
     )
     .eq("id", connectionId)
     .limit(1)
@@ -833,7 +1000,7 @@ export async function loadConnections(admin: CalendarDb): Promise<ConnectionRow[
     const result = await admin
       .from("calendar_connections")
       .select(
-        "id, room_id, provider, public_config, import_all_day, horizon_days, sync_interval_minutes, last_synced_at, enabled",
+        "id, venue_id, room_id, provider, public_config, import_all_day, horizon_days, sync_interval_minutes, last_synced_at, enabled",
       )
       .eq("enabled", true)
       .order("last_synced_at", { ascending: true, nullsFirst: true })
@@ -862,7 +1029,12 @@ async function roomDuration(admin: CalendarDb, roomId: string): Promise<number> 
 }
 
 function safeSyncError(message: string): string {
-  if (message.includes("http") || message.includes("key=") || message.length > 180) {
+  if (
+    message.includes("http") ||
+    message.includes("adrenalyze") ||
+    message.includes("key=") ||
+    message.length > 180
+  ) {
     return "A agenda não respondeu.";
   }
   return message;

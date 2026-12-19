@@ -109,19 +109,16 @@ void main() {
     expect(listing.bookingsClosedLabel, reservasEmBreveLabel);
   });
 
-  test('a capa da casa ignora a logo quando há foto de sala', () {
-    final room = EscapeRoom(
-      id: 'sala',
-      houseId: 'casa',
-      name: 'Sala',
-      theme: '',
-      category: RoomCategory.mystery,
-      capacity: 4,
-      durationMinutes: 60,
-      difficulty: Difficulty.medium,
-      priceCents: 7800,
-      photoAssets: const ['assets/demo/parceiros/elementar/logo.png'],
+  test('a capa da casa não usa foto de sala', () {
+    const house = EscapeHouse(
+      id: 'casa',
+      cityId: 'cwb',
+      name: 'Elementar Escape Room',
+      neighborhood: 'Centro',
+      latitude: 0,
+      longitude: 0,
     );
-    expect(houseCoverAssetFromRooms([room]), '');
+    expect(houseCoverAssetOf(house), '');
+    expect(houseCoverUrlOf(house), '');
   });
 }

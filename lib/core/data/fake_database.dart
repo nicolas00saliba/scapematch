@@ -19,7 +19,7 @@ class FakeDatabase {
     required List<TimeSlot> slots,
     required List<Group> groups,
   }) : cities = List.unmodifiable(cities),
-       houses = List.unmodifiable(houses),
+       houses = List.of(houses),
        rooms = List.of(rooms),
        slots = List.of(slots),
        groups = List.of(groups);
@@ -74,6 +74,14 @@ class FakeDatabase {
   City? cityById(String id) => _find(cities, id, (city) => city.id);
 
   EscapeHouse? houseById(String id) => _find(houses, id, (house) => house.id);
+
+  void replaceHouse(EscapeHouse house) {
+    final index = houses.indexWhere((item) => item.id == house.id);
+    if (index < 0) {
+      throw StateError('Casa não encontrada.');
+    }
+    houses[index] = house;
+  }
 
   EscapeRoom? roomById(String id) => _find(rooms, id, (room) => room.id);
 
