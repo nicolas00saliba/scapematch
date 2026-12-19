@@ -22,14 +22,33 @@ class EscapeMatchPromo {
   final String detail;
   final String action;
 
-  /// Rota do app. Cadastro para o desconto da primeira sessão;
-  /// pontos e indicação abrem a mesma carteira.
+  /// Rota do app. Visitante vai ao cadastro no desconto da primeira sessão;
+  /// conta ativa vai às salas. Pontos e indicação abrem a mesma carteira.
   final String route;
+}
+
+/// Passaporte já na Home: sala jogada indica que a primeira reserva saiu.
+bool firstBookingUsedFromPassport({
+  required bool signedIn,
+  required bool livePassport,
+  required int? distinctRooms,
+  required bool passportEnabled,
+}) {
+  if (!signedIn || !livePassport) return false;
+  if (!passportEnabled) return false;
+  return (distinctRooms ?? 0) > 0;
 }
 
 /// Três ofertas que o checkout aplica hoje. Sem prazo, sem cupom e sem
 /// os pontos de boas-vindas.
-List<EscapeMatchPromo> escapeMatchPromos(PublicRewardRules rules) {
+///
+/// [signedIn] troca o CTA da primeira sessão. [firstBookingUsed] tira
+/// esse cartão: a oferta já foi usada.
+List<EscapeMatchPromo> escapeMatchPromos(
+  PublicRewardRules rules, {
+  bool signedIn = false,
+  bool firstBookingUsed = false,
+}) {
   final organic = formatBasisPoints(rules.organicFirstBookingDiscountBps);
   final withCode = formatBasisPoints(rules.firstBookingDiscountBps);
   final from = formatBasisPoints(rules.c2cFromBps);
@@ -37,15 +56,16 @@ List<EscapeMatchPromo> escapeMatchPromos(PublicRewardRules rules) {
   final high = formatBasisPoints(rules.c2cHighBps);
   final hundred = formatPrice(rules.pointValueCents * 100);
   return [
-    EscapeMatchPromo(
-      id: 'primeira',
-      title: '$organic na primeira reserva',
-      kicker: 'Primeira sessão',
-      detail:
-          'Sem código, $organic. Com código, $withCode no lugar dos $organic. Não soma.',
-      action: 'Criar conta',
-      route: '/cadastro',
-    ),
+    if (!firstBookingUsed)
+      EscapeMatchPromo(
+        id: 'primeira',
+        title: '$organic na primeira reserva',
+        kicker: 'Primeira sessão',
+        detail:
+            'Sem código, $organic. Com código, $withCode no lugar dos $organic. Não soma.',
+        action: signedIn ? 'Ver salas' : 'Criar conta',
+        route: signedIn ? '/rooms/popular' : '/cadastro',
+      ),
     EscapeMatchPromo(
       id: 'pontos',
       title: '100 pontos = $hundred',
