@@ -24,7 +24,6 @@ import {
   idAplicativo,
   idOrganizacao,
   idWebsite,
-  grupoWhatsapp,
   meetup,
   nomesAlternativos,
   organizacao,
@@ -119,8 +118,8 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
     'https://www.instagram.com/escapematch/',
     meetup,
     'https://linktr.ee/escapematch',
-    grupoWhatsapp,
   ]);
+  assert.equal(organizacao.sameAs.some((url) => url.includes('chat.whatsapp.com')), false);
   assert.deepEqual(aplicativo.sameAs, [
     'https://escapematch.com.br/',
     'https://www.instagram.com/escapematch/',

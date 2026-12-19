@@ -1,8 +1,7 @@
-// sameAs da Organization publica o site, o Instagram oficial, o Meetup
-// Escape Room Curitiba, o linktr.ee da marca e o grupo de WhatsApp da
-// comunidade. O aplicativo repete os perfis, sem o WhatsApp: o grupo é
-// canal da comunidade, não o produto. TikTok e LinkedIn continuam de
-// fora: o repositório não tem esses perfis.
+// sameAs publica o site, o Instagram oficial, o Meetup Escape Room Curitiba
+// e o linktr.ee da marca. O grupo de WhatsApp fica só no texto visível,
+// como canal da comunidade. TikTok e LinkedIn continuam de fora: o
+// repositório não tem esses perfis.
 // A nota de casa e de sala sai por aggregateRatingLd, e só com o mínimo.
 // O app não leva aggregateRating nem review: não há avaliação publicada.
 // O aplicativo é só web, em https://app.escapematch.com.br/.
@@ -165,7 +164,7 @@ export const organizacao = {
     'jogos presenciais em grupo',
   ],
   email: emailContato,
-  sameAs: [...perfisOficiais, grupoWhatsapp],
+  sameAs: perfisOficiais,
   founder: {
     '@type': 'Person',
     '@id': `${origem}/#fundador`,

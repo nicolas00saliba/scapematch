@@ -83,7 +83,6 @@ MEETUP = "https://www.meetup.com/pt-br/escaperoomcuritiba/"
 GRUPO_WHATSAPP = "https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp"
 LINKTREE = "https://linktr.ee/escapematch"
 SAME_AS = [f"{SITE}/", INSTAGRAM, MEETUP, LINKTREE]
-SAME_AS_ORG = [*SAME_AS, GRUPO_WHATSAPP]
 FRASE_CANONICA_PRESENCIAL = (
     "EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, "
     "juntando pessoas em grupo, no Brasil todo."
@@ -654,21 +653,12 @@ def main() -> None:
             if any("legalName" in bloco or "taxID" in bloco for bloco in blocos):
                 falha(f"{html.relative_to(DIST)} publicou legalName ou taxID no schema")
             same = [bloco.get("sameAs") for bloco in blocos if "sameAs" in bloco]
-            orgs_same = [bloco.get("sameAs") for bloco in blocos if e_tipo(bloco, "Organization")]
-            apps_same = [
-                bloco.get("sameAs")
-                for bloco in blocos
-                if e_tipo(bloco, "SoftwareApplication") or e_tipo(bloco, "WebApplication")
-            ]
-            if any(item != SAME_AS_ORG for item in orgs_same):
-                falha(f"{html.relative_to(DIST)} tem sameAs da Organization fora do site, do Instagram, do Meetup, do linktr.ee e do WhatsApp")
-            if any(item != SAME_AS for item in apps_same):
-                falha(f"{html.relative_to(DIST)} tem sameAs do aplicativo fora do site, do Instagram, do Meetup e do linktr.ee")
+            if any(item != SAME_AS for item in same):
+                falha(f"{html.relative_to(DIST)} tem sameAs fora do site, do Instagram, do Meetup e do linktr.ee")
             tem_org = any(e_tipo(bloco, "Organization") for bloco in blocos)
-            if tem_org and (not orgs_same or any(item != SAME_AS_ORG for item in orgs_same)):
-                falha(f"{html.relative_to(DIST)} sem o site, o Instagram oficial, o Meetup, o linktr.ee e o WhatsApp em sameAs")
-            if same and not tem_org and any(item not in (SAME_AS, SAME_AS_ORG) for item in same):
-                falha(f"{html.relative_to(DIST)} tem sameAs inesperado")
+            # O aplicativo (SoftwareApplication/WebApplication) repete o mesmo sameAs.
+            if tem_org and (not same or any(item != SAME_AS for item in same)):
+                falha(f"{html.relative_to(DIST)} sem o site, o Instagram oficial, o Meetup e o linktr.ee em sameAs")
         for rota in FORA_DO_BUILD:
             if f'href="{rota}"' in texto or f"href='{rota}'" in texto:
                 falha(f"{html.relative_to(DIST)} aponta para {rota}")
@@ -751,8 +741,10 @@ def main() -> None:
         falha("Organization sem o e-mail já publicado")
     if org.get("@id") != ORG_ID:
         falha("Organization sem @id estável")
-    if org.get("sameAs") != SAME_AS_ORG:
+    if org.get("sameAs") != SAME_AS:
         falha("sameAs da Organization divergiu")
+    if GRUPO_WHATSAPP in (org.get("sameAs") or []):
+        falha("sameAs da Organization ainda inclui o grupo de WhatsApp")
     if org.get("url") != f"{SITE}/":
         falha("url da Organization divergiu")
     if org.get("description") != DESCRICAO_ORGANIZACAO:
