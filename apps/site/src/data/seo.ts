@@ -1,6 +1,8 @@
-// sameAs publica o site, o Instagram oficial, o Meetup Escape Room Curitiba
-// e o linktr.ee da marca. TikTok e LinkedIn
-// continuam de fora: o repositório não tem esses perfis.
+// sameAs da Organization publica o site, o Instagram oficial, o Meetup
+// Escape Room Curitiba, o linktr.ee da marca e o grupo de WhatsApp da
+// comunidade. O aplicativo repete os perfis, sem o WhatsApp: o grupo é
+// canal da comunidade, não o produto. TikTok e LinkedIn continuam de
+// fora: o repositório não tem esses perfis.
 // A nota de casa e de sala sai por aggregateRatingLd, e só com o mínimo.
 // O app não leva aggregateRating nem review: não há avaliação publicada.
 // O aplicativo é só web, em https://app.escapematch.com.br/.
@@ -85,11 +87,12 @@ export const fraseNaoGestao =
 export const tituloHome = 'EscapeMatch — jogue escape room sozinho em todo o Brasil';
 
 export const descricaoHome =
-  `${tituloHome}. Junta pessoas que querem jogar sozinhas, em grupo. O app está em https://app.escapematch.com.br/.`;
+  'EscapeMatch (escapematch.com.br) é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo. Não é um jogo de celular.';
 
 export const tituloSobre = 'Sobre a EscapeMatch — escape room no Brasil';
 
-export const descricaoSobre = descricaoHome;
+export const descricaoSobre =
+  `${tituloHome}. Junta pessoas que querem jogar sozinhas, em grupo. O app está em https://app.escapematch.com.br/.`;
 
 export const emailContato = 'contato@escapematch.com.br';
 
@@ -103,6 +106,12 @@ export const linktree = 'https://linktr.ee/escapematch';
 export const perfisOficiais = [`${origem}/`, instagram, meetup, linktree];
 
 export const grupoWhatsapp = 'https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp';
+
+export const fraseCanalWhatsapp =
+  'O grupo de WhatsApp é só um canal da comunidade, não o produto.';
+
+export const descricaoOrganizacao =
+  `${definicaoPosicionamento} O site oficial é ${origem}. ${fraseCanalWhatsapp}`;
 
 export const nomeFundador = 'Nícolas R. Saliba';
 
@@ -137,7 +146,7 @@ export const organizacao = {
   // que continue legível em fundo branco. O SVG do símbolo fica no
   // cabeçalho; não entra neste campo.
   logo: `${origem}/assets/logo-512.png`,
-  description: definicaoPosicionamento,
+  description: descricaoOrganizacao,
   disambiguatingDescription:
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   slogan: 'Ninguém pra jogar? Agora tem.',
@@ -156,7 +165,7 @@ export const organizacao = {
     'jogos presenciais em grupo',
   ],
   email: emailContato,
-  sameAs: perfisOficiais,
+  sameAs: [...perfisOficiais, grupoWhatsapp],
   founder: {
     '@type': 'Person',
     '@id': `${origem}/#fundador`,
