@@ -1216,6 +1216,8 @@ Group _group({
     cancelWindow: room.cancelWindow,
     streetAddress: house.streetAddress,
     coverAsset: roomCoverAsset(room),
+    photoAssets: room.photoAssets,
+    photoUrls: room.photoUrls,
     participants: [
       for (var index = 0; index < names.length; index++)
         Participant(

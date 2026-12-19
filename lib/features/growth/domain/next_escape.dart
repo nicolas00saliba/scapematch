@@ -11,6 +11,7 @@ class NextEscapeRoom {
     required this.houseName,
     required this.priceCents,
     required this.coverAsset,
+    this.coverUrl = '',
   });
 
   final String roomId;
@@ -18,6 +19,9 @@ class NextEscapeRoom {
   final String houseName;
   final int priceCents;
   final String coverAsset;
+
+  /// Foto que a casa subiu. Vazio quando a sala só tem arquivo local.
+  final String coverUrl;
 }
 
 /// Salas já jogadas de verdade: carimbo do passaporte, presença confirmada
@@ -74,6 +78,7 @@ List<NextEscapeRoom> nextEscapeRooms({
         houseName: listing.houseName,
         priceCents: room.priceCents,
         coverAsset: room.photoAssets.isEmpty ? '' : room.photoAssets.first,
+        coverUrl: room.photoUrls.isEmpty ? '' : room.photoUrls.first,
       ),
     );
     if (picks.length == cap) break;

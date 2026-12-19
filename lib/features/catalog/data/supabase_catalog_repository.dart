@@ -242,18 +242,16 @@ class SupabaseCatalogRepository implements CatalogRepository {
               .inFilter('room_id', roomIds.toList())
               .isFilter('cancelled_at', null);
     final photoUrls = await _photos.forRooms(roomIds);
-    final built = [
+    final built = <EscapeRoom>[
       for (final row in rooms)
         roomFromRow(
           row,
-          photoUrls: [
-            for (final url in photoUrls[row['id'] as String] ?? const <String>[])
-              if (!url.startsWith('assets/')) url,
-          ],
-          photoAssets: [
-            for (final url in photoUrls[row['id'] as String] ?? const <String>[])
-              if (url.startsWith('assets/')) url,
-          ],
+          photoUrls: splitRoomPhotoSources(
+            photoUrls[row['id'] as String] ?? const <String>[],
+          ).photoUrls,
+          photoAssets: splitRoomPhotoSources(
+            photoUrls[row['id'] as String] ?? const <String>[],
+          ).photoAssets,
         ),
     ];
     final rated = await attachRoomRatings(_client, built);
