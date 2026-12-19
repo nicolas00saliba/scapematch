@@ -7,6 +7,7 @@ import 'package:scapematch/app/retry.dart';
 import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
+import 'package:scapematch/features/catalog/data/venue_cover_urls.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
@@ -136,6 +137,9 @@ void main() {
                 readRows: (_) async => const [],
                 sign: (_, _) async => const {},
               ),
+            ),
+            venueCoverUrlsProvider.overrideWithValue(
+              VenueCoverUrls(sign: (_, _) async => const {}),
             ),
           ],
           child: MaterialApp(

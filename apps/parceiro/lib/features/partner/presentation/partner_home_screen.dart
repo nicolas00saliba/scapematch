@@ -38,6 +38,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_messag
 import 'package:scapematch_parceiro/features/partner/presentation/partner_money.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_palette.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_room_form.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_cover_card.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_switcher.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
@@ -64,6 +65,7 @@ class PartnerHome extends ConsumerWidget {
       ),
       PartnerSection.ranking => PartnerRankingSection(snapshot: snapshot),
       PartnerSection.rewards => _PartnerRewards(snapshot: snapshot),
+      PartnerSection.house => _HouseSection(snapshot: snapshot),
     };
     return Scaffold(
       body: Column(
@@ -232,6 +234,7 @@ String _sectionLabel(PartnerSection section) {
     PartnerSection.reviews => PartnerMessages.reviews,
     PartnerSection.ranking => PartnerMessages.ranking,
     PartnerSection.rewards => PartnerMessages.rewards,
+    PartnerSection.house => PartnerMessages.house,
   };
 }
 
@@ -321,6 +324,11 @@ class _PartnerRail extends ConsumerWidget {
           selectedIcon: Icon(Icons.card_giftcard),
           label: Text(PartnerMessages.rewards),
         ),
+        NavigationRailDestination(
+          icon: Icon(Icons.storefront_outlined),
+          selectedIcon: Icon(Icons.storefront),
+          label: Text(PartnerMessages.house),
+        ),
       ],
     );
   }
@@ -345,6 +353,8 @@ class _PartnerTabs extends ConsumerWidget {
                 child: ChoiceChip(
                   key: section == PartnerSection.withdrawals
                       ? PartnerKeys.withdrawalsTab
+                      : section == PartnerSection.house
+                      ? PartnerKeys.houseTab
                       : null,
                   showCheckmark: false,
                   visualDensity: VisualDensity.compact,
@@ -361,6 +371,25 @@ class _PartnerTabs extends ConsumerWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HouseSection extends ConsumerWidget {
+  const _HouseSection({required this.snapshot});
+
+  final PartnerSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wide = isScapeDesktop(context);
+    return PullToRefresh(
+      onRefresh: () => reloadPartnerDesk(ref),
+      child: ListView(
+        physics: pullToRefreshPhysics,
+        padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
+        children: [PartnerVenueCoverCard(snapshot: snapshot)],
       ),
     );
   }
@@ -716,10 +745,8 @@ class _ReservationsSectionState extends State<_ReservationsSection> {
               const SizedBox(height: 12),
               FilledButton.icon(
                 key: PartnerKeys.checkinScan,
-                onPressed: () => showCheckinScanSheet(
-                  context,
-                  houseId: snapshot.house.id,
-                ),
+                onPressed: () =>
+                    showCheckinScanSheet(context, houseId: snapshot.house.id),
                 icon: const Icon(Icons.qr_code_scanner),
                 label: const Text(PartnerMessages.scanCheckin),
               ),
@@ -1490,9 +1517,8 @@ class _PartnerRewards extends ConsumerWidget {
       children: [
         Text(
           PartnerMessages.rewards,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text(
@@ -1502,7 +1528,8 @@ class _PartnerRewards extends ConsumerWidget {
         const SizedBox(height: 16),
         VenueReferralCode(
           venueId: snapshot.house.id,
-          singleUnit: (ref.watch(partnerSessionProvider)?.venues.length ?? 0) <= 1,
+          singleUnit:
+              (ref.watch(partnerSessionProvider)?.venues.length ?? 0) <= 1,
         ),
         const SizedBox(height: 16),
         RewardsProgramView(

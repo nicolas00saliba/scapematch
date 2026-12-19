@@ -21,6 +21,7 @@ class ScapePhoto extends StatelessWidget {
     this.alignment = Alignment.center,
     this.filterQuality = FilterQuality.low,
     this.placeholder = MediaPlaceholderKind.room,
+    this.assetPackage,
   });
 
   /// Foto local de verdade. Stock de tema é ignorado.
@@ -43,6 +44,9 @@ class ScapePhoto extends StatelessWidget {
 
   /// Ícone do espaço vazio: sala, casa ou turma.
   final MediaPlaceholderKind placeholder;
+
+  /// Pacote Flutter do [asset], quando a foto vem de outro app.
+  final String? assetPackage;
 
   String get _localAsset => realPhotoAsset(asset);
 
@@ -87,7 +91,7 @@ class ScapePhoto extends StatelessWidget {
       );
     } else if (local.isNotEmpty) {
       image = Image(
-        image: CappedAssetImage(local),
+        image: CappedAssetImage(local, package: assetPackage),
         fit: fit,
         alignment: alignment,
         filterQuality: filterQuality,

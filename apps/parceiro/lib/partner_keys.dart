@@ -308,4 +308,11 @@ abstract final class PartnerKeys {
   static const recapClearPhoto = Key('session-recap-clear-photo');
   static const recapSave = Key('session-recap-save');
   static const recapError = Key('session-recap-error');
+  static const houseTab = Key('partner-house-tab');
+  static const venueCoverCard = Key('venue-cover-card');
+  static const venueCoverPick = Key('venue-cover-pick');
+  static const venueCoverRemove = Key('venue-cover-remove');
+  static const venueCoverError = Key('venue-cover-error');
+  static const venueCoverPreviewPhone = Key('venue-cover-preview-phone');
+  static const venueCoverPreviewDesktop = Key('venue-cover-preview-desktop');
 }

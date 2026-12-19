@@ -136,6 +136,19 @@ abstract class PartnerDesk {
     required String roomId,
   });
 
+  /// Grava a capa da casa. Nulo quando salvou. A frase pronta quando não deu.
+  Future<String?> saveVenueCover({
+    required String houseId,
+    required Uint8List jpeg,
+  });
+
+  /// Tira a capa própria. A casa volta à capa institucional.
+  Future<String?> clearVenueCover({required String houseId});
+
+  /// Bytes da capa enviada nesta sessão (demonstração) ou baixados do
+  /// Storage. Nulo quando a capa é asset local ou ainda não existe.
+  Future<Uint8List?> loadVenueCoverBytes({required String houseId});
+
   /// Bytes da arte vertical já salva. Nulo quando a sala não tem arte, o
   /// caminho é um asset local, ou a leitura falhou sem arquivo.
   Future<Uint8List?> loadVerticalArt({
@@ -166,6 +179,7 @@ class PartnerRepository implements PartnerDesk {
   final FakeCatalogRepository catalog;
   final FakeDatabase database;
   final Clock clock;
+  final Map<String, Uint8List> _coverBytes = {};
 
   /// Bytes da arte vertical enviada nesta sessão de demonstração.
   final _verticalArtBytes = <String, Uint8List>{};
@@ -224,6 +238,7 @@ class PartnerRepository implements PartnerDesk {
     }
     return PartnerSnapshot(
       house: house,
+      coverBytes: _coverBytes[houseId],
       now: now,
       grossCents: lines.fold(0, (sum, line) => sum + line.grossCents),
       commissionCents: lines.fold(0, (sum, line) => sum + line.commissionCents),
@@ -781,6 +796,34 @@ class PartnerRepository implements PartnerDesk {
     final room = database.roomById(roomId);
     if (room == null || room.houseId != houseId) return const [];
     return room.pictures;
+  }
+
+  @override
+  Future<String?> saveVenueCover({
+    required String houseId,
+    required Uint8List jpeg,
+  }) async {
+    final house = database.houseById(houseId);
+    if (house == null) return 'Casa não encontrada.';
+    _coverBytes[houseId] = jpeg;
+    database.replaceHouse(
+      house.copyWith(coverImagePath: 'memory', coverUrl: ''),
+    );
+    return null;
+  }
+
+  @override
+  Future<String?> clearVenueCover({required String houseId}) async {
+    final house = database.houseById(houseId);
+    if (house == null) return 'Casa não encontrada.';
+    _coverBytes.remove(houseId);
+    database.replaceHouse(house.copyWith(coverImagePath: '', coverUrl: ''));
+    return null;
+  }
+
+  @override
+  Future<Uint8List?> loadVenueCoverBytes({required String houseId}) async {
+    return _coverBytes[houseId];
   }
 
   @override

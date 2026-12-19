@@ -92,6 +92,7 @@ flutter:
     - assets/images/onboarding/
     - assets/images/landmarks/
     - assets/images/promos/
+    - assets/images/venues/
     - assets/brand/
 
   fonts:

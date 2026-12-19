@@ -11,7 +11,6 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
-import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
@@ -20,6 +19,7 @@ import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
+import 'package:scapematch/features/catalog/presentation/house_cover.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
@@ -117,8 +117,6 @@ class _HouseBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = isScapeDesktop(context);
-    final cover = houseCoverAsset(page.catalog.rooms);
-    final coverUrl = houseCoverUrl(page.catalog.rooms);
     final info = _HouseInfo(page: page);
     final lists = _HouseLists(page: page);
     return AppScaffold(
@@ -127,7 +125,7 @@ class _HouseBody extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Cover(house: page.house, asset: cover, url: coverUrl, tall: wide),
+          _Cover(house: page.house, desktop: wide),
           Expanded(
             child: Align(
               alignment: Alignment.topCenter,
@@ -164,41 +162,39 @@ Widget _pulled(HouseProfile page, List<Widget> children) {
 }
 
 class _Cover extends StatelessWidget {
-  const _Cover({
-    required this.house,
-    required this.asset,
-    required this.tall,
-    this.url = '',
-  });
+  const _Cover({required this.house, required this.desktop});
 
   final EscapeHouse house;
-  final String asset;
-
-  /// Foto que a casa subiu. Perde para nada: se falhar, vale [asset].
-  final String url;
-  final bool tall;
+  final bool desktop;
 
   @override
   Widget build(BuildContext context) {
-    final height = tall ? 280.0 : 200.0;
-    return SizedBox(
-      height: height,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ScapePhoto(
-            asset: asset,
-            url: url,
-            semanticLabel: house.name,
-            placeholder: MediaPlaceholderKind.house,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = houseCoverBannerHeight(
+          width: constraints.maxWidth,
+          desktop: desktop,
+        );
+        return SizedBox(
+          key: AppKeys.houseCover,
+          height: height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              HouseCoverBanner(
+                house: house,
+                asset: houseCoverAssetOf(house),
+                url: houseCoverUrlOf(house),
+              ),
+              const Positioned(
+                left: 4,
+                top: 4,
+                child: ScapeCoverBackButton(size: 48),
+              ),
+            ],
           ),
-          const Positioned(
-            left: 4,
-            top: 4,
-            child: ScapeCoverBackButton(size: 48),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -464,18 +460,6 @@ class _RoomTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Capa da casa. A da Ninja é a foto da Missão (o izakaya). Nas outras,
-/// a primeira foto de sala que não é a logo. Sem foto, a capa fica só a cor.
-String houseCoverAsset(List<EscapeRoom> rooms) {
-  return houseCoverAssetFromRooms(roomsInFeaturedOrder(rooms));
-}
-
-/// Capa da casa feita com a foto que ela subiu: a primeira sala que tem uma.
-/// Só vale quando a casa não tem foto oficial no app (ver [houseCoverAsset]).
-String houseCoverUrl(List<EscapeRoom> rooms) {
-  return houseCoverUrlFromRooms(roomsInFeaturedOrder(rooms));
 }
 
 /// Foto da sala. Se a única imagem for a logo, ela entra como miniatura.

@@ -37,6 +37,7 @@ insert into public.admins (user_id) values ('00000000-0000-0000-0000-00000000000
 
 4. No Parceiro, entre com essa conta. A fila **Aprovar casas** lista as venues `pending`. Aprovar grava `approved`. Só então o jogador vê a casa, as salas e as notícias.
 5. Storage: o bucket `room-photos` é privado. Não há URL pública. O caminho é `{venue_id}/{room_id}/{arquivo}`. O app pede uma signed URL (`createSignedUrl`). A leitura passa por `room_photo_object_allowed`: casa aprovada, o dono ou um admin. Foto de casa pendente não abre para anônimo. Quem envia, troca e apaga é o dono da casa. Não coloque documento privado nesse bucket.
+6. Storage: o bucket `venue-covers` também é privado. O caminho é `{venue_id}/cover.jpg`. A leitura passa por `venue_cover_object_allowed`: casa aprovada, o dono ou um admin. A casa envia, troca e apaga só a própria capa. `venues.cover_image_path` aceita asset local `assets/...`, esse caminho, ou nulo. Nulo mostra a capa institucional, nunca foto de sala.
 
 ## E-mails de autenticação
 

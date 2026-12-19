@@ -73,6 +73,16 @@ abstract final class PartnerMessages {
   static const ranking = 'Ranking';
   static const rewards = 'Recompensas';
   static const rooms = 'Salas';
+  static const house = 'Casa';
+  static const venueCoverTitle = 'Capa da casa';
+  static const venueCoverBody =
+      'A capa aparece no perfil da casa no EscapeMatch. Use uma imagem horizontal 16:9, com pelo menos 960×540 pixels.';
+  static const venueCoverPreviewPhone = 'Como aparece no celular';
+  static const venueCoverPreviewDesktop = 'Como aparece no computador';
+  static const venueCoverSend = 'Enviar capa';
+  static const venueCoverReplace = 'Trocar capa';
+  static const venueCoverRemove = 'Remover capa';
+  static const venueCoverSaveError = 'Não foi possível salvar a capa da casa.';
   static const agenda = 'Agenda';
   static const agendaList = 'Lista';
   static const upcoming = 'Próximas';

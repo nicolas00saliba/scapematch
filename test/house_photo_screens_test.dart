@@ -4,10 +4,11 @@ import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
-import 'package:scapematch/features/catalog/presentation/house_profile_screen.dart';
 import 'package:scapematch/features/catalog/presentation/room_card.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
@@ -165,16 +166,17 @@ void main() {
     expect(find.byType(MediaPlaceholder), findsWidgets);
   });
 
-  test('the house cover takes the first room that has a house photo', () {
-    expect(
-      houseCoverUrl([
-        _room(),
-        _room(photoUrls: [_second, _cover]),
-      ]),
-      _second,
+  test('the house cover never takes a room photo', () {
+    const house = EscapeHouse(
+      id: 'casa',
+      cityId: 'cwb',
+      name: 'Minos Escape Room',
+      neighborhood: 'Centro',
+      latitude: 0,
+      longitude: 0,
     );
-    expect(houseCoverUrl([_room()]), isEmpty);
-    expect(houseCoverUrl(const []), isEmpty);
+    expect(houseCoverUrlOf(house), isEmpty);
+    expect(houseCoverAssetOf(house), isEmpty);
   });
 
   testWidgets('the group card and the map pin use the room photo', (
