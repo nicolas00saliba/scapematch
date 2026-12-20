@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
@@ -1386,13 +1387,20 @@ class _RoomEditorState extends ConsumerState<_RoomEditor> {
             if (widget.room.photoAssets.isNotEmpty) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
-                  widget.room.photoAssets.first,
-                  package: 'scapematch',
-                  height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  semanticLabel: 'Foto de ${widget.room.name}',
+                child: ColoredBox(
+                  color: roomPhotoKeepsFullBanner(widget.room.photoAssets.first)
+                      ? const Color(0xFF000000)
+                      : const Color(0x00000000),
+                  child: Image.asset(
+                    widget.room.photoAssets.first,
+                    package: 'scapematch',
+                    height: 140,
+                    width: double.infinity,
+                    fit: roomPhotoKeepsFullBanner(widget.room.photoAssets.first)
+                        ? BoxFit.contain
+                        : BoxFit.cover,
+                    semanticLabel: 'Foto de ${widget.room.name}',
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
 import 'package:scapematch/core/ui/capped_network.dart';
@@ -62,6 +63,8 @@ class ScapePhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     final memory = bytes;
     final local = _resolvedLocal;
+    final keepBanner = roomPhotoKeepsFullBanner(local);
+    final resolvedFit = keepBanner ? BoxFit.contain : fit;
     final Widget image;
     if (memory != null && memory.isNotEmpty) {
       image = Image(
@@ -79,26 +82,36 @@ class ScapePhoto extends StatelessWidget {
     } else if (url.startsWith('https://')) {
       image = Image(
         image: cappedNetworkImage(url),
-        fit: fit,
+        fit: resolvedFit,
         alignment: alignment,
         filterQuality: filterQuality,
         gaplessPlayback: true,
         semanticLabel: semanticLabel,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          return _framed(child, frame, wasSynchronouslyLoaded);
+          return _framed(
+            child,
+            frame,
+            wasSynchronouslyLoaded,
+            keepBanner: keepBanner,
+          );
         },
         errorBuilder: (context, error, stackTrace) => _missing(),
       );
     } else if (local.isNotEmpty) {
       image = Image(
         image: CappedAssetImage(local, package: assetPackage),
-        fit: fit,
+        fit: resolvedFit,
         alignment: alignment,
         filterQuality: filterQuality,
         gaplessPlayback: true,
         semanticLabel: semanticLabel,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          return _framed(child, frame, wasSynchronouslyLoaded);
+          return _framed(
+            child,
+            frame,
+            wasSynchronouslyLoaded,
+            keepBanner: keepBanner,
+          );
         },
         errorBuilder: (context, error, stackTrace) => _missing(),
       );
@@ -112,11 +125,20 @@ class ScapePhoto extends StatelessWidget {
     return MediaPlaceholder(kind: placeholder, semanticLabel: semanticLabel);
   }
 
-  Widget _framed(Widget child, int? frame, bool wasSynchronouslyLoaded) {
+  Widget _framed(
+    Widget child,
+    int? frame,
+    bool wasSynchronouslyLoaded, {
+    bool keepBanner = false,
+  }) {
     final ready = wasSynchronouslyLoaded || frame != null;
     return Stack(
       fit: StackFit.expand,
-      children: [_missing(), if (ready) child],
+      children: [
+        if (!ready || !keepBanner) _missing(),
+        if (ready && keepBanner) const ColoredBox(color: Color(0xFF000000)),
+        if (ready) child,
+      ],
     );
   }
 }

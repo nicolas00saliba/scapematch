@@ -21,6 +21,7 @@ import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/fiscal/presentation/service_invoice_card.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
@@ -1502,6 +1503,12 @@ class _GroupCover extends StatelessWidget {
       url: group.coverUrl,
       semanticLabel: group.roomName,
     );
+    // O letreiro do banner fica na base da arte. A faixa de baixo da capa
+    // recebe o degradê e o nome do grupo, então o banner sobe para o
+    // título da sala continuar inteiro.
+    final art = roomPhotoKeepsFullBanner(cover)
+        ? Padding(padding: const EdgeInsets.only(bottom: 118), child: photo)
+        : photo;
     final framed = !hasCover
         ? photo
         : HeroMode(
@@ -1510,7 +1517,7 @@ class _GroupCover extends StatelessWidget {
               tag: groupHeroTag(group.id),
               child: Material(
                 type: MaterialType.transparency,
-                child: SizedBox.expand(child: photo),
+                child: SizedBox.expand(child: art),
               ),
             ),
           );

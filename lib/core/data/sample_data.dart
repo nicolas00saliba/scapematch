@@ -358,7 +358,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     priceCents: 10000,
-    photoAssets: [_asset('synapse', 'logo.png')],
+    photoAssets: [_asset('synapse', 'sequestro.jpg')],
     verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final experimento = _room(
@@ -371,7 +371,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     90,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('synapse', 'logo.png')],
+    photoAssets: [_asset('synapse', 'experimento.jpg')],
     verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final reliquias = _room(
@@ -384,7 +384,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     90,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('synapse', 'logo.png')],
+    photoAssets: [_asset('synapse', 'box-reliquias-do-infinito.jpg')],
     verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final vector = _room(
