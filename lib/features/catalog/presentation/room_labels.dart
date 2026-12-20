@@ -31,6 +31,24 @@ RoomCategory? categoryForCover(String cover) {
 /// Galeria de tema. Vazia: sala sem foto própria usa o placeholder.
 List<String> roomGallery(RoomCategory _) => const [];
 
+/// Capa larga da moldura horizontal, quando a sala tem um arquivo à parte.
+///
+/// O banco continua apontando para a foto do celular. O desktop troca pelo
+/// arquivo `-wide` ao lado, sem coluna nova.
+const roomWidePhotoAssets = <String, String>{
+  'assets/demo/parceiros/puzzle/acerto.jpg':
+      'assets/demo/parceiros/puzzle/acerto-wide.jpg',
+  'assets/demo/parceiros/puzzle/operacao-russia.jpg':
+      'assets/demo/parceiros/puzzle/operacao-russia-wide.jpg',
+};
+
+/// Foto da moldura. No desktop usa a capa larga, se ela existir.
+String roomFramedAsset(String asset, {required bool wide}) {
+  final real = realPhotoAsset(asset);
+  if (real.isEmpty || !wide) return real;
+  return roomWidePhotoAssets[real] ?? real;
+}
+
 /// Capa da sala. Só arquivo real. Sem isso, vazio.
 String roomCoverAsset(EscapeRoom room) {
   for (final asset in room.photoAssets) {
@@ -46,10 +64,10 @@ String roomCoverUrl(EscapeRoom room) {
 }
 
 /// Faixa de fotos da sala. Só arquivos reais. Sem eles, a lista fica vazia.
-List<String> roomPhotoGallery(EscapeRoom room) {
+List<String> roomPhotoGallery(EscapeRoom room, {bool wide = false}) {
   return [
     for (final asset in room.photoAssets)
-      if (realPhotoAsset(asset).isNotEmpty) asset,
+      if (realPhotoAsset(asset).isNotEmpty) roomFramedAsset(asset, wide: wide),
   ];
 }
 
