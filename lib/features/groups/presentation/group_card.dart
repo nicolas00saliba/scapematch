@@ -7,6 +7,7 @@ import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/one_seat_call.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/groups/presentation/group_seat_facts.dart';
 import 'package:scapematch/features/groups/presentation/seat_face.dart';
 
@@ -85,8 +86,8 @@ class GroupCard extends StatelessWidget {
                         child: SizedBox(
                           width: coverWidth,
                           child: ScapePhoto(
-                            asset: group.coverAsset,
-                            url: group.coverUrl,
+                            asset: groupCardCover(group).asset,
+                            url: groupCardCover(group).url,
                             semanticLabel: group.roomName,
                           ),
                         ),
@@ -284,10 +285,7 @@ class _AvatarRow extends StatelessWidget {
                     left: index * step,
                     child: StaggerIn(
                       index: index,
-                      child: _Avatar(
-                        person: shown[index],
-                        radius: radius,
-                      ),
+                      child: _Avatar(person: shown[index], radius: radius),
                     ),
                   ),
                 if (extra > 0)

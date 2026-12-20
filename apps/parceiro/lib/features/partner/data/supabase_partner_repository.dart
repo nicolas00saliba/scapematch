@@ -6,6 +6,8 @@ import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/core/time/region_time.dart';
 import 'package:scapematch/features/catalog/data/supabase_catalog_repository.dart';
+import 'package:scapematch/features/catalog/data/venue_cover_urls.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
@@ -40,9 +42,10 @@ String? _recapStatus(Object? raw, {bool photo = false}) {
       'Confirme o check-in de quem veio antes de lançar o resultado.',
     'invalid_time' => 'O tempo fica entre 1 segundo e a duração da sala.',
     'forbidden' => 'Sua conta não lança o resultado desta casa.',
-    _ => photo
-        ? 'O tempo entrou, mas a foto não.'
-        : 'Não foi possível lançar o resultado.',
+    _ =>
+      photo
+          ? 'O tempo entrou, mas a foto não.'
+          : 'Não foi possível lançar o resultado.',
   };
 }
 
@@ -94,6 +97,22 @@ class SupabasePartnerRepository implements PartnerDesk {
   }
 
   @override
+  Future<Uint8List?> loadVerticalArt({
+    required String houseId,
+    required String roomId,
+  }) async {
+    final row = await scapeSupabase
+        .from('rooms')
+        .select('venue_id, vertical_image_path')
+        .eq('id', roomId)
+        .maybeSingle();
+    if (row == null || textOf(row['venue_id']) != houseId) return null;
+    final path = textOf(row['vertical_image_path']);
+    if (!roomVerticalArtIsBucketPath(path)) return null;
+    return scapeSupabase.storage.from(roomPhotosBucketId).download(path);
+  }
+
+  @override
   Future<PartnerSnapshot> load(
     String houseId, {
     VenueFiscalProfile fiscal = demoHouseFiscal,
@@ -117,8 +136,8 @@ class SupabasePartnerRepository implements PartnerDesk {
         .eq('venue_id', houseId);
     final rooms =
         await attachRoomRatings(scapeSupabase, [
-          for (final row in roomRows) roomFromRow(row),
-        ])
+            for (final row in roomRows) roomFromRow(row),
+          ])
           ..sort((a, b) => a.name.compareTo(b.name));
     final roomIds = [for (final room in rooms) room.id];
     final sessionRows = roomIds.isEmpty
@@ -168,7 +187,20 @@ class SupabasePartnerRepository implements PartnerDesk {
     } on Object {
       // Sem a função publicada, a faixa segue o que a vitrine já sabe.
     }
-    final house = houseFromRow(venueRow);
+    var house = houseFromRow(venueRow);
+    if (house.coverImagePath.isNotEmpty &&
+        !house.coverImagePath.startsWith('assets/')) {
+      try {
+        final signed = await scapeSupabase.storage
+            .from(venueCoversBucket)
+            .createSignedUrl(house.coverImagePath, venueCoverUrlTtl.inSeconds);
+        if (signed.startsWith('https://')) {
+          house = house.copyWith(coverUrl: signed);
+        }
+      } on Object {
+        // Sem URL, a prévia cai na capa institucional ou no asset.
+      }
+    }
     final local = scapeSupabase.auth.currentUser?.id;
     final groups = [
       for (final row in groupRows)
@@ -225,8 +257,21 @@ class SupabasePartnerRepository implements PartnerDesk {
       houseName: house.name,
       names: names,
     );
+    Uint8List? coverBytes;
+    if (house.coverImagePath.isNotEmpty &&
+        !house.coverImagePath.startsWith('assets/') &&
+        house.coverImagePath != 'memory') {
+      try {
+        coverBytes = await scapeSupabase.storage
+            .from(venueCoversBucket)
+            .download(house.coverImagePath);
+      } on Object {
+        coverBytes = null;
+      }
+    }
     return PartnerSnapshot(
       house: house,
+      coverBytes: coverBytes,
       now: clock.now(),
       grossCents: net + commission,
       commissionCents: commission,
@@ -500,14 +545,16 @@ class SupabasePartnerRepository implements PartnerDesk {
         return null;
       }
       final path = '$houseId/$groupId.jpg';
-      await scapeSupabase.storage.from('session-photos').uploadBinary(
-        path,
-        photoJpeg,
-        fileOptions: const FileOptions(
-          upsert: true,
-          contentType: 'image/jpeg',
-        ),
-      );
+      await scapeSupabase.storage
+          .from('session-photos')
+          .uploadBinary(
+            path,
+            photoJpeg,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
+          );
       final photo = await scapeSupabase.rpc(
         'attach_session_photo',
         params: {'p_group_id': groupId},
@@ -776,6 +823,9 @@ class SupabasePartnerRepository implements PartnerDesk {
     RoomCategory? category,
     List<RoomPicture>? pictures,
     bool syncPhotos = true,
+    Uint8List? verticalArtBytes,
+    bool clearVerticalArt = false,
+    bool syncVerticalArt = true,
   }) async {
     final trimmed = name.trim();
     if (trimmed.length < 2) {
@@ -847,7 +897,143 @@ class SupabasePartnerRepository implements PartnerDesk {
         );
       }
     }
+    if (syncVerticalArt) {
+      try {
+        await _syncVerticalArt(
+          houseId: houseId,
+          roomId: id,
+          bytes: verticalArtBytes,
+          clear: clearVerticalArt,
+        );
+      } on Object {
+        return RoomSave(
+          error: PartnerMessages.roomSavedWithoutVerticalArt,
+          roomId: id,
+        );
+      }
+    }
     return RoomSave(roomId: id);
+  }
+
+  @override
+  Future<String?> saveVenueCover({
+    required String houseId,
+    required Uint8List jpeg,
+  }) async {
+    final path = venueCoverStoragePath(houseId);
+    try {
+      await scapeSupabase.storage
+          .from(venueCoversBucket)
+          .uploadBinary(
+            path,
+            jpeg,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
+          );
+      final updated = await scapeSupabase
+          .from('venues')
+          .update({'cover_image_path': path})
+          .eq('id', houseId)
+          .select('id');
+      if (updated.isEmpty) {
+        return 'Não foi possível gravar a capa da casa.';
+      }
+      return null;
+    } on Object {
+      return 'Não foi possível enviar a capa da casa.';
+    }
+  }
+
+  @override
+  Future<String?> clearVenueCover({required String houseId}) async {
+    try {
+      final updated = await scapeSupabase
+          .from('venues')
+          .update({'cover_image_path': null})
+          .eq('id', houseId)
+          .select('id');
+      if (updated.isEmpty) {
+        return 'Não foi possível remover a capa da casa.';
+      }
+      try {
+        await scapeSupabase.storage.from(venueCoversBucket).remove([
+          venueCoverStoragePath(houseId),
+        ]);
+      } on Object {
+        // A coluna já ficou nula. O arquivo órfão não aparece no app.
+      }
+      return null;
+    } on Object {
+      return 'Não foi possível remover a capa da casa.';
+    }
+  }
+
+  @override
+  Future<Uint8List?> loadVenueCoverBytes({required String houseId}) async {
+    try {
+      return await scapeSupabase.storage
+          .from(venueCoversBucket)
+          .download(venueCoverStoragePath(houseId));
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _syncVerticalArt({
+    required String houseId,
+    required String roomId,
+    required Uint8List? bytes,
+    required bool clear,
+  }) async {
+    final current = await scapeSupabase
+        .from('rooms')
+        .select('vertical_image_path')
+        .eq('id', roomId)
+        .maybeSingle();
+    final previous = current == null
+        ? ''
+        : textOf(current['vertical_image_path']);
+    if (clear) {
+      await scapeSupabase
+          .from('rooms')
+          .update({'vertical_image_path': null})
+          .eq('id', roomId);
+      if (roomVerticalArtIsBucketPath(previous)) {
+        try {
+          await scapeSupabase.storage.from(roomPhotosBucketId).remove([
+            previous,
+          ]);
+        } on Object {
+          // A coluna já saiu. Arquivo órfão no bucket não aparece no card.
+        }
+      }
+      return;
+    }
+    if (bytes == null || bytes.isEmpty) return;
+    final path = roomVerticalArtObjectPath(houseId, roomId);
+    await scapeSupabase.storage
+        .from(roomPhotosBucketId)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'image/jpeg',
+          ),
+        );
+    await scapeSupabase
+        .from('rooms')
+        .update({'vertical_image_path': path})
+        .eq('id', roomId);
+    if (roomVerticalArtIsBucketPath(previous) && previous != path) {
+      try {
+        await scapeSupabase.storage.from(roomPhotosBucketId).remove([previous]);
+      } on Object {
+        // O caminho novo já está gravado.
+      }
+    }
   }
 }
 
@@ -937,6 +1123,10 @@ Group _group(
     ),
     streetAddress: house.streetAddress,
     coverAsset: room == null ? '' : roomCoverAsset(room),
+    photoAssets: room?.photoAssets ?? const [],
+    photoUrls: room?.photoUrls ?? const [],
+    verticalImagePath: room?.verticalImagePath ?? '',
+    verticalImageUrl: room?.verticalImageUrl ?? '',
   );
 }
 

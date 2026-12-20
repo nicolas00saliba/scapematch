@@ -15,6 +15,7 @@ import 'package:scapematch/features/catalog/data/asset_experience_source.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
 import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
+import 'package:scapematch/features/catalog/data/venue_cover_urls.dart';
 import 'package:scapematch/features/catalog/data/supabase_catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/experience_source.dart';
 import 'package:scapematch/features/cities/data/city_repository.dart';
@@ -113,6 +114,11 @@ final roomPhotoUrlsProvider = Provider<RoomPhotoUrls>((ref) {
   return RoomPhotoUrls.fromClient(ref.watch(supabaseClientProvider));
 });
 
+/// Capas das casas no Storage, em URL assinada.
+final venueCoverUrlsProvider = Provider<VenueCoverUrls>((ref) {
+  return VenueCoverUrls.fromClient(ref.watch(supabaseClientProvider));
+});
+
 final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
   if (kAllowSampleData) {
     if (!ref.watch(backendPlanProvider).connectsSupabase) {
@@ -122,6 +128,7 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
   return SupabaseCatalogRepository(
     ref.watch(supabaseClientProvider),
     photos: ref.watch(roomPhotoUrlsProvider),
+    covers: ref.watch(venueCoverUrlsProvider),
   );
 });
 

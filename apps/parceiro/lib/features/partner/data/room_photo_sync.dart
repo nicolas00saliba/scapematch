@@ -82,6 +82,15 @@ class DesiredRoomPhoto {
 String roomPhotoObjectPath(String houseId, String roomId, String pictureId) =>
     '$houseId/$roomId/$pictureId.jpg';
 
+/// Arte vertical 9:16 do card: `<casa>/<sala>/vertical.jpg`.
+String roomVerticalArtObjectPath(String houseId, String roomId) =>
+    '$houseId/$roomId/vertical.jpg';
+
+/// Caminho `assets/` fica no app. Qualquer outro caminho da arte vertical
+/// é objeto do bucket `room-photos` e pode ser apagado pela casa.
+bool roomVerticalArtIsBucketPath(String path) =>
+    path.isNotEmpty && !path.startsWith('assets/');
+
 /// Uma posição da sala: a foto visível e as sombras (duplicadas antigas).
 class RoomPhotoSlot {
   RoomPhotoSlot(this.visible) : shadows = [];

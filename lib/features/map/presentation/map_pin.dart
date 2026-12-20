@@ -125,7 +125,7 @@ class RoomPhotoPin extends StatelessWidget {
 /// Quanto o selo passa da foto, para baixo e para a direita.
 const _badgeHang = 16.0;
 
-/// Pino da casa. Grupo se formando pulsa, salvo com reduzir movimento.
+/// Pino da casa. Casa com grupo e vaga pulsa, salvo com reduzir movimento.
 class MapPinButton extends StatefulWidget {
   const MapPinButton({
     super.key,

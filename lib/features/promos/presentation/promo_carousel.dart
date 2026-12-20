@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
+import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/promos/data/escape_match_promos.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_book_provider.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
+import 'package:scapematch/providers/repositories.dart';
 
 export 'package:scapematch/features/promos/data/escape_match_promos.dart'
     show EscapeMatchPromo, escapeMatchPromos;
@@ -18,11 +21,28 @@ final promoFlyers = escapeMatchPromos(PublicRewardRules.fallback);
 
 /// Promoções da EscapeMatch na demo e no modo real. Os percentuais
 /// vêm de [rewardRulesProvider], a mesma fonte do cadastro e dos pontos.
+/// O CTA da primeira sessão segue a sessão: visitante cria conta; quem
+/// já entrou vê as salas. No modo real, o passaporte que a Home já lê
+/// tira o cartão depois da primeira sala jogada.
 final visiblePromoFlyersProvider = Provider<List<EscapeMatchPromo>>((ref) {
-  return escapeMatchPromos(ref.watch(rewardRulesProvider));
+  final signedIn = ref.watch(authSessionProvider) != null;
+  final live = ref.watch(backendPlanProvider).connectsSupabase;
+  final book = live && signedIn
+      ? ref.watch(passportBookProvider).asData?.value
+      : null;
+  return escapeMatchPromos(
+    ref.watch(rewardRulesProvider),
+    signedIn: signedIn,
+    firstBookingUsed: firstBookingUsedFromPassport(
+      signedIn: signedIn,
+      livePassport: live,
+      distinctRooms: book?.distinctRooms,
+      passportEnabled: book?.enabled ?? false,
+    ),
+  );
 });
 
-/// Carrossel da Home. O toque abre o cadastro ou a carteira de pontos.
+/// Carrossel da Home. O toque abre o cadastro, as salas ou a carteira.
 class PromoCarousel extends ConsumerWidget {
   const PromoCarousel({super.key});
 

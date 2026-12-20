@@ -25,6 +25,7 @@ class _CasasPageState extends ConsumerState<CasasPage> {
   VenueBoard? _board;
   List<VenueClaimRow> _claims = const [];
   List<CatalogPlayRequestRow> _playRequests = const [];
+  List<CalendarUnmappedRow> _unmapped = const [];
   List<ReferralPayoutRow> _payouts = const [];
   String? _error;
 
@@ -49,12 +50,14 @@ class _CasasPageState extends ConsumerState<CasasPage> {
       );
       final claims = await api.venueClaims();
       final playRequests = await api.catalogPlayRequests();
+      final unmapped = await api.calendarUnmapped();
       final payouts = await api.referralPayouts();
       if (!mounted) return;
       setState(() {
         _board = board;
         _claims = claims;
         _playRequests = playRequests;
+        _unmapped = unmapped;
         _payouts = payouts;
         _error = null;
       });
@@ -131,6 +134,23 @@ class _CasasPageState extends ConsumerState<CasasPage> {
             ),
             const SizedBox(height: 8),
             ..._claimGroups(context),
+          ],
+          if (_unmapped.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Offstation sem sala',
+              key: const Key('admin-offstation-pendente'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Atividades vistas na agenda da casa. Nada foi publicado.',
+            ),
+            for (final activity in _unmapped)
+              Text(
+                '${activity.venueName} · ${activity.title} · código ${activity.externalId}',
+                key: Key('admin-offstation-${activity.id}'),
+              ),
           ],
           if (_playRequests.isNotEmpty) ...[
             const SizedBox(height: 24),

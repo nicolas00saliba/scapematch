@@ -1,9 +1,10 @@
 import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/promos/data/escape_match_promos.dart';
-import 'package:scapematch/features/promos/presentation/promo_carousel.dart';
 
 import 'support/pump_app.dart';
 
@@ -14,7 +15,10 @@ void main() {
     expect(promos.map((promo) => promo.id), ['primeira', 'pontos', 'indique']);
     expect(promos[0].detail, contains('10%'));
     expect(promos[0].detail, contains('20%'));
+    expect(promos[0].action, 'Criar conta');
     expect(promos[0].route, '/cadastro');
+    expect(promos[1].action, 'Ver pontos');
+    expect(promos[2].action, 'Indicar');
     expect(promos[1].title, contains('100 pontos'));
     expect(promos[1].detail, contains('dinheiro, em pontos ou nos dois'));
     expect(promos[1].detail, contains('sala mais barata'));
@@ -39,14 +43,78 @@ void main() {
     expect(first.detail, contains('20%'));
   });
 
-  testWidgets('o toque abre o cadastro e a carteira de pontos', (tester) async {
-    await pumpScapeMatch(tester);
-    await tester.scrollUntilVisible(
-      find.byKey(AppKeys.promoCarousel),
-      400,
-      scrollable: verticalScrollable,
+  test('conta ativa troca o CTA da primeira sessão e some depois do jogo', () {
+    const rules = PublicRewardRules();
+    final signedIn = escapeMatchPromos(rules, signedIn: true);
+    expect(signedIn.map((promo) => promo.id), ['primeira', 'pontos', 'indique']);
+    expect(signedIn[0].action, 'Ver salas');
+    expect(signedIn[0].route, '/rooms/popular');
+    expect(signedIn[1].action, 'Ver pontos');
+    expect(signedIn[1].route, '/account/referral');
+    expect(signedIn[2].action, 'Indicar');
+    expect(signedIn[2].route, '/account/referral');
+    expect(
+      signedIn.map((promo) => promo.action),
+      isNot(contains('Criar conta')),
     );
-    await tester.pumpAndSettle();
+
+    final used = escapeMatchPromos(
+      rules,
+      signedIn: true,
+      firstBookingUsed: true,
+    );
+    expect(used.map((promo) => promo.id), ['pontos', 'indique']);
+    expect(used.map((promo) => promo.action), ['Ver pontos', 'Indicar']);
+  });
+
+  test('só o passaporte real com sala jogada marca a primeira reserva', () {
+    expect(
+      firstBookingUsedFromPassport(
+        signedIn: true,
+        livePassport: true,
+        distinctRooms: 1,
+        passportEnabled: true,
+      ),
+      isTrue,
+    );
+    expect(
+      firstBookingUsedFromPassport(
+        signedIn: true,
+        livePassport: true,
+        distinctRooms: 0,
+        passportEnabled: true,
+      ),
+      isFalse,
+    );
+    expect(
+      firstBookingUsedFromPassport(
+        signedIn: false,
+        livePassport: true,
+        distinctRooms: 2,
+        passportEnabled: true,
+      ),
+      isFalse,
+    );
+    expect(
+      firstBookingUsedFromPassport(
+        signedIn: true,
+        livePassport: false,
+        distinctRooms: 2,
+        passportEnabled: true,
+      ),
+      isFalse,
+    );
+  });
+
+  testWidgets('visitante vê Criar conta e o toque abre o cadastro', (
+    tester,
+  ) async {
+    await pumpScapeMatch(tester);
+    await _signOut(tester);
+    await _revealPromos(tester);
+
+    expect(find.text('Criar conta'), findsWidgets);
+    expect(find.text('Ver salas'), findsNothing);
 
     await tester.tap(find.text('Criar conta').first);
     await tester.pumpAndSettle();
@@ -56,18 +124,42 @@ void main() {
 
     await tester.tap(find.byKey(AppKeys.scapeBack));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(AppKeys.promoCarousel),
-      400,
-      scrollable: verticalScrollable,
-    );
-    await tester.ensureVisible(find.byKey(AppKeys.carouselNext('promos')));
-    await tester.tap(find.byKey(AppKeys.carouselNext('promos')));
-    await tester.pumpAndSettle();
+    await revealCarouselItem(tester, 'promos', find.text('Ver pontos'));
     await tester.tap(find.text('Ver pontos').first);
     await tester.pumpAndSettle();
     expect(find.text('Indique e ganhe'), findsOneWidget);
     expect(find.byKey(const Key('reward-program-line')), findsOneWidget);
+  });
+
+  testWidgets('conta ativa não vê Criar conta e Ver salas abre o catálogo', (
+    tester,
+  ) async {
+    await pumpScapeMatch(tester);
+    await _revealPromos(tester);
+
+    expect(find.text('Criar conta'), findsNothing);
+    expect(find.text('Ver salas'), findsWidgets);
+    expect(find.text('10% na primeira reserva'), findsWidgets);
+
+    await tester.tap(find.text('Ver salas').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Salas mais procuradas'), findsOneWidget);
+
+    await tester.tap(find.byKey(AppKeys.scapeBack));
+    await tester.pumpAndSettle();
+    await revealCarouselItem(tester, 'promos', find.text('Ver pontos'));
+    expect(find.text('Criar conta'), findsNothing);
+    await tester.tap(find.text('Ver pontos').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Indique e ganhe'), findsOneWidget);
+
+    await tester.tap(find.byKey(AppKeys.scapeBack));
+    await tester.pumpAndSettle();
+    await revealCarouselItem(tester, 'promos', find.text('Indicar'));
+    expect(find.text('Criar conta'), findsNothing);
+    await tester.tap(find.text('Indicar').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Indique e ganhe'), findsOneWidget);
   });
 
   testWidgets('o cartão cabe no texto no celular e no desktop', (tester) async {
@@ -107,6 +199,23 @@ void main() {
     expect(find.textContaining('Londrina'), findsNothing);
     _expectPromoCardFits(tester);
   });
+}
+
+Future<void> _revealPromos(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.byKey(AppKeys.promoCarousel),
+    400,
+    scrollable: verticalScrollable,
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _signOut(WidgetTester tester) async {
+  final context = tester.element(find.byKey(AppKeys.promoCarousel));
+  await ProviderScope.containerOf(
+    context,
+  ).read(authSessionProvider.notifier).signOut();
+  await tester.pumpAndSettle();
 }
 
 void _expectPromoCardFits(WidgetTester tester) {

@@ -145,18 +145,21 @@ void main() {
       expect(signedBatches.single, hasLength(3));
     });
 
-    test('clearCache makes the next read sign new URLs (pull to refresh)', () async {
-      final photos = build(rows: [_row('a', 'a/capa.jpg')]);
-      await photos.forRooms(['a']);
-      await photos.forRooms(['a']);
-      expect(signedBatches, hasLength(1));
+    test(
+      'clearCache makes the next read sign new URLs (pull to refresh)',
+      () async {
+        final photos = build(rows: [_row('a', 'a/capa.jpg')]);
+        await photos.forRooms(['a']);
+        await photos.forRooms(['a']);
+        expect(signedBatches, hasLength(1));
 
-      photos.clearCache();
-      final renewed = (await photos.forRooms(['a']))['a']!.single;
+        photos.clearCache();
+        final renewed = (await photos.forRooms(['a']))['a']!.single;
 
-      expect(signedBatches, hasLength(2));
-      expect(renewed, contains('a/capa.jpg'));
-    });
+        expect(signedBatches, hasLength(2));
+        expect(renewed, contains('a/capa.jpg'));
+      },
+    );
 
     test('a short lived URL is reused until it is close to expiring', () async {
       final photos = build(rows: [_row('a', 'a/capa.jpg')]);
@@ -214,6 +217,23 @@ void main() {
       expect(reads, 0);
       expect(signedBatches, isEmpty);
     });
+
+    test('caminho assets da sala parceira não pede URL assinada', () async {
+      const path = 'assets/demo/parceiros/minos/freak.jpg';
+      final photos = build(rows: [_row('a', path)]);
+      final urls = await photos.forRooms(['a']);
+      expect(urls['a'], [path]);
+      expect(signedBatches, isEmpty);
+    });
+  });
+
+  test('splitRoomPhotoSources separa asset local e URL assinada', () {
+    const asset = 'assets/demo/parceiros/minos/freak.jpg';
+    const signed =
+        'https://x.supabase.co/storage/v1/object/sign/room-photos/ninja.jpg?token=t';
+    final split = splitRoomPhotoSources([asset, signed, '']);
+    expect(split.photoAssets, [asset]);
+    expect(split.photoUrls, [signed]);
   });
 
   test('roomFromRow keeps the house photos given by the catalog', () {
@@ -231,5 +251,46 @@ void main() {
     expect(room.copyWith(name: 'Outra').photoUrls, room.photoUrls);
     expect(room.copyWith(name: 'Outra').featuredRank, 3);
     expect(roomFromRow({'id': 's', 'venue_id': 'c'}).photoUrls, isEmpty);
+  });
+
+  test('roomFromRow lê vertical_image_path', () {
+    const asset =
+        'assets/demo/parceiros/verticais/minos-freak-circus-vertical.jpg';
+    final local = roomFromRow({
+      'id': 'sala',
+      'venue_id': 'casa',
+      'vertical_image_path': asset,
+    });
+    expect(local.verticalImagePath, asset);
+    expect(local.copyWith(name: 'Outra').verticalImagePath, asset);
+
+    final uploaded = roomFromRow(
+      {
+        'id': 'sala',
+        'venue_id': 'casa',
+        'vertical_image_path': 'casa/sala/vertical.jpg',
+      },
+      verticalImageUrl:
+          'https://x.supabase.co/storage/v1/object/sign/room-photos/casa/sala/vertical.jpg?token=t',
+    );
+    expect(uploaded.verticalImagePath, 'casa/sala/vertical.jpg');
+    expect(uploaded.verticalImageUrl, contains('vertical.jpg'));
+    expect(roomFromRow({'id': 's', 'venue_id': 'c'}).verticalImagePath, isEmpty);
+  });
+
+  test('resolvedVerticalArt separa asset local e URL assinada', () {
+    const asset =
+        'assets/demo/parceiros/verticais/minos-freak-circus-vertical.jpg';
+    final local = resolvedVerticalArt(asset, {asset: asset});
+    expect(local.asset, asset);
+    expect(local.url, isEmpty);
+
+    const path = 'casa/sala/vertical.jpg';
+    const signed =
+        'https://x.supabase.co/storage/v1/object/sign/room-photos/casa/sala/vertical.jpg?token=t';
+    final remote = resolvedVerticalArt(path, {path: signed});
+    expect(remote.asset, isEmpty);
+    expect(remote.url, signed);
+    expect(resolvedVerticalArt('', const {}).path, isEmpty);
   });
 }

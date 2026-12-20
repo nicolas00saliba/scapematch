@@ -182,6 +182,11 @@ abstract final class PartnerKeys {
   static const roomStory = Key('room-story');
   static const roomAddPhotos = Key('room-add-photos');
   static const roomPhotosNotLoaded = Key('room-photos-not-loaded');
+  static const roomVerticalArt = Key('room-vertical-art');
+  static const roomVerticalPreview = Key('room-vertical-preview');
+  static const roomVerticalAdd = Key('room-vertical-add');
+  static const roomVerticalRemove = Key('room-vertical-remove');
+  static const roomVerticalNotLoaded = Key('room-vertical-not-loaded');
   static const roomExpand = Key('room-expand');
   static const roomFramePreview = Key('room-frame-preview');
   static const roomSimulated = Key('room-simulated');
@@ -285,6 +290,8 @@ abstract final class PartnerKeys {
   static const agendaConnect = Key('agenda-connect');
   static const calendarConnectScreen = Key('calendar-connect-screen');
   static const calendarFeedField = Key('calendar-feed-field');
+  static const calendarOffstationName = Key('calendar-offstation-name');
+  static const calendarOffstationPk = Key('calendar-offstation-pk');
   static const calendarConnectSubmit = Key('calendar-connect-submit');
   static const calendarExportLink = Key('calendar-export-link');
   static const calendarUrlError = Key('calendar-url-error');
@@ -301,4 +308,11 @@ abstract final class PartnerKeys {
   static const recapClearPhoto = Key('session-recap-clear-photo');
   static const recapSave = Key('session-recap-save');
   static const recapError = Key('session-recap-error');
+  static const houseTab = Key('partner-house-tab');
+  static const venueCoverCard = Key('venue-cover-card');
+  static const venueCoverPick = Key('venue-cover-pick');
+  static const venueCoverRemove = Key('venue-cover-remove');
+  static const venueCoverError = Key('venue-cover-error');
+  static const venueCoverPreviewPhone = Key('venue-cover-preview-phone');
+  static const venueCoverPreviewDesktop = Key('venue-cover-preview-desktop');
 }
