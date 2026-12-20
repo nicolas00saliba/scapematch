@@ -1,5 +1,12 @@
 # Decisões provisórias
 
+## Capas de sala: vertical no card, horizontal na moldura
+- **Data:** 2026-12-20
+- **Decisão:** o card de grupo continua lendo `rooms.vertical_image_path`. Billy e Andy passam a usar as artes 720×1280 com o logo original da Minos, nos mesmos arquivos. A moldura horizontal (card da sala, detalhe do grupo, página da sala) usa a foto de `room_photos`. Billy e Andy recebem capas 1920×1080 no mesmo caminho. Acerto de Contas e Operação Rússia ganham capa de celular e, ao lado, `*-wide.jpg` para o desktop, sem coluna nova. Na web, `CappedAssetImage` deixa de pedir tamanho alvo: foto mais larga que 1080 px caía no placeholder.
+- **Motivo:** o pôster vertical na moldura larga cortava letreiro. Operação Rússia apontava para o logo da casa. Acerto já tinha `assets/demo/parceiros/puzzle/acerto.jpg` no banco e no bundle.
+- **Onde está no código:** `assets/demo/parceiros/`, `room_labels.dart`, `capped_decode.dart`, `sample_data.dart`.
+- **Como trocar depois:** Operação Rússia no app real ainda lê `room_photos.storage_path = assets/demo/parceiros/puzzle/logo.png`. Depois do merge, gravar `assets/demo/parceiros/puzzle/operacao-russia.jpg`. Sem migration e sem escrita neste PR.
+
 ## Capa própria da casa parceira
 - **Data:** 2026-12-19
 - **Decisão:** cada casa tem `venues.cover_image_path`. O perfil e o cartão sem logo mostram essa capa (asset local ou URL assinada do bucket privado `venue-covers`, caminho `<id>/cover.jpg`). Sem capa, entra a capa institucional: fundo da marca e a logo da casa. Foto de sala nunca vira capa de casa. As 8 parceiras atuais recebem as artes 16:9 aprovadas. No desktop o banner fica ~2,2:1 para o logo da arte não ser cortado; no celular a altura segue 200. O Parceiro ganha a aba Casa com envio, troca, remoção e prévia. Parceiro não-admin só grava nulo, mantém a capa atual ou usa `<id>/cover.jpg`; asset local fica com o admin. A adoção preserva a capa da ficha original.

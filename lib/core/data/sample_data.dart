@@ -302,7 +302,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     60,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('puzzle', 'logo.png')],
+    photoAssets: [_asset('puzzle', 'operacao-russia.jpg')],
     verticalImagePath: _vertical('puzzle-operacao-russia-logo-vertical.jpg'),
   );
   final gama = _room(

@@ -136,7 +136,7 @@ class _RoomDetailState extends State<_RoomDetail> {
     final room = listing.room;
     final heroFrame = wideGallery ? RoomFrame.heroWide : RoomFrame.hero;
     final thumbFrame = wideGallery ? RoomFrame.galleryWide : RoomFrame.gallery;
-    final shots = _shots(room, thumbFrame, heroFrame);
+    final shots = _shots(room, thumbFrame, heroFrame, wide: wideGallery);
     final last = shots.length - 1;
     final shown = !wideGallery
         ? 0
@@ -297,8 +297,9 @@ class _RoomDetailState extends State<_RoomDetail> {
   List<_GalleryShot> _shots(
     EscapeRoom room,
     RoomFrame thumbFrame,
-    RoomFrame heroFrame,
-  ) {
+    RoomFrame heroFrame, {
+    required bool wide,
+  }) {
     final pictures = room.pictures;
     if (pictures.isEmpty && room.photoUrls.isNotEmpty) {
       return [
@@ -310,7 +311,7 @@ class _RoomDetailState extends State<_RoomDetail> {
       ];
     }
     if (pictures.isEmpty) {
-      final assets = roomPhotoGallery(room);
+      final assets = roomPhotoGallery(room, wide: wide);
       if (assets.isEmpty) {
         return [_GalleryShot(label: room.name)];
       }
