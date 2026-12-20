@@ -4,7 +4,7 @@ import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
-import 'package:scapematch/features/groups/domain/group_phase.dart';
+import 'package:scapematch/features/map/domain/nearby_group.dart';
 
 /// Uma casa no mapa, com o que o pino precisa desenhar.
 class HousePin {
@@ -26,7 +26,7 @@ class HousePin {
 }
 
 /// Monta um pino por casa. O preço é o menor da casa no tipo escolhido.
-/// A contagem é de grupos ainda na fase “se formando”.
+/// A contagem é de grupos ainda abertos para entrada, com vaga livre.
 List<HousePin> buildHousePins({
   required List<EscapeHouse> houses,
   required List<EscapeRoom> rooms,
@@ -67,11 +67,11 @@ List<HousePin> buildHousePins({
   return pins;
 }
 
-/// Grupos cuja fase agora é “se formando”.
+/// Grupos ainda abertos para entrada, formando ou confirmados com vaga.
 int formingGroupCount(List<Group> groups, DateTime now) {
   var count = 0;
   for (final group in groups) {
-    if (group.phaseAt(now) == GroupPhase.forming) {
+    if (isOpenForNearbyMap(group, now)) {
       count += 1;
     }
   }
