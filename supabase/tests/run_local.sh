@@ -252,6 +252,7 @@ run -f "$root/tests/claim_keeps_fiscal.sql"
 echo "claim keeps fiscal ok"
 
 # supabase/migrations/20261217220000_profile_avatars.sql
+# supabase/migrations/20261219210000_profile_avatar_grants.sql
 run -f "$root/tests/profile_avatars.sql"
 echo "profile avatars ok"
 
