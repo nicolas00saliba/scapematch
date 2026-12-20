@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
 import 'package:scapematch/core/ui/capped_network.dart';
@@ -257,21 +258,25 @@ class _RoomPhoto extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(
-          color: myGroupPlaceholderFill,
-          child: Center(
-            child: Icon(
-              Icons.meeting_room,
-              color: myGroupPlaceholderIcon,
-              size: 64,
-            ),
-          ),
+        ColoredBox(
+          color: roomPhotoKeepsFullBanner(url)
+              ? const Color(0xFF000000)
+              : myGroupPlaceholderFill,
+          child: roomPhotoKeepsFullBanner(url)
+              ? const SizedBox.expand()
+              : const Center(
+                  child: Icon(
+                    Icons.meeting_room,
+                    color: myGroupPlaceholderIcon,
+                    size: 64,
+                  ),
+                ),
         ),
         Image(
           image: url.startsWith('https://')
               ? cappedNetworkImage(url)
               : CappedAssetImage(url),
-          fit: BoxFit.cover,
+          fit: roomPhotoKeepsFullBanner(url) ? BoxFit.contain : BoxFit.cover,
           semanticLabel: 'Foto da sala $roomName',
           errorBuilder: (context, error, stackTrace) {
             return MyGroupCoverFallback(groupId: groupId, roomName: roomName);

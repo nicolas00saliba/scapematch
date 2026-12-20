@@ -1,5 +1,12 @@
 # Decisões provisórias
 
+## Fotos oficiais da Synapse
+- **Data:** 2026-12-20
+- **Decisão:** a capa da Synapse passa a ser a foto real da recepção, recortada em 16:9 no mesmo `assets/images/venues/synapse-cover.jpg`, com o letreiro SYNAPSE inteiro. As seis salas usam os banners oficiais 1114×800. Gama Lab, M4tr1x e Teerrifier trocam o arquivo no caminho que o banco já lê. Box Relíquias do Infinito, Experimento e Sequestro ganham arquivo novo. A moldura mostra o banner inteiro (`BoxFit.contain` sobre preto), porque o letreiro fica na borda e o `cover` cortaria o nome no card, na capa larga e no detalhe do grupo. Um `*-wide.jpg` no padrão do Acerto ainda seria cortado nessas molduras. As verticais atuais ficam: o banner horizontal não vira faixa 9:16 sem cortar letreiro, reduzir a arte ou abrir barra.
+- **Motivo:** o Edson mandou a recepção original e os banners das salas. Três salas ainda mostravam o logo da casa.
+- **Onde está no código:** `assets/images/venues/synapse-cover.jpg`, `assets/demo/parceiros/synapse/`, `room_banner.dart`, `scape_photo.dart`, `sample_data.dart`.
+- **Como trocar depois:** publicar o app. No banco, só Box, Experimento e Sequestro mudam de caminho. O SQL está em `supabase/ops/20261220_synapse_fotos_oficiais.sql` e não foi aplicado.
+
 ## Capas de sala: vertical no card, horizontal na moldura
 - **Data:** 2026-12-20
 - **Decisão:** o card de grupo continua lendo `rooms.vertical_image_path`. Billy e Andy passam a usar as artes 720×1280 com o logo original da Minos, nos mesmos arquivos. A moldura horizontal (card da sala, detalhe do grupo, página da sala) usa a foto de `room_photos`. Billy e Andy recebem capas 1920×1080 no mesmo caminho. Acerto de Contas e Operação Rússia ganham capa de celular e, ao lado, `*-wide.jpg` para o desktop, sem coluna nova. Na web, `CappedAssetImage` deixa de pedir tamanho alvo: foto mais larga que 1080 px caía no placeholder.
