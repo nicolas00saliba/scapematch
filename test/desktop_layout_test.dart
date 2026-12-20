@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/geo/geo_point.dart';
+import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/core/ui/person_avatar.dart';
@@ -257,12 +258,49 @@ void main() {
   testWidgets(
     'desktop home shows promos, news and the first row without scrolling',
     (tester) async {
-      await pumpScapeMatch(tester);
-      for (final size in const [Size(1280, 720), Size(1440, 900)]) {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        await tester.pumpAndSettle();
-        _expectWebHomeAboveTheFold(tester, size);
+      // A grade de exemplo usa 14:00, 16:30, 19:00 e 21:00. Quando falta
+      // menos de 1 h para as 21:00, a sessão "em breve" vai para o dia
+      // seguinte e um grupo a uma vaga entra na primeira fileira. No dia
+      // seguinte, às 13:10, ele continua nela, com o selo de amigo.
+      final beforeJump = DateTime(2026, 12, 18, 18, 30);
+      final afterJump = DateTime(2026, 12, 18, 20, 45);
+      final nextAfternoon = DateTime(2026, 12, 19, 13, 10);
+      for (final now in [beforeJump, afterJump, nextAfternoon]) {
+        await pumpScapeMatch(
+          tester,
+          overrides: [clockProvider.overrideWithValue(FixedClock(now))],
+        );
+        for (final size in const [Size(1280, 720), Size(1440, 900)]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          await tester.pumpAndSettle();
+          _expectWebHomeAboveTheFold(tester, size);
+          if (size.height == 720 && now == afterJump) {
+            final porao = find.byKey(AppKeys.groupCard('grp-cwb-porao-quase'));
+            expect(
+              find.descendant(
+                of: porao,
+                matching: find.byKey(const Key('one-seat-grp-cwb-porao-quase')),
+              ),
+              findsOneWidget,
+              reason: '$now',
+            );
+            expect(
+              (tester.getTopLeft(porao).dy -
+                      tester.getTopLeft(_homeGroupCards().at(0)).dy)
+                  .abs(),
+              lessThan(2),
+              reason: 'o grupo a uma vaga fica na primeira fileira às $now',
+            );
+          }
+          if (size.height == 720 && now == nextAfternoon) {
+            expect(
+              find.byKey(const Key('one-seat-grp-curitiba-near-2')),
+              findsOneWidget,
+              reason: '$now',
+            );
+          }
+        }
       }
     },
   );

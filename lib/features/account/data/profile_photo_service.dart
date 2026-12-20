@@ -55,7 +55,7 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
     try {
       final raw = await (pickBytes ?? _pick)();
       if (raw == null) return null;
-      final jpeg = prepareProfilePhoto(raw);
+      final jpeg = await prepareProfilePhoto(raw);
       await client.storage.from(bucket).uploadBinary(
         _path,
         jpeg,
@@ -72,7 +72,7 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
     } on ProfilePhotoException catch (error) {
       return error.message;
     } on Object {
-      return 'Não foi possível enviar a foto. Tente de novo.';
+      return 'Não foi possível enviar a foto. Confira a conexão e tente de novo.';
     }
   }
 
@@ -88,11 +88,7 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
   }
 
   Future<Uint8List?> _pick() async {
-    final picked = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp'],
-      compressionQuality: 85,
-    );
+    final picked = await FilePicker.pickFiles(type: FileType.image);
     if (picked.isEmpty) return null;
     final bytes = await picked.single.readAsBytes();
     if (bytes.isEmpty) {

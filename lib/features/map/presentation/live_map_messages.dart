@@ -5,7 +5,7 @@ abstract final class LiveMapMessages {
   static const nearTab = 'Perto de você';
   static const tryAgain = 'Tentar de novo';
   static const seeGroup = 'Ver o grupo';
-  static const emptyRadius = 'Nenhum grupo se formando neste raio.';
+  static const emptyRadius = 'Nenhum grupo com vagas neste raio.';
   static const list = 'Lista';
   static const map = 'Mapa';
   static const sheetTitle = 'Grupos nesta cidade';
@@ -37,14 +37,24 @@ abstract final class LiveMapMessages {
 
   static String radiusLabel(int kilometers) => '$kilometers km';
 
-  static String forming(int count, String city) {
-    if (count == 0) {
-      return 'Nenhum grupo se formando agora em $city';
+  static String nearbyCount(int count) {
+    if (count <= 0) {
+      return emptyRadius;
     }
     if (count == 1) {
-      return '1 grupo se formando agora em $city';
+      return '1 grupo com vagas';
     }
-    return '$count grupos se formando agora em $city';
+    return '$count grupos com vagas';
+  }
+
+  static String forming(int count, String city) {
+    if (count == 0) {
+      return 'Nenhum grupo com vagas agora em $city';
+    }
+    if (count == 1) {
+      return '1 grupo com vagas agora em $city';
+    }
+    return '$count grupos com vagas agora em $city';
   }
 
   static String joined(String name, String room) => '$name entrou em $room';
@@ -61,9 +71,7 @@ abstract final class LiveMapMessages {
     required int? priceCents,
   }) {
     if (formingCount > 0) {
-      final noun = formingCount == 1
-          ? 'grupo se formando'
-          : 'grupos se formando';
+      final noun = formingCount == 1 ? 'grupo com vagas' : 'grupos com vagas';
       return '$house, $formingCount $noun';
     }
     if (priceCents != null) {

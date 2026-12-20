@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/app/theme.dart';
 import 'package:scapematch_parceiro/features/partner/domain/room_calendar.dart';
+import 'package:scapematch_parceiro/features/partner/data/calendar_sync_repository.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/calendar_connect_screen.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 
@@ -39,6 +40,97 @@ void main() {
     await tester.pump();
     expect(find.byKey(PartnerKeys.calendarUrlError), findsOneWidget);
     expect(find.textContaining('https'), findsWidgets);
+  });
+
+  testWidgets('Offstation pede o código da sala e não publica atividade nova', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    CalendarConnectDraft? saved;
+    await tester.pumpWidget(
+      _app(
+        CalendarConnectScreen(
+          houseName: 'Puzzle Room Escape Game',
+          live: true,
+          rooms: const [
+            CalendarRoomChoice(
+              id: 'russia',
+              name: 'Operação Rússia',
+              durationMinutes: 60,
+              accent: 0xFF0F4C4A,
+            ),
+          ],
+          unmapped: const [
+            CalendarUnmappedActivity(
+              externalId: '388',
+              title: 'Desafio Puzzle Room',
+              fantasyName: 'puzzle-room-curitiba',
+            ),
+          ],
+          onConnect: (draft, _) async {
+            saved = draft;
+            return RoomCalendarLink(
+              id: 'conn',
+              roomId: draft.roomId,
+              provider: draft.provider,
+              enabled: true,
+              intervalMinutes: draft.intervalMinutes,
+              importAllDay: draft.importAllDay,
+              horizonDays: draft.horizonDays,
+              hasSecret: false,
+              hasExport: false,
+              busyCount: 0,
+              groupOverlapCount: 0,
+              publicConfig: draft.publicConfig,
+            );
+          },
+          onRotate: (_) async => 'https://example.invalid',
+          onSync: (_) async {},
+          onDisconnect: (_) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Desafio Puzzle Room'), findsOneWidget);
+    expect(find.textContaining('Nada foi publicado'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Offstation'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(PartnerKeys.calendarOffstationName), findsOneWidget);
+    await tester.tap(find.text('15 min'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 min'), findsNothing);
+    expect(find.text('30 min'), findsWidgets);
+    await tester.tap(find.text('30 min').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(PartnerKeys.calendarOffstationName),
+      'Puzzle Room',
+    );
+    await tester.enterText(find.byKey(PartnerKeys.calendarOffstationPk), '9');
+    await tester.ensureVisible(find.byKey(PartnerKeys.calendarConnectSubmit));
+    await tester.tap(find.byKey(PartnerKeys.calendarConnectSubmit));
+    await tester.pump();
+    expect(find.textContaining('nome da casa na Offstation'), findsOneWidget);
+    expect(saved, isNull);
+
+    await tester.enterText(
+      find.byKey(PartnerKeys.calendarOffstationName),
+      'puzzle-room-curitiba',
+    );
+    await tester.ensureVisible(find.byKey(PartnerKeys.calendarConnectSubmit));
+    await tester.tap(find.byKey(PartnerKeys.calendarConnectSubmit));
+    await tester.pumpAndSettle();
+    expect(saved?.provider, 'offstation_adrena');
+    expect(saved?.intervalMinutes, 30);
+    expect(saved?.publicConfig['fantasyName'], 'puzzle-room-curitiba');
+    expect(saved?.publicConfig['pkAdventure'], '9');
+    expect(saved?.secret, isEmpty);
   });
 
   testWidgets('salva os prints da tela de conectar a agenda', (tester) async {

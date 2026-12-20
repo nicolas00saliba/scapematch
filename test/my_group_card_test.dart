@@ -12,40 +12,72 @@ import 'package:scapematch/features/groups/presentation/my_group_card.dart';
 const _photo =
     'https://x.supabase.co/storage/v1/object/sign/room-photos/freak.jpg?token=t';
 const _theme = 'assets/images/news/terror.jpg';
+const _asset = 'assets/demo/parceiros/minos/freak.jpg';
 
 void main() {
-  test('a capa de Meus grupos ignora tema e caminho de asset', () {
+  test('a capa de Meus grupos ignora tema e aceita asset oficial ou https', () {
     expect(myGroupRoomPhoto(_group()), isEmpty);
     expect(myGroupRoomPhoto(_group(photoUrls: const [_theme])), isEmpty);
-    expect(
-      myGroupRoomPhoto(_group(photoUrls: const [_theme, _photo])),
-      _photo,
-    );
+    expect(myGroupRoomPhoto(_group(coverAsset: _theme)), isEmpty);
+    expect(myGroupRoomPhoto(_group(photoUrls: const [_theme, _photo])), _photo);
+    expect(myGroupRoomPhoto(_group(photoUrls: const [_asset])), _asset);
+    expect(myGroupRoomPhoto(_group(photoAssets: const [_asset])), _asset);
+    expect(myGroupRoomPhoto(_group(coverAsset: _asset)), _asset);
   });
 
   test('grupo aberto com Pix pago não diz que ninguém reservou', () {
     expect(
-      GroupMessages.shareProgress(closed: false, paid: 2, reserved: 0, seated: 2),
+      GroupMessages.shareProgress(
+        closed: false,
+        paid: 2,
+        reserved: 0,
+        seated: 2,
+      ),
       '2 de 2 pagaram',
     );
     expect(
-      GroupMessages.shareProgress(closed: false, paid: 1, reserved: 1, seated: 2),
+      GroupMessages.shareProgress(
+        closed: false,
+        paid: 1,
+        reserved: 1,
+        seated: 2,
+      ),
       '2 de 2 reservaram',
     );
     expect(
-      GroupMessages.shareProgress(closed: false, paid: 0, reserved: 2, seated: 2),
+      GroupMessages.shareProgress(
+        closed: false,
+        paid: 0,
+        reserved: 2,
+        seated: 2,
+      ),
       '2 de 2 reservaram',
     );
     expect(
-      GroupMessages.shareProgress(closed: false, paid: 0, reserved: 0, seated: 2),
+      GroupMessages.shareProgress(
+        closed: false,
+        paid: 0,
+        reserved: 0,
+        seated: 2,
+      ),
       'Ninguém reservou ainda',
     );
     expect(
-      GroupMessages.shareProgress(closed: true, paid: 2, reserved: 0, seated: 2),
+      GroupMessages.shareProgress(
+        closed: true,
+        paid: 2,
+        reserved: 0,
+        seated: 2,
+      ),
       '2 de 2 pagaram',
     );
     expect(
-      GroupMessages.shareProgress(closed: true, paid: 0, reserved: 2, seated: 2),
+      GroupMessages.shareProgress(
+        closed: true,
+        paid: 0,
+        reserved: 2,
+        seated: 2,
+      ),
       '2 de 2 reservaram',
     );
   });
@@ -56,7 +88,10 @@ void main() {
     await tester.pumpWidget(_app(_card(_group(coverAsset: _theme))));
 
     expect(find.byType(Image), findsNothing);
-    expect(find.byKey(const Key('my-group-cover-fallback-freak')), findsOneWidget);
+    expect(
+      find.byKey(const Key('my-group-cover-fallback-freak')),
+      findsOneWidget,
+    );
     final icon = tester.widget<Icon>(find.byIcon(Icons.meeting_room));
     expect(icon.color, myGroupPlaceholderIcon);
     final fill = tester.widget<ColoredBox>(
@@ -64,6 +99,28 @@ void main() {
     );
     expect(fill.color, myGroupPlaceholderFill);
     expect(find.text(_theme), findsNothing);
+  });
+
+  testWidgets('a foto assets da sala parceira entra no card de Meus grupos', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          width: 360,
+          child: _card(_group(photoAssets: const [_asset], coverAsset: _asset)),
+        ),
+      ),
+    );
+
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(image.fit, BoxFit.cover);
+    expect(image.image, isA<AssetImage>());
+    expect((image.image as AssetImage).assetName, _asset);
+    expect(
+      find.byKey(const Key('my-group-cover-fallback-freak')),
+      findsNothing,
+    );
   });
 
   testWidgets('a foto https da sala entra com BoxFit.cover e cantos do card', (
@@ -83,21 +140,24 @@ void main() {
     expect(image.image, isA<NetworkImage>());
     expect((image.image as NetworkImage).url, _photo);
     expect(image.image, isNot(isA<AssetImage>()));
-    expect(find.byKey(const Key('my-group-cover-fallback-freak')), findsNothing);
+    expect(
+      find.byKey(const Key('my-group-cover-fallback-freak')),
+      findsNothing,
+    );
 
     final clip = tester.widget<ClipRRect>(find.byType(ClipRRect));
     expect(
       clip.borderRadius,
       const BorderRadius.vertical(top: Radius.circular(24)),
     );
-    expect(tester.getSize(find.byKey(const Key('my-group-cover-freak'))).height,
-        closeTo(360 * 9 / 16, 0.1));
+    expect(
+      tester.getSize(find.byKey(const Key('my-group-cover-freak'))).height,
+      closeTo(360 * 9 / 16, 0.1),
+    );
   });
 
   testWidgets('no desktop a capa não estica além de 200', (tester) async {
-    await tester.pumpWidget(
-      _app(SizedBox(width: 800, child: _card(_group()))),
-    );
+    await tester.pumpWidget(_app(SizedBox(width: 800, child: _card(_group()))));
     expect(
       tester.getSize(find.byKey(const Key('my-group-cover-freak'))).height,
       200,
@@ -152,7 +212,9 @@ void main() {
     expect(group.paidSeats, 2);
     expect(group.reservedSeats, 0);
 
-    await tester.pumpWidget(_app(_card(group, member: group.participants.first)));
+    await tester.pumpWidget(
+      _app(_card(group, member: group.participants.first)),
+    );
 
     expect(find.text('2 de 2 pagaram'), findsOneWidget);
     expect(find.text('Sua parte está paga'), findsOneWidget);
@@ -173,12 +235,7 @@ void main() {
       payment: PaymentStatus.pending,
     );
     await tester.pumpWidget(
-      _app(
-        _card(
-          _group(participants: [waiting]),
-          member: waiting,
-        ),
-      ),
+      _app(_card(_group(participants: [waiting]), member: waiting)),
     );
     expect(find.text('Ninguém reservou ainda'), findsOneWidget);
     expect(find.text('Sua parte está pendente'), findsOneWidget);
@@ -187,6 +244,7 @@ void main() {
 
 Group _group({
   List<String> photoUrls = const [],
+  List<String> photoAssets = const [],
   String coverAsset = '',
   List<Participant>? participants,
 }) {
@@ -207,7 +265,8 @@ Group _group({
     startsAt: DateTime(2026, 12, 20, 16),
     filledSpots: 2,
     totalSpots: 6,
-    participants: participants ??
+    participants:
+        participants ??
         [
           Participant(
             id: 'm1',
@@ -231,6 +290,7 @@ Group _group({
     priceCents: 12000,
     minimumSpots: 4,
     coverAsset: coverAsset,
+    photoAssets: photoAssets,
     photoUrls: photoUrls,
   );
 }

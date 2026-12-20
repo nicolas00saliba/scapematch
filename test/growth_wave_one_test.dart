@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dominio/dominio.dart';
@@ -45,19 +46,17 @@ void main() {
 
   testWidgets('abaixo de R\$ 15 fica só o preço cheio', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: SeatPriceView(priceCents: 1400)),
-      ),
+      const MaterialApp(home: Scaffold(body: SeatPriceView(priceCents: 1400))),
     );
     expect(find.byKey(const Key('seat-price-installments')), findsNothing);
     expect(find.text('${formatPrice(1400)} por pessoa'), findsOneWidget);
   });
 
-  testWidgets('R\$ 15 ou mais destaca 3x e deixa o cheio menor', (tester) async {
+  testWidgets('R\$ 15 ou mais destaca 3x e deixa o cheio menor', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: SeatPriceView(priceCents: 1500)),
-      ),
+      const MaterialApp(home: Scaffold(body: SeatPriceView(priceCents: 1500))),
     );
     expect(find.text('3x de ${formatPrice(500)} sem juros'), findsOneWidget);
     expect(find.text('${formatPrice(1500)} por pessoa'), findsOneWidget);
@@ -104,6 +103,24 @@ void main() {
     await _pumpCard(tester, group, now, dense: true);
     expect(find.text(OneSeatCall.badge), findsOneWidget);
     expect(find.byKey(Key('one-seat-${group.id}')), findsOneWidget);
+    expect(find.text(OneSeatCall.button), findsNothing);
+    expect(find.textContaining('confirma até'), findsNothing);
+  });
+
+  testWidgets('o selo denso passa de 4,5:1', (tester) async {
+    final group = _group(filled: 3, minimum: 4);
+    await _pumpCard(tester, group, now, dense: true);
+    final box = tester.widget<DecoratedBox>(
+      find.byKey(Key('one-seat-${group.id}')),
+    );
+    final text = tester.widget<Text>(
+      find.byKey(Key('one-seat-badge-${group.id}')),
+    );
+    final background = (box.decoration as BoxDecoration).color;
+    final ink = text.style?.color;
+    expect(background, const Color(0xFFF08A4B));
+    expect(ink, const Color(0xFF161513));
+    expect(_contrast(ink!, background!), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('sem o box, o selo marrom continua', (tester) async {
@@ -166,12 +183,18 @@ void main() {
                     reference: 'g',
                     availablePoints: 1800,
                     freeSessionQuote: const FreeSessionQuote.ready(9000),
-                    onPay: (kind, {savedCardId, installments = 1, expectedAmountCents}) async {
-                      paid++;
-                      return const ShareChargeView(
-                        outcome: PaySheetOutcome.reserved,
-                      );
-                    },
+                    onPay:
+                        (
+                          kind, {
+                          savedCardId,
+                          installments = 1,
+                          expectedAmountCents,
+                        }) async {
+                          paid++;
+                          return const ShareChargeView(
+                            outcome: PaySheetOutcome.reserved,
+                          );
+                        },
                   );
                 },
                 child: const Text('abrir'),
@@ -213,12 +236,32 @@ void main() {
     );
     expect(picks.map((room) => room.roomId), ['nova']);
     expect(
-      nextEscapeRooms(
-        rooms: [played],
-        playedRoomIds: {'jogada'},
-      ),
+      nextEscapeRooms(rooms: [played], playedRoomIds: {'jogada'}),
       isEmpty,
     );
+  });
+
+  test('próxima fuga leva asset oficial e URL assinada da sala', () {
+    const asset = 'assets/demo/parceiros/minos/freak.jpg';
+    const signed =
+        'https://x.supabase.co/storage/v1/object/sign/room-photos/ninja.jpg?token=t';
+    final local = nextEscapeRooms(
+      rooms: [
+        _listing('freak', 'Freak Circus', photoAssets: const [asset]),
+      ],
+      playedRoomIds: const {},
+    );
+    expect(local.single.coverAsset, asset);
+    expect(local.single.coverUrl, isEmpty);
+
+    final uploaded = nextEscapeRooms(
+      rooms: [
+        _listing('ninja', 'Missão Ninja', photoUrls: const [signed]),
+      ],
+      playedRoomIds: const {},
+    );
+    expect(uploaded.single.coverAsset, isEmpty);
+    expect(uploaded.single.coverUrl, signed);
   });
 
   test('passaporte cala quando a flag está desligada', () {
@@ -232,10 +275,7 @@ void main() {
       milestones: const [],
       gifts: const [],
     );
-    expect(
-      passportProgressLine(ahead),
-      'Faltam 3 salas para 500 pontos.',
-    );
+    expect(passportProgressLine(ahead), 'Faltam 3 salas para 500 pontos.');
     expect(
       passportProgressLine(
         const PassportBook(
@@ -265,7 +305,9 @@ void main() {
       gifts: const [],
     );
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: PassportCalloutView(book: book))),
+      MaterialApp(
+        home: Scaffold(body: PassportCalloutView(book: book)),
+      ),
     );
     expect(find.text('Faltam 3 salas para 1.000 pontos.'), findsOneWidget);
     await tester.pumpWidget(
@@ -302,10 +344,16 @@ void main() {
     expect(find.text('1 vaga restante'), findsOneWidget);
     final bytes = await tester.runAsync(() => captureRepaintPng(key));
     expect(bytes, isNotNull);
-    expect(
-      bytes!.sublist(0, 8),
-      [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
-    );
+    expect(bytes!.sublist(0, 8), [
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+    ]);
 
     Uint8List? delivered;
     final published = await tester.runAsync(
@@ -405,7 +453,12 @@ Group _group({
   );
 }
 
-RoomListing _listing(String id, String name) {
+RoomListing _listing(
+  String id,
+  String name, {
+  List<String> photoAssets = const [],
+  List<String> photoUrls = const [],
+}) {
   return RoomListing(
     room: EscapeRoom(
       id: id,
@@ -417,10 +470,31 @@ RoomListing _listing(String id, String name) {
       durationMinutes: 60,
       difficulty: Difficulty.medium,
       priceCents: 8000,
+      photoAssets: photoAssets,
+      photoUrls: photoUrls,
     ),
     houseId: 'h',
     houseName: 'Casa',
     cityId: 'c',
     cityName: 'Curitiba',
   );
+}
+
+/// Razão WCAG entre duas cores opacas. O canal claro fica no numerador.
+double _contrast(Color foreground, Color background) {
+  final lighter = math.max(_luminance(foreground), _luminance(background));
+  final darker = math.min(_luminance(foreground), _luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+double _luminance(Color color) {
+  double channel(double value) {
+    return value <= 0.04045
+        ? value / 12.92
+        : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  return 0.2126 * channel(color.r) +
+      0.7152 * channel(color.g) +
+      0.0722 * channel(color.b);
 }

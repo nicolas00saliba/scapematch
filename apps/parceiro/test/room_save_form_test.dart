@@ -191,9 +191,18 @@ class _Desk implements PartnerDesk {
     RoomCategory? category,
     List<RoomPicture>? pictures,
     bool syncPhotos = true,
+    Uint8List? verticalArtBytes,
+    bool clearVerticalArt = false,
+    bool syncVerticalArt = true,
   }) {
     return onSave(roomId);
   }
+
+  @override
+  Future<Uint8List?> loadVerticalArt({
+    required String houseId,
+    required String roomId,
+  }) async => null;
 
   @override
   Future<List<RoomPicture>> loadRoomPhotos({
@@ -293,4 +302,18 @@ class _Desk implements PartnerDesk {
     required String houseId,
     required String groupId,
   }) => throw UnimplementedError();
+
+  @override
+  Future<String?> saveVenueCover({
+    required String houseId,
+    required Uint8List jpeg,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<String?> clearVenueCover({required String houseId}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Uint8List?> loadVenueCoverBytes({required String houseId}) =>
+      throw UnimplementedError();
 }

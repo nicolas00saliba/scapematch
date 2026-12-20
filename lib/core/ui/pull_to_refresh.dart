@@ -60,6 +60,7 @@ Future<void> reloadProviders(
   // A demonstração não tem Supabase nem URL assinada.
   if (ref.read(backendPlanProvider).connectsSupabase) {
     ref.read(roomPhotoUrlsProvider).clearCache();
+    ref.read(venueCoverUrlsProvider).clearCache();
   }
   Object? firstError;
   StackTrace? firstStack;

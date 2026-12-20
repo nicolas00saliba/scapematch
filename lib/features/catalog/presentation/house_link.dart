@@ -80,11 +80,15 @@ class HouseLogo extends StatelessWidget {
     required this.asset,
     required this.onDark,
     this.size = 36,
+    this.package,
   });
 
   final String asset;
   final bool onDark;
   final double size;
+
+  /// Pacote Flutter quando a logo vem do app do jogador (Parceiro).
+  final String? package;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +110,7 @@ class HouseLogo extends StatelessWidget {
         padding: const EdgeInsets.all(6),
         child: Image.asset(
           asset,
+          package: package,
           width: size,
           height: size,
           fit: BoxFit.contain,
