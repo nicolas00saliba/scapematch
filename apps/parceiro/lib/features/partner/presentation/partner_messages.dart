@@ -622,7 +622,7 @@ abstract final class PartnerMessages {
   static const pagbankSignupContinue = 'Continuar';
   static String pagbankSignupStep(int step) => 'Passo $step de 3';
   static const pagbankSignupApiBody =
-      'Os dados seguem para a PagBank pelo servidor. O EscapeMatch não guarda CPF, CNPJ, endereço nem contato.';
+      'Os dados seguem para a PagBank pelo servidor. O EscapeMatch não guarda CPF, CNPJ, nome da mãe, endereço nem contato.';
   static const pagbankSignupLoading = 'Carregando o cadastro';
   static const pagbankSignupTerms =
       'Li e aceito os termos de uso e a política de privacidade do PagBank.';

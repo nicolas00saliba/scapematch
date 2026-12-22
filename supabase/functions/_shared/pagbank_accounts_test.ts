@@ -1,10 +1,12 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  classifySignupFailure,
   classifySignupProbe,
   handlePagbankSignup,
   handlePagbankSignupProbe,
   parseSignup,
   sellerAccountBody,
+  signupFailureLog,
   signupProbeBody,
   type ProbeStore,
   type SignupDraft,
@@ -47,6 +49,7 @@ function draft(kind: "cpf" | "cnpj" = "cpf"): SignupDraft {
     region_code: "pr",
     postal_code: "80010-010",
     responsible_name: "Ana Souza",
+    mother_name: "Maria Souza",
     birth_date: "1991-10-10",
     phone: "(11) 98765-4321",
     email: "ana@casa.example",
@@ -350,6 +353,126 @@ Deno.test("sonda com segredo só no Vault autentica e recusa header errado ou au
   assertEquals(called, false);
 });
 
+Deno.test("PF e PJ mandam person.mother_name", () => {
+  const person = sellerAccountBody(draft("cpf"), "203.0.113.8", today);
+  assertEquals(
+    (person.person as { mother_name: string }).mother_name,
+    "Maria Souza",
+  );
+  const company = sellerAccountBody(draft("cnpj"), "203.0.113.8", today);
+  assertEquals(
+    (company.person as { mother_name: string }).mother_name,
+    "Maria Souza",
+  );
+});
+
+Deno.test("app antigo sem mother_name pede para atualizar a página", () => {
+  const body = bodyOf("cpf");
+  delete body.mother_name;
+  assertEquals(parseSignup(body, today), "atualizar_pagina");
+});
+
+Deno.test("400 com parameter_name vira erro de campo, não 502", async () => {
+  const logs: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    logs.push(args.map(String).join(" "));
+  };
+  try {
+    const response = await handlePagbankSignup(
+      request(bodyOf("cpf"), { "x-real-ip": "203.0.113.8" }),
+      {
+        env: readyEnv(),
+        fetchFn: () =>
+          Promise.resolve(new Response(JSON.stringify({
+            error_messages: [{
+              code: "40001",
+              description: "mother_name obrigatório para ana@casa.example",
+              parameter_name: "person.mother_name",
+            }],
+          }), { status: 400 })),
+        now: () => today,
+        store: store({ api: true }),
+      },
+    );
+    assertEquals(response.status, 400);
+    assertEquals(await response.json(), {
+      error: "pagbank_campo",
+      field: "mae",
+    });
+    const line = logs.join("\n");
+    assertEquals(line.includes("40001"), true);
+    assertEquals(line.includes("person.mother_name"), true);
+    assertEquals(line.includes("mother_name obrigatório"), false);
+    assertEquals(line.includes("ana@casa.example"), false);
+    assertEquals(line.includes(cpf), false);
+    assertEquals(line.includes("Maria Souza"), false);
+    assertEquals(line.includes("Ana Souza"), false);
+  } finally {
+    console.error = original;
+  }
+});
+
+Deno.test("401 e 403 da PagBank dizem que a criação não está disponível", async () => {
+  for (const status of [401, 403]) {
+    const response = await handlePagbankSignup(
+      request(bodyOf("cnpj"), { "x-real-ip": "203.0.113.8" }),
+      {
+        env: readyEnv(),
+        fetchFn: () => Promise.resolve(new Response("{}", { status })),
+        now: () => today,
+        store: store({ api: true }),
+      },
+    );
+    assertEquals(response.status, 409);
+    assertEquals(await response.json(), {
+      error: "pagbank_cadastro_indisponivel",
+    });
+  }
+});
+
+Deno.test("falha temporária continua 502 e o log não leva dado pessoal", async () => {
+  const logs: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    logs.push(args.map(String).join(" "));
+  };
+  try {
+    const response = await handlePagbankSignup(
+      request(bodyOf("cpf"), { "x-real-ip": "203.0.113.8" }),
+      {
+        env: readyEnv(),
+        fetchFn: () => Promise.resolve(new Response("upstream", { status: 503 })),
+        now: () => today,
+        store: store({ api: true }),
+      },
+    );
+    assertEquals(response.status, 502);
+    assertEquals(await response.json(), { error: "pagbank_unavailable" });
+    const line = logs.join("\n");
+    assertEquals(line.includes("pagbank_unavailable"), true);
+    assertEquals(line.includes(cpf), false);
+    assertEquals(line.includes("ana@casa.example"), false);
+    assertEquals(line.includes("Maria Souza"), false);
+    assertEquals(
+      classifySignupFailure(503, "upstream").error,
+      "pagbank_unavailable",
+    );
+    assertEquals(
+      JSON.stringify(signupFailureLog(400, JSON.stringify({
+        error_messages: [{
+          code: "40002",
+          description: "CPF 52998224725 inválido",
+          parameter_name: "person.tax_id",
+        }],
+      }), "pagbank_campo")).includes("52998224725"),
+      false,
+    );
+  } finally {
+    console.error = original;
+  }
+});
+
 Deno.test("sonda sem segredo não chama a PagBank", async () => {
   let called = false;
   const response = await handlePagbankSignupProbe(
@@ -383,6 +506,7 @@ function bodyOf(kind: "cpf" | "cnpj"): Record<string, unknown> {
     region_code: "PR",
     postal_code: "80010010",
     responsible_name: "Ana Souza",
+    mother_name: "Maria Souza",
     birth_date: "1991-10-10",
     phone: "11987654321",
     email: "ana@casa.example",

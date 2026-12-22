@@ -50,6 +50,7 @@ class _VenuePagbankSignupCardState
   final _postal = TextEditingController();
   final _region = TextEditingController();
   final _name = TextEditingController();
+  final _mother = TextEditingController();
   final _birth = TextEditingController();
   final _phone = TextEditingController();
   final _email = TextEditingController();
@@ -63,6 +64,7 @@ class _VenuePagbankSignupCardState
   var _phase = _SignupPhase.choices;
   PagbankSignupRow? _row;
   String? _error;
+  String? _failureCode;
   String? _accountId;
   // Vem do servidor a cada abertura. Nada disto é guardado no aparelho.
   var _account = PagbankAccountView.none;
@@ -70,6 +72,14 @@ class _VenuePagbankSignupCardState
 
   bool get _paying =>
       (widget.receivesPayments || _account.connected) && !_released;
+
+  bool get _offerExistingAccount {
+    final code = _failureCode;
+    if (code == null) return false;
+    return code == 'pagbank_cadastro_indisponivel' ||
+        code == 'pagbank_campo' ||
+        code.startsWith('pagbank_campo_');
+  }
 
   @override
   void initState() {
@@ -108,6 +118,7 @@ class _VenuePagbankSignupCardState
       _postal,
       _region,
       _name,
+      _mother,
       _birth,
       _phone,
       _email,
@@ -133,6 +144,7 @@ class _VenuePagbankSignupCardState
       if (!mounted) return;
       setState(() {
         _loading = false;
+        _failureCode = error.code;
         _error = pagbankSignupMessage(error.code);
         _applyRow(null);
       });
@@ -171,6 +183,7 @@ class _VenuePagbankSignupCardState
   void _clearSensitive() {
     _document.clear();
     _responsibleCpf.clear();
+    _mother.clear();
     _birth.clear();
     _phone.clear();
     _email.clear();
@@ -179,6 +192,7 @@ class _VenuePagbankSignupCardState
   void _chooseHave() {
     setState(() {
       _error = null;
+      _failureCode = null;
       _phase = _SignupPhase.connect;
     });
   }
@@ -186,6 +200,7 @@ class _VenuePagbankSignupCardState
   void _chooseCreate() {
     setState(() {
       _error = null;
+      _failureCode = null;
       _step = 0;
       _phase = _api ? _SignupPhase.form : _SignupPhase.create;
     });
@@ -194,6 +209,7 @@ class _VenuePagbankSignupCardState
   void _back() {
     setState(() {
       _error = null;
+      _failureCode = null;
       if (_phase == _SignupPhase.form && _step > 0) {
         _step -= 1;
         return;
@@ -212,11 +228,15 @@ class _VenuePagbankSignupCardState
   void _continue() {
     final issue = _stepIssue(_step);
     if (issue != null) {
-      setState(() => _error = pagbankSignupMessage(issue));
+      setState(() {
+        _failureCode = issue;
+        _error = pagbankSignupMessage(issue);
+      });
       return;
     }
     setState(() {
       _error = null;
+      _failureCode = null;
       _step += 1;
     });
   }
@@ -235,6 +255,7 @@ class _VenuePagbankSignupCardState
       city: _city.text,
       regionCode: _region.text,
       responsibleName: _name.text,
+      motherName: _mother.text,
       responsibleCpf: _responsibleCpf.text,
       birthDate: _birth.text,
       phone: _phone.text,
@@ -248,7 +269,10 @@ class _VenuePagbankSignupCardState
   Future<void> _submit() async {
     final issue = _stepIssue(2);
     if (issue != null) {
-      setState(() => _error = pagbankSignupMessage(issue));
+      setState(() {
+        _failureCode = issue;
+        _error = pagbankSignupMessage(issue);
+      });
       return;
     }
     final draft = PagbankSignupDraft.tryParse(
@@ -263,6 +287,7 @@ class _VenuePagbankSignupCardState
       city: _city.text,
       regionCode: _region.text,
       responsibleName: _name.text,
+      motherName: _mother.text,
       responsibleCpf: _responsibleCpf.text,
       birthDate: _birth.text,
       phone: _phone.text,
@@ -275,6 +300,7 @@ class _VenuePagbankSignupCardState
     if (!_api) {
       setState(() {
         _phase = _SignupPhase.create;
+        _failureCode = 'api_indisponivel';
         _error = pagbankSignupMessage('api_indisponivel');
       });
       return;
@@ -282,6 +308,7 @@ class _VenuePagbankSignupCardState
     setState(() {
       _busy = true;
       _error = null;
+      _failureCode = null;
     });
     final repo = ref.read(pagbankSignupRepositoryProvider);
     try {
@@ -290,6 +317,7 @@ class _VenuePagbankSignupCardState
       _clearSensitive();
       setState(() {
         _busy = false;
+        _failureCode = null;
         _accountId = created.accountId;
         _phase = created.accountStatus == 'exists'
             ? _SignupPhase.exists
@@ -303,11 +331,14 @@ class _VenuePagbankSignupCardState
           _clearSensitive();
           _phase = _SignupPhase.exists;
           _error = null;
+          _failureCode = null;
         } else if (error.code == 'api_indisponivel') {
           _clearSensitive();
           _phase = _SignupPhase.create;
+          _failureCode = error.code;
           _error = pagbankSignupMessage(error.code);
         } else {
+          _failureCode = error.code;
           _error = pagbankSignupMessage(error.code);
         }
       });
@@ -410,6 +441,17 @@ class _VenuePagbankSignupCardState
               style: TextStyle(color: theme.colorScheme.error, height: 1.35),
             ),
           ),
+          if (_offerExistingAccount) ...[
+            const SizedBox(height: 12),
+            OutlinedButton(
+              key: PartnerKeys.pagbankSignupEnterExisting,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: _busy ? null : _chooseHave,
+              child: const Text(PartnerMessages.pagbankHaveAccount),
+            ),
+          ],
           const SizedBox(height: 12),
         ],
         if (_loading)
@@ -560,6 +602,7 @@ class _VenuePagbankSignupCardState
             _company,
           ),
           _field(PartnerKeys.pagbankSignupName, 'Nome do responsável', _name),
+          _field(PartnerKeys.pagbankSignupMother, 'Nome da mãe', _mother),
           _field(
             PartnerKeys.pagbankSignupBirth,
             'Nascimento (AAAA-MM-DD)',
@@ -1228,17 +1271,29 @@ enum _SignupPhase {
 
 String pagbankSignupMessage(String code) {
   return switch (code) {
-    'documento' => 'Confira o CPF ou o CNPJ.',
-    'cpf_responsavel' => 'Confira o CPF de quem responde pela empresa.',
-    'razao' => 'Confira o nome ou a razão social.',
-    'endereco' =>
+    'documento' || 'pagbank_campo_documento' => 'Confira o CPF ou o CNPJ.',
+    'cpf_responsavel' || 'pagbank_campo_cpf_responsavel' =>
+      'Confira o CPF de quem responde pela empresa.',
+    'razao' || 'pagbank_campo_razao' => 'Confira o nome ou a razão social.',
+    'endereco' || 'pagbank_campo_endereco' =>
       'Confira o endereço. A UF tem duas letras e o CEP, 8 dígitos.',
-    'responsavel' => 'Confira o nome de quem responde pela conta.',
-    'nascimento' => 'Quem responde pela conta precisa ter 18 anos ou mais.',
-    'celular' => 'Informe um celular com DDD.',
-    'email' => 'Confira o e-mail.',
-    'categoria' => 'Escolha a categoria do negócio.',
-    'termos' => 'Aceite os termos do PagBank para continuar.',
+    'responsavel' || 'pagbank_campo_responsavel' =>
+      'Confira o nome de quem responde pela conta.',
+    'mae' || 'pagbank_campo_mae' => 'Confira o nome da mãe.',
+    'nascimento' || 'pagbank_campo_nascimento' =>
+      'Quem responde pela conta precisa ter 18 anos ou mais.',
+    'celular' || 'pagbank_campo_celular' => 'Informe um celular com DDD.',
+    'email' || 'pagbank_campo_email' => 'Confira o e-mail.',
+    'categoria' || 'pagbank_campo_categoria' =>
+      'Escolha a categoria do negócio.',
+    'termos' || 'pagbank_campo_termos' =>
+      'Aceite os termos do PagBank para continuar.',
+    'atualizar_pagina' =>
+      'Atualize a página para continuar o cadastro da conta PagBank.',
+    'pagbank_campo' =>
+      'A PagBank recusou um dado do cadastro. Confira os dados informados.',
+    'pagbank_cadastro_indisponivel' =>
+      'A criação de conta PagBank não está disponível agora.',
     'api_indisponivel' => 'O cadastro pela PagBank ainda não está liberado. Crie a conta na página oficial.',
     'conta_email' =>
       'A PagBank pediu para concluir a conta pelo e-mail informado.',
