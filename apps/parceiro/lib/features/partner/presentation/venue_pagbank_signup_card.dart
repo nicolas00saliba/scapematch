@@ -81,6 +81,13 @@ class _VenuePagbankSignupCardState
         code.startsWith('pagbank_campo_');
   }
 
+  /// Recusa sem campo identificado e sem falha temporária. A API de
+  /// Cadastro não publica código próprio de BC Protege+.
+  bool get _showBcProtegeNotice {
+    final code = _failureCode;
+    return code == 'pagbank_campo' || code == 'pagbank_cadastro_indisponivel';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -441,6 +448,22 @@ class _VenuePagbankSignupCardState
               style: TextStyle(color: theme.colorScheme.error, height: 1.35),
             ),
           ),
+          if (_showBcProtegeNotice) ...[
+            const SizedBox(height: 12),
+            Text(
+              PartnerMessages.pagbankSignupBcProtege,
+              key: PartnerKeys.pagbankSignupBcProtege,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: () => _open(pagbankBcProtegeFaqUrl),
+                child: const Text(PartnerMessages.pagbankSignupBcProtegeLink),
+              ),
+            ),
+          ],
           if (_offerExistingAccount) ...[
             const SizedBox(height: 12),
             OutlinedButton(

@@ -8,6 +8,10 @@ Quando a flag `pagbank_signup_settings.api_enabled` liga, o Parceiro passa sozin
 
 O titular ainda ativa a conta no aplicativo PagBank (documento, selfie e senha) e a casa autoriza o Connect.
 
+A API de Cadastro ([Criar conta](https://developer.pagbank.com.br/reference/criar-conta), [Códigos de erro](https://developer.pagbank.com.br/reference/codigos-de-erro-cadastro), [Cadastro de clientes](https://developer.pagbank.com.br/docs/cadastro-de-clientes) e [Objeto Account](https://developer.pagbank.com.br/reference/objeto-account)) não publica código nem parâmetro próprio para bloqueio pelo BC Protege+. Os códigos listados continuam 40001, 40002, 42001 e 42002. O FAQ do PagBank descreve o serviço, sem código de API. Por isso o Parceiro não inventa código: na recusa que não é campo identificado nem falha temporária, mostra o aviso do BC Protege+ e o caminho de conectar conta que já existe. Fonte do Banco Central: [como ativar ou desativar a proteção para um CNPJ](https://www.bcb.gov.br/meubc/faqs/p/como-ativo-ou-desativo-a-protecao-para-um-cnpj-pessoa-juridica).
+
+O HTTP 400 de 22/12/2026 não prova a causa. Faltava `person.mother_name` no corpo, e o BC Protege+ ativo também impede abrir conta. O código da PagBank daquela tentativa foi descartado.
+
 ## Páginas que a PagBank enviou
 
 A [introdução das APIs](https://developer.pagbank.com.br/docs/apis-pagbank) separa três serviços que esta jornada usa em sequência. A [API de Cadastro](https://developer.pagbank.com.br/docs/cadastro-de-clientes) cria a conta de terceiro. O Connect liga essa conta à aplicação. A API de Pedido divide o pagamento. O modo A manda a casa para a página oficial porque a API de Cadastro ainda não está liberada. O modo B chama `POST /accounts` e, em seguida, pede o Connect. O PagVendas não entra nesse caminho.

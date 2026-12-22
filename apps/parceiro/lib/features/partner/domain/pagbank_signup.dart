@@ -1,6 +1,8 @@
 // Jornada de cadastro PagBank. O modo A não manda estes campos ao servidor.
 
 const pagbankOfficialSignupUrl = 'https://cadastro.pagbank.com.br/';
+const pagbankBcProtegeFaqUrl =
+    'https://www.bcb.gov.br/meubc/faqs/p/como-ativo-ou-desativo-a-protecao-para-um-cnpj-pessoa-juridica';
 const pagbankTermsUrl = 'https://pagbank.com.br/regras-de-uso';
 const pagbankPrivacyUrl =
     'https://pagseguro.uol.com.br/sobre/politica-de-privacidade';

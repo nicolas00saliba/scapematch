@@ -248,6 +248,7 @@ abstract final class PartnerKeys {
   static const pagbankSignupProgress = Key('pagbank-signup-progress');
   static const pagbankSignupEnter = Key('pagbank-signup-enter');
   static const pagbankSignupEnterExisting = Key('pagbank-signup-enter-existing');
+  static const pagbankSignupBcProtege = Key('pagbank-signup-bc-protege');
   static const pagbankSignupConnected = Key('pagbank-signup-connected');
   static const pagbankSignupReview = Key('pagbank-signup-review');
   static const pagbankSignupCpf = Key('pagbank-signup-cpf');

@@ -27,6 +27,10 @@ void main() {
       'Atualize a página para continuar o cadastro da conta PagBank.',
     );
     expect(
+      PartnerMessages.pagbankSignupBcProtege,
+      'Se o BC Protege+ estiver ativado no CNPJ ou no CPF dos sócios e representantes, desative em Meu BC, no site do Banco Central, antes de abrir a conta. Quem já tem conta PagBank pode só conectar.',
+    );
+    expect(
       signupFailureCode({
         'error': 'pagbank_campo',
         'field': 'mae',
@@ -76,6 +80,7 @@ void main() {
     expect(find.text('Confira o nome da mãe.'), findsOneWidget);
     expect(find.text(PartnerMessages.pagbankHaveAccount), findsOneWidget);
     expect(find.byKey(PartnerKeys.pagbankSignupEnterExisting), findsOneWidget);
+    expect(find.byKey(PartnerKeys.pagbankSignupBcProtege), findsNothing);
     expect(find.text('Rua das Salas'), findsOneWidget);
     expect(find.byKey(PartnerKeys.pagbankSignupForm), findsOneWidget);
 
@@ -109,6 +114,8 @@ void main() {
       findsNothing,
     );
     expect(find.byKey(PartnerKeys.pagbankSignupEnterExisting), findsOneWidget);
+    expect(find.byKey(PartnerKeys.pagbankSignupBcProtege), findsOneWidget);
+    expect(find.text(PartnerMessages.pagbankSignupBcProtege), findsOneWidget);
     expect(find.text('ana@casa.example'), findsNothing);
     await tester.tap(find.byKey(PartnerKeys.pagbankSignupBack));
     await tester.pumpAndSettle();
@@ -135,6 +142,30 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(PartnerKeys.pagbankSignupEnterExisting), findsNothing);
+    expect(find.byKey(PartnerKeys.pagbankSignupBcProtege), findsNothing);
+    expect(find.text('Rua das Salas'), findsOneWidget);
+  });
+
+  testWidgets('400 sem campo identificado mostra o aviso do BC Protege+', (
+    tester,
+  ) async {
+    final repo = MemoryPagbankSignupRepository(
+      apiEnabled: true,
+      createError: const PagbankSignupException('pagbank_campo'),
+    );
+    await _pump(tester, repo);
+    await tester.tap(find.byKey(PartnerKeys.pagbankNoAccount));
+    await tester.pumpAndSettle();
+    await _fillAll(tester);
+    await tester.tap(find.byKey(PartnerKeys.pagbankSignupSubmit));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('A PagBank recusou um dado do cadastro. Confira os dados informados.'),
+      findsOneWidget,
+    );
+    expect(find.text(PartnerMessages.pagbankSignupBcProtege), findsOneWidget);
+    expect(find.byKey(PartnerKeys.pagbankSignupEnterExisting), findsOneWidget);
     expect(find.text('Rua das Salas'), findsOneWidget);
   });
 }

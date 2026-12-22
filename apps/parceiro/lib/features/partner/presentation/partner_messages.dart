@@ -644,6 +644,9 @@ abstract final class PartnerMessages {
       '3. Conecte a conta da casa para o recebimento.';
   static const pagbankSignupExists =
       'Essa conta já existe no PagBank. Conecte a casa. O valor fica disponível na sua conta PagBank.';
+  static const pagbankSignupBcProtege =
+      'Se o BC Protege+ estiver ativado no CNPJ ou no CPF dos sócios e representantes, desative em Meu BC, no site do Banco Central, antes de abrir a conta. Quem já tem conta PagBank pode só conectar.';
+  static const pagbankSignupBcProtegeLink = 'Como desativar no Meu BC';
 
   static String documentStatus(String status) {
     return switch (status) {
