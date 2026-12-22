@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/features/auth/data/fake_auth_repository.dart';
 import 'package:scapematch/features/home/domain/store_launch.dart';
 import 'package:scapematch/features/home/presentation/store_launch_banner.dart';
@@ -114,6 +115,81 @@ void main() {
       isNotNull,
     );
   });
+
+  testWidgets('no celular o cartão das lojas fica separado do cabeçalho', (
+    tester,
+  ) async {
+    await _expectLaunchSeparated(
+      tester,
+      size: const Size(390, 844),
+      desktop: false,
+    );
+  });
+
+  testWidgets('no site o cartão das lojas fica separado do cabeçalho', (
+    tester,
+  ) async {
+    await _expectLaunchSeparated(
+      tester,
+      size: const Size(1280, 720),
+      desktop: true,
+    );
+  });
+}
+
+Future<void> _expectLaunchSeparated(
+  WidgetTester tester, {
+  required Size size,
+  required bool desktop,
+}) async {
+  await pumpScapeMatch(tester, viewport: size);
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  await tester.pumpAndSettle();
+
+  expect(tester.takeException(), isNull, reason: '$size');
+
+  final banner = tester.getRect(find.byKey(AppKeys.storeLaunchBanner));
+  final headerTops = <double>[
+    tester.getTopLeft(find.byKey(AppKeys.citySelector)).dy,
+    tester.getTopLeft(find.byKey(AppKeys.gameTypeSelector)).dy,
+    tester.getTopLeft(find.byKey(AppKeys.groupSearch)).dy,
+    tester.getTopLeft(find.byKey(AppKeys.createGroup)).dy,
+  ];
+  if (!desktop) {
+    headerTops.add(
+      tester
+          .getTopLeft(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is ScapeLogo &&
+                  widget.variant == ScapeLogoVariant.mark &&
+                  widget.height == 28,
+            ),
+          )
+          .dy,
+    );
+  }
+  final headerTop = headerTops.reduce((a, b) => a < b ? a : b);
+  expect(
+    headerTop - banner.bottom,
+    greaterThanOrEqualTo(StoreLaunchBanner.headerGap),
+    reason: '$size banner=$banner headerTop=$headerTop',
+  );
+  expect(banner.left, greaterThanOrEqualTo(StoreLaunchBanner.inset - 0.5));
+  expect(
+    banner.right,
+    lessThanOrEqualTo(size.width - StoreLaunchBanner.inset + 0.5),
+  );
+  expect(banner.bottom, lessThan(headerTop));
+  expect(
+    tester.getTopLeft(find.byKey(AppKeys.groupSearch)).dy,
+    greaterThan(banner.bottom),
+  );
+  expect(
+    tester.getTopLeft(find.byKey(AppKeys.createGroup)).dy,
+    greaterThan(banner.bottom),
+  );
 }
 
 Finder _linksInsideBanner() {
