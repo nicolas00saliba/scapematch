@@ -97,6 +97,8 @@ void main() {
       isA<SelectableText>(),
     );
 
+    await tester.ensureVisible(find.byKey(PartnerKeys.pagbankMfaCopySecret));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(PartnerKeys.pagbankMfaCopySecret));
     await tester.pumpAndSettle();
 
@@ -120,6 +122,8 @@ void main() {
     mockClipboard(tester, fail: true);
     await openSecret(tester);
 
+    await tester.ensureVisible(find.byKey(PartnerKeys.pagbankMfaCopySecret));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(PartnerKeys.pagbankMfaCopySecret));
     await tester.pumpAndSettle();
 
@@ -138,6 +142,8 @@ void main() {
     await openSecret(tester, size: const Size(320, 640));
 
     expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(PartnerKeys.pagbankMfaCopySecret));
+    await tester.pumpAndSettle();
     final button = tester.getRect(find.byKey(PartnerKeys.pagbankMfaCopySecret));
     expect(button.right, lessThanOrEqualTo(320));
     await tester.tap(find.byKey(PartnerKeys.pagbankMfaCopySecret));

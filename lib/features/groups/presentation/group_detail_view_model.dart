@@ -6,8 +6,7 @@ import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
-import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
-import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
+import 'package:scapematch/features/home/presentation/home_cache.dart';
 import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/providers/repositories.dart';
 
@@ -364,8 +363,7 @@ class GroupDetailViewModel extends AsyncNotifier<Group> {
   /// só da busca.
   void _publish(Group group) {
     state = AsyncData(group);
-    ref.invalidate(findGroupsViewModelProvider);
-    ref.invalidate(myGroupsViewModelProvider);
+    refreshHomeAfterMembership(ref);
   }
 }
 

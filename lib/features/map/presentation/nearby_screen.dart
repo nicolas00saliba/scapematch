@@ -17,6 +17,7 @@ import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/groups/presentation/game_type_chips.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/selected_game_type_controller.dart';
@@ -24,6 +25,7 @@ import 'package:scapematch/features/cities/domain/city.dart';
 import 'package:scapematch/features/cities/presentation/cities_provider.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/domain/one_seat_call.dart';
 import 'package:scapematch/features/map/data/sample_live_presence.dart';
 import 'package:scapematch/features/map/data/user_location.dart';
 import 'package:scapematch/features/map/domain/nearby_group.dart';
@@ -39,6 +41,16 @@ const nearbyRadiiKm = <int>[2, 5, 10, 20];
 
 /// A partir daqui a lista vai para um painel à esquerda, no jeito de um mapa.
 const nearbyWideWidth = scapeDesktopMinWidth;
+
+/// Se o mapa não confirmar a abertura neste prazo, a aba mostra as casas.
+const nearbyMapLoadTimeout = Duration(seconds: 5);
+
+final nearbyMapLoadTimeoutProvider = Provider<Duration>(
+  (ref) => nearbyMapLoadTimeout,
+);
+
+/// Falso só no teste, para o mapa não confirmar a abertura.
+final nearbyMapCanReadyProvider = Provider<bool>((ref) => true);
 
 const _panelWidth = 380.0;
 
@@ -81,6 +93,9 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
   String? _selectedGroupId;
   var _lockCamera = false;
   var _mapReady = false;
+  var _locationPending = true;
+  var _listFallback = false;
+  Timer? _giveUp;
   var _tabVisible = false;
   var _wide = false;
   var _fitQueued = false;
@@ -91,7 +106,9 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
   @override
   void initState() {
     super.initState();
+    _fix = UserFix(point: _cityCenter(), read: LocationRead.unavailable);
     _loadLocation();
+    _armGiveUp();
   }
 
   @override
@@ -110,6 +127,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
   void dispose() {
     _router?.routerDelegate.removeListener(_onRoute);
     _seatTimer?.cancel();
+    _giveUp?.cancel();
     _mapController.dispose();
     super.dispose();
   }
@@ -137,9 +155,39 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
     }
   }
 
-  Future<void> _loadLocation() async {
+  GeoPoint _cityCenter() {
     final cityId = ref.read(selectedCityIdProvider);
-    final fallback = cityCenters[cityId] ?? cityCenters['curitiba']!;
+    return cityCenters[cityId] ?? cityCenters['curitiba']!;
+  }
+
+  void _armGiveUp() {
+    _giveUp?.cancel();
+    final timeout = ref.read(nearbyMapLoadTimeoutProvider);
+    _giveUp = Timer(timeout, () {
+      if (!mounted || _mapReady) return;
+      setState(() => _listFallback = true);
+    });
+  }
+
+  void _retryMap() {
+    setState(() {
+      _listFallback = false;
+      _mapReady = false;
+    });
+    _armGiveUp();
+  }
+
+  Future<void> _loadLocation() async {
+    final fallback = _cityCenter();
+    if (mounted) {
+      setState(() {
+        _locationPending = true;
+        _fix = UserFix(point: fallback, read: LocationRead.unavailable);
+        _centerOverride = null;
+        _lockCamera = false;
+        _fitKey = null;
+      });
+    }
     final fix = await ref
         .read(userLocationSourceProvider)
         .current(fallback: fallback);
@@ -148,6 +196,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
     }
     setState(() {
       _fix = fix;
+      _locationPending = false;
       _centerOverride = null;
       _lockCamera = false;
       _fitKey = null;
@@ -286,28 +335,31 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen(selectedCityIdProvider, (previous, next) {
+      if (previous != next) _loadLocation();
+    });
     final catalog = ref.watch(nearbyCatalogProvider);
     final cities = ref.watch(citiesProvider).asData?.value ?? const <City>[];
     final now = ref.watch(clockProvider).now();
-    final fix = _fix;
-    // isLoading continua verdadeiro numa atualização que já tem a lista.
-    // Trocar o mapa pelo esqueleto nesse caso apaga a câmera no meio do gesto.
-    final data = catalog.value;
-    if (fix == null || data == null) {
+    if (_listFallback) {
+      return _houseFallback(context, catalog, cities);
+    }
+    // O mapa abre no centro da cidade mesmo sem GPS. O catálogo só
+    // preenche os pinos; não segura a tela em "Carregando o mapa...".
+    final data = catalog.asData?.value;
+    if (catalog.hasError && data == null) {
       return ColoredBox(
         color: Theme.of(context).scaffoldBackgroundColor,
-        child: catalog.hasError
-            ? ErrorView(
-                message: LiveMapMessages.loadError,
-                onRetry: () => ref.invalidate(nearbyCatalogProvider),
-              )
-            : const LoadingView(message: LiveMapMessages.loading),
+        child: ErrorView(
+          message: LiveMapMessages.loadError,
+          onRetry: () => ref.invalidate(nearbyCatalogProvider),
+        ),
       );
     }
     return _ready(
       context,
-      houses: data.houses,
-      groups: data.groups,
+      houses: data?.houses ?? const <EscapeHouse>[],
+      groups: data?.groups ?? const <Group>[],
       cities: cities,
       now: now,
     );
@@ -427,7 +479,9 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
           flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
         ),
         onMapReady: () {
+          if (!ref.read(nearbyMapCanReadyProvider)) return;
           _mapReady = true;
+          _giveUp?.cancel();
           _fitKey = null;
           _scheduleFit();
         },
@@ -469,8 +523,8 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                       child: RoomPhotoPin(
                         markerId: item.group.id,
                         roomName: item.group.roomName,
-                        coverAsset: item.group.coverAsset,
-                        coverUrl: item.group.coverUrl,
+                        coverAsset: _nearbyCover(item.group).asset,
+                        coverUrl: _nearbyCover(item.group).url,
                         filled: item.group.filledSpots,
                         total: item.group.totalSpots,
                         selected: _selectedGroupId == item.group.id,
@@ -497,14 +551,78 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
     );
   }
 
+  Widget _houseFallback(
+    BuildContext context,
+    AsyncValue<({List<EscapeHouse> houses, List<Group> groups})> catalog,
+    List<City> cities,
+  ) {
+    final cityId = ref.watch(selectedCityIdProvider);
+    final cityName = _cityName(cities, cityId);
+    final houses = [
+      for (final house in catalog.asData?.value.houses ?? const <EscapeHouse>[])
+        if (house.cityId == cityId) house,
+    ];
+    final theme = Theme.of(context);
+    return Material(
+      key: AppKeys.nearbyMapFallback,
+      color: theme.scaffoldBackgroundColor,
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          children: [
+            Text(
+              LiveMapMessages.nearTab,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              LiveMapMessages.houseListTitle,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (catalog.isLoading && !catalog.hasValue)
+              const InlineNotice(
+                message: LiveMapMessages.loadingHouses,
+                loading: true,
+              )
+            else if (houses.isEmpty)
+              InlineNotice(message: LiveMapMessages.noHouses(cityName))
+            else
+              for (final house in houses)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(house.name),
+                  subtitle: Text(house.neighborhood),
+                  onTap: () => openHouseProfile(context, house.id),
+                ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: AppKeys.nearbyMapRetry,
+              onPressed: _retryMap,
+              child: const Text(LiveMapMessages.tryMapAgain),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _top(BuildContext context, String cityName) {
     final scheme = Theme.of(context).colorScheme;
     final fix = _fix!;
-    final notice = switch (fix.read) {
-      LocationRead.device => null,
-      LocationRead.denied => LiveMapMessages.locationDenied(cityName),
-      LocationRead.unavailable => LiveMapMessages.locationUnavailable(cityName),
-    };
+    final notice = _locationPending
+        ? null
+        : switch (fix.read) {
+            LocationRead.device => null,
+            LocationRead.denied => LiveMapMessages.locationDenied(cityName),
+            LocationRead.unavailable => LiveMapMessages.locationUnavailable(
+              cityName,
+            ),
+          };
     return Material(
       color: scheme.surface.withValues(alpha: 0.94),
       elevation: 3,
@@ -618,9 +736,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          nearby.isEmpty
-              ? LiveMapMessages.emptyRadius
-              : '${nearby.length} ${nearby.length == 1 ? 'grupo se formando' : 'grupos se formando'}',
+          LiveMapMessages.nearbyCount(nearby.length),
           key: nearby.isEmpty ? AppKeys.nearEmpty : null,
           style: Theme.of(context).textTheme.titleMedium
               ?.copyWith(fontWeight: FontWeight.w800),
@@ -750,6 +866,11 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      _NearbyOneSeat(
+                        group: item.group,
+                        now: now,
+                        onJoin: () => context.push('/groups/${item.group.id}'),
+                      ),
                     ],
                   ),
                 ),
@@ -783,6 +904,61 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
 /// O lugar da casa não muda. Só o círculo anda na tela, o bastante para
 /// o ponto e a foto aparecerem juntos. Com o zoom da ficha, 250 m já
 /// separam os dois e o pino volta para o ponto.
+class _NearbyOneSeat extends StatelessWidget {
+  const _NearbyOneSeat({
+    required this.group,
+    required this.now,
+    required this.onJoin,
+  });
+
+  final Group group;
+  final DateTime now;
+  final VoidCallback onJoin;
+
+  @override
+  Widget build(BuildContext context) {
+    final call = oneSeatCallFor(group, now);
+    if (call == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            OneSeatCall.badge,
+            key: Key('one-seat-badge-${group.id}'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: const Color(0xFFF08A4B),
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            call.deadline,
+            key: Key('one-seat-deadline-${group.id}'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          FilledButton(
+            key: Key('one-seat-join-${group.id}'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF0F4C4A),
+              foregroundColor: const Color(0xFFE7E1D6),
+              minimumSize: const Size.fromHeight(40),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: onJoin,
+            child: const Text(OneSeatCall.button),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Faixa de tipos sobre o mapa. A escolha é a mesma da introdução e da Home.
 class _GameTypeBar extends StatelessWidget {
   const _GameTypeBar();
@@ -911,3 +1087,7 @@ const _darkTiles = ColorFilter.matrix(<double>[
   1,
   0,
 ]);
+
+GroupRoomPhoto _nearbyCover(Group group) {
+  return (asset: groupCoverAsset(group), url: group.coverUrl);
+}

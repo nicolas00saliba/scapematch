@@ -8,9 +8,16 @@ import 'package:scapematch_parceiro/partner_keys.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 
 class PartnerPendingScreen extends ConsumerWidget {
-  const PartnerPendingScreen({super.key, required this.rejected});
+  const PartnerPendingScreen({
+    super.key,
+    required this.rejected,
+    this.claimReview = false,
+  });
 
   final bool rejected;
+
+  /// Pedido de casa pré-criada ainda na fila do Admin.
+  final bool claimReview;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,7 +33,9 @@ class PartnerPendingScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
           children: [
             Text(
-              rejected
+              claimReview
+                  ? PartnerMessages.claimReviewTitle
+                  : rejected
                   ? PartnerMessages.rejectedTitle
                   : PartnerMessages.awaitingTitle,
               style: theme.textTheme.headlineSmall?.copyWith(
@@ -35,7 +44,9 @@ class PartnerPendingScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              rejected
+              claimReview
+                  ? PartnerMessages.claimReviewBody
+                  : rejected
                   ? PartnerMessages.rejectedBody
                   : PartnerMessages.awaitingBody,
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),

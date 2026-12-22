@@ -108,6 +108,12 @@ class AuthController extends Notifier<CurrentUser?> {
     return error;
   }
 
+  Future<void> reload() async {
+    final repo = ref.read(authRepositoryProvider);
+    await repo.refresh();
+    state = repo.signedInUser;
+  }
+
   Future<void> signOut() async {
     final repo = ref.read(authRepositoryProvider);
     await repo.signOut();

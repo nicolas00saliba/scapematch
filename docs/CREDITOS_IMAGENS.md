@@ -28,3 +28,5 @@ Fotos novas deste bloco vêm do Unsplash, na [licença Unsplash](https://unsplas
 | `assets/images/people/06.jpg` | recorte de `assets/images/onboarding/encontrar.jpg` |
 | `assets/images/people/07.jpg` | recorte de `assets/images/onboarding/encontrar.jpg` |
 | `assets/images/people/08.jpg` | recorte de `assets/images/onboarding/encontrar.jpg` |
+
+O recorte da foto de perfil usa a cascade `lbpcascade_frontalface.xml` do OpenCV, licença Apache 2.0, em `assets/imaging/`. O texto da licença está em `assets/imaging/OPENCV_LICENSE.txt`.

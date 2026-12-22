@@ -5,6 +5,7 @@ import 'package:scapematch/core/data/sample_data.dart';
 import 'package:scapematch/core/data/sample_ids.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/features/groups/data/fake_group_repository.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
@@ -15,6 +16,7 @@ import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
 
+import 'support/choose_pix.dart';
 import 'support/pump_app.dart';
 import 'support/sample_clock.dart';
 
@@ -221,6 +223,7 @@ void main() {
       find.text(GroupMessages.payGuestTitle('Prima Luna')),
       findsOneWidget,
     );
+    await choosePixIfUnset(tester);
     final simulate = find.byKey(AppKeys.paySimulate);
     await tester.scrollUntilVisible(
       simulate,
@@ -245,7 +248,11 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(AppKeys.guestFace(paid.id)),
-        matching: find.text('P'),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is MediaPlaceholder &&
+              widget.kind == MediaPlaceholderKind.person,
+        ),
       ),
       findsOneWidget,
     );

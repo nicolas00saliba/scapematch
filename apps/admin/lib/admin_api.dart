@@ -77,6 +77,7 @@ abstract class AdminApi {
   Future<String?> provisionWallet(String venueId);
   Future<List<VenueClaimRow>> venueClaims();
   Future<List<CatalogPlayRequestRow>> catalogPlayRequests();
+  Future<List<CalendarUnmappedRow>> calendarUnmapped();
   Future<List<ReferralPayoutRow>> referralPayouts();
   Future<void> approveReferralPayout(String id);
   Future<void> reviewVenueClaim(String id, String decision);
@@ -269,6 +270,22 @@ class ReferralPayoutRow {
   final String id;
   final String venueName;
   final int amountCents;
+}
+
+class CalendarUnmappedRow {
+  const CalendarUnmappedRow({
+    required this.id,
+    required this.venueName,
+    required this.title,
+    required this.externalId,
+    required this.fantasyName,
+  });
+
+  final String id;
+  final String venueName;
+  final String title;
+  final String externalId;
+  final String fantasyName;
 }
 
 class CatalogPlayRequestRow {
@@ -1227,6 +1244,20 @@ class SupabaseAdminApi implements AdminApi {
               ? (item['pending_count'] as num).toInt()
               : 1,
           duplicateName: _text(item['duplicate_name']),
+        ),
+    ];
+  }
+
+  @override
+  Future<List<CalendarUnmappedRow>> calendarUnmapped() async {
+    return [
+      for (final item in _list(await _rpc('admin_list_calendar_unmapped')))
+        CalendarUnmappedRow(
+          id: _text(item['id']),
+          venueName: _text(item['venue_name']),
+          title: _text(item['title']),
+          externalId: _text(item['external_id']),
+          fantasyName: _text(item['fantasy_name']),
         ),
     ];
   }
@@ -2422,7 +2453,13 @@ class MemoryAdminApi implements AdminApi {
   Future<List<VenueClaimRow>> venueClaims() async => List.of(claims);
 
   final List<CatalogPlayRequestRow> playRequests = [];
+  final List<CalendarUnmappedRow> unmappedActivities = [];
   final List<ReferralPayoutRow> referralPayoutsQueue = [];
+
+  @override
+  Future<List<CalendarUnmappedRow>> calendarUnmapped() async {
+    return List.of(unmappedActivities);
+  }
 
   @override
   Future<List<CatalogPlayRequestRow>> catalogPlayRequests() async {

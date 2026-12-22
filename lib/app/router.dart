@@ -45,6 +45,9 @@ import 'package:scapematch/features/social/presentation/friends_screen.dart';
 /// por cima da barra. `new` continua antes de `:groupId` para a palavra não
 /// virar um id. `/groups` sem sufixo volta para a Home.
 final routerProvider = Provider<GoRouter>((ref) {
+  // push de sala, grupo e Achar grupo grava a URL de verdade. Sem isto a
+  // barra fica em `/` e um clique em Meus grupos recarrega o site na Home.
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   final router = GoRouter(
     initialLocation: '/',
     redirect: (context, state) {

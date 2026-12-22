@@ -17,6 +17,7 @@ class PopularRoomsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rooms = ref.watch(roomCatalogViewModelProvider);
     return AppScaffold(
+      desktopMaxWidth: AppScaffold.listingMax,
       appBar: AppBar(
         leading: ScapeBackButton(),
         title: Text('Salas mais procuradas'),

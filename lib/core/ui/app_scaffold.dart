@@ -23,6 +23,12 @@ class AppScaffold extends StatelessWidget {
   /// Formulário curto, como entrar e criar conta.
   static const formMax = 560.0;
 
+  /// Listagem e detalhe de sala no site. A coluna fica no centro.
+  static const listingMax = 1120.0;
+
+  /// Conta e estados vazios no site. Mais estreito que a listagem.
+  static const accountColumn = 560.0;
+
   /// Texto corrido: termos, notícia, aviso.
   static const readingMax = 760.0;
 

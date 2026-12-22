@@ -167,9 +167,13 @@ abstract final class AppKeys {
   static const accountSettings = Key('account-settings');
   static Key themeChoice(String name) => Key('theme-choice-$name');
   static const accountGreeting = Key('account-greeting');
+  static const accountAvatar = Key('account-avatar');
+  static const accountPhotoAdd = Key('account-photo-add');
+  static const accountPhotoRemove = Key('account-photo-remove');
   static const accountWallet = Key('account-wallet');
   static const accountSignOut = Key('account-sign-out');
   static const accountSignIn = Key('account-sign-in');
+  static const accountCreateAccount = Key('account-create-account');
   static const accountAddBalance = Key('account-add-balance');
   static const myPayments = Key('my-payments');
   static Key removeSavedCard(String id) => Key('remove-saved-card-$id');
@@ -196,6 +200,10 @@ abstract final class AppKeys {
   static const payWithPix = Key('pay-with-pix');
   static Key topUpAmount(int cents) => Key('top-up-$cents');
   static const groupSearch = Key('group-search');
+  static const homeSearchResults = Key('home-search-results');
+  static Key houseSearchResult(String id) => Key('house-search-$id');
+  static Key roomSearchResult(String id) => Key('room-search-$id');
+  static Key unclaimedSearchResult(String id) => Key('unclaimed-search-$id');
   static const newsFeed = Key('news-feed');
   static const newsCategoryAll = Key('news-category-all');
   static const newsRetry = Key('news-retry');
@@ -216,6 +224,7 @@ abstract final class AppKeys {
   static Key gameTypeOption(String id) => Key('game-type-option-$id');
   static Key groupCard(String id) => Key('group-card-$id');
   static const houseProfile = Key('house-profile');
+  static const houseCover = Key('house-cover');
   static const houseWebsite = Key('house-website');
   static const houseMissing = Key('house-missing');
   static Key houseLink(String scope, String houseId) =>
@@ -277,6 +286,8 @@ abstract final class AppKeys {
   static const mapPinSelected = Key('map-pin-selected');
   static const nearNotice = Key('near-notice');
   static const nearRetry = Key('near-retry');
+  static const nearbyMapFallback = Key('nearby-map-fallback');
+  static const nearbyMapRetry = Key('nearby-map-retry');
   static const nearEmpty = Key('near-empty');
   static const nearEmptyCity = Key('near-empty-city');
   static const groupPinSheet = Key('group-pin-sheet');
@@ -335,6 +346,16 @@ abstract final class AppKeys {
       Key('venue-invite-accept-$venueId');
   static Key venueInviteDecline(String venueId) =>
       Key('venue-invite-decline-$venueId');
+  static const checkinCard = Key('checkin-card');
+  static const checkinQr = Key('checkin-qr');
+  static const checkinHint = Key('checkin-hint');
+  static const checkinShortCode = Key('checkin-short-code');
+  static const checkinCopy = Key('checkin-copy');
+  static const checkinStatus = Key('checkin-status');
+  static const checkinElapsed = Key('checkin-elapsed');
+  static const checkinResult = Key('checkin-result');
+  static const checkinPhoto = Key('checkin-photo');
+  static const checkinDownload = Key('checkin-download');
   static const installBanner = Key('install-banner');
   static const installBannerAction = Key('install-banner-action');
   static const installBannerDismiss = Key('install-banner-dismiss');

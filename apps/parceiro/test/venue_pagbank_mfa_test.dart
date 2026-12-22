@@ -78,6 +78,7 @@ void main() {
     expect(find.text('TESTSECRETO'), findsOneWidget);
     expect(find.textContaining('ACCO_'), findsNothing);
 
+    await tester.ensureVisible(find.byKey(PartnerKeys.withdrawalTotp));
     await tester.enterText(find.byKey(PartnerKeys.withdrawalTotp), '123456');
     await tester.tap(find.byKey(PartnerKeys.withdrawalConfirm));
     await tester.pumpAndSettle();

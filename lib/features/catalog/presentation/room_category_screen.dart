@@ -23,6 +23,7 @@ class RoomCategoryScreen extends ConsumerWidget {
     final category = roomCategoryByName(categoryName);
     final title = category == null ? 'Salas' : roomCategoryLabel(category);
     return AppScaffold(
+      desktopMaxWidth: AppScaffold.listingMax,
       appBar: AppBar(leading: const ScapeBackButton(), title: Text(title)),
       body: category == null
           ? const _Missing(message: 'Esse tema não existe.')

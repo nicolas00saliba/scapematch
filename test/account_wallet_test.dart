@@ -85,6 +85,19 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      final accountScroll = find.descendant(
+        of: find.byType(AccountScreen),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Scrollable && widget.axis == Axis.vertical,
+        ),
+      );
+      if (accountScroll.evaluate().isNotEmpty) {
+        tester
+            .state<ScrollableState>(accountScroll.first)
+            .position
+            .jumpTo(0);
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byKey(AppKeys.accountAddBalance));
       await tester.pumpAndSettle();
       expect(find.text('Adicionar saldo'), findsWidgets);
@@ -147,16 +160,16 @@ void main() {
 
 Future<void> _tapCards(WidgetTester tester) async {
   final cards = find.byKey(AppKeys.accountDestination('cards'));
-  await tester.drag(
-    find.descendant(
-      of: find.byType(AccountScreen),
-      matching: find.byWidgetPredicate(
-        (widget) => widget is Scrollable && widget.axis == Axis.vertical,
-      ),
+  final scrollable = find.descendant(
+    of: find.byType(AccountScreen),
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Scrollable && widget.axis == Axis.vertical,
     ),
-    const Offset(0, -80),
   );
-  await tester.pumpAndSettle();
+  if (scrollable.evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(cards, 120, scrollable: scrollable);
+    await tester.pumpAndSettle();
+  }
   await tester.tap(cards);
   await tester.pumpAndSettle();
 }

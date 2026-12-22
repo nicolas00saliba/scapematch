@@ -5,6 +5,7 @@ import 'package:scapematch/core/mode/app_mode.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/features/calendar_sync/domain/import_url.dart';
+import 'package:scapematch/features/calendar_sync/domain/offstation_schedule.dart';
 import 'package:scapematch_parceiro/features/partner/domain/room_calendar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -35,6 +36,7 @@ abstract class CalendarSyncRepository {
   Future<void> disconnect(String connectionId);
   Future<void> syncNow(String connectionId);
   Future<List<CalendarBusySpan>> preview(String roomId);
+  Future<List<CalendarUnmappedActivity>> unmapped(String venueId);
 }
 
 final calendarSyncRepositoryProvider = Provider<CalendarSyncRepository>((ref) {
@@ -74,6 +76,7 @@ class MemoryCalendarSyncRepository implements CalendarSyncRepository {
       horizonDays: draft.horizonDays,
       hasSecret: draft.secret.trim().isNotEmpty,
       hasExport: true,
+      publicConfig: draft.publicConfig,
       busyCount: 0,
       groupOverlapCount: 0,
       exportUrl: _demoFeedUrl(token),
@@ -109,6 +112,11 @@ class MemoryCalendarSyncRepository implements CalendarSyncRepository {
   }
 
   @override
+  Future<List<CalendarUnmappedActivity>> unmapped(String venueId) async {
+    return const [];
+  }
+
+  @override
   Future<void> syncNow(String connectionId) async {
     final current = _links.values.where((link) => link.id == connectionId);
     if (current.isEmpty) return;
@@ -140,7 +148,14 @@ class SupabaseCalendarSyncRepository implements CalendarSyncRepository {
     final kind = draft.provider == 'google_calendar'
         ? CalendarFeedKind.googleCalendar
         : CalendarFeedKind.ical;
-    if (draft.provider != 'elementar_firestore') {
+    if (draft.provider == 'offstation_adrena') {
+      final problem = validateOffstationLink(
+        fantasyName: draft.publicConfig['fantasyName'] ?? '',
+        pkAdventure: draft.publicConfig['pkAdventure'] ?? '',
+        intervalMinutes: draft.intervalMinutes,
+      );
+      if (problem != null) throw StateError(problem);
+    } else if (draft.provider != 'elementar_firestore') {
       final problem = validateFeedUrl(kind, draft.secret);
       if (problem != null) throw StateError(problem);
     }
@@ -166,6 +181,7 @@ class SupabaseCalendarSyncRepository implements CalendarSyncRepository {
       horizonDays: draft.horizonDays,
       hasSecret: draft.secret.trim().isNotEmpty,
       hasExport: false,
+      publicConfig: draft.publicConfig,
       busyCount: 0,
       groupOverlapCount: 0,
     );
@@ -203,6 +219,24 @@ class SupabaseCalendarSyncRepository implements CalendarSyncRepository {
       params: {'p_connection_id': connectionId},
     );
     return _liveFeedUrl('$token');
+  }
+
+  @override
+  Future<List<CalendarUnmappedActivity>> unmapped(String venueId) async {
+    final rows = await scapeSupabase.rpc(
+      'list_calendar_unmapped',
+      params: {'p_venue_id': venueId},
+    );
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows)
+        if (row is Map)
+          CalendarUnmappedActivity(
+            externalId: '${row['external_id']}',
+            title: '${row['title']}',
+            fantasyName: '${row['fantasy_name']}',
+          ),
+    ];
   }
 
   @override
@@ -247,7 +281,16 @@ RoomCalendarLink _link(Map<String, dynamic> row) {
     hasExport: row['has_export'] == true,
     busyCount: (row['busy_count'] as num?)?.toInt() ?? 0,
     groupOverlapCount: (row['group_overlap_count'] as num?)?.toInt() ?? 0,
+    publicConfig: _publicConfig(row['public_config']),
   );
+}
+
+Map<String, String> _publicConfig(Object? raw) {
+  if (raw is! Map) return const {};
+  return {
+    for (final entry in raw.entries)
+      if (entry.value != null) '${entry.key}': '${entry.value}',
+  };
 }
 
 String calendarSyncError(Object error) {

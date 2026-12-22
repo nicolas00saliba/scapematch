@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/data/partner_account_mfa.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_authenticator_guide.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_reauth_dialog.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
@@ -142,6 +145,7 @@ class _GoogleChangeDialogState extends State<_GoogleChangeDialog> {
   Widget build(BuildContext context) {
     final code = _gate == _ChangeGate.code;
     return AlertDialog(
+      scrollable: true,
       title: const Text(PartnerMessages.pagbankMfaTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -154,6 +158,8 @@ class _GoogleChangeDialogState extends State<_GoogleChangeDialog> {
                   : PartnerMessages.pagbankMfaGoogleBody,
             ),
           if (code) ...[
+            const SizedBox(height: 8),
+            const Text(PartnerMessages.pagbankMfaCodeHelp),
             const SizedBox(height: 12),
             TextField(
               key: PartnerKeys.withdrawalTotp,
@@ -161,6 +167,7 @@ class _GoogleChangeDialogState extends State<_GoogleChangeDialog> {
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
                 labelText: PartnerMessages.withdrawalTotp,
+                hintText: PartnerMessages.pagbankMfaCodeHint,
               ),
             ),
           ],
@@ -339,11 +346,14 @@ class _EnrollDialogState extends State<_EnrollDialog> {
   @override
   Widget build(BuildContext context) {
     final enrollment = _enrollment;
-    final google = _gate == _EnrollGate.google && enrollment == null;
-    final password = _gate == _EnrollGate.password && enrollment == null;
-    final body = enrollment != null
-        ? PartnerMessages.pagbankMfaEnrollBody
-        : google
+    if (enrollment != null) return _guideDialog(context, enrollment);
+    return _gateDialog(context);
+  }
+
+  Widget _gateDialog(BuildContext context) {
+    final google = _gate == _EnrollGate.google;
+    final password = _gate == _EnrollGate.password;
+    final body = google
         ? PartnerMessages.pagbankMfaEnrollGoogleBody
         : _gate == _EnrollGate.ready
         ? PartnerMessages.pagbankMfaEnrollBody
@@ -354,12 +364,18 @@ class _EnrollDialogState extends State<_EnrollDialog> {
     return AlertDialog(
       key: PartnerKeys.pagbankMfaEnroll,
       scrollable: true,
+      backgroundColor: AuthenticatorGuideColors.paper,
+      surfaceTintColor: Colors.transparent,
       title: const Text(PartnerMessages.pagbankMfaEnrollTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_gate != _EnrollGate.loading || enrollment != null) Text(body),
+          if (_gate != _EnrollGate.loading)
+            Text(
+              body,
+              style: const TextStyle(color: AuthenticatorGuideColors.ink),
+            ),
           if (password) ...[
             const SizedBox(height: 12),
             TextField(
@@ -371,58 +387,13 @@ class _EnrollDialogState extends State<_EnrollDialog> {
               ),
             ),
           ],
-          if (enrollment != null) ...[
-            const SizedBox(height: 12),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
             Text(
-              PartnerMessages.pagbankMfaSecret,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                SelectableText(
-                  enrollment.secret,
-                  key: PartnerKeys.pagbankMfaSecret,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    letterSpacing: 1,
-                  ),
-                ),
-                // Leitor de tela: diz o que vai ser copiado.
-                Tooltip(
-                  message: PartnerMessages.pagbankMfaCopySecretTooltip,
-                  child: TextButton.icon(
-                    key: PartnerKeys.pagbankMfaCopySecret,
-                    onPressed: _copySecret,
-                    icon: Icon(
-                      _copyNotice == PartnerMessages.pagbankMfaSecretCopied
-                          ? Icons.check
-                          : Icons.copy_outlined,
-                      size: 18,
-                    ),
-                    label: const Text(PartnerMessages.pagbankMfaCopySecret),
-                  ),
-                ),
-              ],
-            ),
-            if (_copyNotice != null) ...[
-              const SizedBox(height: 8),
-              _CopyNotice(message: _copyNotice!),
-            ],
-            const SizedBox(height: 12),
-            TextField(
-              key: PartnerKeys.withdrawalTotp,
-              controller: _code,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: PartnerMessages.withdrawalTotp,
-              ),
+              _error!,
+              style: const TextStyle(color: AuthenticatorGuideColors.danger),
             ),
           ],
-          if (_error != null) ...[const SizedBox(height: 8), Text(_error!)],
         ],
       ),
       actions: [
@@ -431,58 +402,119 @@ class _EnrollDialogState extends State<_EnrollDialog> {
           child: const Text(PartnerMessages.pagbankSwapCancel),
         ),
         FilledButton(
-          key: enrollment != null
-              ? PartnerKeys.withdrawalConfirm
-              : google
+          key: google
               ? PartnerKeys.pagbankMfaGoogle
               : PartnerKeys.pagbankMfaEnrollStart,
           onPressed: _busy || _gate == _EnrollGate.loading
               ? null
-              : enrollment != null
-              ? _confirm
               : google
               ? _google
               : _unlock,
           child: Text(
-            enrollment != null
-                ? PartnerMessages.withdrawalConfirm
-                : google
-                ? PartnerMessages.pagbankMfaEnrollGoogleButton
-                : startLabel,
+            google ? PartnerMessages.pagbankMfaEnrollGoogleButton : startLabel,
           ),
         ),
       ],
     );
   }
-}
 
-/// Aviso curto de "Código copiado", com as cores e o formato do SnackBar do
-/// tema, mostrado dentro do próprio diálogo (o da página ficaria atrás da
-/// janela, e o widget [SnackBar] quebra a largura intrínseca do diálogo).
-class _CopyNotice extends StatelessWidget {
-  const _CopyNotice({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final snackBarTheme = theme.snackBarTheme;
-    final colors = theme.colorScheme;
-    final background = snackBarTheme.backgroundColor ?? colors.inverseSurface;
-    final baseStyle =
-        snackBarTheme.contentTextStyle ??
-        theme.textTheme.bodyMedium?.copyWith(color: colors.onInverseSurface);
-    return Semantics(
-      liveRegion: true,
-      child: Material(
-        key: PartnerKeys.pagbankMfaCopied,
-        color: background,
-        elevation: snackBarTheme.elevation ?? 6,
-        borderRadius: BorderRadius.circular(4),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Text(message, style: baseStyle),
+  /// Painel largo, com a rolagem só no miolo. O [AlertDialog] mede a largura
+  /// intrínseca e estoura com o QR e os cards lado a lado.
+  Widget _guideDialog(BuildContext context, PartnerTotpEnrollment enrollment) {
+    final media = MediaQuery.sizeOf(context);
+    final gutterH = media.width < 480 ? 10.0 : 28.0;
+    final gutterV = media.height < 720 ? 10.0 : 24.0;
+    final maxWidth = media.width >= 960 ? 1040.0 : 560.0;
+    final width = math.min(maxWidth, media.width - gutterH * 2);
+    final height = media.height - gutterV * 2;
+    return Dialog(
+      key: PartnerKeys.pagbankMfaEnroll,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: gutterH,
+        vertical: gutterV,
+      ),
+      backgroundColor: AuthenticatorGuideColors.paper,
+      surfaceTintColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 22, 24, 0),
+              child: Text(
+                PartnerMessages.pagbankMfaEnrollTitle,
+                style: TextStyle(
+                  color: AuthenticatorGuideColors.ink,
+                  fontSize: 22,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PartnerAuthenticatorGuide(
+                      enrollment: enrollment,
+                      code: _code,
+                      onCopySecret: _copySecret,
+                      copyNotice: _copyNotice,
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _error!,
+                        style: const TextStyle(
+                          color: AuthenticatorGuideColors.danger,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AuthenticatorGuideColors.teal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      minimumSize: const Size(0, 44),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    child: const Text(PartnerMessages.pagbankSwapCancel),
+                  ),
+                  FilledButton(
+                    key: PartnerKeys.withdrawalConfirm,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AuthenticatorGuideColors.teal,
+                      foregroundColor: AuthenticatorGuideColors.onTeal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      minimumSize: const Size(0, 44),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: _busy ? null : _confirm,
+                    child: const Text(PartnerMessages.withdrawalConfirm),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

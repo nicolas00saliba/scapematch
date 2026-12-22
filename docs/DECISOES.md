@@ -1,10 +1,31 @@
 # Decisões provisórias
 
+## Fotos oficiais da Synapse
+- **Data:** 2026-12-20
+- **Decisão:** a capa da Synapse passa a ser a foto real da recepção, recortada em 16:9 no mesmo `assets/images/venues/synapse-cover.jpg`, com o letreiro SYNAPSE inteiro. As seis salas usam os banners oficiais 1114×800. Gama Lab, M4tr1x e Teerrifier trocam o arquivo no caminho que o banco já lê. Box Relíquias do Infinito, Experimento e Sequestro ganham arquivo novo. A moldura mostra o banner inteiro (`BoxFit.contain` sobre preto), porque o letreiro fica na borda e o `cover` cortaria o nome no card, na capa larga e no detalhe do grupo. Um `*-wide.jpg` no padrão do Acerto ainda seria cortado nessas molduras. As verticais atuais ficam: o banner horizontal não vira faixa 9:16 sem cortar letreiro, reduzir a arte ou abrir barra.
+- **Motivo:** o Edson mandou a recepção original e os banners das salas. Três salas ainda mostravam o logo da casa.
+- **Onde está no código:** `assets/images/venues/synapse-cover.jpg`, `assets/demo/parceiros/synapse/`, `room_banner.dart`, `scape_photo.dart`, `sample_data.dart`.
+- **Como trocar depois:** publicar o app. No banco, só Box, Experimento e Sequestro mudam de caminho. O SQL está em `supabase/ops/20261220_synapse_fotos_oficiais.sql` e não foi aplicado.
+
+## Capas de sala: vertical no card, horizontal na moldura
+- **Data:** 2026-12-20
+- **Decisão:** o card de grupo continua lendo `rooms.vertical_image_path`. Billy e Andy passam a usar as artes 720×1280 com o logo original da Minos, nos mesmos arquivos. A moldura horizontal (card da sala, detalhe do grupo, página da sala) usa a foto de `room_photos`. Billy e Andy recebem capas 1920×1080 no mesmo caminho. Acerto de Contas e Operação Rússia ganham capa de celular e, ao lado, `*-wide.jpg` para o desktop, sem coluna nova. Na web, `CappedAssetImage` deixa de pedir tamanho alvo: foto mais larga que 1080 px caía no placeholder.
+- **Motivo:** o pôster vertical na moldura larga cortava letreiro. Operação Rússia apontava para o logo da casa. Acerto já tinha `assets/demo/parceiros/puzzle/acerto.jpg` no banco e no bundle.
+- **Onde está no código:** `assets/demo/parceiros/`, `room_labels.dart`, `capped_decode.dart`, `sample_data.dart`.
+- **Como trocar depois:** Operação Rússia no app real ainda lê `room_photos.storage_path = assets/demo/parceiros/puzzle/logo.png`. Depois do merge, gravar `assets/demo/parceiros/puzzle/operacao-russia.jpg`. Sem migration e sem escrita neste PR.
+
+## Capa própria da casa parceira
+- **Data:** 2026-12-19
+- **Decisão:** cada casa tem `venues.cover_image_path`. O perfil e o cartão sem logo mostram essa capa (asset local ou URL assinada do bucket privado `venue-covers`, caminho `<id>/cover.jpg`). Sem capa, entra a capa institucional: fundo da marca e a logo da casa. Foto de sala nunca vira capa de casa. As 8 parceiras atuais recebem as artes 16:9 aprovadas. No desktop o banner fica ~2,2:1 para o logo da arte não ser cortado; no celular a altura segue 200. O Parceiro ganha a aba Casa com envio, troca, remoção e prévia. Parceiro não-admin só grava nulo, mantém a capa atual ou usa `<id>/cover.jpg`; asset local fica com o admin. A adoção preserva a capa da ficha original.
+- **Motivo:** sem a coluna, o perfil caía na primeira foto de sala (a Minos aparecia com o pôster de outra sala) e o banner ~4:1 cortava o topo dos logos.
+- **Onde está no código:** `supabase/migrations/20261219223000_venue_covers.sql`, `house_listing.dart`, `house_cover.dart`, `house_profile_screen.dart`, `partner_venue_cover_card.dart`.
+- **Como trocar depois:** aplicar a migration no remoto antes do app que lê `cover_image_path`. Sem a coluna, a casa abre na capa institucional.
+
 ## O regime fiscal da casa prepara o informe da LC 214
 
 - **Data:** 2026-12-16
 - **Decisão:** cada casa declara o regime (`cpf`, `mei`, `simples_puro`, `simples_hibrido`, `lucro_presumido`, `lucro_real` ou `nao_informado`) e se emite a NFS-e do serviço pelo valor total da operação. O dono grava a própria casa. O Admin lê. A declaração não emite nota. A NFS-e da comissão continua desligada até `FISCAL_INVOICE_EMISSION` valer `on`. O alerta do Admin lista regime CPF ou não informado, casa sem CNPJ e sem dados fiscais, e cobrança paga sem NFS-e de serviço autorizada ou simulada. O informe mensal lista as operações pagas: fornecedor com CNPJ ou CPF, data em Brasília, valor total (bruto da cobrança, ou o pago quando o bruto não existe), forma de pagamento, comissão e valor repassado. Comissão e repasse saem do livro. Sem lançamento, a conta usa a taxa fotografada na cobrança, com a mesma regra de meio centavo de `commissionCents`. O padrão da plataforma é 25%, e o percentual da casa segue `houseSplitPercent`. A tela mostra até 500 operações. O CSV baixa o mês inteiro, em páginas de 500. Célula que começa com `=`, `+`, `-`, `@`, tab ou CR ganha um apóstrofo, para o Excel não abrir fórmula. O CSV não é o leiaute oficial: o do art. 22, § 5º, da LC 214/2025 ainda não foi publicado. A tela diz isso.
-- **Onde está no código:** `supabase/migrations/20261216210000_venue_tax_registration.sql`, `supabase/migrations/20261217170000_intermediation_report_pages.sql`, `packages/dominio/lib/src/tax_regime.dart`, a tela Dados da casa no Parceiro e a seção Fiscal do Admin.
+- **Onde está no código:** `supabase/migrations/20261222113000_venue_tax_registration.sql`, `supabase/migrations/20261222113100_intermediation_report_pages.sql`, `packages/dominio/lib/src/tax_regime.dart`, a aba Casa do Parceiro e a seção Fiscal do Admin.
 - **Como trocar depois:** as duas migrations não foram aplicadas no remoto e nenhuma função foi publicada. Aplicar as duas, nesta ordem, antes de publicar o Parceiro e o Admin. Não ligar `FISCAL_INVOICE_EMISSION` por causa desta tela.
 
 ## O saldo da casa sai das reservas, não da PagBank

@@ -2,6 +2,7 @@
 library;
 
 export 'src/absence.dart';
+export 'src/checkin.dart';
 export 'src/pagbank_split.dart';
 export 'src/closing.dart';
 export 'src/commission.dart';

@@ -74,6 +74,16 @@ abstract final class PartnerMessages {
   static const rewards = 'Recompensas';
   static const houseData = 'Dados da casa';
   static const rooms = 'Salas';
+  static const house = 'Casa';
+  static const venueCoverTitle = 'Capa da casa';
+  static const venueCoverBody =
+      'A capa aparece no perfil da casa no EscapeMatch. Use uma imagem horizontal 16:9, com pelo menos 960×540 pixels.';
+  static const venueCoverPreviewPhone = 'Como aparece no celular';
+  static const venueCoverPreviewDesktop = 'Como aparece no computador';
+  static const venueCoverSend = 'Enviar capa';
+  static const venueCoverReplace = 'Trocar capa';
+  static const venueCoverRemove = 'Remover capa';
+  static const venueCoverSaveError = 'Não foi possível salvar a capa da casa.';
   static const agenda = 'Agenda';
   static const agendaList = 'Lista';
   static const upcoming = 'Próximas';
@@ -87,6 +97,18 @@ abstract final class PartnerMessages {
       'Não foi possível salvar a sala. Tente de novo em instantes.';
   static const roomSavedWithoutPhoto =
       'A sala foi salva, mas a foto não entrou.';
+  static const roomSavedWithoutVerticalArt =
+      'A sala foi salva, mas a arte vertical não entrou.';
+  static const roomVerticalArt = 'Arte vertical do card (9:16)';
+  static const roomVerticalArtBody =
+      'Esta imagem aparece na faixa vertical do card da Home. Mantenha letreiros e o título centralizados, porque a faixa corta as laterais.';
+  static const roomVerticalArtAdd = 'Enviar arte vertical';
+  static const roomVerticalArtReplace = 'Trocar arte vertical';
+  static const roomVerticalArtRemove = 'Remover arte vertical';
+  static const roomVerticalArtEmpty =
+      'Sem arte vertical, o card usa a foto padrão da sala.';
+  static const roomVerticalArtNotLoaded =
+      'Não consegui abrir a arte vertical já salva desta sala. Salvar agora não mexe nela. Feche e abra a sala de novo para editar.';
   static const editRoom = 'Editar sala';
   static const roomName = 'Nome';
   static const roomDuration = 'Duração (minutos)';
@@ -182,6 +204,14 @@ abstract final class PartnerMessages {
   static const markAbsence = 'Marcar falta';
   static const confirmAttendance = 'Confirmar comparecimento';
   static const attended = 'Compareceu';
+  static const scanCheckin = 'Ler check-in';
+  static const scanCheckinTitle = 'Check-in';
+  static const scanCheckinBody =
+      'Se o navegador ler QR pela câmera, aponte para o código. Se não ler, digite o código curto.';
+  static const scanCheckinSubmit = 'Validar código';
+  static const recapTitle = 'Depois da sessão';
+  static const recapBody =
+      'O tempo, o resultado e a foto aparecem na reserva de quem jogou.';
   static const pastSlots = 'horários já encerrados';
   static const noFutureSlots = 'Nenhum horário futuro nesta sala.';
   static const openGroup = 'Aberto';
@@ -245,7 +275,12 @@ abstract final class PartnerMessages {
   static const houseListLoading = 'Carregando as casas…';
   static const houseListError =
       'Não foi possível carregar as casas. Dá para cadastrar uma nova, ou tentar de novo.';
+  static const houseFiscalHint =
+      'CEP, telefone, documento, número e renda mensal entram no pedido quando a ficha ainda não tem esses dados.';
   static const houseConfirmTitle = 'Esta é a sua casa?';
+  static const claimReviewTitle = 'Pedido em análise';
+  static const claimReviewBody =
+      'Recebemos o pedido desta casa. O painel abre quando um admin aprovar. Não precisa cadastrar de novo.';
   static const houseConfirmFree =
       'OK junta telefone, endereço e documento ao que estava vazio. A conta passa a ser a dona. O que já estava preenchido continua. A casa já publicada segue no ar.';
   static const houseConfirmPending =
@@ -527,11 +562,49 @@ abstract final class PartnerMessages {
   static const pagbankMfaEnroll =
       'Cadastre o autenticador antes de trocar a conta PagBank.';
   static const pagbankMfaSecret = 'Chave do autenticador';
-  static const pagbankMfaCopySecret = 'Copiar';
+  static const pagbankMfaCopySecret = 'Copiar chave';
   static const pagbankMfaCopySecretTooltip = 'Copiar a chave do autenticador';
   static const pagbankMfaSecretCopied = 'Código copiado';
   static const pagbankMfaSecretCopyFailed =
       'Não foi possível copiar. Selecione a chave e copie.';
+  static const pagbankMfaEnrollIntro =
+      'O autenticador protege a conta PagBank da casa com um código temporário de 6 números gerado no celular, e este cadastro é feito uma única vez.';
+  static const pagbankMfaCodeHelp =
+      'Abra o seu app autenticador — Google Authenticator, Microsoft Authenticator ou Authy — e digite o código de 6 números do EscapeMatch.';
+  static const pagbankMfaCodeHint = '000000';
+  static const pagbankMfaStepApps =
+      'Passo 1 — Baixe um aplicativo autenticador (gratuito)';
+  static const pagbankMfaStepAdd =
+      'Passo 2 — Adicione o EscapeMatch no autenticador';
+  static const pagbankMfaStepCode =
+      'Passo 3 — Digite o código de 6 números aqui';
+  static const pagbankMfaAppGoogle = 'Google Authenticator';
+  static const pagbankMfaAppGoogleLine = 'Recomendado · Android e iPhone';
+  static const pagbankMfaAppMicrosoft = 'Microsoft Authenticator';
+  static const pagbankMfaAppMicrosoftLine = 'Android e iPhone';
+  static const pagbankMfaAppAuthy = 'Authy';
+  static const pagbankMfaAppAuthyLine =
+      'Android e iPhone · guarda uma cópia na nuvem';
+  static const pagbankMfaIphonePasswords =
+      'No iPhone, o app Senhas (iCloud) também guarda esse código.';
+  static const pagbankMfaPlay = 'Google Play';
+  static const pagbankMfaAppStore = 'App Store';
+  static const pagbankMfaStoreFailed =
+      'Não foi possível abrir a loja. Procure o aplicativo pelo nome.';
+  static const pagbankMfaSamePhone = 'No mesmo celular (o mais comum)';
+  static const pagbankMfaScanQr = 'Escanear QR Code';
+  static const pagbankMfaScanQrHelp =
+      'Se você está no computador, abra o autenticador no celular, toque em + e aponte a câmera para este código.';
+  static const pagbankMfaGuidePlus =
+      'Abra o aplicativo autenticador e toque no botão +.';
+  static const pagbankMfaGuideManual =
+      'Escolha "Inserir chave de configuração" (ou "Digitar chave").';
+  static const pagbankMfaGuideSave =
+      'Em Nome da conta, digite EscapeMatch, cole a chave copiada e salve.';
+  static const pagbankMfaCodeSampleCaption =
+      'Não é a chave longa — é o código de 6 números que muda a cada 30 segundos.';
+  static const pagbankMfaCodeSampleNote =
+      'Exemplo de como o código aparece no aplicativo. O seu número é outro e muda sozinho.';
   static const pagbankMfaUnavailable =
       'Não foi possível confirmar o autenticador. Tente de novo.';
   static const pagbankAccountInUse =

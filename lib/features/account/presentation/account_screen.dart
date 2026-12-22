@@ -8,13 +8,16 @@ import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
-import 'package:scapematch/core/ui/scape_grid.dart';
-import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/account/presentation/account_destination.dart';
+import 'package:scapematch/features/account/presentation/account_photo_header.dart';
 import 'package:scapematch/features/account/presentation/account_list_tile.dart';
 import 'package:scapematch/features/account/presentation/account_messages.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
+import 'package:scapematch/features/scape_points/domain/passport_book.dart';
+import 'package:scapematch/features/scape_points/domain/passport_callout.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_book_provider.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_callout_view.dart';
 import 'package:scapematch/features/wallet/presentation/real_account_wallet.dart';
 import 'package:scapematch/features/wallet/presentation/wallet_providers.dart';
 
@@ -42,6 +45,7 @@ class AccountScreen extends ConsumerWidget {
     final scheme = theme.colorScheme;
 
     return AppScaffold(
+      desktopMaxWidth: AppScaffold.accountColumn,
       appBar: AppBar(
         title: const Text('Conta'),
         actions: [
@@ -89,45 +93,23 @@ class AccountScreen extends ConsumerWidget {
                     ),
                   ),
             const SizedBox(height: 16),
-            if (isScapeDesktop(context))
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: ref.watch(backendPlanProvider).connectsSupabase
-                        ? const RealAccountWallet()
-                        : const _WalletCard(),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    flex: 7,
-                    child: ScapeWrapGrid(
-                      maxColumns: 2,
-                      gap: 10,
-                      children: [
-                        for (final item in _signedInItems)
-                          _AccountTile(item: item),
-                        const _FriendsTile(),
-                        _SignOutTile(onPressed: () => _signOut(context, ref)),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            else ...[
-              ref.watch(backendPlanProvider).connectsSupabase
-                  ? const RealAccountWallet()
-                  : const _WalletCard(),
-              const SizedBox(height: 16),
-              for (final item in _signedInItems) ...[
-                _AccountTile(item: item),
-                const SizedBox(height: 10),
-              ],
-              const _FriendsTile(),
+            AccountPhotoHeader(user: session),
+            const SizedBox(height: 16),
+            ref.watch(backendPlanProvider).connectsSupabase
+                ? const RealAccountWallet()
+                : const _WalletCard(),
+            const SizedBox(height: 16),
+            for (final item in _signedInItems) ...[
+              _AccountTile(item: item),
               const SizedBox(height: 10),
-              _SignOutTile(onPressed: () => _signOut(context, ref)),
             ],
+            const _FriendsTile(),
+            const SizedBox(height: 10),
+            _SignOutTile(onPressed: () => _signOut(context, ref)),
+            const SizedBox(height: 16),
+            _AccountPassport(
+              book: ref.watch(passportBookProvider).asData?.value,
+            ),
           ],
         ),
       ),
@@ -174,6 +156,7 @@ class _SignedOutAccount extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return AppScaffold(
+      desktopMaxWidth: AppScaffold.accountColumn,
       appBar: AppBar(
         title: const Text('Conta'),
         actions: [
@@ -194,16 +177,31 @@ class _SignedOutAccount extends StatelessWidget {
             AccountMessages.signedOutTitle,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            scapeUsesLiveBackend
-                ? 'Entre de novo para ver a conta.'
-                : AccountMessages.signedOutBody,
+            AccountMessages.signedOutBody,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
+              height: 1.4,
             ),
+          ),
+          const SizedBox(height: 16),
+          const _WelcomePerk(
+            icon: Icons.local_offer_outlined,
+            label: AccountMessages.perkDiscount,
+          ),
+          const SizedBox(height: 8),
+          const _WelcomePerk(
+            icon: Icons.toll_outlined,
+            label: AccountMessages.perkPoints,
+          ),
+          const SizedBox(height: 8),
+          const _WelcomePerk(
+            icon: Icons.menu_book_outlined,
+            label: AccountMessages.perkPassport,
           ),
           const SizedBox(height: 16),
           FilledButton(
@@ -211,12 +209,55 @@ class _SignedOutAccount extends StatelessWidget {
             onPressed: () => context.push(loginLocation('/account')),
             child: const Text(AccountMessages.signInAgain),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: AppKeys.accountCreateAccount,
+            onPressed: () => context.push(signupLocation('/account')),
+            child: const Text(AccountMessages.createAccount),
+          ),
           const SizedBox(height: 16),
           for (final item in _signedOutItems) ...[
             _AccountTile(item: item),
             const SizedBox(height: 10),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _WelcomePerk extends StatelessWidget {
+  const _WelcomePerk({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Icon(icon, color: scheme.primary, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -323,6 +364,23 @@ class _WalletCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AccountPassport extends StatelessWidget {
+  const _AccountPassport({required this.book});
+
+  final PassportBook? book;
+
+  @override
+  Widget build(BuildContext context) {
+    if (book == null || passportProgressLine(book!) == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PassportCalloutView(book: book),
     );
   }
 }

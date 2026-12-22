@@ -60,6 +60,18 @@ class VenueDraft {
 
   static String digits(String raw) => raw.replaceAll(RegExp(r'[^0-9]'), '');
 
+  /// CEP, telefone, documento, renda e número no formato do pedido.
+  Map<String, Object?> fiscalClaimFields() {
+    final income = double.tryParse(incomeReais.trim().replaceAll(',', '.'));
+    return {
+      'document_number': digits(documentNumber),
+      'phone': digits(phone),
+      'postal_code': digits(postalCode),
+      'income_value': income,
+      'address_number': number.trim(),
+    };
+  }
+
   String? validate() {
     final house = name.trim();
     if (house.length < 2 || house.length > 80) {

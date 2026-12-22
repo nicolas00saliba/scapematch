@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
-import 'package:scapematch/core/ui/arrow_carousel.dart';
+import 'package:scapematch/core/ui/compact_cards.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
+import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/catalog/domain/unclaimed_house.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
@@ -11,9 +12,7 @@ import 'package:scapematch/features/groups/presentation/find_groups_view_model.d
 import 'package:scapematch/providers/repositories.dart';
 
 /// Casas do catálogo nacional que ainda não são parceiras.
-final otherHousesProvider = FutureProvider.autoDispose<List<UnclaimedHouse>>((
-  ref,
-) async {
+final otherHousesProvider = FutureProvider<List<UnclaimedHouse>>((ref) async {
   final cityId = ref.watch(selectedCityIdProvider);
   return ref.watch(catalogRepositoryProvider).listUnclaimedByCity(cityId);
 });
@@ -30,14 +29,10 @@ class OtherHousesSection extends ConsumerWidget {
       loading: () => const SizedBox.shrink(),
       error: (error, stackTrace) => const SizedBox.shrink(),
       data: (listings) {
-        final query = ref.watch(groupSearchQueryProvider).trim().toLowerCase();
+        final query = ref.watch(groupSearchQueryProvider);
         final visible = [
           for (final house in listings)
-            if (query.isEmpty ||
-                '${house.name} ${house.cityName} ${house.address}'
-                    .toLowerCase()
-                    .contains(query))
-              house,
+            if (unclaimedMatchesQuery(house, query)) house,
         ];
         if (visible.isEmpty) return const SizedBox.shrink();
         final theme = Theme.of(context);
@@ -52,26 +47,10 @@ class OtherHousesSection extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final layout = CarouselLayout.fit(
-                  viewport: constraints.maxWidth,
-                  itemCount: visible.length,
-                  preferredItemWidth: carouselPreferredItemWidth,
-                );
-                return ArrowCarousel(
-                  id: 'other-houses',
-                  height: 248,
-                  itemCount: visible.length,
-                  preferredItemWidth: carouselPreferredItemWidth,
-                  itemBuilder: (context, index) {
-                    return UnclaimedHouseCard(
-                      house: visible[index],
-                      width: layout.itemWidth,
-                    );
-                  },
-                );
-              },
+            CompactCardGrid(
+              children: [
+                for (final house in visible) UnclaimedHouseCard(house: house),
+              ],
             ),
           ],
         );
@@ -81,14 +60,9 @@ class OtherHousesSection extends ConsumerWidget {
 }
 
 class UnclaimedHouseCard extends StatelessWidget {
-  const UnclaimedHouseCard({
-    super.key,
-    required this.house,
-    required this.width,
-  });
+  const UnclaimedHouseCard({super.key, required this.house});
 
   final UnclaimedHouse house;
-  final double width;
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +74,7 @@ class UnclaimedHouseCard extends StatelessWidget {
       label:
           '${house.name}. ${house.cityName}. $aindaNaoEstaLabel. ${pessoasQueremJogar(house.interestCount)}.',
       child: SizedBox(
-        width: width,
+        width: double.infinity,
         child: Card(
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -113,18 +87,18 @@ class UnclaimedHouseCard extends StatelessWidget {
                   child: ColoredBox(
                     color: scheme.surfaceContainerHighest,
                     child: const SizedBox(
-                      height: 96,
+                      height: 64,
                       child: Center(
                         child: ScapeLogo(
                           variant: ScapeLogoVariant.mark,
-                          height: 48,
+                          height: 32,
                         ),
                       ),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

@@ -8,6 +8,7 @@ import 'package:scapematch/core/pwa/pwa_frame.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/password_recovery_gate.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmation_listener.dart';
+import 'package:scapematch/features/home/presentation/home_cache.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_sync.dart';
 import 'package:scapematch/features/theme/presentation/theme_choice_controller.dart';
 
@@ -18,6 +19,7 @@ class ScapeMatchApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final themeChoice = ref.watch(themeChoiceProvider);
+    ref.watch(homeSessionCacheProvider);
     return MaterialApp.router(
       title: 'EscapeMatch',
       debugShowCheckedModeBanner: false,

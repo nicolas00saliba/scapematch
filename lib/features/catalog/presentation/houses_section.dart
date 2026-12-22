@@ -2,13 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
 import 'package:scapematch/core/ui/capped_network.dart';
 import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
+import 'package:scapematch/features/catalog/presentation/house_cover.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
@@ -19,9 +22,7 @@ import 'package:scapematch/providers/repositories.dart';
 ///
 /// O tipo de jogo não entra: uma casa sem sala não tem tipo, e o mapa
 /// "Perto de você" também lista a casa inteira.
-final homeHousesProvider = FutureProvider.autoDispose<List<HouseListing>>((
-  ref,
-) async {
+final homeHousesProvider = FutureProvider<List<HouseListing>>((ref) async {
   final cityId = ref.watch(selectedCityIdProvider);
   return ref.watch(catalogRepositoryProvider).listHouseListings(cityId);
 });
@@ -164,7 +165,7 @@ class HousesSection extends ConsumerWidget {
             final query = ref.watch(groupSearchQueryProvider);
             final visible = [
               for (final listing in listings)
-                if (_matchesHouseQuery(listing, query)) listing,
+                if (houseMatchesQuery(listing, query)) listing,
             ];
             if (visible.isEmpty) {
               final ofExample =
@@ -209,15 +210,6 @@ class HousesSection extends ConsumerWidget {
       ],
     );
   }
-}
-
-bool _matchesHouseQuery(HouseListing listing, String query) {
-  final text = query.trim().toLowerCase();
-  if (text.isEmpty) return true;
-  final haystack =
-      '${listing.house.name} ${listing.house.neighborhood} ${listing.cityName}'
-          .toLowerCase();
-  return haystack.contains(text);
 }
 
 /// Cartão da casa: marca, nome, bairro ou cidade, e quantas salas tem.
@@ -293,9 +285,8 @@ class HouseCard extends StatelessWidget {
 
 /// Faixa da marca do cartão, nesta ordem:
 /// 1. a logo da casa, quando o app tem uma;
-/// 2. a capa da casa feita com a foto que ela subiu (a primeira sala, na
-///    ordem de destaque, com foto), em URL assinada, ou a foto de sala do app;
-/// 3. as iniciais, só quando não existe nenhuma foto.
+/// 2. a capa própria da casa (asset local ou Storage);
+/// 3. a capa institucional, nunca foto de sala.
 class _HouseMark extends StatelessWidget {
   const _HouseMark({required this.listing});
 
@@ -346,15 +337,17 @@ class _HousePhoto extends StatelessWidget {
     final house = listing.house;
     final url = listing.coverUrl.startsWith('https://') ? listing.coverUrl : '';
     final asset = listing.coverAsset;
-    final initials = _HouseFallback(name: house.name);
-    if (url.isEmpty && asset.isEmpty) return initials;
+    final missing = HouseInstitutionalCover(house: house, logoSize: 56);
+    if (url.isEmpty && realPhotoAsset(asset).isEmpty) {
+      return missing;
+    }
     Widget assetOrInitials() {
-      if (asset.isEmpty) return initials;
+      if (realPhotoAsset(asset).isEmpty) return missing;
       return Image(
-        image: CappedAssetImage(asset),
+        image: CappedAssetImage(realPhotoAsset(asset)),
         fit: BoxFit.cover,
         semanticLabel: 'Foto da ${house.name}',
-        errorBuilder: (context, error, stackTrace) => initials,
+        errorBuilder: (context, error, stackTrace) => missing,
       );
     }
 
@@ -367,9 +360,9 @@ class _HousePhoto extends StatelessWidget {
       // Enquanto baixa, as iniciais. Se falhar, a foto do app ou as iniciais.
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (wasSynchronouslyLoaded || frame != null) return child;
-        return initials;
+        return missing;
       },
-      errorBuilder: (context, error, stackTrace) => assetOrInitials(),
+      errorBuilder: (context, error, stackTrace) => missing,
     );
   }
 }

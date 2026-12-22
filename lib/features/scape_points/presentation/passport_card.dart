@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scapematch/features/scape_points/domain/passport_book.dart';
+import 'package:scapematch/features/scape_points/domain/passport_callout.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
 
 const _stampColors = <Color>[
@@ -53,12 +54,10 @@ class PassportCard extends StatelessWidget {
                     ? '1 sala carimbada.'
                     : '${book.distinctRooms} salas carimbadas.',
               ),
-              if (book.nextRooms != null &&
-                  book.nextPoints != null &&
-                  book.nextRooms! > book.distinctRooms) ...[
+              if (passportProgressLine(book) != null) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Faltam ${book.nextRooms! - book.distinctRooms} salas para ${formatPoints(book.nextPoints!)} pontos.',
+                  passportProgressLine(book)!,
                   key: const Key('passport-next'),
                 ),
               ],

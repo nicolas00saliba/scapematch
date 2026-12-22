@@ -7,6 +7,9 @@ import { sendClaimMail } from "./venue_claim.ts";
 
 export const referralProgramUrl = "https://app.escapematch.com.br/indicar";
 
+/// Mesmo endereço de apps/site/src/data/seo.ts (`emailContato`) e da página /contato.
+export const referralContactEmail = "contato@escapematch.com.br";
+
 export const referralMailAttemptLimit = 5;
 
 /// Mesma comparação dos outros crons: o tamanho do header não encurta.
@@ -57,6 +60,14 @@ export function publicReferralText(body: string): string {
   return `${text}\n\nAcompanhe a sua indicação: ${referralProgramUrl}`;
 }
 
+/// O corpo mensal nasce em `enqueue_house_referral_monthly`. A linha de
+/// saída fica aqui para não exigir migration.
+export function referralMailText(kind: string, body: string): string {
+  const text = publicReferralText(body);
+  if (kind !== "monthly") return text;
+  return `${text}\n\nPara parar de receber este resumo mensal, responda este e-mail ou escreva para ${referralContactEmail}.`;
+}
+
 export function referralMailSubject(kind: string, subject: string): string {
   const trimmed = subject.trim();
   if (trimmed.length > 0 && !/\d{8,}/.test(trimmed)) return trimmed;
@@ -75,13 +86,15 @@ export async function sendQueuedReferralMail(
   let sent = 0;
   let failed = 0;
   for (const row of rows) {
-    if (row.attempts > referralMailAttemptLimit || !row.to_email.includes("@")) {
+    if (
+      row.attempts > referralMailAttemptLimit || !row.to_email.includes("@")
+    ) {
       await deps.finish(row.id, false, "sem_email");
       failed += 1;
       continue;
     }
     const subject = referralMailSubject(row.kind, row.subject);
-    const text = publicReferralText(row.body);
+    const text = referralMailText(row.kind, row.body);
     let result: "sent" | "unconfigured" | "failed" = "failed";
     try {
       result = await sendClaimMail(

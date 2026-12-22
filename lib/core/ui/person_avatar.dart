@@ -1,82 +1,101 @@
 import 'package:flutter/material.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
+import 'package:scapematch/core/ui/capped_network.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 
-/// Retratos de exemplo, recortes de pessoas diferentes nas fotos do app.
-///
-/// O mesmo rosto aparece no cartão da Home e na ficha do mapa. O índice
-/// escolhe a pessoa: no grupo, cada membro fica com um retrato distinto.
-abstract final class PersonPortraits {
-  static const assets = <String>[
-    'assets/images/people/01.jpg',
-    'assets/images/people/02.jpg',
-    'assets/images/people/03.jpg',
-    'assets/images/people/04.jpg',
-    'assets/images/people/05.jpg',
-    'assets/images/people/06.jpg',
-    'assets/images/people/07.jpg',
-    'assets/images/people/08.jpg',
-  ];
-
-  static String at(int index) {
-    final safe = index < 0 ? -index : index;
-    return assets[safe % assets.length];
-  }
-
-  static String forName(String name) {
-    return at(name.hashCode);
-  }
-}
-
-class PersonAvatar extends StatelessWidget {
-  const PersonAvatar({
+/// Foto da pessoa, ou o boneco branco quando não há foto válida.
+class UserAvatar extends StatelessWidget {
+  const UserAvatar({
     super.key,
     required this.name,
     this.radius = 14,
-    this.portrait,
+    this.imageUrl,
+    this.image,
   });
 
   final String name;
   final double radius;
 
-  /// Posição na lista de retratos. Sem isto, o nome escolhe um rosto.
+  /// URL https da foto. Vazia, nula ou que não carrega vira o boneco.
+  final String? imageUrl;
+
+  /// Provedor já montado. Os testes usam para simular falha de rede.
+  final ImageProvider? image;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = radius * 2;
+    final url = trustedAvatarUrl(imageUrl) ?? '';
+    final provider = image ??
+        (url.isNotEmpty
+            ? cappedNetworkImage(
+                url,
+                maxWidth: photoDecodeWidth(
+                  size,
+                  MediaQuery.devicePixelRatioOf(context),
+                ),
+              )
+            : null);
+    return Semantics(
+      label: name,
+      image: true,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: ClipOval(
+          child: provider == null
+              ? MediaPlaceholder(
+                  kind: MediaPlaceholderKind.person,
+                  iconSize: radius,
+                )
+              : Image(
+                  image: provider,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  errorBuilder: (context, error, stackTrace) {
+                    return MediaPlaceholder(
+                      kind: MediaPlaceholderKind.person,
+                      iconSize: radius,
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Nome antigo do avatar. O retrato sorteado por nome saiu.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar({
+    super.key,
+    required this.name,
+    this.radius = 14,
+    this.imageUrl,
+    this.image,
+    this.portrait,
+  });
+
+  final String name;
+  final double radius;
+  final String? imageUrl;
+  final ImageProvider? image;
+
+  /// Ignorado. Existia para escolher um rosto de banco de imagens.
   final int? portrait;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final asset = portrait == null
-        ? PersonPortraits.forName(name)
-        : PersonPortraits.at(portrait!);
-    final size = radius * 2;
-    return SizedBox(
-      width: size,
-      height: size,
-      child: ClipOval(
-        child: Image(
-          image: CappedAssetImage(
-            asset,
-            maxWidth: photoDecodeWidth(
-              size,
-              MediaQuery.devicePixelRatioOf(context),
-            ),
-          ),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          gaplessPlayback: true,
-          semanticLabel: name,
-          errorBuilder: (context, error, stackTrace) {
-            return ColoredBox(
-              color: scheme.primaryContainer,
-              child: Icon(
-                Icons.person,
-                size: radius,
-                color: scheme.onPrimaryContainer,
-              ),
-            );
-          },
-        ),
-      ),
+    final url = imageUrl;
+    return UserAvatar(
+      name: name,
+      radius: radius,
+      imageUrl: url != null && isGenericStockAsset(url) ? null : url,
+      image: image,
     );
   }
 }

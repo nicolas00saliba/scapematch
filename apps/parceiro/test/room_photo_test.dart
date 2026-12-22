@@ -108,7 +108,7 @@ void main() {
   testWidgets('a real portrait stays visible inside the card frame', (
     tester,
   ) async {
-    final source = File('../../assets/images/rooms/gallery/egito.jpg')
+    final source = File('../../assets/demo/parceiros/minos/freak.jpg')
         .readAsBytesSync();
     final image = (await tester.runAsync(() => decodePhoto(source)))!;
     final png = (await tester.runAsync(

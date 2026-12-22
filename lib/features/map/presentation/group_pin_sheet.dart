@@ -8,9 +8,9 @@ import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
-import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/map/domain/nearby_group.dart';
 import 'package:scapematch/features/map/presentation/live_map_messages.dart';
 
@@ -38,19 +38,10 @@ class GroupPinSheet extends StatelessWidget {
       for (final person in group.participants)
         if (person.occupiesSeat) person,
     ];
-    final gallery = categoryForCover(group.coverAsset);
-    final ownPhotos = group.photoUrls.length > 1;
-    // Com fotos da casa, as miniaturas são as outras fotos dela. Sem elas,
-    // a galeria do tema, como antes.
-    final thumbs = <({String asset, String url})>[
-      if (ownPhotos)
-        for (final url in group.photoUrls.skip(1))
-          (asset: group.coverAsset, url: url)
-      else if (gallery != null && group.photoUrls.isEmpty)
-        for (final asset in roomGallery(gallery))
-          if (asset.isNotEmpty && asset != group.coverAsset)
-            (asset: asset, url: ''),
-    ];
+    final shots = groupRoomPhotos(group);
+    final thumbs = shots.length > 1
+        ? shots.skip(1).toList()
+        : const <GroupRoomPhoto>[];
     return Material(
       key: AppKeys.groupPinSheet,
       color: scheme.surface,
@@ -70,7 +61,7 @@ class GroupPinSheet extends StatelessWidget {
               ),
             ),
           ),
-          if (group.coverAsset.isNotEmpty || group.coverUrl.isNotEmpty)
+          if (groupCoverAsset(group).isNotEmpty || group.coverUrl.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: ClipRRect(
@@ -78,7 +69,7 @@ class GroupPinSheet extends StatelessWidget {
                 child: SizedBox(
                   height: 180,
                   child: ScapePhoto(
-                    asset: group.coverAsset,
+                    asset: groupCoverAsset(group),
                     url: group.coverUrl,
                     semanticLabel: group.roomName,
                   ),
@@ -296,12 +287,12 @@ class _SheetAvatars extends StatelessWidget {
         for (var index = 0; index < shown.length; index++)
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: PersonAvatar(
+            child: UserAvatar(
               name: shown[index].displayName.isEmpty
                   ? '?'
                   : shown[index].displayName,
               radius: 16,
-              portrait: index,
+              imageUrl: shown[index].avatarUrl,
             ),
           ),
       ],

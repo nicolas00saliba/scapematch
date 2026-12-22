@@ -11,11 +11,15 @@ class PartnerHouseDataScreen extends StatefulWidget {
     required this.houseName,
     required this.initial,
     required this.onSave,
+    this.embedded = false,
   });
 
   final String houseName;
   final VenueTaxRegistration initial;
   final Future<void> Function(VenueTaxRegistration registration) onSave;
+
+  /// Dentro da aba Casa, que já rola. A tela sozinha continua rolando.
+  final bool embedded;
 
   @override
   State<PartnerHouseDataScreen> createState() => _PartnerHouseDataScreenState();
@@ -38,7 +42,11 @@ class _PartnerHouseDataScreenState extends State<PartnerHouseDataScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 720;
     return ListView(
       key: const Key('partner-dados-casa'),
-      padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
+      shrinkWrap: widget.embedded,
+      physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
+      padding: widget.embedded
+          ? const EdgeInsets.fromLTRB(0, 8, 0, 8)
+          : EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
       children: [
         _Header(houseName: widget.houseName),
         const SizedBox(height: 18),

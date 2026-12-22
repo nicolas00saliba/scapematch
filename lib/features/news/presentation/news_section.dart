@@ -17,9 +17,7 @@ import 'package:scapematch/features/news/presentation/news_artwork.dart';
 import 'package:scapematch/providers/repositories.dart';
 
 /// Novidades da cidade e do tipo de jogo. O chip de categoria fica em “Ver tudo”.
-final homeNewsProvider = FutureProvider.autoDispose<List<NewsItem>>((
-  ref,
-) async {
+final homeNewsProvider = FutureProvider<List<NewsItem>>((ref) async {
   final cityId = ref.watch(selectedCityIdProvider);
   final gameTypeId = ref.watch(selectedGameTypeIdProvider);
   final items = await ref.watch(newsRepositoryProvider).list(cityId: cityId);
@@ -272,13 +270,7 @@ class _NewsStripCard extends StatelessWidget {
             SizedBox(
               height: newsCarouselImageExtent(context),
               width: double.infinity,
-              child: Image(
-                image: _image(item),
-                fit: BoxFit.cover,
-                semanticLabel: item.title,
-                errorBuilder: (context, error, stackTrace) =>
-                    ColoredBox(color: theme.colorScheme.primaryContainer),
-              ),
+              child: _NewsPicture(item: item),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -326,11 +318,19 @@ class _NewsStripCard extends StatelessWidget {
     );
   }
 
-  ImageProvider _image(NewsItem item) {
-    final path = item.image;
-    if (path != null && path.startsWith('assets/')) {
-      return ResizeImage(AssetImage(path), width: NewsArtwork.decodeWidth);
-    }
-    return const AssetImage('assets/images/news/grupo.jpg');
+}
+
+class _NewsPicture extends StatelessWidget {
+  const _NewsPicture({required this.item});
+
+  final NewsItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    return NewsArtwork(
+      image: item.image,
+      category: item.category,
+      semanticLabel: item.title,
+    );
   }
 }

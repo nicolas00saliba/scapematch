@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/shimmer_box.dart';
 
 class LoadingView extends StatelessWidget {
@@ -137,38 +138,41 @@ class EmptyView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 42, color: theme.colorScheme.primary),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppScaffold.accountColumn),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 42, color: theme.colorScheme.primary),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                height: 1.4,
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
               ),
-            ),
-            if (onAction != null) ...[
-              const SizedBox(height: 16),
-              FilledButton(
-                key: actionKey,
-                onPressed: onAction,
-                child: Text(actionLabel ?? 'Continuar'),
-              ),
+              if (onAction != null) ...[
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: actionKey,
+                  onPressed: onAction,
+                  child: Text(actionLabel ?? 'Continuar'),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

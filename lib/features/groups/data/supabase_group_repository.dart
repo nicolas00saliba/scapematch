@@ -1,4 +1,6 @@
 import 'package:dominio/dominio.dart';
+import 'package:scapematch/core/imaging/avatar_url.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
@@ -30,6 +32,8 @@ const groupColumns =
 const memberColumns =
     'id, group_id, user_id, display_name, is_creator, attendance, '
     'payment_status, refund_status, refund_reason, invited_by';
+
+const memberColumnsWithAvatar = '$memberColumns, profile_avatar_url';
 
 /// Grupos lidos de `groups_with_counts`. Escrita só pelas funções.
 class SupabaseGroupRepository implements GroupRepository {
@@ -698,6 +702,22 @@ class SupabaseGroupRepository implements GroupRepository {
     }
   }
 
+  /// A coluna nova pode ainda não existir no banco. Sem ela, o grupo abre
+  /// com o boneco branco em vez de derrubar a lista.
+  Future<List<dynamic>> _memberRows(List<String> groupIds) async {
+    try {
+      return await client
+          .from('group_members')
+          .select(memberColumnsWithAvatar)
+          .inFilter('group_id', groupIds);
+    } on PostgrestException {
+      return client
+          .from('group_members')
+          .select(memberColumns)
+          .inFilter('group_id', groupIds);
+    }
+  }
+
   Future<List<Group>> _hydrate(
     List<dynamic> rawRows, {
     bool hideWithoutPayout = false,
@@ -722,11 +742,11 @@ class SupabaseGroupRepository implements GroupRepository {
         .from('cities')
         .select('id, name, state_code, state_name')
         .inFilter('id', cityIds.toList());
-    final photoUrls = await photos.forRooms(roomIds);
-    final members = await client
-        .from('group_members')
-        .select(memberColumns)
-        .inFilter('group_id', groupIds);
+    final roomPhotos = await photos.forRooms(roomIds);
+    final verticalResolved = await photos.resolvePaths([
+      for (final row in rooms) textOf(row['vertical_image_path']),
+    ]);
+    final members = await _memberRows(groupIds);
     final blockedVenues = <String>{
       for (final row in venues)
         if (!venueReceivesGroups(row)) row['id'] as String,
@@ -737,7 +757,14 @@ class SupabaseGroupRepository implements GroupRepository {
           row['id'] as String: houseFromRow(row),
     };
     final roomById = <String, EscapeRoom>{
-      for (final row in rooms) row['id'] as String: roomFromRow(row),
+      for (final row in rooms)
+        row['id'] as String: roomFromRow(
+          row,
+          verticalImageUrl: resolvedVerticalArt(
+            textOf(row['vertical_image_path']),
+            verticalResolved,
+          ).url,
+        ),
     };
     final cityById = <String, City>{
       for (final row in cities) row['id'] as String: cityFromRow(row),
@@ -755,7 +782,7 @@ class SupabaseGroupRepository implements GroupRepository {
             row,
             house: houses[textOf(row['venue_id'])],
             room: roomById[textOf(row['room_id'])],
-            photoUrls: photoUrls[textOf(row['room_id'])] ?? const [],
+            roomPhotos: roomPhotos[textOf(row['room_id'])] ?? const [],
             city: cityById[textOf(row['city_id'])],
             members: byGroup[row['id'] as String] ?? const [],
           ),
@@ -766,7 +793,7 @@ class SupabaseGroupRepository implements GroupRepository {
     Map<String, dynamic> row, {
     required EscapeHouse? house,
     required EscapeRoom? room,
-    List<String> photoUrls = const [],
+    List<String> roomPhotos = const [],
     required City? city,
     required List<Map<String, dynamic>> members,
   }) {
@@ -776,6 +803,7 @@ class SupabaseGroupRepository implements GroupRepository {
         participantFromRow(member, localUserId: local),
     ];
     final startsAt = dateTimeOf(row['starts_at']) ?? DateTime.now();
+    final photos = groupRoomPhotoFields(roomPhotos, room: room);
     return Group(
       id: row['id'] as String,
       cityId: textOf(row['city_id']),
@@ -809,10 +837,36 @@ class SupabaseGroupRepository implements GroupRepository {
       ),
       streetAddress: house?.streetAddress ?? '',
       houseAcceptsPayment: house?.financeReady ?? true,
-      coverAsset: room == null ? '' : roomCategoryImage(room.category),
-      photoUrls: photoUrls,
+      coverAsset: photos.coverAsset,
+      photoAssets: photos.photoAssets,
+      photoUrls: photos.photoUrls,
+      verticalImagePath: room?.verticalImagePath ?? '',
+      verticalImageUrl: room?.verticalImageUrl ?? '',
     );
   }
+}
+
+/// Fotos da sala no grupo, no formato de produção.
+///
+/// `room_photos.storage_path` pode ser `assets/demo/parceiros/...` (arquivo
+/// do app) ou um objeto do bucket, que [RoomPhotoUrls] devolve como `https://`.
+({String coverAsset, List<String> photoAssets, List<String> photoUrls})
+groupRoomPhotoFields(List<String> sources, {EscapeRoom? room}) {
+  final split = splitRoomPhotoSources(sources);
+  var cover = '';
+  for (final asset in split.photoAssets) {
+    final real = realPhotoAsset(asset);
+    if (real.isNotEmpty) {
+      cover = real;
+      break;
+    }
+  }
+  if (cover.isEmpty && room != null) cover = roomCoverAsset(room);
+  return (
+    coverAsset: cover,
+    photoAssets: split.photoAssets,
+    photoUrls: split.photoUrls,
+  );
 }
 
 Participant participantFromRow(
@@ -833,6 +887,7 @@ Participant participantFromRow(
     payment: paymentOf(textOf(row['payment_status'])),
     refund: refundOf(textOf(row['refund_status'])),
     refundReason: refundReasonOf(textOf(row['refund_reason'])),
+    avatarUrl: trustedAvatarUrl(textOf(row['profile_avatar_url'])),
   );
 }
 

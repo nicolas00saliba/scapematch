@@ -135,7 +135,7 @@ enum PartnerSection {
   reviews,
   ranking,
   rewards,
-  houseData,
+  house,
 }
 
 class PartnerFiscalController extends Notifier<VenueFiscalProfile> {

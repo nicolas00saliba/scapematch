@@ -77,6 +77,17 @@ class ScapeWallet {
   int get availableCents => availablePoints * pointValueCents;
   int get pendingCents => pendingPoints * pointValueCents;
 
+  /// Visitante ou sessão ainda vazia. Não é o extrato de exemplo.
+  static const empty = ScapeWallet(
+    referralCode: '',
+    availablePoints: 0,
+    pendingPoints: 0,
+    pointValueCents: 1,
+    attributed: false,
+    canClaim: false,
+    entries: [],
+  );
+
   static const sample = ScapeWallet(
     referralCode: 'SCAPEDEMO',
     availablePoints: 1800,
@@ -328,6 +339,13 @@ String rewardProgramLine(PublicRewardRules rules) {
       'Cashback de ${formatBasisPoints(rules.cashbackMinBps)} a ${formatBasisPoints(rules.cashbackMaxBps)}. '
       'Primeira sessão com código: ${formatBasisPoints(rules.firstBookingDiscountBps)}. '
       'Sem código: ${formatBasisPoints(rules.organicFirstBookingDiscountBps)}.';
+}
+
+/// Faixa sorteada, sem valor garantido. Os percentuais vêm da regra vigente.
+String checkoutCashbackLine(PublicRewardRules rules) {
+  final low = formatBasisPoints(rules.cashbackMinBps);
+  final high = formatBasisPoints(rules.cashbackMaxBps);
+  return 'Esta reserva rende de $low a $high de cashback em pontos';
 }
 
 String formatBasisPoints(int bps) {

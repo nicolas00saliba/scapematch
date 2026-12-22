@@ -2,6 +2,7 @@ import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/time_slot.dart';
 import 'package:scapematch/features/cities/domain/city.dart';
+import 'package:scapematch/features/groups/domain/demo_checkin.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 
 /// In-memory store for the sample version of the app.
@@ -18,7 +19,7 @@ class FakeDatabase {
     required List<TimeSlot> slots,
     required List<Group> groups,
   }) : cities = List.unmodifiable(cities),
-       houses = List.unmodifiable(houses),
+       houses = List.of(houses),
        rooms = List.of(rooms),
        slots = List.of(slots),
        groups = List.of(groups);
@@ -28,6 +29,12 @@ class FakeDatabase {
   final List<EscapeRoom> rooms;
   final List<TimeSlot> slots;
   final List<Group> groups;
+
+  /// `grupo|cadeira` com comparecimento confirmado nesta sessão.
+  final Set<String> sessionCheckins = {};
+
+  /// Resultado e foto que a casa lançou, nesta sessão.
+  final Map<String, DemoSessionRecap> sessionRecaps = {};
 
   /// Group ids and participant ids have their own counters.
   ///
@@ -67,6 +74,14 @@ class FakeDatabase {
   City? cityById(String id) => _find(cities, id, (city) => city.id);
 
   EscapeHouse? houseById(String id) => _find(houses, id, (house) => house.id);
+
+  void replaceHouse(EscapeHouse house) {
+    final index = houses.indexWhere((item) => item.id == house.id);
+    if (index < 0) {
+      throw StateError('Casa não encontrada.');
+    }
+    houses[index] = house;
+  }
 
   EscapeRoom? roomById(String id) => _find(rooms, id, (room) => room.id);
 

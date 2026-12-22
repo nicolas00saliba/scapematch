@@ -244,6 +244,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
       setState(() {
         _busy = false;
         _claim = result.claim;
+        _pendingDraft = draft;
         _error = null;
       });
       return;
@@ -283,6 +284,36 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
     await session.reload(venueId: result.venueId);
   }
 
+  Future<AdoptCodeChallenge> _sendAdoptCode(
+    VenueDraft? draft,
+    String venueId,
+  ) {
+    return _withAdoptDraft(
+      draft,
+      () => ref.read(venueAdoptionProvider).sendCode(venueId: venueId),
+    );
+  }
+
+  Future<AdoptionResult> _declineAdopt(String venueId) {
+    return _withAdoptDraft(
+      _pendingDraft,
+      () => ref.read(venueAdoptionProvider).declineEmail(venueId: venueId),
+    );
+  }
+
+  Future<T> _withAdoptDraft<T>(
+    VenueDraft? draft,
+    Future<T> Function() action,
+  ) async {
+    final previous = AdoptionRequest.draft;
+    AdoptionRequest.draft = draft ?? previous;
+    try {
+      return await action();
+    } finally {
+      AdoptionRequest.draft = previous;
+    }
+  }
+
   Future<void> _adoptMatch() async {
     final draft = _pendingDraft;
     final match = _match;
@@ -303,9 +334,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
         });
         return;
       }
-      final challenge = await ref
-          .read(venueAdoptionProvider)
-          .sendCode(venueId: match.id);
+      final challenge = await _sendAdoptCode(draft, match.id);
       if (!mounted) return;
       if (challenge.sentToAdmin) {
         setState(() {
@@ -377,10 +406,23 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
       _error = null;
     });
     try {
-      final challenge = await ref
-          .read(venueAdoptionProvider)
-          .sendCode(venueId: match.id);
+      final challenge = await _sendAdoptCode(_pendingDraft, match.id);
       if (!mounted) return;
+      if (challenge.sentToAdmin) {
+        setState(() {
+          _busy = false;
+          _challenge = null;
+          _adopted = AdoptionResult(
+            outcome: 'admin',
+            venueId: match.id,
+            name: match.name,
+            place: match.place,
+            status: match.status,
+            pendingAdmin: true,
+          );
+        });
+        return;
+      }
       setState(() {
         _busy = false;
         _challenge = challenge;
@@ -403,9 +445,7 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
       _error = null;
     });
     try {
-      final result = await ref
-          .read(venueAdoptionProvider)
-          .declineEmail(venueId: match.id);
+      final result = await _declineAdopt(match.id);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -471,8 +511,9 @@ class _PartnerVenueScreenState extends ConsumerState<PartnerVenueScreen> {
         appBar: AppBar(title: Text(claim.name)),
         body: VenueClaimDesk(
           venue: claim,
-          onSend: () => _claims.send(claim.venueId),
-          onConfirm: (code) => _claims.confirm(claim.venueId, code),
+          onSend: () => _claims.send(claim.venueId, draft: _pendingDraft),
+          onConfirm: (code) =>
+              _claims.confirm(claim.venueId, code, draft: _pendingDraft),
           onProvision: () => _claims.provision(claim.venueId),
           onLoadDocuments: () =>
               ref.read(venueDocumentsRepositoryProvider).load(claim.venueId),

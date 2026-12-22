@@ -20,6 +20,8 @@ import 'package:scapematch/features/payments/domain/payment_method.dart';
 import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/features/wallet/presentation/wallet_providers.dart';
 
+import 'support/choose_pix.dart';
+
 const _pix =
     '00020126580014BR.GOV.BCB.PIX0136pagbank.real.payload520400005303986540590.00';
 const _interval = Duration(seconds: 4);
@@ -521,4 +523,5 @@ Future<void> _open(
   );
   await tester.tap(find.text('abrir'));
   await tester.pumpAndSettle();
+  await choosePixIfUnset(tester);
 }

@@ -11,12 +11,10 @@ import 'package:scapematch/features/cities/domain/city.dart';
 
 const _signed =
     'https://x.supabase.co/storage/v1/object/sign/room-photos/ninja.jpg?token=t';
-const _other =
-    'https://x.supabase.co/storage/v1/object/sign/room-photos/outra.jpg?token=t';
 const _roomAsset = 'assets/demo/parceiros/ninja/missao-ninja.jpg';
 const _logo = 'assets/demo/parceiros/ninja/logo.png';
 
-EscapeHouse _house({String logoAsset = ''}) {
+EscapeHouse _house({String logoAsset = '', String coverImagePath = ''}) {
   return EscapeHouse(
     id: 'casa',
     cityId: 'cwb',
@@ -25,6 +23,7 @@ EscapeHouse _house({String logoAsset = ''}) {
     latitude: 0,
     longitude: 0,
     logoAsset: logoAsset,
+    coverImagePath: coverImagePath,
   );
 }
 
@@ -81,54 +80,64 @@ List<ImageProvider> _images(WidgetTester tester) {
 }
 
 void main() {
-  test('a casa sem logo recebe a capa da primeira sala com foto da casa', () {
+  test('foto de sala nunca vira capa da casa', () {
     final listing = _listings(_house(), [
       _room('sem-foto'),
       _room('missao', photoUrls: [_signed]),
-      _room('outra', photoUrls: [_other]),
+      _room('outra', photoAssets: [_roomAsset]),
     ]).single;
-    expect(listing.coverUrl, _signed);
-  });
-
-  test('a ordem de destaque decide qual sala dá a capa', () {
-    final listing = _listings(_house(), [
-      _room('a', photoUrls: [_other]),
-      _room('b', photoUrls: [_signed], featuredRank: 1),
-    ]).single;
-    expect(listing.coverUrl, _signed);
-  });
-
-  test('casa sem nenhuma foto fica sem capa', () {
-    final listing = _listings(_house(), [_room('sem-foto')]).single;
     expect(listing.coverUrl, isEmpty);
     expect(listing.coverAsset, isEmpty);
   });
 
-  testWidgets('cartão da casa mostra a foto que a casa subiu', (tester) async {
-    final listing = _listings(_house(), [
-      _room('missao', photoUrls: [_signed]),
-    ]).single;
+  test('a capa própria da casa entra no listing', () {
+    final listing = _listings(
+      _house(coverImagePath: 'assets/images/venues/ninja-cover.jpg'),
+      [
+        _room('missao', photoAssets: [_roomAsset]),
+      ],
+    ).single;
+    expect(listing.coverAsset, 'assets/images/venues/ninja-cover.jpg');
+    expect(listing.coverUrl, isEmpty);
+  });
+
+  testWidgets('sem logo, o cartão usa a capa própria da casa', (tester) async {
+    final listing = _listings(
+      _house(coverImagePath: 'assets/images/venues/ninja-cover.jpg'),
+      [
+        _room('missao', photoAssets: [_roomAsset]),
+      ],
+    ).single;
     await tester.pumpWidget(_app(listing));
     final images = _images(tester);
     expect(images, hasLength(1));
-    expect(images.single, isA<NetworkImage>());
-    expect((images.single as NetworkImage).url, _signed);
+    expect(
+      (images.single as AssetImage).assetName,
+      'assets/images/venues/ninja-cover.jpg',
+    );
   });
 
-  testWidgets('sem foto da casa, o cartão usa a foto de sala do app', (
+  testWidgets('sem logo e sem capa, o cartão usa a capa institucional', (
     tester,
   ) async {
     final listing = _listings(_house(), [
-      _room('missao', photoAssets: [_roomAsset]),
+      _room('missao', photoAssets: [_roomAsset], photoUrls: [_signed]),
     ]).single;
     await tester.pumpWidget(_app(listing));
-    final images = _images(tester);
-    expect(images, hasLength(1));
-    expect((images.single as AssetImage).assetName, _roomAsset);
-    expect(find.text('NE'), findsNothing);
+    expect(find.byKey(const Key('house-institutional-cover')), findsOneWidget);
+    expect(find.text('NE'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == _roomAsset,
+      ),
+      findsNothing,
+    );
   });
 
-  testWidgets('a logo da casa vem antes da foto da sala', (tester) async {
+  testWidgets('a logo da casa continua na faixa do cartão', (tester) async {
     final listing = _listings(_house(logoAsset: _logo), [
       _room('missao', photoUrls: [_signed]),
     ]).single;
@@ -136,24 +145,5 @@ void main() {
     final images = _images(tester);
     expect(images, hasLength(1));
     expect((images.single as AssetImage).assetName, _logo);
-  });
-
-  testWidgets('sem logo e sem foto, o cartão mostra as iniciais', (
-    tester,
-  ) async {
-    final listing = _listings(_house(), [_room('sem-foto')]).single;
-    await tester.pumpWidget(_app(listing));
-    expect(find.byType(Image), findsNothing);
-    expect(find.text('NE'), findsOneWidget);
-  });
-
-  testWidgets('foto da casa que não carrega cai nas iniciais', (tester) async {
-    // Nos testes, toda imagem de rede falha (HTTP 400).
-    final listing = _listings(_house(), [
-      _room('missao', photoUrls: [_signed]),
-    ]).single;
-    await tester.pumpWidget(_app(listing));
-    await tester.pumpAndSettle();
-    expect(find.text('NE'), findsOneWidget);
   });
 }

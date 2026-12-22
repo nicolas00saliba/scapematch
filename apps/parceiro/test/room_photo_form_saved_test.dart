@@ -66,6 +66,12 @@ class _Desk implements PartnerDesk {
   }
 
   @override
+  Future<Uint8List?> loadVerticalArt({
+    required String houseId,
+    required String roomId,
+  }) async => null;
+
+  @override
   Future<RoomSave> saveRoom({
     required String houseId,
     String? roomId,
@@ -80,6 +86,9 @@ class _Desk implements PartnerDesk {
     RoomCategory? category,
     List<RoomPicture>? pictures,
     bool syncPhotos = true,
+    Uint8List? verticalArtBytes,
+    bool clearVerticalArt = false,
+    bool syncVerticalArt = true,
   }) async {
     saves.add(_Save(syncPhotos: syncPhotos, pictures: pictures ?? const []));
     if (partialFailures > 0) {

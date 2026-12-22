@@ -15,6 +15,7 @@ class RoomCalendarLink {
     this.lastSyncedAt,
     this.lastError,
     this.exportUrl,
+    this.publicConfig = const {},
     this.upcoming = const [],
   });
 
@@ -32,6 +33,7 @@ class RoomCalendarLink {
   final int busyCount;
   final int groupOverlapCount;
   final String? exportUrl;
+  final Map<String, String> publicConfig;
   final List<CalendarBusySpan> upcoming;
 
   RoomCalendarLink copyWith({
@@ -43,6 +45,7 @@ class RoomCalendarLink {
     int? groupOverlapCount,
     bool? hasExport,
     bool? hasSecret,
+    Map<String, String>? publicConfig,
     List<CalendarBusySpan>? upcoming,
   }) {
     return RoomCalendarLink(
@@ -60,9 +63,23 @@ class RoomCalendarLink {
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       lastError: clearError ? null : (lastError ?? this.lastError),
       exportUrl: exportUrl ?? this.exportUrl,
+      publicConfig: publicConfig ?? this.publicConfig,
       upcoming: upcoming ?? this.upcoming,
     );
   }
+}
+
+/// Atividade que a Offstation lista e o EscapeMatch ainda não publica.
+class CalendarUnmappedActivity {
+  const CalendarUnmappedActivity({
+    required this.externalId,
+    required this.title,
+    required this.fantasyName,
+  });
+
+  final String externalId;
+  final String title;
+  final String fantasyName;
 }
 
 class CalendarBusySpan {

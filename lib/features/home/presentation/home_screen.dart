@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/features/scape_points/domain/passport_callout.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_book_provider.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_callout_view.dart';
 import 'package:scapematch/features/scape_points/presentation/rewards_program_view.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
@@ -34,7 +37,14 @@ class HomeScreen extends ConsumerWidget {
     // No site a faixa substitui os 60px do selo de demonstração.
     // No celular ela entra no lugar do respiro de 8px e dos vãos de 6px,
     // para promoções continuarem aparecendo na primeira tela.
+    // Até 1280 a Home continua na largura da janela: a primeira fileira
+    // de grupos precisa caber sem rolar. Acima disso, a coluna para em
+    // [AppScaffold.listingMax] e fica no centro.
+    final window = MediaQuery.sizeOf(context).width;
     return AppScaffold(
+      desktopMaxWidth: window > homeWebGridFourColumns
+          ? AppScaffold.listingMax
+          : null,
       body: PullToRefresh(
         onRefresh: () => _reload(ref),
         child: SingleChildScrollView(
@@ -73,6 +83,8 @@ class HomeScreen extends ConsumerWidget {
                     RewardsBanner(
                       onTap: () => context.push('/account/rewards'),
                     ),
+                    const SizedBox(height: 12),
+                    const _PassportSlot(),
                     if (!desktop) ...const [
                       SizedBox(height: 12),
                       NewsSection(),
@@ -113,8 +125,15 @@ class _DesktopHighlights extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(visiblePromoFlyersProvider).isEmpty) {
+    final promos = ref.watch(visiblePromoFlyersProvider).isNotEmpty;
+    final newsEmpty =
+        ref.watch(homeNewsProvider).asData?.value.isEmpty ?? false;
+    if (!promos) {
       return const NewsSection();
+    }
+    // Sem novidade na cidade, a coluna vazia não come metade da faixa.
+    if (newsEmpty) {
+      return const PromoCarousel();
     }
     return const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,6 +142,22 @@ class _DesktopHighlights extends ConsumerWidget {
         SizedBox(width: 20),
         Expanded(child: NewsSection()),
       ],
+    );
+  }
+}
+
+class _PassportSlot extends ConsumerWidget {
+  const _PassportSlot();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final book = ref.watch(passportBookProvider).asData?.value;
+    if (book == null || passportProgressLine(book) == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PassportCalloutView(book: book),
     );
   }
 }

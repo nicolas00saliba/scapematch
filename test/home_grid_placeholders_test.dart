@@ -15,13 +15,13 @@ import 'support/pump_app.dart';
 import 'support/sample_clock.dart';
 
 void main() {
-  test('slot count fills three rows and then only the last one', () {
-    expect(homeGridSlotCount(itemCount: 0, columns: 4), 12);
-    expect(homeGridSlotCount(itemCount: 3, columns: 4), 12);
-    expect(homeGridSlotCount(itemCount: 12, columns: 4), 12);
-    expect(homeGridSlotCount(itemCount: 13, columns: 4), 16);
-    expect(homeGridSlotCount(itemCount: 0, columns: 3), 9);
-    expect(homeGridSlotCount(itemCount: 0, columns: 2), 6);
+  test('slot count keeps the four calls and does not pad skeletons', () {
+    expect(homeGridSlotCount(itemCount: 0, columns: 4), 4);
+    expect(homeGridSlotCount(itemCount: 3, columns: 4), 7);
+    expect(homeGridSlotCount(itemCount: 12, columns: 4), 16);
+    expect(homeGridSlotCount(itemCount: 13, columns: 4), 17);
+    expect(homeGridSlotCount(itemCount: 0, columns: 3), 4);
+    expect(homeGridSlotCount(itemCount: 0, columns: 2), 4);
     expect(homeGridSlotCount(itemCount: 5, columns: 1), 5);
     expect(homeGroupGridColumns(windowWidth: 1440, gridWidth: 1200), 4);
     expect(homeGroupGridColumns(windowWidth: 1200, gridWidth: 1104), 3);
@@ -194,14 +194,15 @@ void main() {
     expect(_slots, findsNothing);
   });
 
-  testWidgets('desktop with zero groups fills three rows of slots', (
+  testWidgets('desktop with zero groups keeps one row of real calls', (
     tester,
   ) async {
     await pumpScapeMatch(tester, overrides: fixedGroups(const []));
     await _desktop(tester, const Size(1440, 900));
 
     expect(_cards, findsNothing);
-    expect(_slots, findsNWidgets(12));
+    expect(_slots, findsNWidgets(4));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
     expect(find.text(homeGridCreateMessage), findsOneWidget);
     expect(
       find.textContaining('Novas salas chegando em breve'),
@@ -215,16 +216,15 @@ void main() {
     await tester.tap(find.byKey(AppKeys.gameTypeOption(GameTypes.escapeRoom)));
     await tester.pumpAndSettle();
     expect(find.textContaining('Novas salas de Escape room'), findsWidgets);
-    expect(_slots, findsNWidgets(12));
+    expect(_slots, findsNWidgets(4));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
     expect(find.textContaining('Ainda não há grupos'), findsNothing);
     _expectSameRow(tester, 0, 3);
-    expect(
-      tester.getTopLeft(find.byKey(AppKeys.homeGridSlot(4))).dy,
-      greaterThan(tester.getBottomLeft(find.byKey(AppKeys.homeGridSlot(0))).dy),
-    );
+    expect(find.byKey(AppKeys.homeGridSlot(4)), findsNothing);
 
     await _desktop(tester, const Size(1200, 900));
-    expect(_slots, findsNWidgets(9));
+    expect(_slots, findsNWidgets(4));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
   });
 
   testWidgets('desktop with three groups fills the rest of the grid', (
@@ -235,7 +235,8 @@ void main() {
     await _desktop(tester, const Size(1440, 900));
 
     expect(_cards, findsNWidgets(3));
-    expect(_slots, findsNWidgets(9));
+    expect(_slots, findsNWidgets(4));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
     expect(find.text(homeGridCreateMessage), findsOneWidget);
     expect(find.text(homeGridInviteMessage), findsOneWidget);
     final card = tester.getSize(_cards.first);
@@ -261,14 +262,15 @@ void main() {
     await _desktop(tester, const Size(1440, 900));
 
     expect(_cards, findsNWidgets(13));
-    expect(_slots, findsNWidgets(3));
+    expect(_slots, findsNWidgets(4));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
     expect(find.text(homeGridCreateMessage), findsOneWidget);
     expect(
       find.textContaining('Novas salas chegando em breve'),
       findsOneWidget,
     );
     expect(find.text(homeGridPartnerMessage), findsOneWidget);
-    expect(find.text(homeGridInviteMessage), findsNothing);
+    expect(find.text(homeGridInviteMessage), findsOneWidget);
   });
 
   testWidgets('filtering the desktop grid still fills the holes', (
@@ -285,7 +287,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_cards, findsNWidgets(3));
-    expect(_slots, findsNWidgets(9));
+    expect(_slots, findsNWidgets(4));
+    expect(find.byIcon(Icons.hourglass_empty), findsNothing);
   });
 
   testWidgets('a desktop slot invites friends and opens the partner app', (

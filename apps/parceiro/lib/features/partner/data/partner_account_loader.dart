@@ -13,7 +13,7 @@ const partnerVenueColumns =
     'id, owner_id, city_id, name, neighborhood, street_address, '
     'address_number, postal_code, latitude, longitude, document_kind, '
     'category, badge, invite_id, status, reviewed_by, reviewed_at, created_at, '
-    'receives_payments';
+    'receives_payments, logo_asset, logo_on_dark, cover_image_path';
 
 /// Mensagem quando a conta passa de 10 códigos errados na última hora.
 const partnerInviteTooManyAttempts =
@@ -140,26 +140,98 @@ Future<PartnerAccount?> loadPartnerAccount({String? preferVenueId}) async {
   final venues = units.active;
   final preferred = preferVenueId ?? await readPartnerVenuePreference(user.id);
   final venue = pickPartnerVenue(venues, preferredId: preferred);
+  final pending = venue == null && admin == null
+      ? await loadPendingVenueClaim(user.id)
+      : null;
+  return partnerAccountFromUnits(
+    email: user.email ?? '',
+    userId: user.id,
+    isAdmin: admin != null,
+    venues: venues,
+    removed: units.removed,
+    preferredId: preferred,
+    pendingClaim: pending,
+  );
+}
+
+/// Casa que o login pediu e o Admin ainda não respondeu.
+class PendingVenueClaim {
+  const PendingVenueClaim({required this.venueId, required this.houseName});
+
+  final String venueId;
+  final String houseName;
+}
+
+/// Sem unidade como dono, um `venue_claims` pendente abre a tela de análise.
+PartnerAccount partnerAccountFromUnits({
+  required String email,
+  required String userId,
+  required bool isAdmin,
+  required List<PartnerVenueOption> venues,
+  required List<PartnerVenueOption> removed,
+  required String? preferredId,
+  PendingVenueClaim? pendingClaim,
+}) {
+  final venue = pickPartnerVenue(venues, preferredId: preferredId);
   if (venue == null) {
+    if (pendingClaim != null) {
+      return PartnerAccount(
+        email: email,
+        houseId: pendingClaim.venueId,
+        houseName: pendingClaim.houseName,
+        userId: userId,
+        venueStatus: partnerClaimUnderReview,
+        isAdmin: isAdmin,
+        removedVenues: removed,
+      );
+    }
     return PartnerAccount(
-      email: user.email ?? '',
+      email: email,
       houseId: '',
       houseName: '',
-      userId: user.id,
+      userId: userId,
       venueStatus: null,
-      isAdmin: admin != null,
+      isAdmin: isAdmin,
+      removedVenues: removed,
     );
   }
   return PartnerAccount(
-    email: user.email ?? '',
+    email: email,
     houseId: venue.id,
     houseName: venue.name,
-    userId: user.id,
+    userId: userId,
     venueStatus: venue.status,
-    isAdmin: admin != null,
+    isAdmin: isAdmin,
     venues: venues,
-    removedVenues: units.removed,
+    removedVenues: removed,
   );
+}
+
+/// O claimant lê o próprio pedido. A casa aprovada deixa o nome aparecer.
+Future<PendingVenueClaim?> loadPendingVenueClaim(String userId) async {
+  final rows = await scapeSupabase
+      .from('venue_claims')
+      .select('venue_id')
+      .eq('claimant_id', userId)
+      .eq('status', 'pending')
+      .order('created_at', ascending: false)
+      .limit(1);
+  if (rows.isEmpty) return null;
+  final venueId = rows.first['venue_id'];
+  if (venueId is! String || venueId.isEmpty) return null;
+  var name = '';
+  try {
+    final venue = await scapeSupabase
+        .from('venues')
+        .select('name')
+        .eq('id', venueId)
+        .maybeSingle();
+    final raw = venue?['name'];
+    if (raw is String) name = raw;
+  } on Object {
+    name = '';
+  }
+  return PendingVenueClaim(venueId: venueId, houseName: name);
 }
 
 /// O mesmo documento vale para várias cidades do MESMO dono (decisão do

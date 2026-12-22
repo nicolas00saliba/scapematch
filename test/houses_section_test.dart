@@ -116,9 +116,13 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: card, matching: find.text('AP')),
+      find.descendant(
+        of: card,
+        matching: find.byKey(const Key('house-institutional-cover')),
+      ),
       findsOneWidget,
     );
+    expect(find.descendant(of: card, matching: find.text('AP')), findsOneWidget);
 
     final handle = tester.ensureSemantics();
     expect(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:scapematch/app/desktop_nav.dart';
+import 'package:scapematch/app/app_shell.dart';
 import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/window_class.dart';
@@ -20,12 +20,20 @@ import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/fiscal/presentation/service_invoice_card.dart';
+import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
+import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
+import 'package:scapematch/features/growth/domain/next_escape.dart';
+import 'package:scapematch/features/scape_points/domain/free_session_progress.dart';
+import 'package:scapematch/features/scape_points/data/player_wallet_gateway.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
+import 'package:scapematch/features/scape_points/presentation/passport_book_provider.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
-import 'package:scapematch/features/catalog/presentation/room_labels.dart';
+import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/features/account/presentation/cpf_screen.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
@@ -38,16 +46,17 @@ import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/add_guest_sheet.dart';
 import 'package:scapematch/features/groups/presentation/edit_group_sheet.dart';
 import 'package:scapematch/features/groups/presentation/seat_face.dart';
-import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
+import 'package:scapematch/features/home/presentation/home_cache.dart';
+import 'package:scapematch/features/groups/presentation/checkin_pass_card.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
 import 'package:scapematch/features/payments/data/payment_confirmation_ledger.dart';
 import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
 import 'package:scapematch/features/groups/presentation/invite_sheet.dart';
-import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
 import 'package:scapematch/features/social/presentation/party_join_sheet.dart';
 import 'package:scapematch/features/social/presentation/social_providers.dart';
 import 'package:scapematch/features/ranking/presentation/room_time_view.dart';
@@ -180,20 +189,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         orElse: () => null,
       ),
     );
-    if (!isScapeDesktop(context)) {
-      return page;
-    }
-    return Scaffold(
-      body: Column(
-        children: [
-          ScapeDesktopBar(
-            selectedIndex: -1,
-            onSelected: (index) => goScapeTab(context, index),
-          ),
-          Expanded(child: page),
-        ],
-      ),
-    );
+    return ScapeOutsideShellTabs(child: page);
   }
 
   /// Puxar para atualizar: relê o grupo e as fotos. Não mexe em nada
@@ -224,13 +220,6 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final roster = group.isCancelled
         ? group.participants
         : group.participants.where((person) => person.occupiesSeat).toList();
-    final category = categoryForCover(group.coverAsset);
-    final photos = category == null
-        ? (group.coverAsset.isEmpty
-              ? const <String>[]
-              : <String>[group.coverAsset])
-        : roomGallery(category);
-    final categoryLabel = category == null ? null : roomCategoryLabel(category);
     final started = !now.isBefore(group.startsAt);
     final addressQuery =
         '${group.streetAddress}, ${group.neighborhood}, ${group.cityName}';
@@ -241,7 +230,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         physics: pullToRefreshPhysics,
         padding: const EdgeInsets.only(bottom: 28),
         children: [
-          _GroupCover(group: group, categoryLabel: categoryLabel),
+          _GroupCover(group: group),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Column(
@@ -286,6 +275,11 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                   if (me.payment == PaymentStatus.paid &&
                       me.refund != RefundStatus.refunded)
                     TeamNameSlot(groupId: group.id, canEdit: true),
+                  if (me.payment == PaymentStatus.paid &&
+                      me.refund == RefundStatus.none) ...[
+                    const SizedBox(height: 12),
+                    CheckinPassCard(group: group, seat: me),
+                  ],
                 ],
                 if (_leaveMismatch(me) case final mismatch?) ...[
                   const SizedBox(height: 12),
@@ -443,11 +437,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                   ),
                 ],
                 const SizedBox(height: 12),
-                _RoomProfile(
-                  group: group,
-                  photos: photos,
-                  addressQuery: addressQuery,
-                ),
+                _RoomProfile(group: group, addressQuery: addressQuery),
                 const SizedBox(height: 20),
                 _SectionCard(
                   icon: Icons.people_outline,
@@ -537,7 +527,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   }
 
   Future<PointSpendChoice?> _pointSpend(String groupId, int points) async {
-    if (!scapeUsesLiveBackend) return null;
+    if (!scapeUsesLiveBackend || ref.read(authSessionProvider) == null) {
+      return null;
+    }
     try {
       final data = await scapeSupabase.rpc(
         'quote_my_point_subsidy',
@@ -614,12 +606,81 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     _snack(GroupMessages.removeFailure(reason));
   }
 
+  Future<
+    ({
+      int? points,
+      bool sample,
+      FreeSessionQuote? quote,
+      List<NextEscapeRoom> rooms,
+    })
+  >
+  _paymentFollowUp(Group group) async {
+    final live = ref.read(backendPlanProvider).connectsSupabase;
+    int? points;
+    var sample = false;
+    var pointValue = ScapeWallet.sample.pointValueCents;
+    if (!live) {
+      points = ScapeWallet.sample.availablePoints;
+      sample = true;
+    } else if (scapeUsesLiveBackend && ref.read(authSessionProvider) != null) {
+      try {
+        final data = await ref
+            .read(playerWalletGatewayProvider)
+            .myScapeWallet();
+        if (data != null) {
+          final wallet = ScapeWallet.fromJson(data);
+          points = wallet.availablePoints;
+          pointValue = wallet.pointValueCents;
+        }
+      } on Object {
+        points = null;
+      }
+    }
+    final catalog = ref.read(roomCatalogViewModelProvider);
+    final mine = ref.read(myGroupsViewModelProvider);
+    FreeSessionQuote? quote;
+    var rooms = const <NextEscapeRoom>[];
+    if (catalog.hasValue) {
+      final listings = catalog.requireValue;
+      quote = quoteFreeSession(
+        read: RoomPriceRead.ready,
+        priceCents: [for (final listing in listings) listing.room.priceCents],
+        pointValueCents: pointValue,
+      );
+      if (mine.hasValue) {
+        final played = playedRoomIds(
+          groups: mine.requireValue,
+          now: ref.read(clockProvider).now(),
+          passport: ref.read(passportBookProvider).asData?.value,
+          userId: ref.read(authSessionProvider)?.id,
+        );
+        rooms = nextEscapeRooms(
+          rooms: listings,
+          playedRoomIds: played,
+          skipRoomId: group.roomId,
+        );
+      }
+    }
+    return (points: points, sample: sample, quote: quote, rooms: rooms);
+  }
+
   Future<void> _payGuest(Group group, Participant person) async {
     if (!await ensurePlayerCpf(context, ref) || !mounted) return;
+    final follow = await _paymentFollowUp(group);
+    if (!mounted) return;
     final model = groupDetailViewModelProvider(widget.groupId);
     final outcome = await showPayShareSheet(
       context: context,
       title: GroupMessages.payGuestTitle(person.displayName),
+      availablePoints: follow.points,
+      pointsAreSample: follow.sample,
+      freeSessionQuote: follow.quote,
+      nextRooms: follow.rooms,
+      onInvite: () => showInviteSheet(context, group),
+      onOpenRoom: (roomId) {
+        Navigator.of(context).pop();
+        context.push('/sala/$roomId');
+      },
       startsAt: group.startsAt,
       isShareSettled: scapeUsesLiveBackend
           ? () => ref.read(model.notifier).isGuestShareSettled(person.id)
@@ -629,8 +690,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       guestMemberId: person.id,
       amountCents: group.priceCents,
       reference: person.id,
-      coverAsset: group.coverAsset,
-      coverUrl: group.coverUrl,
+      coverAsset: _payCover(group).asset,
+      coverUrl: _payCover(group).url,
       houseName: group.houseName,
       houseId: group.houseId,
       roomName: group.roomName,
@@ -675,6 +736,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     if (!await ensurePlayerCpf(context, ref) || !mounted) return;
     final spend = await _pointSpend(group.id, 100000000);
     if (!mounted) return;
+    final follow = await _paymentFollowUp(group);
+    if (!mounted) return;
     _pixWatch?.stop();
     _pixChargedCents = null;
     _openChargeId = null;
@@ -690,11 +753,20 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       groupId: group.id,
       amountCents: group.priceCents,
       reference: group.id,
-      coverAsset: group.coverAsset,
-      coverUrl: group.coverUrl,
+      coverAsset: _payCover(group).asset,
+      coverUrl: _payCover(group).url,
       houseName: group.houseName,
       houseId: group.houseId,
       roomName: group.roomName,
+      availablePoints: follow.points,
+      pointsAreSample: follow.sample,
+      freeSessionQuote: follow.quote,
+      nextRooms: follow.rooms,
+      onInvite: () => showInviteSheet(context, group),
+      onOpenRoom: (roomId) {
+        Navigator.of(context).pop();
+        context.push('/sala/$roomId');
+      },
       points: spend,
       discountCents: spend?.discountCents ?? 0,
       requotePoints: (points) => _pointSpend(group.id, points),
@@ -1121,8 +1193,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         return;
       }
       ref.invalidate(groupDetailViewModelProvider(group.id));
-      ref.invalidate(findGroupsViewModelProvider);
-      ref.invalidate(myGroupsViewModelProvider);
+      ref.refreshHomeAfterMembership();
       final message = switch (result) {
         JoinSuccess() => 'Você entrou no grupo.',
         JoinFailure(:final reason) => GroupMessages.joinFailure(reason),
@@ -1407,27 +1478,37 @@ class _Banner extends StatelessWidget {
   }
 }
 
+GroupRoomPhoto _payCover(Group group) {
+  return (asset: groupCoverAsset(group), url: group.coverUrl);
+}
+
 /// Capa da sala escolhida. O Hero continua a foto do cartão.
 class _GroupCover extends StatelessWidget {
-  const _GroupCover({required this.group, this.categoryLabel});
+  const _GroupCover({required this.group});
 
   final Group group;
-  final String? categoryLabel;
 
   static const height = 300.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cover = group.coverAsset;
+    final cover = roomFramedAsset(
+      groupCoverAsset(group),
+      wide: isScapeDesktop(context),
+    );
     final hasCover = cover.isNotEmpty || group.coverUrl.isNotEmpty;
-    final photo = !hasCover
-        ? const ColoredBox(color: Color(0xFF0E1716))
-        : ScapePhoto(
-            asset: cover,
-            url: group.coverUrl,
-            semanticLabel: group.roomName,
-          );
+    final photo = ScapePhoto(
+      asset: cover,
+      url: group.coverUrl,
+      semanticLabel: group.roomName,
+    );
+    // O letreiro do banner fica na base da arte. A faixa de baixo da capa
+    // recebe o degradê e o nome do grupo, então o banner sobe para o
+    // título da sala continuar inteiro.
+    final art = roomPhotoKeepsFullBanner(cover)
+        ? Padding(padding: const EdgeInsets.only(bottom: 118), child: photo)
+        : photo;
     final framed = !hasCover
         ? photo
         : HeroMode(
@@ -1436,7 +1517,7 @@ class _GroupCover extends StatelessWidget {
               tag: groupHeroTag(group.id),
               child: Material(
                 type: MaterialType.transparency,
-                child: SizedBox.expand(child: photo),
+                child: SizedBox.expand(child: art),
               ),
             ),
           );
@@ -1471,10 +1552,6 @@ class _GroupCover extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (categoryLabel != null) ...[
-                  _CoverChip(label: categoryLabel!),
-                  const SizedBox(height: 8),
-                ],
                 Text(
                   group.roomName,
                   maxLines: 2,
@@ -1506,32 +1583,6 @@ class _GroupCover extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CoverChip extends StatelessWidget {
-  const _CoverChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: scheme.onSurface,
-          fontWeight: FontWeight.w800,
-          fontSize: 12,
-        ),
       ),
     );
   }
@@ -1583,14 +1634,9 @@ class _SectionCard extends StatelessWidget {
 
 /// Perfil da sala escolhida: fotos, história e a ficha, com o link completo.
 class _RoomProfile extends StatelessWidget {
-  const _RoomProfile({
-    required this.group,
-    required this.photos,
-    required this.addressQuery,
-  });
+  const _RoomProfile({required this.group, required this.addressQuery});
 
   final Group group;
-  final List<String> photos;
   final String addressQuery;
 
   @override
@@ -1599,6 +1645,7 @@ class _RoomProfile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final address =
         '${group.streetAddress} · ${group.neighborhood} · ${group.cityName}';
+    final shots = groupRoomPhotos(group);
     return _SectionCard(
       icon: Icons.meeting_room_outlined,
       title: 'Sobre a sala',
@@ -1606,39 +1653,48 @@ class _RoomProfile extends StatelessWidget {
         key: AppKeys.roomProfile,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (group.photoUrls.isNotEmpty || photos.isNotEmpty) ...[
-            SizedBox(
-              key: AppKeys.groupRoomGallery,
-              height: 112,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                // Fotos que a casa subiu vêm primeiro. Sem elas, a galeria
-                // do tema, como antes.
-                itemCount: group.photoUrls.isNotEmpty
-                    ? group.photoUrls.length
-                    : photos.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+          SizedBox(
+            key: AppKeys.groupRoomGallery,
+            height: 112,
+            child: shots.isEmpty
+                ? const Align(
+                    alignment: Alignment.centerLeft,
                     child: SizedBox(
                       width: 148,
-                      child: ScapePhoto(
-                        asset: group.photoUrls.isNotEmpty
-                            ? group.coverAsset
-                            : photos[index],
-                        url: group.photoUrls.isNotEmpty
-                            ? group.photoUrls[index]
-                            : '',
-                        semanticLabel: '${group.roomName}, foto ${index + 1}',
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                        child: MediaPlaceholder(
+                          kind: MediaPlaceholderKind.room,
+                        ),
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
+                  )
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: shots.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final shot = shots[index];
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          width: 148,
+                          child: ScapePhoto(
+                            asset: roomFramedAsset(
+                              shot.asset,
+                              wide: isScapeDesktop(context),
+                            ),
+                            url: shot.url,
+                            semanticLabel:
+                                '${group.roomName}, foto ${index + 1}',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(height: 14),
           if (group.roomTheme.isNotEmpty) ...[
             Text(
               'História',
@@ -1880,7 +1936,7 @@ class _PaymentCard extends StatelessWidget {
         const SizedBox(height: 12),
         for (var index = 0; index < seated.length; index++) ...[
           if (index > 0) const SizedBox(height: 8),
-          _PayerRow(person: seated[index], portrait: index),
+          _PayerRow(person: seated[index]),
         ],
         if (mine != null) ...[
           const SizedBox(height: 12),
@@ -1922,10 +1978,9 @@ class _InvoiceSlot extends StatelessWidget {
 }
 
 class _PayerRow extends StatelessWidget {
-  const _PayerRow({required this.person, required this.portrait});
+  const _PayerRow({required this.person});
 
   final Participant person;
-  final int portrait;
 
   @override
   Widget build(BuildContext context) {
@@ -1935,9 +1990,7 @@ class _PayerRow extends StatelessWidget {
     final tone = paid ? scheme.primary : scheme.secondary;
     return Row(
       children: [
-        person.isLocalUser
-            ? _AccountAvatar(name: person.displayName)
-            : SeatFace(person: person, radius: 18, portrait: portrait),
+        SeatFace(person: person, radius: 18),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -1962,25 +2015,6 @@ class _PayerRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Quem está usando o app. Iniciais, para não herdar a foto de outra pessoa.
-class _AccountAvatar extends StatelessWidget {
-  const _AccountAvatar({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final letter = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
-    return CircleAvatar(
-      radius: 18,
-      backgroundColor: scheme.primaryContainer,
-      foregroundColor: scheme.onPrimaryContainer,
-      child: Text(letter, style: const TextStyle(fontWeight: FontWeight.w800)),
     );
   }
 }

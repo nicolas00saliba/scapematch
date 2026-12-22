@@ -12,6 +12,7 @@ class Participant {
     this.refund = RefundStatus.none,
     this.refundReason = RefundReason.none,
     this.invitedBy,
+    this.avatarUrl,
   });
 
   /// Membership id. Unique inside the database, not the account id.
@@ -36,6 +37,9 @@ class Participant {
 
   /// Conta que adicionou esta cadeira. Nulo quando a pessoa tem a própria conta.
   final String? invitedBy;
+
+  /// Foto própria em URL https. Nula quando a pessoa não enviou uma.
+  final String? avatarUrl;
 
   /// Cadeira sem conta. Quem convidou paga a vaga.
   bool get isGuest =>
@@ -65,6 +69,7 @@ class Participant {
       refund: refund ?? this.refund,
       refundReason: refundReason ?? this.refundReason,
       invitedBy: invitedBy,
+      avatarUrl: avatarUrl,
     );
   }
 }

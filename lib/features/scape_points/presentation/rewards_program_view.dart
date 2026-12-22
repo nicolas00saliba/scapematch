@@ -3,11 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/features/scape_points/domain/scape_wallet.dart';
 
-const _ink = Color(0xFF120A28);
-const _card = Color(0xFF22143F);
-const _gold = Color(0xFFE4B15A);
-const _lilac = Color(0xFF7A5CFF);
-const _paper = Color(0xFFF4EEFF);
+const _ink = Color(0xFF161513);
+const _teal = Color(0xFF0F4C4A);
+const _tealDeep = Color(0xFF0D4A45);
+const _ladder = Color(0xFF123E3C);
+const _cream = Color(0xFFF6F2EA);
+const _paper = Color(0xFFE7E1D6);
+const _gold = Color(0xFFE8C27A);
+const _ember = Color(0xFF824B29);
+const _orange = Color(0xFFF08A4B);
+const _card = Color(0xFFF6F2EA);
+const _cardInk = Color(0xFF161513);
+const _cardMuted = Color(0xFF3E3A34);
+const _line = Color(0xFFD4CBBC);
 
 /// Cartaz do Programa de Recompensas. Os números saem da regra vigente.
 class RewardsProgramView extends StatelessWidget {
@@ -48,7 +56,7 @@ class RewardsProgramView extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2A1460), Color(0xFF140B2C)],
+          colors: [_teal, _tealDeep],
         ),
       ),
       child: Padding(
@@ -83,7 +91,7 @@ class RewardsProgramView extends StatelessWidget {
                 const SizedBox(height: 8),
                 const Text(
                   'Pague em dinheiro, em pontos ou misturando os dois, sem mínimo e sem limite.',
-                  style: TextStyle(color: Color(0xFFD9D0F0), height: 1.35),
+                  style: TextStyle(color: _paper, height: 1.35),
                 ),
                 const SizedBox(height: 18),
                 const _Kicker('VANTAGENS'),
@@ -152,8 +160,7 @@ class RewardsProgramView extends StatelessWidget {
                   right: const _PosterCard(
                     icon: Icons.lock_outline,
                     title: 'Pague com pontos',
-                    body:
-                        'Pontos pagam a vaga inteira ou parte dela, sem mínimo e sem limite.',
+                    body: 'Pontos pagam a vaga inteira ou parte dela, sem mínimo e sem limite.',
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -181,7 +188,7 @@ class RewardsProgramView extends StatelessWidget {
                 Text(
                   'Os 5% saem da parte da EscapeMatch. O sorteio do cashback vai de ${formatBasisPoints(rules.cashbackMinBps)} a $cashback. O padrão pesa 0,5%, 1%, 2% e 5%, com média de ${formatBasisPoints(cashbackExpectedBps(defaultCashbackDistribution))}.',
                   style: const TextStyle(
-                    color: Color(0xFFC9BEE6),
+                    color: _paper,
                     fontSize: 12,
                     height: 1.4,
                   ),
@@ -226,7 +233,7 @@ class RewardsBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       key: const Key('rewards-banner'),
-      color: _ink,
+      color: _teal,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
@@ -252,7 +259,7 @@ class RewardsBanner extends StatelessWidget {
                     SizedBox(height: 2),
                     Text(
                       'Indique e ganhe até 5%. Pontos pagam a vaga.',
-                      style: TextStyle(color: Color(0xFFD9D0F0), fontSize: 13),
+                      style: TextStyle(color: _paper, fontSize: 13),
                     ),
                   ],
                 ),
@@ -282,7 +289,7 @@ class _Header extends StatelessWidget {
           ),
           child: Padding(
             padding: EdgeInsets.all(6),
-            child: Icon(Icons.location_on, color: Color(0xFFE25B2A), size: 18),
+            child: Icon(Icons.location_on, color: _ember, size: 18),
           ),
         ),
         const SizedBox(width: 8),
@@ -301,7 +308,7 @@ class _Header extends StatelessWidget {
                 TextSpan(
                   text: 'Match',
                   style: TextStyle(
-                    color: Color(0xFFE25B2A),
+                    color: _gold,
                     fontWeight: FontWeight.w800,
                     fontSize: 18,
                   ),
@@ -312,7 +319,7 @@ class _Header extends StatelessWidget {
         ),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xFF3A2468),
+            color: _cream,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _gold),
           ),
@@ -321,7 +328,7 @@ class _Header extends StatelessWidget {
             child: Text(
               '100 pontos = $hundred',
               style: const TextStyle(
-                color: _gold,
+                color: _teal,
                 fontWeight: FontWeight.w800,
                 fontSize: 12,
               ),
@@ -384,13 +391,7 @@ class _Pair extends StatelessWidget {
 
   Widget _lay(bool wide, Widget left, Widget right) {
     if (!wide) {
-      return Column(
-        children: [
-          left,
-          const SizedBox(height: 8),
-          right,
-        ],
-      );
+      return Column(children: [left, const SizedBox(height: 8), right]);
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,14 +423,14 @@ class _PosterCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF4A3878)),
+        border: Border.all(color: _line),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: _gold, size: 22),
+            Icon(icon, color: _teal, size: 22),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -438,7 +439,7 @@ class _PosterCard extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: _cardInk,
                       fontWeight: FontWeight.w800,
                       height: 1.2,
                     ),
@@ -447,7 +448,7 @@ class _PosterCard extends StatelessWidget {
                   Text(
                     body,
                     style: const TextStyle(
-                      color: Color(0xFFD5CCEA),
+                      color: _cardMuted,
                       height: 1.3,
                       fontSize: 13,
                     ),
@@ -492,9 +493,9 @@ class _FriendLadder extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1034),
+        color: _ladder,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF4A3878)),
+        border: Border.all(color: _line),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -520,7 +521,7 @@ class _FriendLadder extends StatelessWidget {
             const SizedBox(height: 4),
             const Text(
               'Por 1 ano, em pontos, sobre cada reserva do amigo. O amigo ganha o desconto da primeira reserva.',
-              style: TextStyle(color: Color(0xFFD5CCEA), height: 1.3, fontSize: 13),
+              style: TextStyle(color: _paper, height: 1.3, fontSize: 13),
             ),
             const SizedBox(height: 12),
             LayoutBuilder(
@@ -533,6 +534,7 @@ class _FriendLadder extends StatelessWidget {
                     body: '$from de cada reserva do seu amigo, em pontos',
                     foot: 'desde o 1º indicado',
                     color: _card,
+                    light: true,
                     selected: current == FriendReferralTier.bronze,
                     stacked: stacked,
                   ),
@@ -541,7 +543,8 @@ class _FriendLadder extends StatelessWidget {
                     name: 'Prata',
                     body: '$mid de cada reserva do seu amigo, em pontos',
                     foot: 'a partir de $midAt',
-                    color: const Color(0xFF3A2770),
+                    color: _paper,
+                    light: true,
                     selected: current == FriendReferralTier.silver,
                     stacked: stacked,
                   ),
@@ -550,7 +553,8 @@ class _FriendLadder extends StatelessWidget {
                     name: 'Ouro',
                     body: '$high de cada reserva do seu amigo, em pontos',
                     foot: 'a partir de $highAt',
-                    color: _lilac,
+                    color: _teal,
+                    light: false,
                     selected: current == FriendReferralTier.gold,
                     stacked: stacked,
                   ),
@@ -590,6 +594,7 @@ class _Step extends StatelessWidget {
     required this.body,
     required this.foot,
     required this.color,
+    required this.light,
     required this.selected,
     required this.stacked,
   });
@@ -599,11 +604,15 @@ class _Step extends StatelessWidget {
   final String body;
   final String foot;
   final Color color;
+  final bool light;
   final bool selected;
   final bool stacked;
 
   @override
   Widget build(BuildContext context) {
+    final ink = light ? _cardInk : _cream;
+    final accent = light ? _ember : _gold;
+    final footColor = light ? _cardMuted : _paper;
     final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -611,7 +620,9 @@ class _Step extends StatelessWidget {
         color: color,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: selected ? _gold : const Color(0xFF4A3878),
+          color: selected
+              ? (light ? _teal : _gold)
+              : (light ? _line : const Color(0xFF1F5C58)),
           width: selected ? 1.6 : 1,
         ),
       ),
@@ -624,16 +635,16 @@ class _Step extends StatelessWidget {
                     children: [
                       Text(
                         percent,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: ink,
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
                         name,
-                        style: const TextStyle(
-                          color: _gold,
+                        style: TextStyle(
+                          color: accent,
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
                         ),
@@ -645,11 +656,7 @@ class _Step extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '$body. $foot.',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      height: 1.3,
-                    ),
+                    style: TextStyle(color: ink, fontSize: 13, height: 1.3),
                   ),
                 ),
               ],
@@ -658,34 +665,27 @@ class _Step extends StatelessWidget {
               children: [
                 Text(
                   percent,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: ink,
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 Text(
                   name,
-                  style: const TextStyle(
-                    color: _gold,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: TextStyle(color: accent, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   body,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    height: 1.3,
-                  ),
+                  style: TextStyle(color: ink, fontSize: 13, height: 1.3),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   foot,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFFD5CCEA), fontSize: 12),
+                  style: TextStyle(color: footColor, fontSize: 12),
                 ),
               ],
             ),
@@ -722,7 +722,7 @@ class _PosterButton extends StatelessWidget {
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: _gold,
+        backgroundColor: _orange,
         foregroundColor: _ink,
         minimumSize: const Size(0, 44),
       ),

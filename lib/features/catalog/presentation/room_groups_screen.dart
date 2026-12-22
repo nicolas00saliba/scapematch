@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/app/app_shell.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
@@ -31,95 +32,98 @@ class RoomGroupsScreen extends ConsumerWidget {
     final groups = ref.watch(roomGroupsProvider(roomId));
     final title = listing.asData?.value?.room.name ?? 'Grupos da sala';
 
-    return AppScaffold(
-      appBar: AppBar(leading: const ScapeBackButton(), title: Text(title)),
-      body: groups.when(
-        skipError: true,
-        skipLoadingOnReload: true,
-        loading: () =>
-            const LoadingView(message: 'Carregando grupos desta sala...'),
-        error: (error, stackTrace) => ErrorView(
-          message: 'Não foi possível carregar os grupos desta sala.',
-          onRetry: () => ref.invalidate(roomGroupsProvider(roomId)),
-        ),
-        data: (items) {
-          final room = listing.asData?.value;
-          final viewer = ref.watch(authSessionProvider);
-          ref.watch(communityTickProvider);
-          final board = ref.watch(communityBoardProvider);
-          final friendIds =
-              ref.watch(socialViewProvider).asData?.value?.friendIds ??
-              const <String>{};
-          final visible = [
-            for (final group in items)
-              if (viewer == null || !board.hiddenFromHome(viewer.id, group))
-                group,
-          ];
-          return PullToRefresh(
-            onRefresh: () => reloadProviders(ref, [
-              roomGroupsProvider(roomId).future,
-              roomListingProvider(roomId).future,
-            ]),
-            child: ListView(
-              physics: pullToRefreshPhysics,
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              children: [
-                const ExampleDataBanner(),
-                const SizedBox(height: 12),
-                if (room != null)
-                  HouseLink(
-                    houseId: room.houseId,
-                    scope: 'grupos-${room.room.id}',
-                    label: '${room.houseName} · ${room.cityName}',
-                    maxLines: 2,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    return ScapeOutsideShellTabs(
+      child: AppScaffold(
+        desktopMaxWidth: AppScaffold.listingMax,
+        appBar: AppBar(leading: const ScapeBackButton(), title: Text(title)),
+        body: groups.when(
+          skipError: true,
+          skipLoadingOnReload: true,
+          loading: () =>
+              const LoadingView(message: 'Carregando grupos desta sala...'),
+          error: (error, stackTrace) => ErrorView(
+            message: 'Não foi possível carregar os grupos desta sala.',
+            onRetry: () => ref.invalidate(roomGroupsProvider(roomId)),
+          ),
+          data: (items) {
+            final room = listing.asData?.value;
+            final viewer = ref.watch(authSessionProvider);
+            ref.watch(communityTickProvider);
+            final board = ref.watch(communityBoardProvider);
+            final friendIds =
+                ref.watch(socialViewProvider).asData?.value?.friendIds ??
+                const <String>{};
+            final visible = [
+              for (final group in items)
+                if (viewer == null || !board.hiddenFromHome(viewer.id, group))
+                  group,
+            ];
+            return PullToRefresh(
+              onRefresh: () => reloadProviders(ref, [
+                roomGroupsProvider(roomId).future,
+                roomListingProvider(roomId).future,
+              ]),
+              child: ListView(
+                physics: pullToRefreshPhysics,
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                children: [
+                  const ExampleDataBanner(),
+                  const SizedBox(height: 12),
+                  if (room != null)
+                    HouseLink(
+                      houseId: room.houseId,
+                      scope: 'grupos-${room.room.id}',
+                      label: '${room.houseName} · ${room.cityName}',
+                      maxLines: 2,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  if (visible.isEmpty)
+                    InlineNotice(
+                      message: room == null
+                          ? 'Essa sala não está no catálogo de exemplo.'
+                          : 'Ainda não há grupo nesta sala. Crie um.',
+                    )
+                  else
+                    ScapeWrapGrid(
+                      maxColumns: 2,
+                      children: [
+                        for (final group in visible)
+                          GroupCard(
+                            group: group,
+                            now: ref.watch(clockProvider).now(),
+                            friendInside: SocialRules.groupHasFriend(
+                              group,
+                              friendIds,
+                            ),
+                            onTap: () => context.push('/groups/${group.id}'),
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    key: AppKeys.roomGroupsCreate(roomId),
+                    onPressed: room == null || !room.bookingsOpen
+                        ? null
+                        : () => context.push('/groups/new?roomId=$roomId'),
+                    icon: Icon(
+                      room != null && !room.bookingsOpen
+                          ? Icons.schedule
+                          : Icons.add,
+                    ),
+                    label: Text(
+                      room != null && !room.bookingsOpen
+                          ? room.bookingsClosedLabel
+                          : 'Criar grupo',
                     ),
                   ),
-                const SizedBox(height: 12),
-                if (visible.isEmpty)
-                  InlineNotice(
-                    message: room == null
-                        ? 'Essa sala não está no catálogo de exemplo.'
-                        : 'Ainda não há grupo nesta sala. Crie um.',
-                  )
-                else
-                  ScapeWrapGrid(
-                    maxColumns: 2,
-                    children: [
-                      for (final group in visible)
-                        GroupCard(
-                          group: group,
-                          now: ref.watch(clockProvider).now(),
-                          friendInside: SocialRules.groupHasFriend(
-                            group,
-                            friendIds,
-                          ),
-                          onTap: () => context.push('/groups/${group.id}'),
-                        ),
-                    ],
-                  ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  key: AppKeys.roomGroupsCreate(roomId),
-                  onPressed: room == null || !room.bookingsOpen
-                      ? null
-                      : () => context.push('/groups/new?roomId=$roomId'),
-                  icon: Icon(
-                    room != null && !room.bookingsOpen
-                        ? Icons.schedule
-                        : Icons.add,
-                  ),
-                  label: Text(
-                    room != null && !room.bookingsOpen
-                        ? room.bookingsClosedLabel
-                        : 'Criar grupo',
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:dominio/dominio.dart';
+import 'package:scapematch/features/groups/domain/demo_checkin.dart';
 import 'package:scapematch/core/data/fake_database.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/features/catalog/data/fake_catalog_repository.dart';
@@ -16,6 +19,7 @@ import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
+import 'package:scapematch_parceiro/features/partner/data/room_photo_sync.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_statement.dart';
@@ -37,6 +41,33 @@ abstract class PartnerDesk {
     required String houseId,
     required String groupId,
     required String playerId,
+  });
+
+  /// Lê o QR ou o código curto e confirma o comparecimento daquela pessoa.
+  Future<CheckinRedeemResult> redeemCheckin({
+    required String houseId,
+    required String code,
+  });
+
+  /// Tempo, resultado e, se vier, a foto do grupo.
+  /// Nulo quando gravou. A frase pronta quando não deu.
+  Future<String?> recordSessionRecap({
+    required String houseId,
+    required String groupId,
+    required int elapsedSeconds,
+    required bool escaped,
+    Uint8List? photoJpeg,
+  });
+
+  Future<SessionRecapDraft?> loadSessionRecap({
+    required String houseId,
+    required String groupId,
+  });
+
+  /// Tira a foto da reserva. Nulo quando saiu.
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
   });
 
   Future<String?> updatePrice({
@@ -93,11 +124,34 @@ abstract class PartnerDesk {
     RoomCategory? category,
     List<RoomPicture>? pictures,
     bool syncPhotos = true,
+    Uint8List? verticalArtBytes,
+    bool clearVerticalArt = false,
+    bool syncVerticalArt = true,
   });
 
   /// Fotos já salvas da sala, na ordem de exibição (uma por posição, a mais
   /// recente). Lança erro se não conseguir ler.
   Future<List<RoomPicture>> loadRoomPhotos({
+    required String houseId,
+    required String roomId,
+  });
+
+  /// Grava a capa da casa. Nulo quando salvou. A frase pronta quando não deu.
+  Future<String?> saveVenueCover({
+    required String houseId,
+    required Uint8List jpeg,
+  });
+
+  /// Tira a capa própria. A casa volta à capa institucional.
+  Future<String?> clearVenueCover({required String houseId});
+
+  /// Bytes da capa enviada nesta sessão (demonstração) ou baixados do
+  /// Storage. Nulo quando a capa é asset local ou ainda não existe.
+  Future<Uint8List?> loadVenueCoverBytes({required String houseId});
+
+  /// Bytes da arte vertical já salva. Nulo quando a sala não tem arte, o
+  /// caminho é um asset local, ou a leitura falhou sem arquivo.
+  Future<Uint8List?> loadVerticalArt({
     required String houseId,
     required String roomId,
   });
@@ -125,7 +179,10 @@ class PartnerRepository implements PartnerDesk {
   final FakeCatalogRepository catalog;
   final FakeDatabase database;
   final Clock clock;
-  final Set<String> _attendance = {};
+  final Map<String, Uint8List> _coverBytes = {};
+
+  /// Bytes da arte vertical enviada nesta sessão de demonstração.
+  final _verticalArtBytes = <String, Uint8List>{};
 
   @override
   Future<PartnerSnapshot> load(
@@ -181,6 +238,7 @@ class PartnerRepository implements PartnerDesk {
     }
     return PartnerSnapshot(
       house: house,
+      coverBytes: _coverBytes[houseId],
       now: now,
       grossCents: lines.fold(0, (sum, line) => sum + line.grossCents),
       commissionCents: lines.fold(0, (sum, line) => sum + line.commissionCents),
@@ -194,7 +252,7 @@ class PartnerRepository implements PartnerDesk {
       absenceCounts: counts,
       absenceMarks: marks,
       attendanceMarks: {
-        for (final key in _attendance)
+        for (final key in database.sessionCheckins)
           if (houseGroups.any((group) => key.startsWith('${group.id}|'))) key,
       },
       standings: standings,
@@ -335,8 +393,106 @@ class PartnerRepository implements PartnerDesk {
     if (block != null) {
       return SessionCheckinRejected(block);
     }
-    final already = !_attendance.add('$groupId|$playerId');
+    final key = '$groupId|$playerId';
+    final already = database.sessionCheckins.contains(key);
+    database.sessionCheckins.add(key);
     return SessionCheckinRecorded(already: already);
+  }
+
+  @override
+  Future<CheckinRedeemResult> redeemCheckin({
+    required String houseId,
+    required String code,
+  }) async {
+    final decision = decideDemoCheckin(
+      houseId: houseId,
+      rawCode: code,
+      groups: database.groups,
+      checkedIn: database.sessionCheckins,
+    );
+    final key = decision.markKey;
+    if (key != null) {
+      database.sessionCheckins.add(key);
+    }
+    return CheckinRedeemResult(
+      decision.status,
+      playerName: decision.playerName,
+    );
+  }
+
+  @override
+  Future<String?> recordSessionRecap({
+    required String houseId,
+    required String groupId,
+    required int elapsedSeconds,
+    required bool escaped,
+    Uint8List? photoJpeg,
+  }) async {
+    final group = _group(houseId, groupId);
+    if (group == null) {
+      return 'Grupo não encontrado nesta casa.';
+    }
+    if (group.isCancelled) {
+      return 'Grupo cancelado não recebe resultado.';
+    }
+    if (clock.now().isBefore(group.startsAt)) {
+      return 'A sessão ainda não começou.';
+    }
+    final came = database.sessionCheckins.any(
+      (key) => key.startsWith('$groupId|'),
+    );
+    if (!came) {
+      return 'Confirme o check-in de quem veio antes de lançar o resultado.';
+    }
+    final limit = group.durationMinutes * 60;
+    if (elapsedSeconds < 1 || elapsedSeconds > limit) {
+      return 'O tempo fica entre 1 segundo e a duração da sala.';
+    }
+    final previous = database.sessionRecaps[groupId];
+    database.sessionRecaps[groupId] = DemoSessionRecap(
+      elapsedSeconds: elapsedSeconds,
+      escaped: escaped,
+      photo: photoJpeg ?? previous?.photo,
+    );
+    return null;
+  }
+
+  @override
+  Future<SessionRecapDraft?> loadSessionRecap({
+    required String houseId,
+    required String groupId,
+  }) async {
+    if (_group(houseId, groupId) == null) {
+      return null;
+    }
+    final recap = database.sessionRecaps[groupId];
+    if (recap == null) {
+      return null;
+    }
+    return SessionRecapDraft(
+      elapsedSeconds: recap.elapsedSeconds,
+      escaped: recap.escaped,
+      hasPhoto: recap.photo != null && recap.photo!.isNotEmpty,
+    );
+  }
+
+  @override
+  Future<String?> clearSessionPhoto({
+    required String houseId,
+    required String groupId,
+  }) async {
+    if (_group(houseId, groupId) == null) {
+      return 'Grupo não encontrado nesta casa.';
+    }
+    final recap = database.sessionRecaps[groupId];
+    if (recap == null) {
+      return null;
+    }
+    database.sessionRecaps[groupId] = DemoSessionRecap(
+      elapsedSeconds: recap.elapsedSeconds,
+      escaped: recap.escaped,
+    );
+    return null;
   }
 
   @override
@@ -456,6 +612,10 @@ class PartnerRepository implements PartnerDesk {
         cancelWindow: room.cancelWindow,
         streetAddress: house.streetAddress,
         coverAsset: roomCoverAsset(room),
+        photoAssets: room.photoAssets,
+        photoUrls: room.photoUrls,
+        verticalImagePath: room.verticalImagePath,
+        verticalImageUrl: room.verticalImageUrl,
         participants: const [],
       ),
     );
@@ -516,6 +676,9 @@ class PartnerRepository implements PartnerDesk {
     RoomCategory? category,
     List<RoomPicture>? pictures,
     bool syncPhotos = true,
+    Uint8List? verticalArtBytes,
+    bool clearVerticalArt = false,
+    bool syncVerticalArt = true,
   }) async {
     final trimmed = name.trim();
     if (trimmed.length < 2) {
@@ -561,6 +724,13 @@ class PartnerRepository implements PartnerDesk {
           accent: shown,
         ),
       );
+      _applyDemoVerticalArt(
+        roomId: id,
+        houseId: houseId,
+        bytes: verticalArtBytes,
+        clear: clearVerticalArt,
+        sync: syncVerticalArt,
+      );
       return RoomSave(roomId: id);
     }
     final room = database.roomById(roomId);
@@ -581,7 +751,41 @@ class PartnerRepository implements PartnerDesk {
         pictures: syncPhotos ? pictures ?? room.pictures : room.pictures,
       ),
     );
+    _applyDemoVerticalArt(
+      roomId: roomId,
+      houseId: houseId,
+      bytes: verticalArtBytes,
+      clear: clearVerticalArt,
+      sync: syncVerticalArt,
+    );
     return RoomSave(roomId: roomId);
+  }
+
+  void _applyDemoVerticalArt({
+    required String roomId,
+    required String houseId,
+    required Uint8List? bytes,
+    required bool clear,
+    required bool sync,
+  }) {
+    if (!sync) return;
+    final room = database.roomById(roomId);
+    if (room == null) return;
+    if (clear) {
+      _verticalArtBytes.remove(roomId);
+      database.replaceRoom(
+        room.copyWith(verticalImagePath: '', verticalImageUrl: ''),
+      );
+      return;
+    }
+    if (bytes == null || bytes.isEmpty) return;
+    _verticalArtBytes[roomId] = bytes;
+    database.replaceRoom(
+      room.copyWith(
+        verticalImagePath: roomVerticalArtObjectPath(houseId, roomId),
+        verticalImageUrl: '',
+      ),
+    );
   }
 
   @override
@@ -592,6 +796,44 @@ class PartnerRepository implements PartnerDesk {
     final room = database.roomById(roomId);
     if (room == null || room.houseId != houseId) return const [];
     return room.pictures;
+  }
+
+  @override
+  Future<String?> saveVenueCover({
+    required String houseId,
+    required Uint8List jpeg,
+  }) async {
+    final house = database.houseById(houseId);
+    if (house == null) return 'Casa não encontrada.';
+    _coverBytes[houseId] = jpeg;
+    database.replaceHouse(
+      house.copyWith(coverImagePath: 'memory', coverUrl: ''),
+    );
+    return null;
+  }
+
+  @override
+  Future<String?> clearVenueCover({required String houseId}) async {
+    final house = database.houseById(houseId);
+    if (house == null) return 'Casa não encontrada.';
+    _coverBytes.remove(houseId);
+    database.replaceHouse(house.copyWith(coverImagePath: '', coverUrl: ''));
+    return null;
+  }
+
+  @override
+  Future<Uint8List?> loadVenueCoverBytes({required String houseId}) async {
+    return _coverBytes[houseId];
+  }
+
+  @override
+  Future<Uint8List?> loadVerticalArt({
+    required String houseId,
+    required String roomId,
+  }) async {
+    final room = database.roomById(roomId);
+    if (room == null || room.houseId != houseId) return null;
+    return _verticalArtBytes[roomId];
   }
 
   Group? _group(String houseId, String groupId) {
@@ -718,4 +960,25 @@ class SessionCheckinRejected extends SessionCheckin {
   const SessionCheckinRejected(this.message);
 
   final String message;
+}
+
+class CheckinRedeemResult {
+  const CheckinRedeemResult(this.status, {this.playerName});
+
+  final CheckinRedeemStatus status;
+  final String? playerName;
+
+  String get message => checkinRedeemMessage(status, playerName: playerName);
+}
+
+class SessionRecapDraft {
+  const SessionRecapDraft({
+    this.elapsedSeconds,
+    this.escaped,
+    this.hasPhoto = false,
+  });
+
+  final int? elapsedSeconds;
+  final bool? escaped;
+  final bool hasPhoto;
 }

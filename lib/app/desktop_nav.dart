@@ -5,8 +5,13 @@ import 'package:scapematch/core/ui/scape_logo.dart';
 
 const scapeTabPaths = ['/', '/perto', '/groups/mine', '/account'];
 
+/// Troca de aba pela URL da barra. `go` substitui a pilha: a partir do
+/// detalhe da sala ou de Achar grupo não recarrega o site na Home.
 void goScapeTab(BuildContext context, int index) {
-  context.go(scapeTabPaths[index]);
+  final path = scapeTabPaths[index];
+  final router = GoRouter.of(context);
+  if (router.state.uri.path == path) return;
+  router.go(path);
 }
 
 /// Menu do site. Nas abas, [selectedIndex] marca a atual. Numa tela
@@ -38,10 +43,7 @@ class ScapeDesktopBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 28),
               child: Row(
                 children: [
-                  ScapeLogo(
-                    height: 36,
-                    onTap: () => onSelected(0),
-                  ),
+                  ScapeLogo(height: 36, onTap: () => onSelected(0)),
                   const SizedBox(width: 28),
                   for (var index = 0; index < scapeTabs.length; index++) ...[
                     if (index > 0) const SizedBox(width: 4),
