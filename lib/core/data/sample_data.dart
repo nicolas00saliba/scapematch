@@ -197,7 +197,8 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     60,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('ninja', 'logo.png')],
+    photoAssets: [_asset('ninja', 'sayonara-karen.jpg')],
+    verticalImagePath: _vertical('ninja-sayonara-karen-vertical.jpg'),
   );
   final yakuza = _room(
     SampleIds.roomCwbCaldeira,
