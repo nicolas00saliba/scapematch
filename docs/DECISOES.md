@@ -18,7 +18,7 @@
 - **Data:** 2026-12-19
 - **Decisão:** cada casa tem `venues.cover_image_path`. O perfil e o cartão sem logo mostram essa capa (asset local ou URL assinada do bucket privado `venue-covers`, caminho `<id>/cover.jpg`). Sem capa, entra a capa institucional: fundo da marca e a logo da casa. Foto de sala nunca vira capa de casa. As 8 parceiras atuais recebem as artes 16:9 aprovadas. No desktop o banner fica ~2,2:1 para o logo da arte não ser cortado; no celular a altura segue 200. O Parceiro ganha a aba Casa com envio, troca, remoção e prévia. Parceiro não-admin só grava nulo, mantém a capa atual ou usa `<id>/cover.jpg`; asset local fica com o admin. A adoção preserva a capa da ficha original.
 - **Motivo:** sem a coluna, o perfil caía na primeira foto de sala (a Minos aparecia com o pôster de outra sala) e o banner ~4:1 cortava o topo dos logos.
-- **Onde está no código:** `supabase/migrations/20261219223000_venue_covers.sql`, `house_listing.dart`, `house_cover.dart`, `house_profile_screen.dart`, `partner_venue_cover_card.dart`.
+- **Onde está no código:** `supabase/migrations/20261219234237_20261219223000_venue_covers.sql`, `house_listing.dart`, `house_cover.dart`, `house_profile_screen.dart`, `partner_venue_cover_card.dart`.
 - **Como trocar depois:** aplicar a migration no remoto antes do app que lê `cover_image_path`. Sem a coluna, a casa abre na capa institucional.
 
 ## O saldo da casa sai das reservas, não da PagBank

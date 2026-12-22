@@ -1,6 +1,6 @@
 -- Bucket avatars, formato da URL e dono da foto.
--- supabase/migrations/20261217220000_profile_avatars.sql
--- supabase/migrations/20261219210000_profile_avatar_grants.sql
+-- supabase/migrations/20261217235300_20261217220000_profile_avatars.sql
+-- supabase/migrations/20261220112939_20261219210000_profile_avatar_grants.sql
 
 \set ON_ERROR_STOP on
 
@@ -56,7 +56,7 @@ begin
     raise exception 'faltam políticas do dono no bucket avatars: %', v_policies;
   end if;
 
-  -- supabase/migrations/20261219210000_profile_avatar_grants.sql
+  -- supabase/migrations/20261220112939_20261219210000_profile_avatar_grants.sql
   if not has_column_privilege('authenticated', 'public.profiles', 'avatar_url', 'select')
      or not has_column_privilege('authenticated', 'public.profiles', 'avatar_url', 'update') then
     raise exception 'authenticated não lê nem grava profiles.avatar_url';
