@@ -3,7 +3,7 @@ import 'package:scapematch/features/auth/data/auth_return_url.dart';
 import 'package:scapematch/features/auth/data/password_recovery.dart';
 
 /// Esquema do app nativo. O mesmo valor vai no AndroidManifest e no Info.plist.
-const googleNativeRedirect = 'dev.scapematch.scapematch://login-callback';
+const googleNativeRedirect = 'br.com.escapematch.app://login-callback';
 
 const googleCancelledMessage = 'Você cancelou a entrada com o Google.';
 

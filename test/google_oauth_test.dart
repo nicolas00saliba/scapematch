@@ -105,7 +105,7 @@ void main() {
       ),
       'https://app.escapematch.com.br/',
     );
-    expect(googleNativeRedirect, 'dev.scapematch.scapematch://login-callback');
+    expect(googleNativeRedirect, 'br.com.escapematch.app://login-callback');
   });
 
   test('conta só do Google pede cadastro; e-mail vinculado não', () {

@@ -13,7 +13,8 @@
     <application
         android:label="EscapeMatch"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -40,7 +41,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data
-                    android:scheme="dev.scapematch.scapematch"
+                    android:scheme="br.com.escapematch.app"
                     android:host="login-callback"/>
             </intent-filter>
         </activity>

@@ -1,5 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:scapematch/features/auth/presentation/google_logo.dart';
+
+/// No iPhone e no iPad nativos o Google fica oculto até existir Sign in with Apple.
+/// Android e web continuam com o botão.
+bool get googleSignInVisible {
+  if (kIsWeb) return true;
+  return defaultTargetPlatform != TargetPlatform.iOS;
+}
 
 /// Botão "Continuar com Google" no padrão de marca: fundo claro ou escuro,
 /// borda de 1px, "G" oficial e altura mínima de 48.
