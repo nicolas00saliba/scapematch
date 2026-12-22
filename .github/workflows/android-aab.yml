@@ -4,6 +4,8 @@
 # ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.
 # On GitHub the keystore file itself comes from ANDROID_KEYSTORE_BASE64 and is
 # written only under RUNNER_TEMP. Nothing here prints a secret.
+# Sentry uses the same secrets and release SHA as deploy-web.yml.
+# SENTRY_DSN_APP is optional: without it the SDK stays inert.
 name: Android AAB
 
 on:
@@ -22,7 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      actions: write
       contents: read
     steps:
       - name: Checkout
@@ -117,9 +118,13 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: flutter build appbundle --release
+          SENTRY_DSN_APP: ${{ secrets.SENTRY_DSN_APP }}
+          SENTRY_RELEASE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release --dart-define=APP_MODE=real $(bash tool/sentry_defines.sh app production)
 
-      - name: Confirm the AAB is not debug-signed
+      - name: Confirm the AAB is release-signed
         run: |
           set -euo pipefail
           AAB="build/app/outputs/bundle/release/app-release.aab"
@@ -127,7 +132,25 @@ jobs:
             echo "::error::O AAB de release não foi gerado."
             exit 1
           fi
-          echo "AAB gerado em ${AAB}."
+          VERIFY_OUT="$(jarsigner -verify "$AAB" 2>&1 || true)"
+          if printf '%s' "$VERIFY_OUT" | grep -Fq 'jar is unsigned'; then
+            echo "::error::O AAB não tem assinatura."
+            exit 1
+          fi
+          if ! printf '%s' "$VERIFY_OUT" | grep -Fq 'jar verified'; then
+            echo "::error::O AAB não tem assinatura válida."
+            exit 1
+          fi
+          CERT_INFO="$(keytool -printcert -jarfile "$AAB" 2>/dev/null || true)"
+          if [ -z "$CERT_INFO" ]; then
+            echo "::error::Não foi possível ler o certificado do AAB."
+            exit 1
+          fi
+          if printf '%s' "$CERT_INFO" | grep -Fq 'CN=Android Debug'; then
+            echo "::error::O AAB está assinado com o certificado de debug do Android."
+            exit 1
+          fi
+          echo "AAB assinado. O certificado não é o de debug."
 
       - name: Upload AAB
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

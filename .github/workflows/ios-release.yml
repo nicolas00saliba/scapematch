@@ -1,6 +1,8 @@
 # Manual iOS build for the player app. Does not publish to the App Store.
 # Always compiles without signing. Builds a signed IPA only when the Apple
 # secrets exist. Never prints certificates, profiles or passwords.
+# Sentry uses the same secrets and release SHA as deploy-web.yml.
+# SENTRY_DSN_APP is optional: without it the SDK stays inert.
 name: iOS release
 
 on:
@@ -19,7 +21,6 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     permissions:
-      actions: write
       contents: read
     steps:
       - name: Checkout
@@ -36,7 +37,12 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS without signing
-        run: flutter build ios --release --no-codesign
+        env:
+          SENTRY_DSN_APP: ${{ secrets.SENTRY_DSN_APP }}
+          SENTRY_RELEASE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign --dart-define=APP_MODE=real $(bash tool/sentry_defines.sh app production)
 
       - name: Check signing secrets
         id: signing
@@ -62,25 +68,50 @@ jobs:
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
           IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
           IOS_KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
+          SENTRY_DSN_APP: ${{ secrets.SENTRY_DSN_APP }}
+          SENTRY_RELEASE: ${{ github.sha }}
         run: |
           set -euo pipefail
           umask 077
           CERT_PATH="${RUNNER_TEMP}/escapematch-ios.p12"
           PROFILE_PATH="${RUNNER_TEMP}/escapematch-ios.mobileprovision"
           KEYCHAIN_PATH="${RUNNER_TEMP}/escapematch-ios.keychain-db"
+          PROFILE_PLIST="${RUNNER_TEMP}/escapematch-ios-profile.plist"
+          EXPORT_PLIST="${RUNNER_TEMP}/escapematch-ios-export.plist"
           printf '%s' "${IOS_CERTIFICATE_BASE64}" | base64 --decode > "${CERT_PATH}"
           printf '%s' "${IOS_PROVISION_PROFILE_BASE64}" | base64 --decode > "${PROFILE_PATH}"
+          ORIGINAL_KEYCHAIN="$(security default-keychain -d user | sed 's/^[[:space:]]*"//;s/"$//')"
+          echo "IOS_ORIGINAL_KEYCHAIN=${ORIGINAL_KEYCHAIN}" >> "${GITHUB_ENV}"
           security create-keychain -p "${IOS_KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
           security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
           security unlock-keychain -p "${IOS_KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
           security import "${CERT_PATH}" -P "${IOS_CERTIFICATE_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "${IOS_KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}" >/dev/null
           security list-keychain -d user -s "${KEYCHAIN_PATH}"
+          security default-keychain -s "${KEYCHAIN_PATH}"
           mkdir -p "${HOME}/Library/MobileDevice/Provisioning Profiles"
-          PROFILE_PLIST="${RUNNER_TEMP}/escapematch-ios-profile.plist"
           security cms -D -i "${PROFILE_PATH}" > "${PROFILE_PLIST}"
           PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print UUID' "${PROFILE_PLIST}")"
+          PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print Name' "${PROFILE_PLIST}")"
+          TEAM_ID="$(/usr/libexec/PlistBuddy -c 'Print TeamIdentifier:0' "${PROFILE_PLIST}")"
+          APP_ID="$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "${PROFILE_PLIST}")"
+          echo "IOS_PROFILE_UUID=${PROFILE_UUID}" >> "${GITHUB_ENV}"
+          if [ "${APP_ID}" != "${TEAM_ID}.br.com.escapematch.app" ]; then
+            echo "::error::O perfil importado não é do bundle br.com.escapematch.app."
+            exit 1
+          fi
+          if /usr/libexec/PlistBuddy -c 'Print ProvisionedDevices' "${PROFILE_PLIST}" >/dev/null 2>&1; then
+            echo "::error::O perfil importado é de desenvolvimento. O IPA da loja exige um perfil App Store."
+            exit 1
+          fi
           cp "${PROFILE_PATH}" "${HOME}/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
-          flutter build ipa --release --export-method app-store
+          IDENTITY="$(security find-identity -v -p codesigning "${KEYCHAIN_PATH}" | awk -F'"' '/Apple Distribution|iPhone Distribution/ {print $2; exit}')"
+          if [ -z "${IDENTITY}" ]; then
+            echo "::error::A keychain temporária não tem certificado Apple Distribution."
+            exit 1
+          fi
+          python3 tool/ios_manual_signing.py "${TEAM_ID}" "${PROFILE_NAME}" "${IDENTITY}" "${EXPORT_PLIST}"
+          flutter build ipa --release --export-options-plist="${EXPORT_PLIST}" --dart-define=APP_MODE=real $(bash tool/sentry_defines.sh app production)
 
       - name: Upload unsigned iOS build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -102,7 +133,18 @@ jobs:
       - name: Remove temporary signing files
         if: always()
         run: |
+          if [ -n "${IOS_ORIGINAL_KEYCHAIN:-}" ]; then
+            security default-keychain -s "${IOS_ORIGINAL_KEYCHAIN}" || true
+          fi
+          if [ -f "${RUNNER_TEMP}/escapematch-ios.keychain-db" ]; then
+            security delete-keychain "${RUNNER_TEMP}/escapematch-ios.keychain-db" || true
+          fi
+          if [ -n "${IOS_PROFILE_UUID:-}" ]; then
+            rm -f "${HOME}/Library/MobileDevice/Provisioning Profiles/${IOS_PROFILE_UUID}.mobileprovision"
+          fi
           rm -f "${RUNNER_TEMP}/escapematch-ios.p12" \
             "${RUNNER_TEMP}/escapematch-ios.mobileprovision" \
             "${RUNNER_TEMP}/escapematch-ios-profile.plist" \
+            "${RUNNER_TEMP}/escapematch-ios-export.plist" \
             "${RUNNER_TEMP}/escapematch-ios.keychain-db"
+          git checkout -- ios/Flutter/Release.xcconfig ios/Runner.xcodeproj/project.pbxproj || true

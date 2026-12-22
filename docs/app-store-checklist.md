@@ -2,7 +2,20 @@
 
 Pedido de 22/12/2026. App do jogador EscapeMatch, conta de organização da ESCAPEMATCH TECNOLOGIA LTDA. Lançamento previsto: 01/02/2027. Bundle id `br.com.escapematch.app` (Runner) e `br.com.escapematch.app.RunnerTests`. Versão `1.0.0+1`.
 
-Nada foi publicado na App Store. O workflow `.github/workflows/ios-release.yml` só compila. IPA assinado só sai quando os segredos existirem.
+Nada foi publicado na App Store. O workflow `.github/workflows/ios-release.yml` só compila. IPA assinado só sai quando os segredos existirem. Os builds de release passam `--dart-define=APP_MODE=real` e os defines de `tool/sentry_defines.sh app production`. O DSN vem do segredo `SENTRY_DSN_APP` e o release é o SHA do commit, como em `deploy-web.yml`. Sem DSN o SDK fica inerte. O valor não entra no log.
+
+## Assinatura manual do IPA
+
+O repositório não guarda `DEVELOPMENT_TEAM`, certificado nem perfil. O job lê o time, o nome e o bundle do perfil importado. O perfil precisa ser de App Store, sem `ProvisionedDevices`, e o `application-identifier` precisa ser `<TEAM>.br.com.escapematch.app`. O certificado no `.p12` precisa ser Apple Distribution (ou o nome antigo iPhone Distribution) e estar no mesmo time do perfil.
+
+Ainda depende da conta Apple, e o workflow não inventa esses valores:
+
+1. Team ID da conta de organização.
+2. Certificado Apple Distribution exportado em `.p12`, com a senha.
+3. Perfil de provisionamento App Store para `br.com.escapematch.app`.
+4. Os segredos `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64` e `IOS_KEYCHAIN_PASSWORD`.
+
+O projeto Xcode continua em assinatura automática e identidade `iPhone Developer` para o desenvolvimento local. No job assinado, o workflow grava time, estilo manual, identidade e perfil só no runner, gera o `ExportOptions` a partir do perfil e restaura os arquivos na limpeza. Esse IPA assinado não foi gerado neste preparo: os segredos não existem aqui e o runner é Linux.
 
 O Supabase remoto `eujlhicairvksvmssruz` não muda neste preparo. Antes de lançar, incluir exatamente `br.com.escapematch.app://login-callback` em Authentication > URL Configuration > Redirect URLs.
 
@@ -50,7 +63,7 @@ Terceiros: Supabase, PagBank, OpenStreetMap, Have I Been Pwned, Sentry quando o 
 ## Pendências fora do código
 
 1. Conta Apple Developer de organização, app no App Store Connect, bundle id `br.com.escapematch.app`.
-2. Certificado, perfil de provisionamento e os segredos `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`, `IOS_KEYCHAIN_PASSWORD`. Não gerar nem gravar isso no repositório público.
+2. Certificado Apple Distribution, perfil App Store e os segredos da seção de assinatura manual. Não gerar nem gravar isso no repositório público.
 3. Sign in with Apple, se o Google voltar ao iOS.
 4. Conta de revisor com e-mail e senha. A senha fica só no App Store Connect.
 5. URL de privacidade `https://escapematch.com.br/privacidade` e exclusão `https://escapematch.com.br/excluir-conta`, depois de o site estar no ar.
