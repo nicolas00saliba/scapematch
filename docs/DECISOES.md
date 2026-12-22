@@ -1,5 +1,26 @@
 # Decisões provisórias
 
+## Fotos oficiais da Synapse
+- **Data:** 2026-12-20
+- **Decisão:** a capa da Synapse passa a ser a foto real da recepção, recortada em 16:9 no mesmo `assets/images/venues/synapse-cover.jpg`, com o letreiro SYNAPSE inteiro. As seis salas usam os banners oficiais 1114×800. Gama Lab, M4tr1x e Teerrifier trocam o arquivo no caminho que o banco já lê. Box Relíquias do Infinito, Experimento e Sequestro ganham arquivo novo. A moldura mostra o banner inteiro (`BoxFit.contain` sobre preto), porque o letreiro fica na borda e o `cover` cortaria o nome no card, na capa larga e no detalhe do grupo. Um `*-wide.jpg` no padrão do Acerto ainda seria cortado nessas molduras. As verticais atuais ficam: o banner horizontal não vira faixa 9:16 sem cortar letreiro, reduzir a arte ou abrir barra.
+- **Motivo:** o Edson mandou a recepção original e os banners das salas. Três salas ainda mostravam o logo da casa.
+- **Onde está no código:** `assets/images/venues/synapse-cover.jpg`, `assets/demo/parceiros/synapse/`, `room_banner.dart`, `scape_photo.dart`, `sample_data.dart`.
+- **Como trocar depois:** publicar o app. No banco, só Box, Experimento e Sequestro mudam de caminho. O SQL está em `supabase/ops/20261220_synapse_fotos_oficiais.sql` e não foi aplicado.
+
+## Capas de sala: vertical no card, horizontal na moldura
+- **Data:** 2026-12-20
+- **Decisão:** o card de grupo continua lendo `rooms.vertical_image_path`. Billy e Andy passam a usar as artes 720×1280 com o logo original da Minos, nos mesmos arquivos. A moldura horizontal (card da sala, detalhe do grupo, página da sala) usa a foto de `room_photos`. Billy e Andy recebem capas 1920×1080 no mesmo caminho. Acerto de Contas e Operação Rússia ganham capa de celular e, ao lado, `*-wide.jpg` para o desktop, sem coluna nova. Na web, `CappedAssetImage` deixa de pedir tamanho alvo: foto mais larga que 1080 px caía no placeholder.
+- **Motivo:** o pôster vertical na moldura larga cortava letreiro. Operação Rússia apontava para o logo da casa. Acerto já tinha `assets/demo/parceiros/puzzle/acerto.jpg` no banco e no bundle.
+- **Onde está no código:** `assets/demo/parceiros/`, `room_labels.dart`, `capped_decode.dart`, `sample_data.dart`.
+- **Como trocar depois:** Operação Rússia no app real ainda lê `room_photos.storage_path = assets/demo/parceiros/puzzle/logo.png`. Depois do merge, gravar `assets/demo/parceiros/puzzle/operacao-russia.jpg`. Sem migration e sem escrita neste PR.
+
+## Capa própria da casa parceira
+- **Data:** 2026-12-19
+- **Decisão:** cada casa tem `venues.cover_image_path`. O perfil e o cartão sem logo mostram essa capa (asset local ou URL assinada do bucket privado `venue-covers`, caminho `<id>/cover.jpg`). Sem capa, entra a capa institucional: fundo da marca e a logo da casa. Foto de sala nunca vira capa de casa. As 8 parceiras atuais recebem as artes 16:9 aprovadas. No desktop o banner fica ~2,2:1 para o logo da arte não ser cortado; no celular a altura segue 200. O Parceiro ganha a aba Casa com envio, troca, remoção e prévia. Parceiro não-admin só grava nulo, mantém a capa atual ou usa `<id>/cover.jpg`; asset local fica com o admin. A adoção preserva a capa da ficha original.
+- **Motivo:** sem a coluna, o perfil caía na primeira foto de sala (a Minos aparecia com o pôster de outra sala) e o banner ~4:1 cortava o topo dos logos.
+- **Onde está no código:** `supabase/migrations/20261219223000_venue_covers.sql`, `house_listing.dart`, `house_cover.dart`, `house_profile_screen.dart`, `partner_venue_cover_card.dart`.
+- **Como trocar depois:** aplicar a migration no remoto antes do app que lê `cover_image_path`. Sem a coluna, a casa abre na capa institucional.
+
 ## O saldo da casa sai das reservas, não da PagBank
 
 - **Data:** 2026-12-08

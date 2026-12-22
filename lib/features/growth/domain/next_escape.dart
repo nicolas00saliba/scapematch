@@ -1,4 +1,5 @@
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/scape_points/domain/passport_book.dart';
@@ -11,6 +12,7 @@ class NextEscapeRoom {
     required this.houseName,
     required this.priceCents,
     required this.coverAsset,
+    this.coverUrl = '',
   });
 
   final String roomId;
@@ -18,6 +20,9 @@ class NextEscapeRoom {
   final String houseName;
   final int priceCents;
   final String coverAsset;
+
+  /// Foto que a casa subiu. Vazio quando a sala só tem arquivo local.
+  final String coverUrl;
 }
 
 /// Salas já jogadas de verdade: carimbo do passaporte, presença confirmada
@@ -73,7 +78,8 @@ List<NextEscapeRoom> nextEscapeRooms({
         name: room.name,
         houseName: listing.houseName,
         priceCents: room.priceCents,
-        coverAsset: room.photoAssets.isEmpty ? '' : room.photoAssets.first,
+        coverAsset: roomLandscapeAsset(roomCoverAsset(room)),
+        coverUrl: roomCoverUrl(room),
       ),
     );
     if (picks.length == cap) break;

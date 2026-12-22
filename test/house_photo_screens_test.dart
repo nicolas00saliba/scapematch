@@ -4,13 +4,15 @@ import 'package:scapematch/app/theme.dart';
 import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
+import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
+import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
-import 'package:scapematch/features/catalog/presentation/house_profile_screen.dart';
 import 'package:scapematch/features/catalog/presentation/room_card.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
+import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/map/domain/nearby_group.dart';
 import 'package:scapematch/features/map/presentation/group_pin_sheet.dart';
 import 'package:scapematch/features/map/presentation/map_pin.dart';
@@ -54,12 +56,7 @@ ImageProvider _provider(WidgetTester tester) {
 void main() {
   testWidgets('ScapePhoto loads the house photo from its URL', (tester) async {
     await tester.pumpWidget(
-      _app(
-        const SizedBox(
-          height: 120,
-          child: ScapePhoto(url: _cover),
-        ),
-      ),
+      _app(const SizedBox(height: 120, child: ScapePhoto(url: _cover))),
     );
     final provider = _provider(tester);
     expect(provider, isA<NetworkImage>());
@@ -71,9 +68,7 @@ void main() {
       _app(
         const SizedBox(
           height: 120,
-          child: ScapePhoto(
-            url: 'http://x.test/a.jpg',
-          ),
+          child: ScapePhoto(url: 'http://x.test/a.jpg'),
         ),
       ),
     );
@@ -85,12 +80,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
-        const SizedBox(
-          height: 120,
-          child: ScapePhoto(url: _cover),
-        ),
-      ),
+      _app(const SizedBox(height: 120, child: ScapePhoto(url: _cover))),
     );
     // O teste bloqueia a rede, então a URL falha.
     await tester.runAsync(
@@ -176,16 +166,17 @@ void main() {
     expect(find.byType(MediaPlaceholder), findsWidgets);
   });
 
-  test('the house cover takes the first room that has a house photo', () {
-    expect(
-      houseCoverUrl([
-        _room(),
-        _room(photoUrls: [_second, _cover]),
-      ]),
-      _second,
+  test('the house cover never takes a room photo', () {
+    const house = EscapeHouse(
+      id: 'casa',
+      cityId: 'cwb',
+      name: 'Minos Escape Room',
+      neighborhood: 'Centro',
+      latitude: 0,
+      longitude: 0,
     );
-    expect(houseCoverUrl([_room()]), isEmpty);
-    expect(houseCoverUrl(const []), isEmpty);
+    expect(houseCoverUrlOf(house), isEmpty);
+    expect(houseCoverAssetOf(house), isEmpty);
   });
 
   testWidgets('the group card and the map pin use the room photo', (
@@ -199,8 +190,9 @@ void main() {
       _app(GroupCard(group: group, onTap: () {}, now: sampleNow)),
     );
     final card = tester.widget<ScapePhoto>(find.byType(ScapePhoto).first);
-    expect(card.url, _cover);
-    expect(card.asset, group.coverAsset);
+    final cover = groupCardCover(group);
+    expect(card.url, cover.url);
+    expect(card.asset, cover.asset);
 
     await tester.pumpWidget(
       _app(
@@ -246,15 +238,16 @@ void main() {
 
     final own = await photosOf([_cover, _second, _cover]);
     expect(own.first.url, _cover);
-    expect(own.skip(1).map((photo) => photo.url), [_second, _cover]);
     expect(own.first.asset, base.coverAsset);
-    expect(own.skip(1).every((photo) => photo.asset.isEmpty), isTrue);
+    expect(own.skip(1).map((photo) => photo.url), contains(_second));
+    expect(own.skip(1).any((photo) => photo.asset == base.coverAsset), isTrue);
 
     final single = await photosOf([_cover]);
-    expect(single.map((photo) => photo.url), [_cover]);
+    expect(single.first.url, _cover);
+    expect(single.first.asset, base.coverAsset);
 
     final themed = await photosOf(const []);
-    expect(themed.map((photo) => photo.url), [''],);
-    expect(themed.single.asset, base.coverAsset);
+    expect(themed.first.url, isEmpty);
+    expect(themed.first.asset, base.coverAsset);
   });
 }

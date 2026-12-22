@@ -1,5 +1,6 @@
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/core/imaging/avatar_url.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
@@ -741,7 +742,10 @@ class SupabaseGroupRepository implements GroupRepository {
         .from('cities')
         .select('id, name, state_code, state_name')
         .inFilter('id', cityIds.toList());
-    final photoUrls = await photos.forRooms(roomIds);
+    final roomPhotos = await photos.forRooms(roomIds);
+    final verticalResolved = await photos.resolvePaths([
+      for (final row in rooms) textOf(row['vertical_image_path']),
+    ]);
     final members = await _memberRows(groupIds);
     final blockedVenues = <String>{
       for (final row in venues)
@@ -753,7 +757,14 @@ class SupabaseGroupRepository implements GroupRepository {
           row['id'] as String: houseFromRow(row),
     };
     final roomById = <String, EscapeRoom>{
-      for (final row in rooms) row['id'] as String: roomFromRow(row),
+      for (final row in rooms)
+        row['id'] as String: roomFromRow(
+          row,
+          verticalImageUrl: resolvedVerticalArt(
+            textOf(row['vertical_image_path']),
+            verticalResolved,
+          ).url,
+        ),
     };
     final cityById = <String, City>{
       for (final row in cities) row['id'] as String: cityFromRow(row),
@@ -771,7 +782,7 @@ class SupabaseGroupRepository implements GroupRepository {
             row,
             house: houses[textOf(row['venue_id'])],
             room: roomById[textOf(row['room_id'])],
-            photoUrls: photoUrls[textOf(row['room_id'])] ?? const [],
+            roomPhotos: roomPhotos[textOf(row['room_id'])] ?? const [],
             city: cityById[textOf(row['city_id'])],
             members: byGroup[row['id'] as String] ?? const [],
           ),
@@ -782,7 +793,7 @@ class SupabaseGroupRepository implements GroupRepository {
     Map<String, dynamic> row, {
     required EscapeHouse? house,
     required EscapeRoom? room,
-    List<String> photoUrls = const [],
+    List<String> roomPhotos = const [],
     required City? city,
     required List<Map<String, dynamic>> members,
   }) {
@@ -792,6 +803,7 @@ class SupabaseGroupRepository implements GroupRepository {
         participantFromRow(member, localUserId: local),
     ];
     final startsAt = dateTimeOf(row['starts_at']) ?? DateTime.now();
+    final photos = groupRoomPhotoFields(roomPhotos, room: room);
     return Group(
       id: row['id'] as String,
       cityId: textOf(row['city_id']),
@@ -825,10 +837,53 @@ class SupabaseGroupRepository implements GroupRepository {
       ),
       streetAddress: house?.streetAddress ?? '',
       houseAcceptsPayment: house?.financeReady ?? true,
-      coverAsset: room == null ? '' : roomCoverAsset(room),
-      photoUrls: photoUrls,
+      coverAsset: photos.coverAsset,
+      photoAssets: photos.photoAssets,
+      photoUrls: photos.photoUrls,
+      photoPaths: photos.photoPaths,
+      verticalImagePath: room?.verticalImagePath ?? '',
+      verticalImageUrl: room?.verticalImageUrl ?? '',
     );
   }
+}
+
+/// Fotos da sala no grupo, no formato de produção.
+///
+/// `room_photos.storage_path` pode ser `assets/demo/parceiros/...` (arquivo
+/// do app) ou um objeto do bucket, que [RoomPhotoUrls] devolve como `https://`.
+({
+  String coverAsset,
+  List<String> photoAssets,
+  List<String> photoUrls,
+  List<String> photoPaths,
+})
+groupRoomPhotoFields(List<String> sources, {EscapeRoom? room}) {
+  final split = splitRoomPhotoSources(sources);
+  final photoPaths = [
+    for (final path in sources)
+      if (path.isNotEmpty) path,
+  ];
+  var cover = '';
+  if (photoPaths.isNotEmpty && !photoPaths.first.startsWith('https://')) {
+    cover = roomLandscapeAsset(photoPaths.first);
+  } else if (photoPaths.isEmpty) {
+    for (final asset in split.photoAssets) {
+      final real = realPhotoAsset(asset);
+      if (real.isNotEmpty) {
+        cover = roomLandscapeAsset(real);
+        break;
+      }
+    }
+  }
+  if (cover.isEmpty && photoPaths.isEmpty && room != null) {
+    cover = roomLandscapeAsset(roomCoverAsset(room));
+  }
+  return (
+    coverAsset: cover,
+    photoAssets: split.photoAssets,
+    photoUrls: split.photoUrls,
+    photoPaths: photoPaths,
+  );
 }
 
 Participant participantFromRow(

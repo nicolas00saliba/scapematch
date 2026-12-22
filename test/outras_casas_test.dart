@@ -89,10 +89,23 @@ void main() {
 
     final hidden = find.byKey(AppKeys.unclaimedCard('cat-sem-link-sp'));
     await tester.scrollUntilVisible(
-      hidden,
+      find.byKey(AppKeys.otherHousesSection),
       400,
       scrollable: verticalScrollable,
     );
+    await tester.pumpAndSettle();
+    if (hidden.hitTestable().evaluate().isEmpty) {
+      final strip = find.descendant(
+        of: find.byKey(AppKeys.carouselFrame('other-houses')),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Scrollable && widget.axis == Axis.horizontal,
+        ),
+      );
+      await tester.drag(strip, const Offset(-280, 0));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(hidden);
+    await tester.pumpAndSettle();
     await tester.tap(hidden);
     await tester.pumpAndSettle();
     expect(find.text('Casa sem página'), findsOneWidget);

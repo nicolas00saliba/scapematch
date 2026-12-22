@@ -10,7 +10,9 @@ import 'package:scapematch/providers/repositories.dart';
 import 'support/pump_app.dart';
 import 'support/sample_clock.dart';
 
-const _photo = 'assets/demo/parceiros/ninja/missao-ninja.jpg';
+const _photo =
+    'assets/demo/parceiros/verticais/ninja-missao-ninja-vertical.jpg';
+const _cardPhoto = 'assets/demo/parceiros/ninja/missao-ninja-horizontal.jpg';
 
 void main() {
   _roomHouseGallery();
@@ -120,10 +122,9 @@ void _roomHouseGallery() {
       of: find.byKey(AppKeys.groupRoomGallery),
       matching: find.byType(ScapePhoto),
     );
-    expect(
-      [for (final photo in tester.widgetList<ScapePhoto>(gallery)) photo.url],
-      [_urlA, _urlB],
-    );
+    final shots = tester.widgetList<ScapePhoto>(gallery).toList();
+    expect([for (final photo in shots) photo.url], [_urlA, _urlB, '']);
+    expect([for (final photo in shots) photo.asset], ['', '', _cardPhoto]);
     expect(tester.takeException(), isNull);
   });
 }

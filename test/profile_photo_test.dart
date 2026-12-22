@@ -20,24 +20,31 @@ import 'package:scapematch/providers/repositories.dart';
 import 'support/pump_app.dart';
 
 void main() {
-  test('a tiny png becomes a jpeg under the limit', () {
+  test('a tiny png becomes a jpeg 512 under the limit', () async {
     final png = Uint8List.fromList(
       img.encodePng(img.Image(width: 8, height: 8)),
     );
-    final jpeg = prepareProfilePhoto(png);
-    expect(jpeg.length, lessThan(profilePhotoMaxBytes));
+    final jpeg = await prepareProfilePhoto(
+      png,
+      detectFaces: (_) async => const [],
+    );
+    expect(jpeg.length, lessThan(profilePhotoTargetBytes));
     expect(jpeg[0], 0xFF);
     expect(jpeg[1], 0xD8);
+    final decoded = img.decodeJpg(jpeg);
+    expect(decoded, isNotNull);
+    expect(decoded!.width, 512);
+    expect(decoded.height, 512);
   });
 
-  test('text is not a profile photo', () {
-    expect(
-      () => prepareProfilePhoto(Uint8List.fromList('não é foto'.codeUnits)),
+  test('text is not a profile photo', () async {
+    await expectLater(
+      prepareProfilePhoto(Uint8List.fromList('não é foto'.codeUnits)),
       throwsA(
         isA<ProfilePhotoException>().having(
           (error) => error.message,
           'message',
-          contains('JPG'),
+          contains('abrir'),
         ),
       ),
     );

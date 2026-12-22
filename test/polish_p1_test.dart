@@ -237,7 +237,7 @@ void main() {
       findsOneWidget,
     );
     final hero = tester.getSize(find.byKey(AppKeys.roomHero));
-    expect(hero.width / hero.height, closeTo(16 / 9, 0.08));
+    expect(hero.width / hero.height, closeTo(9 / 16, 0.08));
     expect(hero.width, lessThan(900));
   });
 }

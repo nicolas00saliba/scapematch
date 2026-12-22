@@ -13,7 +13,7 @@ const partnerVenueColumns =
     'id, owner_id, city_id, name, neighborhood, street_address, '
     'address_number, postal_code, latitude, longitude, document_kind, '
     'category, badge, invite_id, status, reviewed_by, reviewed_at, created_at, '
-    'receives_payments';
+    'receives_payments, logo_asset, logo_on_dark, cover_image_path';
 
 /// Mensagem quando a conta passa de 10 códigos errados na última hora.
 const partnerInviteTooManyAttempts =

@@ -1,17 +1,24 @@
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
+import 'package:scapematch/core/imaging/avatar_crop.dart';
+import 'package:scapematch/core/imaging/face_box.dart';
+import 'package:scapematch/core/imaging/face_detect.dart';
+import 'package:scapematch/features/account/data/profile_photo_decode.dart';
 
 /// Teto do arquivo enviado ao bucket `avatars`.
 const profilePhotoMaxBytes = 5 * 1024 * 1024;
 
-/// Acima disto nem tentamos decodificar.
-const profilePhotoInputCap = 20 * 1024 * 1024;
+/// Teto do arquivo bruto escolhido. A foto comum de celular cabe aqui.
+const profilePhotoInputCap = 25 * 1024 * 1024;
 
-/// Maior lado da foto salva.
-const profilePhotoMaxSide = 1600;
+/// Lado do JPEG gravado em `{uid}/avatar.jpg`.
+const profilePhotoSide = 512;
 
-/// Foto que não é JPG, PNG ou WebP, ou que não cabe depois de comprimir.
+/// Alvo do JPEG depois do recorte. Sempre bem abaixo do teto do bucket.
+const profilePhotoTargetBytes = 280 * 1024;
+
+/// Foto que o app não conseguiu abrir ou adaptar.
 class ProfilePhotoException implements Exception {
   const ProfilePhotoException(this.message);
 
@@ -21,82 +28,67 @@ class ProfilePhotoException implements Exception {
   String toString() => message;
 }
 
-/// JPG, PNG ou WebP pelos primeiros bytes. O resto é recusado.
-bool looksLikeProfilePhoto(Uint8List bytes) {
-  if (bytes.length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8) return true;
-  if (bytes.length >= 8 &&
-      bytes[0] == 0x89 &&
-      bytes[1] == 0x50 &&
-      bytes[2] == 0x4E &&
-      bytes[3] == 0x47) {
-    return true;
-  }
-  if (bytes.length >= 12 &&
-      bytes[0] == 0x52 &&
-      bytes[1] == 0x49 &&
-      bytes[2] == 0x46 &&
-      bytes[3] == 0x46 &&
-      bytes[8] == 0x57 &&
-      bytes[9] == 0x45 &&
-      bytes[10] == 0x42 &&
-      bytes[11] == 0x50) {
-    return true;
-  }
-  return false;
-}
-
-/// Redimensiona e devolve JPEG sem EXIF, no máximo [profilePhotoMaxBytes].
-Uint8List prepareProfilePhoto(Uint8List bytes) {
-  if (bytes.isEmpty || !looksLikeProfilePhoto(bytes)) {
+/// Abre a foto, enquadra o rosto e devolve JPEG 512×512 sem EXIF.
+Future<Uint8List> prepareProfilePhoto(
+  Uint8List bytes, {
+  Future<List<FaceBox>> Function(img.Image image)? detectFaces,
+}) async {
+  if (bytes.isEmpty) {
     throw const ProfilePhotoException(
-      'Use uma foto JPG, PNG ou WebP.',
+      'Não consegui ler esta foto. Tente outra.',
     );
   }
   if (bytes.length > profilePhotoInputCap) {
     throw const ProfilePhotoException(
-      'Esta foto é grande demais. Escolha uma de até 5 MB.',
+      'Esta foto passa de 25 MB. Escolha um arquivo menor.',
     );
   }
-  final decoded = img.decodeImage(bytes);
-  if (decoded == null) {
+  final decoded = await decodeProfileImage(bytes);
+  if (decoded == null || decoded.width < 1 || decoded.height < 1) {
     throw const ProfilePhotoException(
-      'Não consegui abrir esta foto. Tente uma foto JPG, PNG ou WebP.',
+      'Não consegui abrir esta foto. Tente outra imagem.',
     );
   }
   final oriented = img.bakeOrientation(decoded);
-  var side = profilePhotoMaxSide;
-  var quality = 85;
-  Uint8List? jpeg;
-  while (side >= 320 && quality >= 50) {
-    final fitted = _fit(oriented, side);
-    jpeg = Uint8List.fromList(img.encodeJpg(fitted, quality: quality));
-    if (jpeg.length <= profilePhotoMaxBytes) return jpeg;
-    if (quality > 60) {
-      quality -= 10;
-    } else {
-      side = (side * 0.75).round();
-      quality = 80;
-    }
+  List<FaceBox> faces = const [];
+  try {
+    faces = await (detectFaces ?? detectProfileFaces)(oriented);
+  } on Object {
+    faces = const [];
   }
-  if (jpeg != null && jpeg.length <= profilePhotoMaxBytes) return jpeg;
-  throw const ProfilePhotoException(
-    'Esta foto é grande demais. Escolha uma de até 5 MB.',
+  final crop = avatarCropRect(
+    width: oriented.width,
+    height: oriented.height,
+    faces: faces,
   );
+  final square = img.copyCrop(
+    oriented,
+    x: crop.left,
+    y: crop.top,
+    width: crop.side,
+    height: crop.side,
+  );
+  final sized = square.width == profilePhotoSide
+      ? square
+      : img.copyResize(
+          square,
+          width: profilePhotoSide,
+          height: profilePhotoSide,
+          interpolation: img.Interpolation.average,
+        );
+  sized.exif = img.ExifData();
+  return _jpegUnder(sized);
 }
 
-img.Image _fit(img.Image source, int maxSide) {
-  final longest = source.width > source.height ? source.width : source.height;
-  if (longest <= maxSide) return source;
-  if (source.width >= source.height) {
-    return img.copyResize(
-      source,
-      width: maxSide,
-      interpolation: img.Interpolation.linear,
-    );
+Uint8List _jpegUnder(img.Image image) {
+  var quality = 86;
+  var jpeg = Uint8List.fromList(img.encodeJpg(image, quality: quality));
+  while (jpeg.length > profilePhotoTargetBytes && quality > 58) {
+    quality -= 8;
+    jpeg = Uint8List.fromList(img.encodeJpg(image, quality: quality));
   }
-  return img.copyResize(
-    source,
-    height: maxSide,
-    interpolation: img.Interpolation.linear,
+  if (jpeg.length <= profilePhotoMaxBytes) return jpeg;
+  throw const ProfilePhotoException(
+    'Não consegui adaptar esta foto. Tente outra.',
   );
 }

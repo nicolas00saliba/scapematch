@@ -64,6 +64,24 @@ class RoomPhotoUrls {
   /// ainda tenha tempo de validade (foto que não carregou, URL perdida).
   void clearCache() => _signed.clear();
 
+  /// Resolve caminhos `assets/...` e objetos do bucket, no mesmo mecanismo
+  /// das fotos da sala. Falha de rede devolve o que já estava em cache.
+  Future<Map<String, String>> resolvePaths(Iterable<String> paths) async {
+    final unique = <String>{
+      for (final path in paths)
+        if (path.isNotEmpty) path,
+    };
+    if (unique.isEmpty) return const {};
+    try {
+      return await _urlsFor(unique);
+    } on Object {
+      return {
+        for (final path in unique)
+          if (path.startsWith('assets/')) path: path,
+      };
+    }
+  }
+
   /// URLs por sala, na ordem de exibição. A primeira é a capa. Sala sem foto,
   /// ou qualquer erro de rede ou de permissão, fica sem entrada.
   Future<Map<String, List<String>>> forRooms(Iterable<String> roomIds) async {
@@ -189,3 +207,38 @@ class _PhotoRow {
 String _text(Object? value) => value is String ? value : '';
 
 int _int(Object? value) => value is num ? value.toInt() : 0;
+
+/// Separa o que [RoomPhotoUrls.forRooms] devolve.
+///
+/// Caminho `assets/` é arquivo do app. O restante é URL assinada da casa.
+({List<String> photoAssets, List<String> photoUrls}) splitRoomPhotoSources(
+  Iterable<String> paths,
+) {
+  final photoAssets = <String>[];
+  final photoUrls = <String>[];
+  for (final path in paths) {
+    if (path.isEmpty) continue;
+    if (path.startsWith('assets/')) {
+      photoAssets.add(path);
+    } else {
+      photoUrls.add(path);
+    }
+  }
+  return (photoAssets: photoAssets, photoUrls: photoUrls);
+}
+
+/// Arte vertical já resolvida: asset local ou URL assinada.
+({String path, String asset, String url}) resolvedVerticalArt(
+  String path,
+  Map<String, String> resolved,
+) {
+  if (path.isEmpty) return (path: '', asset: '', url: '');
+  if (path.startsWith('assets/')) {
+    return (path: path, asset: path, url: '');
+  }
+  final url = resolved[path] ?? '';
+  if (url.startsWith('assets/')) {
+    return (path: path, asset: url, url: '');
+  }
+  return (path: path, asset: '', url: url);
+}

@@ -2,10 +2,12 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   handleHouseReferralMail,
   publicReferralText,
+  referralContactEmail,
   referralMailAttemptLimit,
+  type ReferralMailRow,
+  referralMailText,
   referralProgramUrl,
   sendQueuedReferralMail,
-  type ReferralMailRow,
 } from "./house_referral_mail.ts";
 
 type Stored = ReferralMailRow & { status: string; error: string };
@@ -52,7 +54,8 @@ const row = (over: Partial<Stored> = {}): Stored => ({
   id: "mail-1",
   kind: "joined",
   subject: "A casa que você indicou entrou na EscapeMatch",
-  body: "A casa foi aprovada. Documento 12345678901. Chave 123e4567-e89b-12d3-a456-426614174000.",
+  body:
+    "A casa foi aprovada. Documento 12345678901. Chave 123e4567-e89b-12d3-a456-426614174000.",
   to_email: "ana@example.com",
   attempts: 0,
   status: "pending",
@@ -69,12 +72,61 @@ Deno.test("o texto público fica com o final e o link do programa", () => {
   assert(text.includes(referralProgramUrl));
 });
 
+Deno.test("o resumo mensal diz como parar de receber", () => {
+  const text = referralMailText(
+    "monthly",
+    "Este é o resumo do período. Valores e prazos podem mudar.",
+  );
+  assert(text.includes("Para parar de receber este resumo mensal"));
+  assert(text.includes(referralContactEmail));
+  assert(text.includes("responda este e-mail"));
+  assert(text.includes(referralProgramUrl));
+  const joined = referralMailText("joined", "A casa foi aprovada.");
+  assert(!joined.includes("parar de receber"));
+  assert(!joined.includes(referralContactEmail));
+});
+
+Deno.test("o envio do resumo mensal leva a linha de saída", async () => {
+  const store = queue([
+    row({
+      kind: "monthly",
+      subject: "Resumo da sua indicação na EscapeMatch",
+      body: "Este é o resumo do período. Valores e prazos podem mudar.",
+    }),
+  ]);
+  let sent = "";
+  const env = {
+    get(name: string) {
+      if (name === "RESEND_API_KEY") return "re_test";
+      if (name === "CLAIM_MAIL_FROM") {
+        return "EscapeMatch <oi@escapematch.com.br>";
+      }
+      return "";
+    },
+  };
+  const result = await sendQueuedReferralMail({
+    env,
+    fetchFn: (_input, init) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { text?: string };
+      sent = body.text ?? "";
+      return Promise.resolve(new Response("ok", { status: 200 }));
+    },
+    claim: (limit) => store.claim(limit),
+    finish: (id, ok, error) => store.finish(id, ok, error),
+  });
+  assertEquals(result, { claimed: 1, sent: 1, failed: 0 });
+  assert(sent.includes(referralContactEmail));
+  assert(sent.includes("Para parar de receber este resumo mensal"));
+});
+
 Deno.test("o claim em andamento não entrega a mesma linha de novo", async () => {
   const store = queue([row()]);
   const env = {
     get(name: string) {
       if (name === "RESEND_API_KEY") return "re_test";
-      if (name === "CLAIM_MAIL_FROM") return "EscapeMatch <oi@escapematch.com.br>";
+      if (name === "CLAIM_MAIL_FROM") {
+        return "EscapeMatch <oi@escapematch.com.br>";
+      }
       return "";
     },
   };
@@ -101,7 +153,9 @@ Deno.test("falha do provedor marca erro e não conta como enviado", async () => 
   const env = {
     get(name: string) {
       if (name === "RESEND_API_KEY") return "re_test";
-      if (name === "CLAIM_MAIL_FROM") return "EscapeMatch <oi@escapematch.com.br>";
+      if (name === "CLAIM_MAIL_FROM") {
+        return "EscapeMatch <oi@escapematch.com.br>";
+      }
       return "";
     },
   };
@@ -118,7 +172,9 @@ Deno.test("falha do provedor marca erro e não conta como enviado", async () => 
 });
 
 Deno.test("depois do limite o claim não pede outro envio", async () => {
-  const store = queue([row({ attempts: referralMailAttemptLimit, status: "error" })]);
+  const store = queue([
+    row({ attempts: referralMailAttemptLimit, status: "error" }),
+  ]);
   let fetches = 0;
   const result = await sendQueuedReferralMail({
     env: { get: () => "" },

@@ -46,7 +46,7 @@ A pessoa escolhe a sala e o horário, entra num grupo e paga só a própria vaga
 - [Escape room com desconhecidos](https://escapematch.com.br/guia/escape-room-com-desconhecidos): a sessão presencial com gente que você não conhecia.
 - [Escape room para 2 pessoas](https://escapematch.com.br/guia/escape-room-para-2-pessoas): a dupla escolhe a sala. Se faltar gente, o app completa o grupo.
 - [Não tenho ninguém pra jogar escape room](https://escapematch.com.br/guia/nao-tenho-amigos-para-escape-room): sem turma, ainda dá para entrar num grupo e pagar só a sua vaga.
-- [Escape room em grupo em Curitiba](https://escapematch.com.br/guia/escape-room-em-grupo-curitiba): como o grupo se forma em Curitiba. O site não lista casas nem preço.
+- [Escape room em grupo em Curitiba](https://escapematch.com.br/guia/escape-room-em-grupo-curitiba): como o grupo se forma em Curitiba. O site não lista casas.
 - [Primeira vez em escape room](https://escapematch.com.br/guia/primeira-vez-em-escape-room): a casa conduz a sessão. Não precisa ter jogado antes.
 - [Guias](https://escapematch.com.br/guia): índice dos recortes: sozinho, dupla, sem turma e primeira vez.
 - [Como funciona](https://escapematch.com.br/como-funciona): como o grupo se forma, como a vaga é reservada e paga no app, e quando o jogo confirma.
@@ -57,7 +57,7 @@ A pessoa escolhe a sala e o horário, entra num grupo e paga só a própria vaga
 - [Ajuda](https://escapematch.com.br/ajuda): perguntas frequentes.
 - [Para casas](https://escapematch.com.br/para-casas): casas parceiras e preços.
 - [Sobre a EscapeMatch](https://escapematch.com.br/sobre): a marca, o app para achar grupo e jogar escape room sozinho no Brasil, e a diferença para modos de jogo de tiro com nome parecido.
-- [Escape room em Curitiba](https://escapematch.com.br/escape-room-curitiba): achar grupo, reservar, avaliações e ranking de tempo.
+- [Escape room em Curitiba](https://escapematch.com.br/escape-room-curitiba): achar grupo, reservar, preço por pessoa, avaliações e ranking de tempo.
 - [Contato](https://escapematch.com.br/contato): e-mail de contato e links do app e do Parceiro.
 
 Texto completo: https://escapematch.com.br/llms-full.txt

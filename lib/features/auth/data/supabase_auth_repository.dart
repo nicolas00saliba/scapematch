@@ -1,5 +1,6 @@
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/core/imaging/avatar_url.dart';
+import 'package:scapematch/features/account/data/profile_avatar_store.dart';
 import 'package:scapematch/features/account/domain/current_user.dart';
 import 'package:scapematch/core/device/install_id.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
@@ -16,21 +17,35 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Conta real. O perfil nasce no gatilho `handle_new_user`.
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._client);
+  SupabaseAuthRepository(this._client, {ProfileAvatarStore? avatars})
+    : _avatars = avatars ?? profileAvatarStore;
 
   final SupabaseClient _client;
+  final ProfileAvatarStore _avatars;
   CurrentUser? _profile;
+  var _profileConfirmed = false;
+  var _epoch = 0;
+
+  @override
+  bool get profileConfirmed => _profileConfirmed;
+
+  @override
+  Future<void> prepare() => _avatars.load();
 
   @override
   CurrentUser? get signedInUser {
     final user = _client.auth.currentUser;
     if (user == null) {
       _profile = null;
+      _profileConfirmed = false;
       return null;
     }
     final cached = _profile;
     if (cached != null && cached.id == user.id) return cached;
-    return _profile = currentUserFromAuth(user);
+    if (cached != null && cached.id != user.id) {
+      _profileConfirmed = false;
+    }
+    return _profile = _withCachedAvatar(currentUserFromAuth(user));
   }
 
   @override
@@ -38,16 +53,20 @@ class SupabaseAuthRepository implements AuthRepository {
     final user = _client.auth.currentUser;
     if (user == null) {
       _profile = null;
+      _profileConfirmed = false;
       return;
     }
+    final epoch = _epoch;
+    final userId = user.id;
     try {
       final row = await _client
           .from('profiles')
           .select('display_name, birth_date, username, avatar_url')
           .eq('id', user.id)
           .maybeSingle();
+      if (!_stillCurrent(epoch, userId)) return;
       if (row == null) {
-        _profile = currentUserFromAuth(user);
+        _keepLoadedOrAuth(user);
         return;
       }
       final birth = row['birth_date'];
@@ -56,6 +75,7 @@ class SupabaseAuthRepository implements AuthRepository {
       final profileBirth = birth == null
           ? null
           : DateTime.parse(birth.toString());
+      final avatarUrl = _avatarUrl(row['avatar_url']);
       _profile = CurrentUser(
         id: user.id,
         displayName: (row['display_name'] as String?)?.trim().isNotEmpty == true
@@ -67,11 +87,31 @@ class SupabaseAuthRepository implements AuthRepository {
         googleProfilePending:
             googleOnlyUser(user) &&
             (profileBirth == null || fromAuth.birthDate == null),
-        avatarUrl: _avatarUrl(row['avatar_url']),
+        avatarUrl: avatarUrl,
       );
+      _profileConfirmed = true;
+      await _avatars.remember(user.id, avatarUrl);
     } on Object {
-      _profile = currentUserFromAuth(user);
+      if (!_stillCurrent(epoch, userId)) return;
+      _keepLoadedOrAuth(user);
     }
+  }
+
+  bool _stillCurrent(int epoch, String userId) {
+    if (epoch != _epoch) return false;
+    return _client.auth.currentUser?.id == userId;
+  }
+
+  void _keepLoadedOrAuth(User user) {
+    final cached = _profile;
+    if (cached != null && cached.id == user.id) return;
+    _profile = _withCachedAvatar(currentUserFromAuth(user));
+  }
+
+  CurrentUser _withCachedAvatar(CurrentUser user) {
+    final cached = _avatars.urlFor(user.id);
+    if (cached == null) return user;
+    return user.copyWith(avatarUrl: cached);
   }
 
   @override
@@ -335,11 +375,15 @@ class SupabaseAuthRepository implements AuthRepository {
     final user = _client.auth.currentUser;
     if (user == null) return 'Entre na conta para trocar a foto.';
     final clean = url?.trim();
+    _epoch += 1;
     try {
       await _client
           .from('profiles')
           .update({'avatar_url': clean == null || clean.isEmpty ? null : clean})
           .eq('id', user.id);
+      if (clean == null || clean.isEmpty) {
+        await _avatars.clear(user.id);
+      }
       await refresh();
       return null;
     } on Object catch (error) {
@@ -352,7 +396,13 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    final userId = _client.auth.currentUser?.id ?? _profile?.id;
+    _epoch += 1;
     _profile = null;
+    _profileConfirmed = false;
+    if (userId != null) {
+      await _avatars.clear(userId);
+    }
     await _client.auth.signOut();
   }
 

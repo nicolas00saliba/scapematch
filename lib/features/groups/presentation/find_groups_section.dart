@@ -19,6 +19,7 @@ import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/home_grid_slots.dart';
 import 'package:scapematch/features/groups/presentation/invite_sheet.dart';
 import 'package:scapematch/features/groups/presentation/selected_game_type_controller.dart';
+import 'package:scapematch/features/home/presentation/home_search_results.dart';
 import 'package:scapematch/features/social/domain/social_models.dart';
 import 'package:scapematch/features/social/domain/social_rules.dart';
 import 'package:scapematch/features/social/presentation/social_providers.dart';
@@ -81,7 +82,19 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
         ],
         KeyedSubtree(
           key: AppKeys.groupResults,
-          child: _list(context, ref, cityName, query, gameTypeId, groups),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (query.trim().isNotEmpty)
+                HomeSearchResults(
+                  query: query,
+                  cityName: cityName,
+                  gameTypeId: gameTypeId,
+                ),
+              _list(context, ref, cityName, query, gameTypeId, groups),
+            ],
+          ),
         ),
       ],
     );
@@ -271,6 +284,10 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
             : visible;
         if (shown.isEmpty && (text.isNotEmpty || !desktop)) {
           if (!desktop && text.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          // Com texto, o vazio junta casa, sala e grupo em [HomeSearchResults].
+          if (text.isNotEmpty) {
             return const SizedBox.shrink();
           }
           return InlineNotice(

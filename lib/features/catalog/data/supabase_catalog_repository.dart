@@ -1,6 +1,7 @@
 import 'package:scapematch/core/supabase/row_values.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/data/room_photo_urls.dart';
+import 'package:scapematch/features/catalog/data/venue_cover_urls.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/feature_order.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
@@ -21,25 +22,32 @@ const venueVitrineColumns =
     'id, city_id, name, neighborhood, street_address, address_number, '
     'postal_code, latitude, longitude, category, badge, status, created_at, '
     'receives_payments, featured_rank, finance_ready, is_partner, '
-    'logo_asset, logo_on_dark';
+    'logo_asset, logo_on_dark, cover_image_path';
 
 const roomColumns =
     'id, venue_id, name, theme, category, game_type, capacity, '
     'minimum_players, duration_minutes, difficulty, price_cents, '
-    'cancel_window_minutes, accent, featured_rank';
+    'cancel_window_minutes, accent, featured_rank, vertical_image_path';
 
 const sessionColumns = 'id, room_id, starts_at, availability, cancelled_at';
 
 /// Casas aprovadas, salas e sessões. A casa de exemplo só aparece se o
 /// seed da EscapeMatch Demo estiver no banco.
 class SupabaseCatalogRepository implements CatalogRepository {
-  SupabaseCatalogRepository(this._client, {RoomPhotoUrls? photos})
-    : _photos = photos ?? RoomPhotoUrls.fromClient(_client);
+  SupabaseCatalogRepository(
+    this._client, {
+    RoomPhotoUrls? photos,
+    VenueCoverUrls? covers,
+  }) : _photos = photos ?? RoomPhotoUrls.fromClient(_client),
+       _covers = covers ?? VenueCoverUrls.fromClient(_client);
 
   final SupabaseClient _client;
 
   /// Fotos que as casas subiram. Falha aqui não derruba o catálogo.
   final RoomPhotoUrls _photos;
+
+  /// Capas que as casas subiram ao Storage.
+  final VenueCoverUrls _covers;
 
   @override
   Future<List<EscapeHouse>> listHousesByCity(String cityId) async {
@@ -242,25 +250,43 @@ class SupabaseCatalogRepository implements CatalogRepository {
               .inFilter('room_id', roomIds.toList())
               .isFilter('cancelled_at', null);
     final photoUrls = await _photos.forRooms(roomIds);
-    final built = [
+    final verticalResolved = await _photos.resolvePaths([
+      for (final row in rooms) textOf(row['vertical_image_path']),
+    ]);
+    final built = <EscapeRoom>[
       for (final row in rooms)
         roomFromRow(
           row,
-          photoUrls: [
-            for (final url in photoUrls[row['id'] as String] ?? const <String>[])
-              if (!url.startsWith('assets/')) url,
-          ],
-          photoAssets: [
-            for (final url in photoUrls[row['id'] as String] ?? const <String>[])
-              if (url.startsWith('assets/')) url,
-          ],
+          photoUrls: splitRoomPhotoSources(
+            photoUrls[row['id'] as String] ?? const <String>[],
+          ).photoUrls,
+          photoAssets: splitRoomPhotoSources(
+            photoUrls[row['id'] as String] ?? const <String>[],
+          ).photoAssets,
+          photoPaths: photoUrls[row['id'] as String] ?? const <String>[],
+          verticalImageUrl: resolvedVerticalArt(
+            textOf(row['vertical_image_path']),
+            verticalResolved,
+          ).url,
         ),
     ];
     final rated = await attachRoomRatings(_client, built);
+    final houses = {
+      for (final row in openVenues) row['id'] as String: houseFromRow(row),
+    };
+    final signedCovers = await _covers.forPaths([
+      for (final house in houses.values)
+        if (house.coverImagePath.isNotEmpty &&
+            !house.coverImagePath.startsWith('assets/'))
+          house.coverImagePath,
+    ]);
     return _CatalogSnap(
       cities: {for (final row in cities) row['id'] as String: cityFromRow(row)},
       houses: {
-        for (final row in openVenues) row['id'] as String: houseFromRow(row),
+        for (final entry in houses.entries)
+          entry.key: entry.value.copyWith(
+            coverUrl: signedCovers[entry.value.coverImagePath] ?? '',
+          ),
       },
       rooms: {for (final room in rated) room.id: room},
       slots: [
@@ -362,6 +388,7 @@ EscapeHouse houseFromRow(Map<String, dynamic> row) {
     featuredRank: optionalRank(row['featured_rank']),
     logoAsset: textOf(row['logo_asset']),
     logoOnDark: row['logo_on_dark'] == true,
+    coverImagePath: textOf(row['cover_image_path']),
   );
 }
 
@@ -369,6 +396,8 @@ EscapeRoom roomFromRow(
   Map<String, dynamic> row, {
   List<String> photoUrls = const [],
   List<String> photoAssets = const [],
+  List<String> photoPaths = const [],
+  String verticalImageUrl = '',
 }) {
   return EscapeRoom(
     id: row['id'] as String,
@@ -393,6 +422,9 @@ EscapeRoom roomFromRow(
     featuredRank: optionalRank(row['featured_rank']),
     photoUrls: photoUrls,
     photoAssets: photoAssets,
+    photoPaths: photoPaths,
+    verticalImagePath: textOf(row['vertical_image_path']),
+    verticalImageUrl: verticalImageUrl,
   );
 }
 

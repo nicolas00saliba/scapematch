@@ -104,29 +104,41 @@ void main() {
     }
   });
 
-  test('a forming house shows a count and the others show a price', () {
-    final db = buildSampleDatabase(now: now);
-    final pins = buildHousePins(
-      houses: db.houses
-          .where((house) => house.cityId == SampleIds.curitiba)
-          .toList(),
-      rooms: db.rooms,
-      groups: db.groups
-          .where((group) => group.cityId == SampleIds.curitiba)
-          .toList(),
-      now: now,
-    );
-    final rua = pins.singleWhere((pin) => pin.house.id == 'cwb-rua-xv');
-    final batel = pins.singleWhere((pin) => pin.house.id == 'cwb-batel');
-    expect(rua.formingCount, 2, reason: 'Sayonara e Yakuza ainda se formam');
-    expect(rua.isForming, isTrue);
-    expect(batel.formingCount, 0);
-    expect(batel.priceCents, isNotNull);
-    expect(
-      formingGroupCount(pins.expand((pin) => pin.groups).toList(), now),
-      greaterThan(1),
-    );
-  });
+  test(
+    'a house with open seats shows a count and a full house shows a price',
+    () {
+      final db = buildSampleDatabase(now: now);
+      final pins = buildHousePins(
+        houses: db.houses
+            .where((house) => house.cityId == SampleIds.curitiba)
+            .toList(),
+        rooms: db.rooms,
+        groups: db.groups
+            .where((group) => group.cityId == SampleIds.curitiba)
+            .toList(),
+        now: now,
+      );
+      final rua = pins.singleWhere((pin) => pin.house.id == 'cwb-rua-xv');
+      final batel = pins.singleWhere((pin) => pin.house.id == 'cwb-batel');
+      expect(
+        rua.formingCount,
+        5,
+        reason: 'Ninja ainda tem grupos com vaga, inclusive confirmados',
+      );
+      expect(rua.isForming, isTrue);
+      expect(
+        batel.formingCount,
+        greaterThan(0),
+        reason: 'Minos tem grupos confirmados com vaga livre',
+      );
+      expect(batel.isForming, isTrue);
+      expect(batel.priceCents, isNotNull);
+      expect(
+        formingGroupCount(pins.expand((pin) => pin.groups).toList(), now),
+        greaterThan(1),
+      );
+    },
+  );
 
   test('nearby pins cluster and distant pins stay apart', () {
     final db = buildSampleDatabase(now: now);
@@ -214,7 +226,9 @@ void main() {
 
     final presence = SampleLivePresence(database: db, clock: FixedClock(now));
     LiveSeat? seat;
-    final open = db.groups.singleWhere((item) => item.id == formingId).openSeats;
+    final open = db.groups
+        .singleWhere((item) => item.id == formingId)
+        .openSeats;
     for (var n = 0; n < open; n++) {
       seat = presence.takeSeat(SampleIds.curitiba);
       expect(seat, isNotNull);
@@ -268,10 +282,10 @@ void main() {
     final before = tester.getSize(circle);
     // As cinco vagas da Puzzle ficam no mesmo endereço. O zoom da cidade
     // empilha os selos; aproximar separa o leque.
-    tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.move(
-      const LatLng(-25.4361328, -49.2749104),
-      16,
-    );
+    tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!
+        .move(const LatLng(-25.4361328, -49.2749104), 16);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.mapPin('grp-curitiba-near-0')));
     await tester.pumpAndSettle();

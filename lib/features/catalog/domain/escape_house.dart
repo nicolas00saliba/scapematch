@@ -14,6 +14,8 @@ class EscapeHouse {
     this.receivesPayments = true,
     this.financeReady = true,
     this.featuredRank,
+    this.coverImagePath = '',
+    this.coverUrl = '',
   });
 
   final String id;
@@ -48,7 +50,20 @@ class EscapeHouse {
   /// Ordem de destaque escolhida no Admin. Nulo fica na ordem comum.
   final int? featuredRank;
 
-  EscapeHouse copyWith({bool? receivesPayments, bool? financeReady}) {
+  /// Capa da casa: asset local (`assets/...`) ou caminho no bucket
+  /// `venue-covers` (`<id>/cover.jpg`). Vazio usa a capa institucional.
+  final String coverImagePath;
+
+  /// URL assinada da capa no Storage. Vazio quando a capa é asset local
+  /// ou quando a casa ainda não tem capa própria.
+  final String coverUrl;
+
+  EscapeHouse copyWith({
+    bool? receivesPayments,
+    bool? financeReady,
+    String? coverImagePath,
+    String? coverUrl,
+  }) {
     return EscapeHouse(
       id: id,
       cityId: cityId,
@@ -63,6 +78,8 @@ class EscapeHouse {
       receivesPayments: receivesPayments ?? this.receivesPayments,
       financeReady: financeReady ?? this.financeReady,
       featuredRank: featuredRank,
+      coverImagePath: coverImagePath ?? this.coverImagePath,
+      coverUrl: coverUrl ?? this.coverUrl,
     );
   }
 }

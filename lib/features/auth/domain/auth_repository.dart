@@ -66,6 +66,13 @@ abstract class AuthRepository {
   /// Relê o perfil depois do login. A implementação em memória não faz nada.
   Future<void> refresh() async {}
 
+  /// Verdadeiro quando o servidor já disse se há foto e usuário.
+  /// A memória de exemplo já nasce confirmada.
+  bool get profileConfirmed => true;
+
+  /// Lê o cache local da foto antes do primeiro quadro, quando houver.
+  Future<void> prepare() async {}
+
   /// Grava a data de nascimento quando o perfil ainda não tem uma.
   /// Respeita `profiles_birth_once`. Nulo quando gravou.
   Future<String?> saveBirthDate({
