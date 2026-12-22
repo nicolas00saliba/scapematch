@@ -133,11 +133,14 @@ jobs:
             exit 1
           fi
           VERIFY_OUT="$(jarsigner -verify "$AAB" 2>&1 || true)"
-          if printf '%s' "$VERIFY_OUT" | grep -Fq 'jar is unsigned'; then
+          # Sem pipe: com pipefail, grep -q fecha cedo e o printf leva SIGPIPE
+          # quando a saída passa do buffer do pipe. Aí um AAB válido falha, e
+          # um AAB ruim pode passar se o texto procurado estiver no começo.
+          if [[ "$VERIFY_OUT" == *'jar is unsigned'* ]]; then
             echo "::error::O AAB não tem assinatura."
             exit 1
           fi
-          if ! printf '%s' "$VERIFY_OUT" | grep -Fq 'jar verified'; then
+          if [[ "$VERIFY_OUT" != *'jar verified'* ]]; then
             echo "::error::O AAB não tem assinatura válida."
             exit 1
           fi
@@ -146,7 +149,7 @@ jobs:
             echo "::error::Não foi possível ler o certificado do AAB."
             exit 1
           fi
-          if printf '%s' "$CERT_INFO" | grep -Fq 'CN=Android Debug'; then
+          if [[ "$CERT_INFO" == *'CN=Android Debug'* ]]; then
             echo "::error::O AAB está assinado com o certificado de debug do Android."
             exit 1
           fi
