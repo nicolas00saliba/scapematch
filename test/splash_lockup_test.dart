@@ -98,8 +98,8 @@ void main() {
       final heldData = await tester.runAsync(
         () => held.toByteData(format: ui.ImageByteFormat.rawRgba),
       );
-      final disc = _pixel(held, heldData!, _viewBox(pinRect, 46, 120));
-      final ring = _pixel(held, heldData, _viewBox(pinRect, 18, 100));
+      final disc = _pixel(held, heldData!, _viewBox(pinRect, 39, 99));
+      final ring = _pixel(held, heldData, _viewBox(pinRect, 17, 99));
       held.dispose();
       expect(_nearWhite(disc), isTrue, reason: '$disc');
       expect(_nearGreen(ring), isTrue, reason: '$ring');

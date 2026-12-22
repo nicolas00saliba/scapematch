@@ -162,7 +162,10 @@ void main() {
     _expectLockupInside(tester);
     final heldPin = tester.getRect(_splashPin(tester));
     final heldWord = tester.getRect(_splashWordmark(tester));
-    expect(heldPin.width / heldPin.height, closeTo(200 / 260, 0.02));
+    expect(
+      heldPin.width / heldPin.height,
+      closeTo(ScapeLogo.markAspectWidth / ScapeLogo.markAspectHeight, 0.02),
+    );
     expect(heldWord.left, greaterThanOrEqualTo(heldPin.right - 1));
     await _saveSplashShot(tester, 'splash-1-logo.png');
 
@@ -200,8 +203,8 @@ void main() {
       path.contains(
         clipLocal(
           Offset(
-            trainingPin.left + trainingPin.width * 195 / 200,
-            trainingPin.top + trainingPin.height * 100 / 260,
+            trainingPin.left + trainingPin.width * 197 / 198,
+            trainingPin.top + trainingPin.height * 100 / 263.546,
           ),
         ),
       ),
@@ -211,8 +214,8 @@ void main() {
       path.contains(
         clipLocal(
           Offset(
-            trainingPin.left + trainingPin.width * 2 / 200,
-            trainingPin.top + trainingPin.height * 100 / 260,
+            trainingPin.left + trainingPin.width * 1 / 198,
+            trainingPin.top + trainingPin.height * 100 / 263.546,
           ),
         ),
       ),
@@ -465,7 +468,10 @@ void main() {
     expect(_splashWordmark(tester), findsOneWidget);
     _expectLockupInside(tester);
     final pin = tester.getRect(_splashPin(tester));
-    expect(pin.width / pin.height, closeTo(200 / 260, 0.02));
+    expect(
+      pin.width / pin.height,
+      closeTo(ScapeLogo.markAspectWidth / ScapeLogo.markAspectHeight, 0.02),
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -589,7 +595,10 @@ void _expectBrandColors(WidgetTester tester) {
     findsOneWidget,
   );
   final pin = tester.widget<ScapePinBox>(_splashPin(tester));
-  expect(pin.width / pin.height, closeTo(200 / 260, 0.001));
+  expect(
+    pin.width / pin.height,
+    closeTo(ScapeLogo.markAspectWidth / ScapeLogo.markAspectHeight, 0.001),
+  );
   expect(pin.assetName, ScapeLogo.markAsset);
   final text = tester.widget<Text>(_splashWordmark(tester));
   final spans = (text.textSpan! as TextSpan).children!.cast<TextSpan>();

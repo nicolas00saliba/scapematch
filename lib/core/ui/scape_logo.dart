@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Marca aprovada em 2026-11-03.
+/// Marca do jogador aprovada em 2026-12-22. O Parceiro segue no pin anterior.
 ///
 /// [ScapeLogoVariant.full] é o símbolo mais o letreiro. Cabe no topo largo
 /// e na introdução. [ScapeLogoVariant.mark] é só o pin, para a barra do
@@ -66,10 +66,28 @@ class ScapeLogo extends StatelessWidget {
   static const markAsset = 'assets/brand/logo_simbolo.svg';
   static const markOnDarkAsset = 'assets/brand/logo_simbolo_claro.svg';
 
+  /// O Parceiro carrega o mesmo caminho pelo pacote. Enquanto isso for
+  /// verdade, ele continua no viewBox e no desenho anteriores.
+  static bool legacyPartnerMark = false;
+
   /// viewBox do símbolo. A largura e a altura do pin usam esta razão:
   /// outra razão estica o disco branco.
-  static const markAspectWidth = 200.0;
-  static const markAspectHeight = 260.0;
+  static double get markAspectWidth => legacyPartnerMark ? 200.0 : 198.0;
+  static double get markAspectHeight => legacyPartnerMark ? 260.0 : 263.546;
+
+  static Future<void> bindMarkForBundle([AssetBundle? bundle]) async {
+    final assets = bundle ?? rootBundle;
+    try {
+      final manifest = await AssetManifest.loadFromAssetBundle(assets);
+      legacyPartnerMark =
+          manifest.getAssetVariants(
+            ScapePinLoader.packagedKey(markAsset),
+          ) !=
+          null;
+    } on Object {
+      legacyPartnerMark = false;
+    }
+  }
 
   /// Folga à direita do letreiro para o texto medido não ser cortado.
   static const wordmarkSlack = 16.0;
@@ -120,7 +138,7 @@ class ScapeLogo extends StatelessWidget {
         gaplessPlayback: true,
       );
     }
-    return SvgPicture(
+    final picture = SvgPicture(
       ScapePinLoader(dark ? markOnDarkAsset : markAsset),
       height: height,
       width: width,
@@ -128,6 +146,7 @@ class ScapeLogo extends StatelessWidget {
       alignment: Alignment.center,
       excludeFromSemantics: true,
     );
+    return picture;
   }
 
   @override
@@ -243,6 +262,9 @@ class _WordmarkTrainClipper extends CustomClipper<Path> {
   static const _tipX = 100.0;
 
   double _leftEdge(double y) {
+    if (!ScapeLogo.legacyPartnerMark) {
+      return _leftEdgeNew(y);
+    }
     final sx = pinWidth / ScapeLogo.markAspectWidth;
     final sy = logoHeight / ScapeLogo.markAspectHeight;
     final yb = sy == 0 ? 0.0 : y / sy;
@@ -261,6 +283,60 @@ class _WordmarkTrainClipper extends CustomClipper<Path> {
       xVb = _neckLeft + (_tipX - _neckLeft) * t;
     }
     return xVb * sx + _tuck;
+  }
+
+  /// Silhueta aprovada em 2026-12-22. O viewBox começa em (10, 10).
+  double _leftEdgeNew(double y) {
+    const vbX = 1.0;
+    const vbY = 1.0;
+    const vbW = 198.0;
+    const vbH = 263.546;
+    final sx = pinWidth / vbW;
+    final sy = logoHeight / vbH;
+    final yb = vbY + (sy == 0 ? 0.0 : y / sy);
+    const cy = 100.001;
+    const radius = 90.0;
+    const tipY = 255.546;
+    if (yb <= cy - radius || yb >= tipY) {
+      return pinWidth;
+    }
+    final double xAbs;
+    if (yb <= cy) {
+      final dy = yb - cy;
+      final rest = radius * radius - dy * dy;
+      final dx = rest <= 0 ? 0.0 : math.sqrt(rest);
+      xAbs = 100.0 - dx;
+    } else {
+      xAbs = _cubicLeftX(yb);
+    }
+    return (xAbs - vbX) * sx + _tuck;
+  }
+
+  /// Lado esquerdo, da cintura até a ponta.
+  static double _cubicLeftX(double y) {
+    const y0 = 100.001;
+    const y1 = 149.177;
+    const y2 = 181.814;
+    const y3 = 255.546;
+    const x0 = 10.0;
+    const x1 = 10.001;
+    const x2 = 50.278;
+    const x3 = 100.0;
+    var low = 0.0;
+    var high = 1.0;
+    for (var i = 0; i < 18; i++) {
+      final t = (low + high) / 2;
+      final u = 1 - t;
+      final yy = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+      if (yy < y) {
+        low = t;
+      } else {
+        high = t;
+      }
+    }
+    final t = (low + high) / 2;
+    final u = 1 - t;
+    return u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
   }
 
   @override
@@ -296,9 +372,8 @@ class _WordmarkTrainClipper extends CustomClipper<Path> {
 /// existe: o SVG não pinta e sobra o letreiro, que é texto. A caixa do pin
 /// continua no [Stack]; o buraco é o desenho que não carregou.
 ///
-/// A chave do pacote vem primeiro para o Parceiro usar o arquivo
-/// compartilhado, mesmo tendo uma cópia em `assets/brand/`. Sem essa chave,
-/// vale a do app, que é o caso do jogador.
+/// O arquivo do próprio app vem primeiro. O Jogador publica o pin novo.
+/// O Parceiro guarda o pin anterior em `assets/brand/` e não herda o novo.
 class ScapePinLoader extends SvgAssetLoader {
   const ScapePinLoader(super.assetName, {super.assetBundle});
 
@@ -310,11 +385,17 @@ class ScapePinLoader extends SvgAssetLoader {
   @override
   Future<ByteData?> prepareMessage(BuildContext? context) async {
     final bundle = _bundle(context);
+    // O arquivo do próprio app ganha. O Jogador publica o pin novo em
+    // assets/brand. O Parceiro guarda o pin anterior no mesmo caminho e
+    // não herda o arquivo novo do pacote.
+    if (await _has(bundle, assetName)) {
+      return bundle.load(assetName);
+    }
     final packaged = packagedKey(assetName);
     if (await _has(bundle, packaged)) {
       return bundle.load(packaged);
     }
-    return bundle.load(assetName);
+    throw FlutterError('Unable to load asset: $assetName');
   }
 
   /// Bytes do SVG na chave que este bundle realmente tem.
@@ -474,7 +555,7 @@ class ScapePinArt {
 
   Widget build({required double width, required double height}) {
     final raster = image;
-    final child = raster == null
+    Widget child = raster == null
         ? const SizedBox.expand()
         : RawImage(
             image: raster,
