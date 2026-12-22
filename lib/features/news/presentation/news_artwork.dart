@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/media_placeholder.dart';
 import 'package:scapematch/features/news/domain/news_item.dart';
@@ -59,13 +60,16 @@ class NewsArtwork extends StatelessWidget {
     if (path != null &&
         path.startsWith('assets/') &&
         !isGenericStockAsset(path)) {
-      return Image.asset(
+      final keepBanner = roomPhotoKeepsFullBanner(path);
+      final picture = Image.asset(
         path,
-        fit: BoxFit.cover,
+        fit: keepBanner ? BoxFit.contain : BoxFit.cover,
         cacheWidth: decodeWidth,
         semanticLabel: semanticLabel,
         errorBuilder: (context, error, stackTrace) => _missing(),
       );
+      if (!keepBanner) return picture;
+      return ColoredBox(color: const Color(0xFF000000), child: picture);
     }
     return _missing();
   }
@@ -103,4 +107,3 @@ class NewsCategoryBadge extends StatelessWidget {
     );
   }
 }
-

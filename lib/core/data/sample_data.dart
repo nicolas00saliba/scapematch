@@ -185,7 +185,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('ninja', 'missao-ninja.jpg')],
-    verticalImagePath: _vertical('ninja-missao-ninja-storage-vertical.jpg'),
+    verticalImagePath: _vertical('ninja-missao-ninja-vertical.jpg'),
   );
   final sayonara = _room(
     'room-cwb-lab',
@@ -302,7 +302,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     60,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('puzzle', 'logo.png')],
+    photoAssets: [_asset('puzzle', 'operacao-russia.jpg')],
     verticalImagePath: _vertical('puzzle-operacao-russia-logo-vertical.jpg'),
   );
   final gama = _room(
@@ -358,7 +358,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     priceCents: 10000,
-    photoAssets: [_asset('synapse', 'logo.png')],
+    photoAssets: [_asset('synapse', 'sequestro.jpg')],
     verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final experimento = _room(
@@ -371,7 +371,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     90,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('synapse', 'logo.png')],
+    photoAssets: [_asset('synapse', 'experimento.jpg')],
     verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final reliquias = _room(
@@ -384,7 +384,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     90,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('synapse', 'logo.png')],
+    photoAssets: [_asset('synapse', 'box-reliquias-do-infinito.jpg')],
     verticalImagePath: _vertical('synapse-logo-vertical.jpg'),
   );
   final vector = _room(

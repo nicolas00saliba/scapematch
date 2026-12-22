@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/features/auth/data/auth_messages.dart';
@@ -35,6 +36,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_review
 import 'package:scapematch_parceiro/features/partner/presentation/new_slot_sheet.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/checkin_scan_sheet.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_my_data_dialog.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_money.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_palette.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_room_form.dart';
@@ -188,6 +190,19 @@ class _PartnerBar extends ConsumerWidget {
                       (ref.watch(partnerSessionProvider)?.venues.length ?? 0) >
                           1)
                     const PartnerVenueSwitcher(),
+                  if (scapeUsesLiveBackend && wide)
+                    TextButton(
+                      key: PartnerKeys.partnerMyData,
+                      onPressed: () => showPartnerMyDataDialog(context),
+                      child: const Text('Meus dados'),
+                    ),
+                  if (scapeUsesLiveBackend && !wide)
+                    IconButton(
+                      key: PartnerKeys.partnerMyData,
+                      tooltip: 'Meus dados',
+                      onPressed: () => showPartnerMyDataDialog(context),
+                      icon: const Icon(Icons.privacy_tip_outlined),
+                    ),
                   if (scapeUsesLiveBackend)
                     IconButton(
                       key: PartnerKeys.partnerChangePassword,
@@ -1386,13 +1401,20 @@ class _RoomEditorState extends ConsumerState<_RoomEditor> {
             if (widget.room.photoAssets.isNotEmpty) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
-                  widget.room.photoAssets.first,
-                  package: 'scapematch',
-                  height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  semanticLabel: 'Foto de ${widget.room.name}',
+                child: ColoredBox(
+                  color: roomPhotoKeepsFullBanner(widget.room.photoAssets.first)
+                      ? const Color(0xFF000000)
+                      : const Color(0x00000000),
+                  child: Image.asset(
+                    widget.room.photoAssets.first,
+                    package: 'scapematch',
+                    height: 140,
+                    width: double.infinity,
+                    fit: roomPhotoKeepsFullBanner(widget.room.photoAssets.first)
+                        ? BoxFit.contain
+                        : BoxFit.cover,
+                    semanticLabel: 'Foto de ${widget.room.name}',
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

@@ -21,6 +21,8 @@ import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/fiscal/presentation/service_invoice_card.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/pay_share_sheet.dart';
 import 'package:scapematch/features/growth/domain/next_escape.dart';
@@ -1491,13 +1493,22 @@ class _GroupCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cover = groupCoverAsset(group);
+    final cover = roomFramedAsset(
+      groupCoverAsset(group),
+      wide: isScapeDesktop(context),
+    );
     final hasCover = cover.isNotEmpty || group.coverUrl.isNotEmpty;
     final photo = ScapePhoto(
       asset: cover,
       url: group.coverUrl,
       semanticLabel: group.roomName,
     );
+    // O letreiro do banner fica na base da arte. A faixa de baixo da capa
+    // recebe o degradê e o nome do grupo, então o banner sobe para o
+    // título da sala continuar inteiro.
+    final art = roomPhotoKeepsFullBanner(cover)
+        ? Padding(padding: const EdgeInsets.only(bottom: 118), child: photo)
+        : photo;
     final framed = !hasCover
         ? photo
         : HeroMode(
@@ -1506,7 +1517,7 @@ class _GroupCover extends StatelessWidget {
               tag: groupHeroTag(group.id),
               child: Material(
                 type: MaterialType.transparency,
-                child: SizedBox.expand(child: photo),
+                child: SizedBox.expand(child: art),
               ),
             ),
           );
@@ -1670,7 +1681,10 @@ class _RoomProfile extends StatelessWidget {
                         child: SizedBox(
                           width: 148,
                           child: ScapePhoto(
-                            asset: shot.asset,
+                            asset: roomFramedAsset(
+                              shot.asset,
+                              wide: isScapeDesktop(context),
+                            ),
                             url: shot.url,
                             semanticLabel:
                                 '${group.roomName}, foto ${index + 1}',

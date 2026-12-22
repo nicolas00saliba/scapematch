@@ -200,6 +200,10 @@ abstract final class AppKeys {
   static const payWithPix = Key('pay-with-pix');
   static Key topUpAmount(int cents) => Key('top-up-$cents');
   static const groupSearch = Key('group-search');
+  static const homeSearchResults = Key('home-search-results');
+  static Key houseSearchResult(String id) => Key('house-search-$id');
+  static Key roomSearchResult(String id) => Key('room-search-$id');
+  static Key unclaimedSearchResult(String id) => Key('unclaimed-search-$id');
   static const newsFeed = Key('news-feed');
   static const newsCategoryAll = Key('news-category-all');
   static const newsRetry = Key('news-retry');
