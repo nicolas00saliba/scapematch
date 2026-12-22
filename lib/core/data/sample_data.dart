@@ -185,7 +185,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     Difficulty.medium,
     minimumPlayers: 2,
     photoAssets: [_asset('ninja', 'missao-ninja.jpg')],
-    verticalImagePath: _vertical('ninja-missao-ninja-storage-vertical.jpg'),
+    verticalImagePath: _vertical('ninja-missao-ninja-vertical.jpg'),
   );
   final sayonara = _room(
     'room-cwb-lab',
