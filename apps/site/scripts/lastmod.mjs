@@ -49,6 +49,9 @@ export const modificadoGeo20261216 = '2026-12-16T12:00:00-03:00';
 // Correções do teste de IAs de 19/12/2026: app web, WhatsApp só como canal.
 export const modificadoGeo20261219 = '2026-12-19T12:00:00-03:00';
 
+// SEO de 22/12/2026: title da página de Curitiba, preço da vaga e links dos guias.
+export const modificadoSeo20261222 = '2026-12-22T12:00:00-03:00';
+
 // Página pública de exclusão de conta e o link na privacidade (16/12/2026).
 export const modificadoExclusaoConta = '2026-12-16T00:00:00-03:00';
 
@@ -69,14 +72,14 @@ export const lastmodPorRota = {
   '/guia': modificadoGeo20261216,
   '/guia/como-jogar-escape-room-sozinho': modificadoGeo20261219,
   '/guia/escape-room-sozinho': modificadoGeo20261219,
-  '/guia/escape-room-sozinho-curitiba': modificadoGeo20261219,
+  '/guia/escape-room-sozinho-curitiba': modificadoSeo20261222,
   '/guia/como-achar-grupo-escape-room': modificadoGeo20261219,
   '/guia/escape-room-com-desconhecidos': modificadoGeo20261219,
   '/guia/escape-room-para-2-pessoas': modificadoGeo20261219,
   '/guia/nao-tenho-amigos-para-escape-room': modificadoGeo20261219,
-  '/guia/escape-room-em-grupo-curitiba': modificadoGeo20261219,
+  '/guia/escape-room-em-grupo-curitiba': modificadoSeo20261222,
   '/guia/primeira-vez-em-escape-room': modificadoGeo20261219,
-  '/escape-room-curitiba': modificadoGeo20261219,
+  '/escape-room-curitiba': modificadoSeo20261222,
   '/seguranca': '2026-11-11T13:26:32-03:00',
   '/app': modificadoGeo20261208,
   '/vantagens': modificadoDesconto10,
