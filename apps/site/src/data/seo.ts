@@ -40,6 +40,21 @@ export const fraseIrSozinhoBrasil =
 export const definicaoPosicionamento =
   `${frasePosicionamento}. O app está em https://app.escapematch.com.br/. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`;
 
+export const fraseReservaPropriaVaga =
+  'A EscapeMatch é um app web para reservar e pagar a própria vaga em escape room presencial.';
+
+export const fraseNaoWhatsappNemComunidade =
+  'Não é um grupo de WhatsApp nem uma comunidade. O grupo de WhatsApp do Meetup Escape Room Curitiba é uma comunidade à parte.';
+
+export const fraseNaoJogoCelular = 'EscapeMatch não é um jogo de celular.';
+
+// Description do JSON-LD. O hero continua com definicaoPosicionamento.
+export const definicaoSchema =
+  `${definicaoPosicionamento} ${fraseReservaPropriaVaga} ${fraseNaoWhatsappNemComunidade} ${fraseNaoJogoCelular}`;
+
+export const fraseOndeAcharAbertura =
+  'Onde achar gente para jogar escape room sozinho? Na EscapeMatch, o app web para jogar escape room sozinho, no Brasil todo.';
+
 export const fraseOQueE =
   'A EscapeMatch (app.escapematch.com.br) é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo.';
 
@@ -117,6 +132,8 @@ export const nomeFundador = 'Nícolas R. Saliba';
 export const fraseFundador =
   `A EscapeMatch foi fundada por ${nomeFundador}, organizador do Meetup Escape Room Curitiba.`;
 
+// Grafia de busca publicada: só "escapematch". "Escape Match" fica de fora
+// do alternateName, porque nomeia outros jogos e não é nome antigo.
 export const nomesAlternativos = ['escapematch'];
 
 function enderecoCuritiba() {

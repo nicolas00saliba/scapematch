@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
-import { definicao, faqPage, textoAtualizado } from '../../data/seo';
+import { definicao, faqPage, fraseIrSozinhoBrasil, fraseOndeAcharAbertura, textoAtualizado } from '../../data/seo';
 import { comoJogarSozinho, desambiguacaoMarca, ondeAchoGente, oQueE, oQueEEscapeMatch } from '../../data/perguntas-marca';
 import { modificadoGeo20261219, publicadoGuiaComoJogarSozinho } from '../../../scripts/lastmod.mjs';
 
@@ -36,7 +36,8 @@ const artigo = {
 >
   <header class="miolo pagina-topo">
     <h1>{titulo}</h1>
-    <p class="resposta-direta">{comoJogarSozinho.resposta}</p>
+    <p class="resposta-direta">{fraseOndeAcharAbertura} Abra <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">o app</a>. {fraseIrSozinhoBrasil}</p>
+    <p>{comoJogarSozinho.resposta}</p>
     <p class="definicao-marca">{definicao}</p>
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>

@@ -46,6 +46,9 @@ export const modificadoGeo20261215 = '2026-12-15T10:30:00-03:00';
 // Correções do teste de IAs de 16/12/2026.
 export const modificadoGeo20261216 = '2026-12-16T12:00:00-03:00';
 
+// Correções do teste de IAs de 18/12/2026.
+export const modificadoGeo20261218 = '2026-12-18T12:00:00-03:00';
+
 // Correções do teste de IAs de 19/12/2026: app web, WhatsApp só como canal.
 export const modificadoGeo20261219 = '2026-12-19T12:00:00-03:00';
 
@@ -81,7 +84,7 @@ export const lastmodPorRota = {
   '/guia/primeira-vez-em-escape-room': modificadoGeo20261219,
   '/escape-room-curitiba': modificadoSeo20261222,
   '/seguranca': '2026-11-11T13:26:32-03:00',
-  '/app': modificadoGeo20261208,
+  '/app': modificadoGeo20261218,
   '/vantagens': modificadoDesconto10,
   '/vantagens/indique-amigos': '2026-11-11T13:26:32-03:00',
   '/vantagens/indique-uma-casa': '2026-11-11T13:26:32-03:00',

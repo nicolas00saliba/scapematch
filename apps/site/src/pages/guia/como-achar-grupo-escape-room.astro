@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
-import { definicao, faqPage, grupoWhatsapp } from '../../data/seo';
+import { definicao, faqPage, fraseCanonicaPresencial, fraseOndeAcharAbertura, grupoWhatsapp, primeirasCasas } from '../../data/seo';
 import { appAcharGrupoCuritiba, desambiguacaoMarca, ondeAcharGenteCuritiba, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../../data/perguntas-marca';
 
 const comoAcharGrupo = {
@@ -62,7 +62,7 @@ const respostas = [
 >
   <header class="miolo pagina-topo">
     <h1>{temAppEncontrarGrupoCuritiba.pergunta}</h1>
-    <p class="resposta-direta">{temAppEncontrarGrupoCuritiba.resposta}</p>
+    <p class="resposta-direta">{fraseOndeAcharAbertura} Sim. {fraseCanonicaPresencial} Em Curitiba, abra <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">o app</a>. {primeirasCasas}</p>
     <p class="definicao-marca">{definicao}</p>
   </header>
   <article class="miolo pagina leitura">
