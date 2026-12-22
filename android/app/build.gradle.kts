@@ -44,7 +44,7 @@ val ciRelease = System.getenv("CI") == "true" ||
     System.getenv("GITHUB_ACTIONS") == "true"
 
 android {
-    namespace = "dev.scapematch.scapematch"
+    namespace = "br.com.escapematch.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -54,11 +54,11 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.scapematch.scapematch"
+        applicationId = "br.com.escapematch.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // sentry_flutter 10.3.0 declara minSdk 26 no manifesto Android.
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

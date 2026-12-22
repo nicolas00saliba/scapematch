@@ -146,12 +146,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 : 'Conta de exemplo. Nada disso vai para um servidor.',
           ),
           const SizedBox(height: 16),
-          GoogleSignInButton(
-            key: AppKeys.googleSignIn,
-            busy: _busy,
-            onPressed: _google,
-          ),
-          const GoogleOrDivider(),
+          if (googleSignInVisible) ...[
+            GoogleSignInButton(
+              key: AppKeys.googleSignIn,
+              busy: _busy,
+              onPressed: _google,
+            ),
+            const GoogleOrDivider(),
+          ],
           TextField(
             key: AppKeys.loginEmail,
             controller: _email,

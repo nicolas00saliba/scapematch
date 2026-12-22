@@ -1,0 +1,108 @@
+# Manual iOS build for the player app. Does not publish to the App Store.
+# Always compiles without signing. Builds a signed IPA only when the Apple
+# secrets exist. Never prints certificates, profiles or passwords.
+name: iOS release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: escapematch-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Build iOS
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: "3.47.8"
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS without signing
+        run: flutter build ios --release --no-codesign
+
+      - name: Check signing secrets
+        id: signing
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          IOS_KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${IOS_CERTIFICATE_BASE64}" ] && [ -n "${IOS_CERTIFICATE_PASSWORD}" ] && [ -n "${IOS_PROVISION_PROFILE_BASE64}" ] && [ -n "${IOS_KEYCHAIN_PASSWORD}" ]; then
+            echo "ready=true" >> "${GITHUB_OUTPUT}"
+            echo "Segredos de assinatura iOS presentes. O IPA assinado será gerado."
+          else
+            echo "ready=false" >> "${GITHUB_OUTPUT}"
+            echo "Segredos de assinatura iOS ausentes. Fica só o build sem assinatura."
+          fi
+
+      - name: Build signed IPA
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          IOS_KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          CERT_PATH="${RUNNER_TEMP}/escapematch-ios.p12"
+          PROFILE_PATH="${RUNNER_TEMP}/escapematch-ios.mobileprovision"
+          KEYCHAIN_PATH="${RUNNER_TEMP}/escapematch-ios.keychain-db"
+          printf '%s' "${IOS_CERTIFICATE_BASE64}" | base64 --decode > "${CERT_PATH}"
+          printf '%s' "${IOS_PROVISION_PROFILE_BASE64}" | base64 --decode > "${PROFILE_PATH}"
+          security create-keychain -p "${IOS_KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
+          security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+          security unlock-keychain -p "${IOS_KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
+          security import "${CERT_PATH}" -P "${IOS_CERTIFICATE_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
+          security list-keychain -d user -s "${KEYCHAIN_PATH}"
+          mkdir -p "${HOME}/Library/MobileDevice/Provisioning Profiles"
+          PROFILE_PLIST="${RUNNER_TEMP}/escapematch-ios-profile.plist"
+          security cms -D -i "${PROFILE_PATH}" > "${PROFILE_PLIST}"
+          PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print UUID' "${PROFILE_PLIST}")"
+          cp "${PROFILE_PATH}" "${HOME}/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+          flutter build ipa --release --export-method app-store
+
+      - name: Upload unsigned iOS build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: escapematch-ios-unsigned
+          path: build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload signed IPA
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: escapematch-ios-ipa
+          path: build/ios/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove temporary signing files
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/escapematch-ios.p12" \
+            "${RUNNER_TEMP}/escapematch-ios.mobileprovision" \
+            "${RUNNER_TEMP}/escapematch-ios-profile.plist" \
+            "${RUNNER_TEMP}/escapematch-ios.keychain-db"

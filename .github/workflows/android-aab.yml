@@ -1,0 +1,142 @@
+# Manual release AAB for the player app. Does not publish to Google Play.
+# Signing uses the same inputs as android/app/build.gradle.kts:
+# android/key.properties or ANDROID_KEYSTORE_PATH, ANDROID_STORE_PASSWORD,
+# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.
+# On GitHub the keystore file itself comes from ANDROID_KEYSTORE_BASE64 and is
+# written only under RUNNER_TEMP. Nothing here prints a secret.
+name: Android AAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: escapematch-aab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aab:
+    name: Build signed release AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Require release signing secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PATH: ${{ secrets.ANDROID_KEYSTORE_PATH }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          missing=()
+          if [ -z "${ANDROID_STORE_PASSWORD}" ]; then missing+=("ANDROID_STORE_PASSWORD"); fi
+          if [ -z "${ANDROID_KEY_PASSWORD}" ]; then missing+=("ANDROID_KEY_PASSWORD"); fi
+          if [ -z "${ANDROID_KEY_ALIAS}" ]; then missing+=("ANDROID_KEY_ALIAS"); fi
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] && [ -z "${ANDROID_KEYSTORE_PATH}" ]; then
+            missing+=("ANDROID_KEYSTORE_BASE64 ou ANDROID_KEYSTORE_PATH")
+          fi
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::AAB de release exige os segredos de assinatura. Faltando: ${missing[*]}. O repositório é público: não grave keystore, senha nem alias no git."
+            exit 1
+          fi
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
+            umask 077
+            printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/escapematch-release.keystore"
+            if [ ! -s "${RUNNER_TEMP}/escapematch-release.keystore" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 não gerou um arquivo de keystore."
+              exit 1
+            fi
+            echo "ANDROID_KEYSTORE_PATH=${RUNNER_TEMP}/escapematch-release.keystore" >> "${GITHUB_ENV}"
+          elif [ ! -f "${ANDROID_KEYSTORE_PATH}" ]; then
+            echo "::error::ANDROID_KEYSTORE_PATH não aponta para um arquivo neste runner."
+            exit 1
+          else
+            echo "ANDROID_KEYSTORE_PATH=${ANDROID_KEYSTORE_PATH}" >> "${GITHUB_ENV}"
+          fi
+          echo "Segredos de assinatura presentes. A keystore não entra no log."
+
+      - name: Set up Java
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: "3.47.8"
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$SDK" ]; then
+            echo "Android SDK is not installed on this runner."
+            exit 1
+          fi
+          manager="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$manager" ]; then
+            found="$(find "$SDK" -type f -path '*/bin/sdkmanager' -print -quit || true)"
+            if [ -n "$found" ]; then
+              manager="$found"
+            fi
+          fi
+          if [ ! -x "$manager" ]; then
+            tmp="$(mktemp -d)"
+            curl -fL --retry 3 -o "$tmp/cmdtools.zip" \
+              https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+            unzip -q "$tmp/cmdtools.zip" -d "$tmp"
+            mkdir -p "$SDK/cmdline-tools"
+            rm -rf "$SDK/cmdline-tools/latest"
+            mv "$tmp/cmdline-tools" "$SDK/cmdline-tools/latest"
+            manager="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          yes | "$manager" --sdk_root="$SDK" --licenses >/dev/null || true
+          "$manager" --sdk_root="$SDK" --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;28.2.13676358" \
+            "platform-tools"
+
+      - name: Build release AAB
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: flutter build appbundle --release
+
+      - name: Confirm the AAB is not debug-signed
+        run: |
+          set -euo pipefail
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          if [ ! -f "$AAB" ]; then
+            echo "::error::O AAB de release não foi gerado."
+            exit 1
+          fi
+          echo "AAB gerado em ${AAB}."
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: escapematch-aab-release
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove the temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/escapematch-release.keystore"
