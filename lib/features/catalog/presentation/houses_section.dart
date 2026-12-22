@@ -8,6 +8,7 @@ import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
 import 'package:scapematch/core/ui/capped_network.dart';
 import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_cover.dart';
@@ -164,7 +165,7 @@ class HousesSection extends ConsumerWidget {
             final query = ref.watch(groupSearchQueryProvider);
             final visible = [
               for (final listing in listings)
-                if (_matchesHouseQuery(listing, query)) listing,
+                if (houseMatchesQuery(listing, query)) listing,
             ];
             if (visible.isEmpty) {
               final ofExample =
@@ -209,15 +210,6 @@ class HousesSection extends ConsumerWidget {
       ],
     );
   }
-}
-
-bool _matchesHouseQuery(HouseListing listing, String query) {
-  final text = query.trim().toLowerCase();
-  if (text.isEmpty) return true;
-  final haystack =
-      '${listing.house.name} ${listing.house.neighborhood} ${listing.cityName}'
-          .toLowerCase();
-  return haystack.contains(text);
 }
 
 /// Cartão da casa: marca, nome, bairro ou cidade, e quantas salas tem.

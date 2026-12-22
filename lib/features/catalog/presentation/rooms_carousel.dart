@@ -7,6 +7,7 @@ import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/compact_cards.dart';
 import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/room_card.dart';
@@ -46,14 +47,6 @@ List<RoomListing> filterRoomsByGameType(
   return (open: open, soon: soon);
 }
 
-bool _matchesRoomQuery(RoomListing listing, String query) {
-  final text = query.trim().toLowerCase();
-  if (text.isEmpty) return true;
-  return '${listing.room.name} ${listing.houseName}'.toLowerCase().contains(
-    text,
-  );
-}
-
 /// Um único carrossel de salas. Cada cartão cria grupo ou acha um já aberto.
 class RoomsCarousel extends ConsumerWidget {
   const RoomsCarousel({super.key});
@@ -82,7 +75,7 @@ class RoomsCarousel extends ConsumerWidget {
             final query = ref.watch(groupSearchQueryProvider);
             final filtered = [
               for (final listing in filterRoomsByGameType(listings, gameTypeId))
-                if (_matchesRoomQuery(listing, query)) listing,
+                if (roomMatchesQuery(listing, query)) listing,
             ];
             if (filtered.isEmpty) {
               final kind = gameTypeId == GameTypes.all
