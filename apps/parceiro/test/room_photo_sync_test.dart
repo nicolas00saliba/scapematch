@@ -159,6 +159,20 @@ Future<void> _sync(_MemStore store, List<DesiredRoomPhoto> desired) async {
 
 
 void main() {
+  test('caminho da arte vertical fica em vertical.jpg da sala', () {
+    expect(
+      roomVerticalArtObjectPath('casa', 'sala'),
+      'casa/sala/vertical.jpg',
+    );
+    expect(roomVerticalArtIsBucketPath('casa/sala/vertical.jpg'), isTrue);
+    expect(
+      roomVerticalArtIsBucketPath(
+        'assets/demo/parceiros/verticais/minos-freak-circus-vertical.jpg',
+      ),
+      isFalse,
+    );
+  });
+
   group('fotos visíveis', () {
     test('duplicadas na mesma posição: mostra a mais recente', () {
       final older = row('a', 0, minute: 7);

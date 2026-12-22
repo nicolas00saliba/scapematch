@@ -78,6 +78,11 @@ abstract final class PartnerKeys {
   static const venueRejectClaim = Key('venue-reject-claim');
   static const partnerSignOut = Key('partner-sign-out');
   static const partnerChangePassword = Key('partner-change-password');
+  static const partnerMyData = Key('partner-my-data');
+  static const partnerMyDataDialog = Key('partner-my-data-dialog');
+  static const partnerMyDataView = Key('partner-my-data-view');
+  static const partnerMyDataSave = Key('partner-my-data-save');
+  static const partnerMyDataJson = Key('partner-my-data-json');
   static const partnerSignupName = Key('partner-signup-name');
   static const partnerSignupEmail = Key('partner-signup-email');
   static const partnerSignupPassword = Key('partner-signup-password');
@@ -182,6 +187,11 @@ abstract final class PartnerKeys {
   static const roomStory = Key('room-story');
   static const roomAddPhotos = Key('room-add-photos');
   static const roomPhotosNotLoaded = Key('room-photos-not-loaded');
+  static const roomVerticalArt = Key('room-vertical-art');
+  static const roomVerticalPreview = Key('room-vertical-preview');
+  static const roomVerticalAdd = Key('room-vertical-add');
+  static const roomVerticalRemove = Key('room-vertical-remove');
+  static const roomVerticalNotLoaded = Key('room-vertical-not-loaded');
   static const roomExpand = Key('room-expand');
   static const roomFramePreview = Key('room-frame-preview');
   static const roomSimulated = Key('room-simulated');
@@ -303,4 +313,11 @@ abstract final class PartnerKeys {
   static const recapClearPhoto = Key('session-recap-clear-photo');
   static const recapSave = Key('session-recap-save');
   static const recapError = Key('session-recap-error');
+  static const houseTab = Key('partner-house-tab');
+  static const venueCoverCard = Key('venue-cover-card');
+  static const venueCoverPick = Key('venue-cover-pick');
+  static const venueCoverRemove = Key('venue-cover-remove');
+  static const venueCoverError = Key('venue-cover-error');
+  static const venueCoverPreviewPhone = Key('venue-cover-preview-phone');
+  static const venueCoverPreviewDesktop = Key('venue-cover-preview-desktop');
 }

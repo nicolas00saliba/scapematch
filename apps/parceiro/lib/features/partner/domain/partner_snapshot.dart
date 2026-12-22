@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
@@ -28,6 +30,7 @@ class GroupMoney {
 class PartnerSnapshot {
   const PartnerSnapshot({
     required this.house,
+    this.coverBytes,
     required this.now,
     required this.grossCents,
     required this.commissionCents,
@@ -49,6 +52,10 @@ class PartnerSnapshot {
   });
 
   final EscapeHouse house;
+
+  /// Capa enviada nesta sessão ou baixada do Storage, para a prévia.
+  final Uint8List? coverBytes;
+
   final DateTime now;
   final int grossCents;
   final int commissionCents;
@@ -66,7 +73,8 @@ class PartnerSnapshot {
   final Map<String, GroupMoney> moneyByGroup;
   final List<Group> groups;
 
-  GroupMoney moneyFor(String groupId) => moneyByGroup[groupId] ?? GroupMoney.zero;
+  GroupMoney moneyFor(String groupId) =>
+      moneyByGroup[groupId] ?? GroupMoney.zero;
 
   /// Nome da sala no catálogo. O grupo pode ter um título só do app do jogador.
   String roomNameFor(Group group) {
@@ -77,6 +85,7 @@ class PartnerSnapshot {
     }
     return group.roomName;
   }
+
   final List<EscapeRoom> rooms;
   final Map<String, List<TimeSlot>> slotsByRoom;
 

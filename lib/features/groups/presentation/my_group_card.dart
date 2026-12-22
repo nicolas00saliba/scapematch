@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
+import 'package:scapematch/core/ui/capped_decode.dart';
 import 'package:scapematch/core/ui/capped_network.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
@@ -24,15 +27,21 @@ double myGroupCoverHeight(double width) {
   return raw.clamp(min, max);
 }
 
-/// Foto real da sala, vinda de `room_photos` como URL https assinada.
+/// Foto real da sala: URL https assinada ou arquivo oficial `assets/`.
 ///
-/// Arquivo de tema (`coverAsset`) e caminho `assets/` não entram: sem foto
-/// cadastrada o cartão usa o placeholder, nunca uma imagem genérica.
+/// Imagem genérica de tema não entra. Sem foto cadastrada o cartão usa o
+/// placeholder.
 String myGroupRoomPhoto(Group group) {
   for (final url in group.photoUrls) {
     if (url.startsWith('https://')) return url;
+    final local = realPhotoAsset(url);
+    if (local.isNotEmpty) return local;
   }
-  return '';
+  for (final asset in group.photoAssets) {
+    final local = realPhotoAsset(asset);
+    if (local.isNotEmpty) return local;
+  }
+  return realPhotoAsset(group.coverAsset);
 }
 
 /// Cartão de Meus grupos (Próximos, Passados e Cancelados).
@@ -249,19 +258,25 @@ class _RoomPhoto extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(
-          color: myGroupPlaceholderFill,
-          child: Center(
-            child: Icon(
-              Icons.meeting_room,
-              color: myGroupPlaceholderIcon,
-              size: 64,
-            ),
-          ),
+        ColoredBox(
+          color: roomPhotoKeepsFullBanner(url)
+              ? const Color(0xFF000000)
+              : myGroupPlaceholderFill,
+          child: roomPhotoKeepsFullBanner(url)
+              ? const SizedBox.expand()
+              : const Center(
+                  child: Icon(
+                    Icons.meeting_room,
+                    color: myGroupPlaceholderIcon,
+                    size: 64,
+                  ),
+                ),
         ),
         Image(
-          image: cappedNetworkImage(url),
-          fit: BoxFit.cover,
+          image: url.startsWith('https://')
+              ? cappedNetworkImage(url)
+              : CappedAssetImage(url),
+          fit: roomPhotoKeepsFullBanner(url) ? BoxFit.contain : BoxFit.cover,
           semanticLabel: 'Foto da sala $roomName',
           errorBuilder: (context, error, stackTrace) {
             return MyGroupCoverFallback(groupId: groupId, roomName: roomName);

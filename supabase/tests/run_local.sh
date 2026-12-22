@@ -252,9 +252,14 @@ run -f "$root/tests/claim_keeps_fiscal.sql"
 echo "claim keeps fiscal ok"
 
 # supabase/migrations/20261217220000_profile_avatars.sql
+# supabase/migrations/20261219210000_profile_avatar_grants.sql
 run -f "$root/tests/profile_avatars.sql"
 echo "profile avatars ok"
 
 # supabase/migrations/20261218203000_offstation_adrena.sql
 run -f "$root/tests/offstation_calendar.sql"
 echo "offstation calendar ok"
+
+# supabase/migrations/20261219223000_venue_covers.sql
+run -f "$root/tests/venue_covers.sql"
+echo "venue covers ok"

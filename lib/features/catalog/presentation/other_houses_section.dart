@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/compact_cards.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
+import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/catalog/domain/unclaimed_house.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
@@ -28,14 +29,10 @@ class OtherHousesSection extends ConsumerWidget {
       loading: () => const SizedBox.shrink(),
       error: (error, stackTrace) => const SizedBox.shrink(),
       data: (listings) {
-        final query = ref.watch(groupSearchQueryProvider).trim().toLowerCase();
+        final query = ref.watch(groupSearchQueryProvider);
         final visible = [
           for (final house in listings)
-            if (query.isEmpty ||
-                '${house.name} ${house.cityName} ${house.address}'
-                    .toLowerCase()
-                    .contains(query))
-              house,
+            if (unclaimedMatchesQuery(house, query)) house,
         ];
         if (visible.isEmpty) return const SizedBox.shrink();
         final theme = Theme.of(context);

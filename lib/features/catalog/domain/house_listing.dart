@@ -20,10 +20,11 @@ class HouseListing {
   final String cityName;
   final int roomCount;
 
-  /// Foto de sala do app, quando não há foto que a casa subiu.
+  /// Capa local da casa (`assets/...`). Vazio quando a capa é do Storage
+  /// ou quando a casa ainda não tem capa própria.
   final String coverAsset;
 
-  /// Capa feita com a foto que a casa subiu, em URL assinada.
+  /// Capa da casa no Storage, em URL assinada.
   final String coverUrl;
 }
 
@@ -76,10 +77,8 @@ List<HouseListing> assembleHouseListings({
 }) {
   if (cityId.isEmpty) return const [];
   final counts = <String, int>{};
-  final roomsByHouse = <String, List<EscapeRoom>>{};
   for (final room in rooms) {
     counts[room.houseId] = (counts[room.houseId] ?? 0) + 1;
-    roomsByHouse.putIfAbsent(room.houseId, () => []).add(room);
   }
   final inCity =
       [
@@ -95,12 +94,8 @@ List<HouseListing> assembleHouseListings({
         house: house,
         cityName: cities[house.cityId]?.name ?? '',
         roomCount: counts[house.id] ?? 0,
-        coverAsset: houseCoverAssetFromRooms(
-          roomsInFeaturedOrder(roomsByHouse[house.id] ?? const []),
-        ),
-        coverUrl: houseCoverUrlFromRooms(
-          roomsInFeaturedOrder(roomsByHouse[house.id] ?? const []),
-        ),
+        coverAsset: houseCoverAssetOf(house),
+        coverUrl: houseCoverUrlOf(house),
       ),
   ];
 }
@@ -120,33 +115,40 @@ List<EscapeRoom> roomsInFeaturedOrder(Iterable<EscapeRoom> rooms) {
   return [for (final entry in indexed) entry.value];
 }
 
-/// Capa da casa. A da Ninja é a foto da Missão (o izakaya). Nas outras,
-/// a primeira foto de sala que não é a logo. Sem foto, vazio.
-String houseCoverAssetFromRooms(Iterable<EscapeRoom> rooms) {
-  String fallback = '';
-  for (final room in rooms) {
-    for (final asset in room.photoAssets) {
-      if (realPhotoAsset(asset).isEmpty) continue;
-      if (!_isRoomPhoto(asset, room)) continue;
-      if (room.name == 'Missão Ninja') return asset;
-      if (fallback.isEmpty) fallback = asset;
-    }
-  }
-  return fallback;
-}
-
-/// Capa da casa feita com a foto que ela subiu: a primeira sala, na ordem de
-/// destaque, que tem uma. Só vale quando a casa não tem foto oficial no app.
-String houseCoverUrlFromRooms(Iterable<EscapeRoom> rooms) {
-  if (houseCoverAssetFromRooms(rooms).isNotEmpty) return '';
-  for (final room in rooms) {
-    if (room.photoUrls.isNotEmpty) return room.photoUrls.first;
-  }
+/// Capa local da casa. Só o asset próprio; foto de sala nunca entra.
+String houseCoverAssetOf(EscapeHouse house) {
+  final path = house.coverImagePath.trim();
+  if (path.startsWith('assets/')) return realPhotoAsset(path);
   return '';
 }
 
-bool _isRoomPhoto(String asset, EscapeRoom room) {
-  if (asset.isEmpty) return false;
-  if (asset == room.logoAsset) return false;
-  return !asset.contains('/logo.');
+/// Capa da casa no Storage. Só vale quando não há asset local.
+String houseCoverUrlOf(EscapeHouse house) {
+  if (houseCoverAssetOf(house).isNotEmpty) return '';
+  final url = house.coverUrl.trim();
+  if (url.startsWith('https://')) return url;
+  return '';
+}
+
+/// Proporção do banner da casa no desktop. As artes aprovadas são 16:9;
+/// ~2,2:1 ainda cabe o logo no centro sem o corte do antigo ~4:1.
+const houseCoverDesktopAspect = 2.2;
+
+/// Altura do banner no celular. Mantém o enquadramento que já existia.
+const houseCoverMobileHeight = 200.0;
+
+/// Altura do banner da casa. No desktop acompanha a largura (~2,2:1),
+/// com teto e piso para não virar faixa nem ocupar a tela inteira.
+double houseCoverBannerHeight({required double width, required bool desktop}) {
+  if (!desktop) return houseCoverMobileHeight;
+  if (width <= 0) return 360;
+  return (width / houseCoverDesktopAspect).clamp(320.0, 520.0);
+}
+
+/// Caminho da capa no bucket `venue-covers`.
+String venueCoverStoragePath(String venueId) => '$venueId/cover.jpg';
+
+/// Verdadeiro quando [path] é o objeto da própria casa no Storage.
+bool isVenueCoverStoragePath(String path, String venueId) {
+  return path == venueCoverStoragePath(venueId);
 }

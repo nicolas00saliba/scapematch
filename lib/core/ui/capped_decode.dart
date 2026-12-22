@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 /// Teto de decode, em pixels físicos. Abaixo de uma foto de câmera.
@@ -45,6 +46,11 @@ class CappedAssetImage extends AssetImage {
     AssetBundleImageKey key,
     ImageDecoderCallback decode,
   ) {
+    // Na web o tamanho alvo só entra quando a foto passa de 1080 px.
+    // Acerto de Contas era a única capa de sala acima disso e o print
+    // mostrou o placeholder, com o arquivo respondendo 200. A foto de
+    // rede já abre sem tamanho alvo; o asset segue o mesmo caminho.
+    if (kIsWeb) return super.loadImage(key, decode);
     return super.loadImage(key, (
       ui.ImmutableBuffer buffer, {
       ui.TargetImageSizeCallback? getTargetSize,
@@ -70,6 +76,7 @@ class CappedMemoryImage extends MemoryImage {
 
   @override
   ImageStreamCompleter loadImage(MemoryImage key, ImageDecoderCallback decode) {
+    if (kIsWeb) return super.loadImage(key, decode);
     return super.loadImage(key, (
       ui.ImmutableBuffer buffer, {
       ui.TargetImageSizeCallback? getTargetSize,

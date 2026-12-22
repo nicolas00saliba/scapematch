@@ -74,7 +74,7 @@ class _CpfScreenState extends ConsumerState<CpfScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Ele fica só no seu perfil. A demonstração não pede esse dado.',
+              'Ele fica só no seu perfil.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
                 height: 1.4,

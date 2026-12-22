@@ -200,6 +200,10 @@ abstract final class AppKeys {
   static const payWithPix = Key('pay-with-pix');
   static Key topUpAmount(int cents) => Key('top-up-$cents');
   static const groupSearch = Key('group-search');
+  static const homeSearchResults = Key('home-search-results');
+  static Key houseSearchResult(String id) => Key('house-search-$id');
+  static Key roomSearchResult(String id) => Key('room-search-$id');
+  static Key unclaimedSearchResult(String id) => Key('unclaimed-search-$id');
   static const newsFeed = Key('news-feed');
   static const newsCategoryAll = Key('news-category-all');
   static const newsRetry = Key('news-retry');
@@ -220,6 +224,7 @@ abstract final class AppKeys {
   static Key gameTypeOption(String id) => Key('game-type-option-$id');
   static Key groupCard(String id) => Key('group-card-$id');
   static const houseProfile = Key('house-profile');
+  static const houseCover = Key('house-cover');
   static const houseWebsite = Key('house-website');
   static const houseMissing = Key('house-missing');
   static Key houseLink(String scope, String houseId) =>

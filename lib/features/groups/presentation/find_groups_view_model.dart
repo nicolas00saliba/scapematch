@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
@@ -91,16 +92,17 @@ List<Group> filterGroupsHappeningAndClosing(List<Group> groups, DateTime now) {
 }
 
 /// Casa, sala ou bairro. Texto vazio devolve a mesma lista.
+/// Acento e maiúsculas não separam, como na busca de cidade.
 List<Group> filterGroupsByText(List<Group> groups, String query) {
-  final text = query.trim().toLowerCase();
-  if (text.isEmpty) {
+  if (query.trim().isEmpty) {
     return groups;
   }
   return [
     for (final group in groups)
-      if ('${group.roomName} ${group.houseName} ${group.neighborhood}'
-          .toLowerCase()
-          .contains(text))
+      if (matchesFoldedQuery(
+        '${group.roomName} ${group.houseName} ${group.neighborhood}',
+        query,
+      ))
         group,
   ];
 }

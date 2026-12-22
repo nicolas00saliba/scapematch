@@ -49,7 +49,7 @@ void main() {
           )
           .first,
     );
-    expect(cover.asset, 'assets/demo/parceiros/ninja/missao-ninja.jpg');
+    expect(cover.asset, 'assets/images/venues/ninja-cover.jpg');
 
     await tester.ensureVisible(
       find.byKey(AppKeys.houseRoom(SampleIds.roomCwbCofre)),
