@@ -340,7 +340,7 @@ void main() {
     expect(cleared.phaseOverride, isNull);
     expect(
       cleared.closesAtResolved,
-      cleared.startsAt.subtract(const Duration(hours: 1)),
+      cleared.startsAt,
     );
     expect(group.showCloseDeadline(now), isFalse);
     final forming = _group(
@@ -348,16 +348,7 @@ void main() {
       minimum: 6,
       closesAt: now.subtract(const Duration(hours: 3)),
     ).copyWith(startsAt: now.subtract(const Duration(minutes: 20)));
-    expect(
-      GroupMessages.phaseLabel(
-        forming.phaseAt(now),
-        filled: forming.filledSpots,
-        minimum: forming.minimumSpots,
-        maximum: forming.totalSpots,
-        started: true,
-      ),
-      'Faltam 4 para confirmar',
-    );
+    expect(forming.phaseAt(now), GroupPhase.cancelled);
     expect(forming.showCloseDeadline(now), isFalse);
   });
 
@@ -444,7 +435,7 @@ void main() {
   );
 
   test(
-    'a group created inside 24 hours closes one hour before the start',
+    'a group stays open until the session start, even with more than 24 hours',
     () async {
       final now = sampleNow;
       final database = buildSampleDatabase(now: now);
@@ -474,7 +465,7 @@ void main() {
         ),
       );
       final group = (created as CreateGroupSuccess).group;
-      expect(group.closesAt, start.subtract(const Duration(hours: 1)));
+      expect(group.closesAt, start);
 
       final farStart = now.add(const Duration(hours: 48));
       final farSlot = TimeSlot(
@@ -507,7 +498,7 @@ void main() {
       );
       expect(
         (far as CreateGroupSuccess).group.closesAt,
-        farStart.subtract(const Duration(hours: 24)),
+        farStart,
       );
 
       final atDeadline = FakeGroupRepository(
@@ -909,7 +900,7 @@ void main() {
       'slot-just-over-hour',
     );
     final group = (ok as CreateGroupSuccess).group;
-    expect(group.closesAt, group.startsAt.subtract(const Duration(hours: 1)));
+    expect(group.closesAt, group.startsAt);
     expect(group.isCancelled, isFalse);
   });
 

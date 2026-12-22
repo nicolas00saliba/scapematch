@@ -33,6 +33,11 @@ void main() {
       GoRouter.of(tester.element(find.byType(Scaffold).first))
           .go('/convite/${SampleIds.groupSpCoberturaOpen}');
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(AppKeys.participate),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await _capture(
         tester,
         find.text('Participar'),
@@ -72,6 +77,11 @@ void main() {
       GoRouter.of(tester.element(find.byType(Scaffold).first))
           .go('/convite/${SampleIds.groupSpCoberturaOpen}');
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(AppKeys.participate),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(AppKeys.participate));
       await tester.pumpAndSettle();
       final list = find.byWidgetPredicate(

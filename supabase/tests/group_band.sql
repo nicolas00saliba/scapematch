@@ -96,6 +96,25 @@ begin
   end if;
 end $$;
 
+do $$
+declare
+  v_group uuid;
+  v_closes timestamptz;
+  v_starts timestamptz;
+begin
+  select id into v_group from band_group;
+  select closes_at, starts_at into v_closes, v_starts
+  from public.groups
+  where id = v_group;
+  if v_starts - pg_catalog.now() <= interval '24 hours' then
+    raise exception 'a sessão da faixa precisa nascer com mais de 24 h';
+  end if;
+  if v_closes is distinct from v_starts then
+    raise exception 'grupo com mais de 24 h não usou o início como prazo % %',
+      v_closes, v_starts;
+  end if;
+end $$;
+
 select set_config('request.jwt.claim.sub', 'c3333333-3333-3333-3333-333333333333', true);
 set local role authenticated;
 select public.join_group(id) from band_group;

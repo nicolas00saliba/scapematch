@@ -253,10 +253,8 @@ class GroupRules {
     );
   }
 
-  /// 24 h antes do início, quando o grupo nasce com essa folga.
-  static const closeLead = Duration(hours: 24);
-
-  /// 1 h antes do início, quando falta menos de [closeLead] para a sessão.
+  /// Janela em que o horário aparece como perto do início.
+  /// O prazo para confirmar o grupo é o próprio [startsAt], não esta folga.
   static const shortCloseLead = Duration(hours: 1);
 
   /// Lembrete "em até 24 h". O piso é [reminder2h], não a janela de reembolso.
@@ -265,23 +263,15 @@ class GroupRules {
   /// Lembrete "em até 2 h".
   static const reminder2h = Duration(hours: 2);
 
-  /// Prazo para atingir o mínimo. Nunca fica no passado.
+  /// Prazo para atingir o mínimo: o próprio horário de início da sessão.
   ///
-  /// Com mais de 24 h de antecedência, o prazo é 24 h antes. Com mais de
-  /// 1 h e até 24 h, é 1 h antes. Com 1 h ou menos, o prazo é o início:
-  /// a reserva entra assim mesmo e o grupo não nasce já cancelado.
+  /// A criação e a entrada seguem até esse horário. No início, se o mínimo
+  /// não foi atingido, o grupo é cancelado e quem pagou é reembolsado.
   static DateTime closeDeadline({
     required DateTime startsAt,
     required DateTime now,
   }) {
-    final dayBefore = startsAt.subtract(closeLead);
-    if (dayBefore.isAfter(now)) {
-      return dayBefore;
-    }
-    final hourBefore = startsAt.subtract(shortCloseLead);
-    if (hourBefore.isAfter(now)) {
-      return hourBefore;
-    }
+    // [now] permanece na assinatura: a criação ainda informa o relógio.
     return startsAt;
   }
 
@@ -302,8 +292,8 @@ class GroupRules {
 
   /// O prazo passou e o mínimo não foi atingido. O portal da casa não entra aqui.
   ///
-  /// Depois do início a sessão não vira "não fechou": o prazo já ficou para
-  /// trás e quem abre o grupo vê que ele começou.
+  /// O prazo é o horário de início. No próprio início, ou depois dele, o
+  /// grupo sem mínimo é cancelado para o estorno seguir.
   static bool missedMinimum({
     required bool alreadyCancelled,
     required bool portalOwned,
@@ -315,10 +305,6 @@ class GroupRules {
     required DateTime now,
   }) {
     if (alreadyCancelled || portalOwned || alreadyConfirmed) {
-      return false;
-    }
-    // Sessão já começada não vira "não fechou": ela só não aceita mais gente.
-    if (!now.isBefore(startsAt)) {
       return false;
     }
     return !now.isBefore(closesAt) && filledSpots < minimumSpots;

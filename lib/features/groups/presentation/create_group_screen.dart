@@ -239,6 +239,20 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
               'A sala aceita de ${state.room!.minimumPlayers} a ${state.room!.capacity}.',
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
             ),
+            if (state.minimumPlayers > state.room!.minimumPlayers) ...[
+              const SizedBox(height: 8),
+              Text(
+                GroupMessages.minimumAboveRoom(
+                  chosen: state.minimumPlayers,
+                  roomMinimum: state.room!.minimumPlayers,
+                ),
+                key: AppKeys.minimumAboveRoom,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                ),
+              ),
+            ],
           ],
           const SizedBox(height: 16),
           const _BringCrew(),
