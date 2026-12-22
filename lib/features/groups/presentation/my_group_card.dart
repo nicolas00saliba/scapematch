@@ -6,6 +6,7 @@ import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
 import 'package:scapematch/core/ui/capped_network.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -32,6 +33,11 @@ double myGroupCoverHeight(double width) {
 /// Imagem genérica de tema não entra. Sem foto cadastrada o cartão usa o
 /// placeholder.
 String myGroupRoomPhoto(Group group) {
+  if (group.photoPaths.isNotEmpty) {
+    final first = group.photoPaths.first;
+    if (first.startsWith('https://')) return first;
+    return roomLandscapeAsset(first);
+  }
   for (final url in group.photoUrls) {
     if (url.startsWith('https://')) return url;
     final local = realPhotoAsset(url);
@@ -39,9 +45,9 @@ String myGroupRoomPhoto(Group group) {
   }
   for (final asset in group.photoAssets) {
     final local = realPhotoAsset(asset);
-    if (local.isNotEmpty) return local;
+    if (local.isNotEmpty) return roomLandscapeAsset(local);
   }
-  return realPhotoAsset(group.coverAsset);
+  return roomLandscapeAsset(group.coverAsset);
 }
 
 /// Cartão de Meus grupos (Próximos, Passados e Cancelados).

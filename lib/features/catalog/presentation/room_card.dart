@@ -108,6 +108,16 @@ class RoomCard extends StatelessWidget {
               onTap: () => context.push('/sala/${room.id}'),
               child: Hero(
                 tag: roomHeroTag(room.id),
+                flightShuttleBuilder:
+                    roomPhotoIsFullPortrait(roomCoverAsset(room))
+                    ? (context, animation, direction, fromContext, toContext) {
+                        return ScapePhoto(
+                          asset: roomCoverAsset(room),
+                          fit: BoxFit.cover,
+                          semanticLabel: room.name,
+                        );
+                      }
+                    : null,
                 child: Material(
                   type: MaterialType.transparency,
                   child: SizedBox(

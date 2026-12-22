@@ -840,6 +840,7 @@ class SupabaseGroupRepository implements GroupRepository {
       coverAsset: photos.coverAsset,
       photoAssets: photos.photoAssets,
       photoUrls: photos.photoUrls,
+      photoPaths: photos.photoPaths,
       verticalImagePath: room?.verticalImagePath ?? '',
       verticalImageUrl: room?.verticalImageUrl ?? '',
     );
@@ -850,22 +851,38 @@ class SupabaseGroupRepository implements GroupRepository {
 ///
 /// `room_photos.storage_path` pode ser `assets/demo/parceiros/...` (arquivo
 /// do app) ou um objeto do bucket, que [RoomPhotoUrls] devolve como `https://`.
-({String coverAsset, List<String> photoAssets, List<String> photoUrls})
+({
+  String coverAsset,
+  List<String> photoAssets,
+  List<String> photoUrls,
+  List<String> photoPaths,
+})
 groupRoomPhotoFields(List<String> sources, {EscapeRoom? room}) {
   final split = splitRoomPhotoSources(sources);
+  final photoPaths = [
+    for (final path in sources)
+      if (path.isNotEmpty) path,
+  ];
   var cover = '';
-  for (final asset in split.photoAssets) {
-    final real = realPhotoAsset(asset);
-    if (real.isNotEmpty) {
-      cover = real;
-      break;
+  if (photoPaths.isNotEmpty && !photoPaths.first.startsWith('https://')) {
+    cover = roomLandscapeAsset(photoPaths.first);
+  } else if (photoPaths.isEmpty) {
+    for (final asset in split.photoAssets) {
+      final real = realPhotoAsset(asset);
+      if (real.isNotEmpty) {
+        cover = roomLandscapeAsset(real);
+        break;
+      }
     }
   }
-  if (cover.isEmpty && room != null) cover = roomCoverAsset(room);
+  if (cover.isEmpty && photoPaths.isEmpty && room != null) {
+    cover = roomLandscapeAsset(roomCoverAsset(room));
+  }
   return (
     coverAsset: cover,
     photoAssets: split.photoAssets,
     photoUrls: split.photoUrls,
+    photoPaths: photoPaths,
   );
 }
 

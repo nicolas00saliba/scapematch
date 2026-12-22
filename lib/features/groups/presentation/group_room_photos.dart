@@ -1,4 +1,5 @@
 import 'package:scapematch/core/imaging/stock_photo.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 
 /// Uma foto da sala no grupo: arquivo local ou URL assinada.
@@ -17,11 +18,21 @@ typedef GroupRoomPhoto = ({String asset, String url});
   if (verticalFromUrl.isNotEmpty) {
     return (asset: verticalFromUrl, url: '');
   }
-  return (asset: groupCoverAsset(group), url: group.coverUrl);
+  return (
+    asset: roomLandscapeAsset(groupCoverAsset(group)),
+    url: group.coverUrl,
+  );
 }
 
 /// Capa local da sala. Prefere [Group.coverAsset], depois [Group.photoAssets].
+/// Com [Group.photoPaths], só o primeiro caminho vale: URL na frente não
+/// deixa um asset posterior virar capa.
 String groupCoverAsset(Group group) {
+  if (group.photoPaths.isNotEmpty) {
+    final first = group.photoPaths.first;
+    if (first.startsWith('https://')) return '';
+    return roomLandscapeAsset(first);
+  }
   final cover = realPhotoAsset(group.coverAsset);
   if (cover.isNotEmpty) return cover;
   for (final asset in group.photoAssets) {
@@ -47,7 +58,7 @@ List<GroupRoomPhoto> groupRoomPhotos(Group group) {
   void addAsset(String path) {
     final real = realPhotoAsset(path);
     if (real.isEmpty || !seen.add(real)) return;
-    shots.add((asset: real, url: ''));
+    shots.add((asset: roomLandscapeAsset(real), url: ''));
   }
 
   void addUrl(String url) {
@@ -55,15 +66,25 @@ List<GroupRoomPhoto> groupRoomPhotos(Group group) {
     shots.add((asset: '', url: url));
   }
 
-  for (final path in group.photoUrls) {
-    if (path.startsWith('assets/')) {
-      addAsset(path);
-    } else {
-      addUrl(path);
+  if (group.photoPaths.isNotEmpty) {
+    for (final path in group.photoPaths) {
+      if (path.startsWith('assets/')) {
+        addAsset(path);
+      } else {
+        addUrl(path);
+      }
     }
-  }
-  for (final asset in group.photoAssets) {
-    addAsset(asset);
+  } else {
+    for (final path in group.photoUrls) {
+      if (path.startsWith('assets/')) {
+        addAsset(path);
+      } else {
+        addUrl(path);
+      }
+    }
+    for (final asset in group.photoAssets) {
+      addAsset(asset);
+    }
   }
   if (shots.isEmpty) {
     addAsset(group.coverAsset);
