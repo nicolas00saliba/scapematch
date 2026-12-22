@@ -1682,7 +1682,7 @@ class _RoomProfile extends StatelessWidget {
                           width: 148,
                           child: ScapePhoto(
                             asset: roomFramedAsset(
-                              shot.asset,
+                              roomLandscapeAsset(shot.asset),
                               wide: isScapeDesktop(context),
                             ),
                             url: shot.url,

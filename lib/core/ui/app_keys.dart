@@ -249,6 +249,8 @@ abstract final class AppKeys {
   static const roomGallery = Key('room-gallery');
   static const roomGallerySelected = Key('room-gallery-selected');
   static Key roomGalleryPhoto(int index) => Key('room-gallery-photo-$index');
+  static const roomPhotoViewer = Key('room-photo-viewer');
+  static const roomPhotoClose = Key('room-photo-close');
   static const groupCover = Key('group-cover');
   static const roomProfile = Key('room-profile');
   static const groupRoomGallery = Key('group-room-gallery');

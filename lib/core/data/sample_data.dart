@@ -184,7 +184,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     60,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('ninja', 'missao-ninja.jpg')],
+    photoAssets: [_vertical('ninja-missao-ninja-vertical.jpg')],
     verticalImagePath: _vertical('ninja-missao-ninja-vertical.jpg'),
   );
   final sayonara = _room(
@@ -197,7 +197,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     60,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('ninja', 'sayonara-karen.jpg')],
+    photoAssets: [_vertical('ninja-sayonara-karen-vertical.jpg')],
     verticalImagePath: _vertical('ninja-sayonara-karen-vertical.jpg'),
   );
   final yakuza = _room(
@@ -210,7 +210,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     60,
     Difficulty.medium,
     minimumPlayers: 2,
-    photoAssets: [_asset('ninja', 'yakuza.jpg')],
+    photoAssets: [_vertical('ninja-incriminados-pela-yakuza-vertical.jpg')],
     verticalImagePath: _vertical('ninja-incriminados-pela-yakuza-vertical.jpg'),
   );
   // A faixa de jogadores da Minos não está no site. 8 e 6 cabem nos grupos
@@ -1255,7 +1255,7 @@ Group _group({
     cancelReason: cancelReason,
     cancelWindow: room.cancelWindow,
     streetAddress: house.streetAddress,
-    coverAsset: roomCoverAsset(room),
+    coverAsset: roomLandscapeAsset(roomCoverAsset(room)),
     photoAssets: room.photoAssets,
     photoUrls: room.photoUrls,
     verticalImagePath: room.verticalImagePath,

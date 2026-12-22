@@ -1,4 +1,5 @@
 import 'package:scapematch/core/imaging/stock_photo.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 
 /// Uma foto da sala no grupo: arquivo local ou URL assinada.
@@ -47,7 +48,7 @@ List<GroupRoomPhoto> groupRoomPhotos(Group group) {
   void addAsset(String path) {
     final real = realPhotoAsset(path);
     if (real.isEmpty || !seen.add(real)) return;
-    shots.add((asset: real, url: ''));
+    shots.add((asset: roomLandscapeAsset(real), url: ''));
   }
 
   void addUrl(String url) {

@@ -10,6 +10,7 @@ import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/map/domain/nearby_group.dart';
 import 'package:scapematch/features/map/presentation/live_map_messages.dart';
@@ -69,7 +70,7 @@ class GroupPinSheet extends StatelessWidget {
                 child: SizedBox(
                   height: 180,
                   child: ScapePhoto(
-                    asset: groupCoverAsset(group),
+                    asset: roomLandscapeAsset(groupCoverAsset(group)),
                     url: group.coverUrl,
                     semanticLabel: group.roomName,
                   ),

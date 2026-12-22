@@ -857,11 +857,13 @@ groupRoomPhotoFields(List<String> sources, {EscapeRoom? room}) {
   for (final asset in split.photoAssets) {
     final real = realPhotoAsset(asset);
     if (real.isNotEmpty) {
-      cover = real;
+      cover = roomLandscapeAsset(real);
       break;
     }
   }
-  if (cover.isEmpty && room != null) cover = roomCoverAsset(room);
+  if (cover.isEmpty && room != null) {
+    cover = roomLandscapeAsset(roomCoverAsset(room));
+  }
   return (
     coverAsset: cover,
     photoAssets: split.photoAssets,

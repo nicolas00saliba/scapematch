@@ -9,6 +9,7 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
+import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
@@ -146,6 +147,7 @@ class _RoomDetailState extends State<_RoomDetail> {
         ? last
         : _selected;
     final hero = shots[shown];
+    final portrait = roomPhotoIsFullPortrait(hero.asset);
     return Consumer(
       builder: (context, ref, _) => PullToRefresh(
         onRefresh: () =>
@@ -158,16 +160,27 @@ class _RoomDetailState extends State<_RoomDetail> {
             _HeroFrame(
               wide: wideGallery,
               height: heroFrame.height.toDouble(),
+              portrait: portrait,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   Hero(
                     tag: roomHeroTag(room.id),
+                    flightShuttleBuilder: portrait
+                        ? (context, animation, direction, from, to) {
+                            return _shotPhoto(
+                              hero,
+                              heroFrame: true,
+                              fit: BoxFit.cover,
+                            );
+                          }
+                        : null,
                     child: Material(
                       type: MaterialType.transparency,
                       child: _shotPhoto(
                         hero,
                         heroFrame: true,
+                        fit: portrait ? BoxFit.contain : BoxFit.cover,
                         label: wideGallery ? null : room.name,
                       ),
                     ),
@@ -256,7 +269,7 @@ class _RoomDetailState extends State<_RoomDetail> {
                             shot: shots[index],
                             index: index,
                             selected: index == shown,
-                            width: thumbFrame.width.toDouble(),
+                            width: _thumbWidth(shots[index], thumbFrame),
                             height: thumbFrame.height.toDouble(),
                           ),
                       ],
@@ -271,11 +284,28 @@ class _RoomDetailState extends State<_RoomDetail> {
                         separatorBuilder: (context, index) =>
                             const SizedBox(width: 10),
                         itemBuilder: (context, index) {
+                          final shot = shots[index];
+                          final portraitThumb = roomPhotoIsFullPortrait(
+                            shot.asset,
+                          );
                           return ClipRRect(
                             borderRadius: BorderRadius.circular(16),
                             child: SizedBox(
-                              width: thumbFrame.width.toDouble(),
-                              child: _shotPhoto(shots[index], heroFrame: false),
+                              width: _thumbWidth(shot, thumbFrame),
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: InkWell(
+                                  key: AppKeys.roomGalleryPhoto(index),
+                                  onTap: () => _openPhoto(context, shot),
+                                  child: _shotPhoto(
+                                    shot,
+                                    heroFrame: false,
+                                    fit: portraitThumb
+                                        ? BoxFit.contain
+                                        : BoxFit.cover,
+                                  ),
+                                ),
+                              ),
                             ),
                           );
                         },
@@ -301,25 +331,17 @@ class _RoomDetailState extends State<_RoomDetail> {
     required bool wide,
   }) {
     final pictures = room.pictures;
-    if (pictures.isEmpty && room.photoUrls.isNotEmpty) {
-      return [
-        for (var index = 0; index < room.photoUrls.length; index++)
-          _GalleryShot(
-            url: room.photoUrls[index],
-            label: '${room.name}, foto ${index + 1}',
-          ),
-      ];
-    }
     if (pictures.isEmpty) {
-      final assets = roomPhotoGallery(room, wide: wide);
-      if (assets.isEmpty) {
+      final sources = roomPhotoSources(room);
+      if (sources.isEmpty) {
         return [_GalleryShot(label: room.name)];
       }
       return [
-        for (var index = 0; index < assets.length; index++)
-          _GalleryShot(
-            asset: assets[index],
+        for (var index = 0; index < sources.length; index++)
+          _shotFromSource(
+            sources[index],
             label: '${room.name}, foto ${index + 1}',
+            wide: wide,
           ),
       ];
     }
@@ -333,10 +355,42 @@ class _RoomDetailState extends State<_RoomDetail> {
     ];
   }
 
+  _GalleryShot _shotFromSource(
+    String source, {
+    required String label,
+    required bool wide,
+  }) {
+    if (source.startsWith('https://')) {
+      return _GalleryShot(url: source, label: label);
+    }
+    final asset = realPhotoAsset(source);
+    final shown = roomPhotoIsFullPortrait(asset)
+        ? asset
+        : roomFramedAsset(asset, wide: wide);
+    return _GalleryShot(asset: shown, label: label);
+  }
+
+  double _thumbWidth(_GalleryShot shot, RoomFrame thumbFrame) {
+    if (roomPhotoIsFullPortrait(shot.asset)) {
+      return thumbFrame.height * roomPortraitAspect;
+    }
+    return thumbFrame.width.toDouble();
+  }
+
+  Future<void> _openPhoto(BuildContext context, _GalleryShot shot) {
+    return Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (context) => _RoomPhotoViewer(shot: shot),
+      ),
+    );
+  }
+
   Widget _shotPhoto(
     _GalleryShot shot, {
     required bool heroFrame,
     String? label,
+    BoxFit fit = BoxFit.cover,
   }) {
     final bytes = heroFrame ? shot.heroBytes : shot.thumbBytes;
     final useBytes = bytes != null && bytes.isNotEmpty;
@@ -344,6 +398,7 @@ class _RoomDetailState extends State<_RoomDetail> {
       bytes: useBytes ? bytes : null,
       url: useBytes ? '' : shot.url,
       asset: useBytes ? '' : shot.asset,
+      fit: fit,
       semanticLabel: label ?? shot.label,
     );
   }
@@ -379,7 +434,13 @@ class _RoomDetailState extends State<_RoomDetail> {
                 children: [
                   ClipRRect(
                     borderRadius: radius,
-                    child: _shotPhoto(shot, heroFrame: false),
+                    child: _shotPhoto(
+                      shot,
+                      heroFrame: false,
+                      fit: roomPhotoIsFullPortrait(shot.asset)
+                          ? BoxFit.contain
+                          : BoxFit.cover,
+                    ),
                   ),
                   if (selected)
                     Positioned.fill(
@@ -487,16 +548,54 @@ class _HeroFrame extends StatelessWidget {
     required this.wide,
     required this.height,
     required this.child,
+    this.portrait = false,
   });
 
   final bool wide;
   final double height;
   final Widget child;
+  final bool portrait;
+
+  /// Altura máxima da capa em pé no site, para o texto continuar à vista.
+  static const portraitMaxHeight = 560.0;
 
   @override
   Widget build(BuildContext context) {
+    if (portrait && !wide) {
+      return AspectRatio(
+        aspectRatio: roomPortraitAspect,
+        child: SizedBox(key: AppKeys.roomHero, child: child),
+      );
+    }
     if (!wide) {
       return SizedBox(key: AppKeys.roomHero, height: height, child: child);
+    }
+    if (portrait) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              var height = portraitMaxHeight;
+              var width = height * roomPortraitAspect;
+              if (constraints.maxWidth.isFinite &&
+                  width > constraints.maxWidth) {
+                width = constraints.maxWidth;
+                height = width / roomPortraitAspect;
+              }
+              return SizedBox(
+                width: width,
+                height: height,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: SizedBox(key: AppKeys.roomHero, child: child),
+                ),
+              );
+            },
+          ),
+        ),
+      );
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
@@ -505,6 +604,76 @@ class _HeroFrame extends StatelessWidget {
         child: AspectRatio(
           aspectRatio: 16 / 9,
           child: SizedBox(key: AppKeys.roomHero, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Foto inteira em tela cheia. O voltar do Android fecha esta rota.
+class _RoomPhotoViewer extends StatelessWidget {
+  const _RoomPhotoViewer({required this.shot});
+
+  final _GalleryShot shot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: AppKeys.roomPhotoViewer,
+      backgroundColor: Colors.black,
+      body: ColoredBox(
+        color: Colors.black,
+        child: SafeArea(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Colors.black),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final portrait = roomPhotoIsFullPortrait(shot.asset);
+                  var width = constraints.maxWidth;
+                  var height = constraints.maxHeight;
+                  if (portrait) {
+                    height = width / roomPortraitAspect;
+                    if (height > constraints.maxHeight) {
+                      height = constraints.maxHeight;
+                      width = height * roomPortraitAspect;
+                    }
+                  }
+                  return Center(
+                    child: SizedBox(
+                      width: width,
+                      height: height,
+                      child: ScapePhoto(
+                        bytes: shot.heroBytes,
+                        url: shot.heroBytes == null ? shot.url : '',
+                        asset: shot.heroBytes == null ? shot.asset : '',
+                        fit: BoxFit.contain,
+                        semanticLabel: shot.label,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: IconButton(
+                  key: AppKeys.roomPhotoClose,
+                  tooltip: 'Fechar foto',
+                  onPressed: () =>
+                      Navigator.of(context, rootNavigator: true).pop(),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.92),
+                    foregroundColor: const Color(0xFF1A1A1A),
+                    minimumSize: const Size(48, 48),
+                    fixedSize: const Size(48, 48),
+                  ),
+                  icon: const Icon(Icons.close, semanticLabel: 'Fechar foto'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

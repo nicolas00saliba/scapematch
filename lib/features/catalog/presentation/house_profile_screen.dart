@@ -387,7 +387,7 @@ class _RoomTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final thumb = roomThumbAsset(room);
+    final thumb = roomLandscapeAsset(roomThumbAsset(room));
     final thumbUrl = roomCoverUrl(room);
     return Material(
       color: scheme.surfaceContainerLow,

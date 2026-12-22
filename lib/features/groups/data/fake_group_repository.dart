@@ -739,7 +739,7 @@ class FakeGroupRepository implements GroupRepository {
       confirmedAt: _occupied(seated) >= minimumPlayers ? now : null,
       cancelWindow: room.cancelWindow,
       streetAddress: house.streetAddress,
-      coverAsset: roomCoverAsset(room),
+      coverAsset: roomLandscapeAsset(roomCoverAsset(room)),
       photoAssets: room.photoAssets,
       photoUrls: room.photoUrls,
       verticalImagePath: room.verticalImagePath,
