@@ -7,7 +7,7 @@ import { faqPage, fraseSozinhoCuritiba, idOrganizacao } from '../data/seo';
 import { appAcharGrupoCuritiba, jogarSozinhoCuritiba, ondeAchoGenteCuritiba, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../data/perguntas-marca';
 
 const descricao =
-  'Como jogar escape room em Curitiba pelo EscapeMatch: achar grupo, reservar a vaga, avaliar a sala e ver o ranking de tempo.';
+  'Como jogar escape room em Curitiba: achar grupo, reservar a vaga, ver o preço por pessoa e o ranking de tempo.';
 
 const perguntas = [
   jogarSozinhoCuritiba,
@@ -20,6 +20,11 @@ const perguntas = [
     pergunta: 'Como reservar a vaga?',
     resposta:
       'A reserva é feita no app, por pessoa. O preço é o da sala e aparece lá. A cobrança acontece quando o grupo confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.',
+  },
+  {
+    pergunta: 'Quanto custa um escape room em Curitiba?',
+    resposta:
+      'Não há um preço único. Cada sala tem o próprio valor, por pessoa. Você paga só a sua vaga. O valor aparece no app na hora de entrar, antes de pagar. A cobrança acontece quando o grupo confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.',
   },
   {
     pergunta: 'Onde ficam as avaliações e o ranking de tempo?',
@@ -60,7 +65,7 @@ const servico = {
 ---
 
 <Base
-  title="Escape room em Curitiba | EscapeMatch"
+  title="Escape room em Curitiba: achar grupo | EscapeMatch"
   description={descricao}
   path="/escape-room-curitiba"
   jsonLd={[servico, faqPage(perguntas)]}
@@ -102,6 +107,17 @@ const servico = {
     <p>
       O momento da cobrança está em <a href="/como-funciona/pagamento">Pagamento e regras</a>.
       A saída do grupo está em <a href="/cancelamento">Regras de cancelamento</a>.
+    </p>
+
+    <h2>Quanto custa um escape room em Curitiba?</h2>
+    <p>
+      Não há um preço único. Cada sala tem o próprio valor, por pessoa.
+      Você paga só a sua vaga. O valor aparece no app na hora de entrar, antes de pagar.
+    </p>
+    <p>
+      A cobrança acontece quando o grupo confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
+      Pix e cartão são processados pela PagBank.
+      O detalhe está em <a href="/como-funciona/pagamento">Pagamento e regras</a>.
     </p>
 
     <h2>Avaliações</h2>
