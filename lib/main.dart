@@ -9,6 +9,7 @@ import 'package:scapematch/app/scapematch_app.dart';
 import 'package:scapematch/app/url_strategy.dart';
 import 'package:scapematch/features/auth/data/google_oauth.dart';
 import 'package:scapematch/features/auth/data/password_recovery.dart';
+import 'package:scapematch/features/account/data/profile_avatar_store.dart';
 import 'package:scapematch/features/auth/data/pending_invite_store.dart';
 import 'package:scapematch/features/cities/data/selected_city_store.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
@@ -52,6 +53,7 @@ Future<void> _abrirApp() async {
   // Sem este load, recarregar a página entre Participar e o cadastro
   // cria um store vazio e a pessoa não entra no grupo.
   await pendingInvites.load();
+  if (kAppMode == AppMode.real) await profileAvatarStore.load();
   final rewardRules = RewardRulesStore();
   if (kAppMode == AppMode.real) await rewardRules.load();
   runApp(

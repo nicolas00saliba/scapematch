@@ -25,7 +25,9 @@ final promoFlyers = escapeMatchPromos(PublicRewardRules.fallback);
 /// já entrou vê as salas. No modo real, o passaporte que a Home já lê
 /// tira o cartão depois da primeira sala jogada.
 final visiblePromoFlyersProvider = Provider<List<EscapeMatchPromo>>((ref) {
-  final signedIn = ref.watch(authSessionProvider) != null;
+  final signedIn = ref.watch(
+    authSessionProvider.select((user) => user != null),
+  );
   final live = ref.watch(backendPlanProvider).connectsSupabase;
   final book = live && signedIn
       ? ref.watch(passportBookProvider).asData?.value

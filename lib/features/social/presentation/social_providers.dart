@@ -15,7 +15,17 @@ final socialTickProvider = NotifierProvider<SocialTick, int>(SocialTick.new);
 /// Nulo sem sessão. A lista é só da pessoa logada.
 final socialViewProvider = FutureProvider<SocialView?>((ref) async {
   ref.watch(socialTickProvider);
-  final session = ref.watch(authSessionProvider);
+  final session = ref.watch(
+    authSessionProvider.select(
+      (user) => user == null
+          ? null
+          : (
+              id: user.id,
+              displayName: user.displayName,
+              username: user.username,
+            ),
+    ),
+  );
   if (session == null) {
     return null;
   }
