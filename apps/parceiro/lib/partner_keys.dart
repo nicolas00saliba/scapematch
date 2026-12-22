@@ -78,6 +78,11 @@ abstract final class PartnerKeys {
   static const venueRejectClaim = Key('venue-reject-claim');
   static const partnerSignOut = Key('partner-sign-out');
   static const partnerChangePassword = Key('partner-change-password');
+  static const partnerMyData = Key('partner-my-data');
+  static const partnerMyDataDialog = Key('partner-my-data-dialog');
+  static const partnerMyDataView = Key('partner-my-data-view');
+  static const partnerMyDataSave = Key('partner-my-data-save');
+  static const partnerMyDataJson = Key('partner-my-data-json');
   static const partnerSignupName = Key('partner-signup-name');
   static const partnerSignupEmail = Key('partner-signup-email');
   static const partnerSignupPassword = Key('partner-signup-password');

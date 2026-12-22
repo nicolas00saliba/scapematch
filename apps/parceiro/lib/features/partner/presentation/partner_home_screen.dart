@@ -36,6 +36,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_review
 import 'package:scapematch_parceiro/features/partner/presentation/new_slot_sheet.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/checkin_scan_sheet.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_my_data_dialog.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_money.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_palette.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_room_form.dart';
@@ -189,6 +190,19 @@ class _PartnerBar extends ConsumerWidget {
                       (ref.watch(partnerSessionProvider)?.venues.length ?? 0) >
                           1)
                     const PartnerVenueSwitcher(),
+                  if (scapeUsesLiveBackend && wide)
+                    TextButton(
+                      key: PartnerKeys.partnerMyData,
+                      onPressed: () => showPartnerMyDataDialog(context),
+                      child: const Text('Meus dados'),
+                    ),
+                  if (scapeUsesLiveBackend && !wide)
+                    IconButton(
+                      key: PartnerKeys.partnerMyData,
+                      tooltip: 'Meus dados',
+                      onPressed: () => showPartnerMyDataDialog(context),
+                      icon: const Icon(Icons.privacy_tip_outlined),
+                    ),
                   if (scapeUsesLiveBackend)
                     IconButton(
                       key: PartnerKeys.partnerChangePassword,
