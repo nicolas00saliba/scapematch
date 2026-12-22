@@ -1258,6 +1258,7 @@ Group _group({
     coverAsset: roomLandscapeAsset(roomCoverAsset(room)),
     photoAssets: room.photoAssets,
     photoUrls: room.photoUrls,
+    photoPaths: room.photoPaths,
     verticalImagePath: room.verticalImagePath,
     verticalImageUrl: room.verticalImageUrl,
     participants: [

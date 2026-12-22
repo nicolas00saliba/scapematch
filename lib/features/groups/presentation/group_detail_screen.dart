@@ -1479,7 +1479,10 @@ class _Banner extends StatelessWidget {
 }
 
 GroupRoomPhoto _payCover(Group group) {
-  return (asset: groupCoverAsset(group), url: group.coverUrl);
+  return (
+    asset: roomLandscapeAsset(groupCoverAsset(group)),
+    url: group.coverUrl,
+  );
 }
 
 /// Capa da sala escolhida. O Hero continua a foto do cartão.
@@ -1494,7 +1497,7 @@ class _GroupCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cover = roomFramedAsset(
-      groupCoverAsset(group),
+      roomLandscapeAsset(groupCoverAsset(group)),
       wide: isScapeDesktop(context),
     );
     final hasCover = cover.isNotEmpty || group.coverUrl.isNotEmpty;

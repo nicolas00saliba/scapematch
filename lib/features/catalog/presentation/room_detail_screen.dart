@@ -646,8 +646,12 @@ class _RoomPhotoViewer extends StatelessWidget {
                       height: height,
                       child: ScapePhoto(
                         bytes: shot.heroBytes,
-                        url: shot.heroBytes == null ? shot.url : '',
-                        asset: shot.heroBytes == null ? shot.asset : '',
+                        url: shot.heroBytes == null || shot.heroBytes!.isEmpty
+                            ? shot.url
+                            : '',
+                        asset: shot.heroBytes == null || shot.heroBytes!.isEmpty
+                            ? shot.asset
+                            : '',
                         fit: BoxFit.contain,
                         semanticLabel: shot.label,
                       ),

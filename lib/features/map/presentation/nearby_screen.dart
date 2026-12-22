@@ -16,6 +16,7 @@ import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/groups/presentation/game_type_chips.dart';
@@ -1089,5 +1090,8 @@ const _darkTiles = ColorFilter.matrix(<double>[
 ]);
 
 GroupRoomPhoto _nearbyCover(Group group) {
-  return (asset: groupCoverAsset(group), url: group.coverUrl);
+  return (
+    asset: roomLandscapeAsset(groupCoverAsset(group)),
+    url: group.coverUrl,
+  );
 }

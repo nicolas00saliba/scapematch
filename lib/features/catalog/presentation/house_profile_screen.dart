@@ -464,6 +464,11 @@ class _RoomTile extends StatelessWidget {
 
 /// Foto da sala. Se a única imagem for a logo, ela entra como miniatura.
 String roomThumbAsset(EscapeRoom room) {
+  if (room.photoPaths.isNotEmpty) {
+    final first = room.photoPaths.first;
+    if (first.startsWith('https://')) return '';
+    return realPhotoAsset(first);
+  }
   for (final asset in room.photoAssets) {
     if (realPhotoAsset(asset).isEmpty) continue;
     if (_isRoomPhoto(asset, room)) return asset;
