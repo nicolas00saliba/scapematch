@@ -9,18 +9,16 @@ import 'package:scapematch/providers/repositories.dart';
 class MyGroupsViewModel extends AsyncNotifier<List<Group>> {
   @override
   Future<List<Group>> build() async {
-    final session = ref.watch(authSessionProvider);
-    if (session == null) {
+    final userId = ref.watch(authSessionProvider.select((user) => user?.id));
+    if (userId == null) {
       return const [];
     }
-    final groups = await ref
-        .watch(groupRepositoryProvider)
-        .listForUser(session.id);
+    final groups = await ref.watch(groupRepositoryProvider).listForUser(userId);
     ref
         .read(communityBoardProvider)
         .syncReminders(
           groups: groups,
-          userId: session.id,
+          userId: userId,
           now: ref.read(clockProvider).now(),
         );
     return groups;

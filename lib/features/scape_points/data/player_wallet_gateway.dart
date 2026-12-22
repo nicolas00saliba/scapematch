@@ -38,7 +38,7 @@ final playerRpcProvider = Provider<PlayerRpcCall>((ref) {
 
 final playerWalletGatewayProvider = Provider<PlayerWalletGateway>((ref) {
   return PlayerWalletGateway(
-    signedIn: ref.watch(authSessionProvider) != null,
+    signedIn: ref.watch(authSessionProvider.select((user) => user != null)),
     rpc: ref.watch(playerRpcProvider),
   );
 });
