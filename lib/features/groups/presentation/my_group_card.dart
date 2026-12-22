@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/min_tap_target.dart';
 import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/capped_decode.dart';
@@ -143,29 +144,32 @@ class MyGroupCard extends StatelessWidget {
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ],
-                  Align(
-                    alignment: Alignment.centerLeft,
+                  OverflowHitBox(
                     child: Wrap(
                       spacing: 8,
                       children: [
-                        TextButton(
-                          key: AppKeys.inviteOnCard(group.id),
-                          onPressed: onInvite,
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text('Convidar'),
-                        ),
-                        if (onReview != null)
-                          TextButton(
-                            key: AppKeys.reviewInvite(group.id),
-                            onPressed: onReview,
+                        MinTapTarget(
+                          child: TextButton(
+                            key: AppKeys.inviteOnCard(group.id),
+                            onPressed: onInvite,
                             style: TextButton.styleFrom(
                               visualDensity: VisualDensity.compact,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            child: const Text('Avaliar'),
+                            child: const Text('Convidar'),
+                          ),
+                        ),
+                        if (onReview != null)
+                          MinTapTarget(
+                            child: TextButton(
+                              key: AppKeys.reviewInvite(group.id),
+                              onPressed: onReview,
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text('Avaliar'),
+                            ),
                           ),
                       ],
                     ),
