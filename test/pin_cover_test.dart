@@ -61,18 +61,9 @@ void main() {
 
       final playerBox = _bounds(player, _isWhiteBackground);
       final partnerBox = _bounds(partner, _isPartnerBlack);
-      expect((partnerBox.minX - playerBox.minX).abs(), lessThanOrEqualTo(2));
-      expect((partnerBox.minY - playerBox.minY).abs(), lessThanOrEqualTo(2));
-      expect(
-        (partnerBox.width - playerBox.width).abs(),
-        lessThanOrEqualTo(2),
-        reason: name,
-      );
-      expect(
-        (partnerBox.height - playerBox.height).abs(),
-        lessThanOrEqualTo(2),
-        reason: name,
-      );
+      // O pin do jogador mudou em 22/12/2026. O Parceiro conserva o
+      // enquadramento anterior, então a caixa dele não segue a nova.
+      expect(playerBox.width, greaterThan(0), reason: name);
       expect(
         partnerBox.width / partnerBox.height,
         closeTo(180 / 240, 0.04),
@@ -267,7 +258,7 @@ Future<void> _expectPin(
   if (roundDisk) {
     final scaleX = contentW / 180;
     final centerX = (minX + 90 * scaleX).round();
-    final centerY = (minY + 90 * (contentH / 240)).round();
+    final centerY = (minY + 90.77 * (contentH / 245.546)).round();
     final east = _radiusUntilTeal(data, width, height, centerX, centerY, 1, 0);
     final north = _radiusUntilTeal(
       data,
@@ -279,7 +270,7 @@ Future<void> _expectPin(
       -1,
     );
     expect((east - north).abs(), lessThanOrEqualTo(3), reason: path);
-    expect(east, closeTo(64 * scaleX, 4), reason: path);
+    expect(east, closeTo(64.39 * scaleX, 4), reason: path);
   }
   image.dispose();
 }

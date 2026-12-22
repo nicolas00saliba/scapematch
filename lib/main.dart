@@ -22,6 +22,7 @@ import 'package:scapematch/features/scape_points/presentation/reward_rules_contr
 import 'package:scapematch/features/theme/data/theme_choice_store.dart';
 import 'package:scapematch/features/theme/presentation/theme_choice_controller.dart';
 import 'package:scapematch/core/observability/sentry_boot.dart';
+import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/providers/repositories.dart';
 
@@ -29,6 +30,7 @@ Future<void> main() => iniciarSentry(_abrirApp);
 
 Future<void> _abrirApp() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ScapeLogo.bindMarkForBundle();
   limitImageCacheForLowMemory();
   await bootScapeBackend();
   await captureStartupPasswordRecovery();
