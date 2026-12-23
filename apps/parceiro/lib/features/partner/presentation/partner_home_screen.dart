@@ -30,6 +30,8 @@ import 'package:scapematch/features/reviews/presentation/review_stars.dart';
 import 'package:scapematch/features/scape_points/presentation/reward_rules_controller.dart';
 import 'package:scapematch/features/scape_points/presentation/rewards_program_view.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/venue_referral_code.dart';
+import 'package:scapematch_parceiro/features/partner/data/venue_tax_client.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_house_data_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_invoices_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_ranking_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_reviews_screen.dart';
@@ -404,7 +406,24 @@ class _HouseSection extends ConsumerWidget {
       child: ListView(
         physics: pullToRefreshPhysics,
         padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
-        children: [PartnerVenueCoverCard(snapshot: snapshot)],
+        children: [
+          PartnerVenueCoverCard(snapshot: snapshot),
+          const SizedBox(height: 8),
+          PartnerHouseDataScreen(
+            key: ValueKey('fiscal-${snapshot.house.id}'),
+            houseName: snapshot.house.name,
+            initial: snapshot.taxRegistration,
+            embedded: true,
+            onSave: (registration) async {
+              await saveVenueTaxRegistration(
+                venueId: snapshot.house.id,
+                registration: registration,
+              );
+              if (!scapeUsesLiveBackend) return;
+              ref.invalidate(partnerDeskProvider);
+            },
+          ),
+        ],
       ),
     );
   }

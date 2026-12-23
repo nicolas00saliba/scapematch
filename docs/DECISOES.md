@@ -21,6 +21,13 @@
 - **Onde está no código:** `supabase/migrations/20261219223000_venue_covers.sql`, `house_listing.dart`, `house_cover.dart`, `house_profile_screen.dart`, `partner_venue_cover_card.dart`.
 - **Como trocar depois:** aplicar a migration no remoto antes do app que lê `cover_image_path`. Sem a coluna, a casa abre na capa institucional.
 
+## O regime fiscal da casa prepara o informe da LC 214
+
+- **Data:** 2026-12-16
+- **Decisão:** cada casa declara o regime (`cpf`, `mei`, `simples_puro`, `simples_hibrido`, `lucro_presumido`, `lucro_real` ou `nao_informado`) e se emite a NFS-e do serviço pelo valor total da operação. O dono grava a própria casa. O Admin lê. A declaração não emite nota. A NFS-e da comissão continua desligada até `FISCAL_INVOICE_EMISSION` valer `on`. O alerta do Admin lista regime CPF ou não informado, casa sem CNPJ e sem dados fiscais, e cobrança paga sem NFS-e de serviço autorizada ou simulada. O informe mensal lista as operações pagas: fornecedor com CNPJ ou CPF, data em Brasília, valor total (bruto da cobrança, ou o pago quando o bruto não existe), forma de pagamento, comissão e valor repassado. Comissão e repasse saem do livro. Sem lançamento, a conta usa a taxa fotografada na cobrança, com a mesma regra de meio centavo de `commissionCents`. O padrão da plataforma é 25%, e o percentual da casa segue `houseSplitPercent`. A tela mostra até 500 operações. O CSV baixa o mês inteiro, em páginas de 500. Célula que começa com `=`, `+`, `-`, `@`, tab ou CR ganha um apóstrofo, para o Excel não abrir fórmula. O CSV não é o leiaute oficial: o do art. 22, § 5º, da LC 214/2025 ainda não foi publicado. A tela diz isso.
+- **Onde está no código:** `supabase/migrations/20261222113000_venue_tax_registration.sql`, `supabase/migrations/20261222113100_intermediation_report_pages.sql`, `packages/dominio/lib/src/tax_regime.dart`, a aba Casa do Parceiro e a seção Fiscal do Admin.
+- **Como trocar depois:** as duas migrations não foram aplicadas no remoto e nenhuma função foi publicada. Aplicar as duas, nesta ordem, antes de publicar o Parceiro e o Admin. Não ligar `FISCAL_INVOICE_EMISSION` por causa desta tela.
+
 ## O saldo da casa sai das reservas, não da PagBank
 
 - **Data:** 2026-12-08
