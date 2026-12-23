@@ -1,6 +1,8 @@
 // Jornada de cadastro PagBank. O modo A não manda estes campos ao servidor.
 
 const pagbankOfficialSignupUrl = 'https://cadastro.pagbank.com.br/';
+const pagbankBcProtegeFaqUrl =
+    'https://www.bcb.gov.br/meubc/faqs/p/como-ativo-ou-desativo-a-protecao-para-um-cnpj-pessoa-juridica';
 const pagbankTermsUrl = 'https://pagbank.com.br/regras-de-uso';
 const pagbankPrivacyUrl =
     'https://pagseguro.uol.com.br/sobre/politica-de-privacidade';
@@ -73,6 +75,7 @@ class PagbankSignupDraft {
     required this.city,
     required this.regionCode,
     required this.responsibleName,
+    required this.motherName,
     required this.responsibleCpf,
     required this.birthDate,
     required this.phone,
@@ -91,6 +94,7 @@ class PagbankSignupDraft {
   final String city;
   final String regionCode;
   final String responsibleName;
+  final String motherName;
   final String responsibleCpf;
   final String birthDate;
   final String phone;
@@ -112,6 +116,7 @@ class PagbankSignupDraft {
       'region_code': regionCode,
       'postal_code': postalCode,
       'responsible_name': responsibleName,
+      'mother_name': motherName,
       'birth_date': birthDate,
       'phone': phone,
       'email': email,
@@ -132,6 +137,7 @@ class PagbankSignupDraft {
     required String city,
     required String regionCode,
     required String responsibleName,
+    required String motherName,
     required String responsibleCpf,
     required String birthDate,
     required String phone,
@@ -152,6 +158,7 @@ class PagbankSignupDraft {
           city: city,
           regionCode: regionCode,
           responsibleName: responsibleName,
+          motherName: motherName,
           responsibleCpf: responsibleCpf,
           birthDate: birthDate,
           phone: phone,
@@ -176,6 +183,7 @@ class PagbankSignupDraft {
       city: collapse(city),
       regionCode: regionCode.trim().toUpperCase(),
       responsibleName: collapse(responsibleName),
+      motherName: collapse(motherName),
       responsibleCpf: kind == 'cnpj' ? digits(responsibleCpf) : '',
       birthDate: birthDate.trim(),
       phone: digits(phone),
@@ -196,6 +204,7 @@ class PagbankSignupDraft {
     required String city,
     required String regionCode,
     required String responsibleName,
+    required String motherName,
     required String responsibleCpf,
     required String birthDate,
     required String phone,
@@ -217,6 +226,7 @@ class PagbankSignupDraft {
       city: city,
       regionCode: regionCode,
       responsibleName: responsibleName,
+      motherName: motherName,
       responsibleCpf: responsibleCpf,
       birthDate: birthDate,
       phone: phone,
@@ -241,6 +251,7 @@ class PagbankSignupDraft {
     required String city,
     required String regionCode,
     required String responsibleName,
+    required String motherName,
     required String responsibleCpf,
     required String birthDate,
     required String phone,
@@ -265,6 +276,9 @@ class PagbankSignupDraft {
     if (company.length < minName || company.length > maxName) return 'razao';
     final person = collapse(responsibleName);
     if (person.length < 2 || person.length > 50) return 'responsavel';
+    // Objeto Account: até 50 caracteres. Sem mínimo publicado.
+    final mother = collapse(motherName);
+    if (mother.isEmpty || mother.length > 50) return 'mae';
     if (!adultBirth(birthDate.trim(), today ?? DateTime.now().toUtc())) {
       return 'nascimento';
     }

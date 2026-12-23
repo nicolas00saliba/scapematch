@@ -247,6 +247,8 @@ abstract final class PartnerKeys {
   static const pagbankSignupContinue = Key('pagbank-signup-continue');
   static const pagbankSignupProgress = Key('pagbank-signup-progress');
   static const pagbankSignupEnter = Key('pagbank-signup-enter');
+  static const pagbankSignupEnterExisting = Key('pagbank-signup-enter-existing');
+  static const pagbankSignupBcProtege = Key('pagbank-signup-bc-protege');
   static const pagbankSignupConnected = Key('pagbank-signup-connected');
   static const pagbankSignupReview = Key('pagbank-signup-review');
   static const pagbankSignupCpf = Key('pagbank-signup-cpf');
@@ -264,6 +266,7 @@ abstract final class PartnerKeys {
   static const pagbankSignupPostal = Key('pagbank-signup-postal');
   static const pagbankSignupRegion = Key('pagbank-signup-region');
   static const pagbankSignupName = Key('pagbank-signup-name');
+  static const pagbankSignupMother = Key('pagbank-signup-mother');
   static const pagbankSignupBirth = Key('pagbank-signup-birth');
   static const pagbankSignupPhone = Key('pagbank-signup-phone');
   static const pagbankSignupEmail = Key('pagbank-signup-email');

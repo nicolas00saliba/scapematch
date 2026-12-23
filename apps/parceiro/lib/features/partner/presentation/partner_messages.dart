@@ -622,7 +622,7 @@ abstract final class PartnerMessages {
   static const pagbankSignupContinue = 'Continuar';
   static String pagbankSignupStep(int step) => 'Passo $step de 3';
   static const pagbankSignupApiBody =
-      'Os dados seguem para a PagBank pelo servidor. O EscapeMatch não guarda CPF, CNPJ, endereço nem contato.';
+      'Os dados seguem para a PagBank pelo servidor. O EscapeMatch não guarda CPF, CNPJ, nome da mãe, endereço nem contato.';
   static const pagbankSignupLoading = 'Carregando o cadastro';
   static const pagbankSignupTerms =
       'Li e aceito os termos de uso e a política de privacidade do PagBank.';
@@ -644,6 +644,9 @@ abstract final class PartnerMessages {
       '3. Conecte a conta da casa para o recebimento.';
   static const pagbankSignupExists =
       'Essa conta já existe no PagBank. Conecte a casa. O valor fica disponível na sua conta PagBank.';
+  static const pagbankSignupBcProtege =
+      'Se o BC Protege+ estiver ativado no CNPJ ou no CPF dos sócios e representantes, desative em Meu BC, no site do Banco Central, antes de abrir a conta. Quem já tem conta PagBank pode só conectar.';
+  static const pagbankSignupBcProtegeLink = 'Como desativar no Meu BC';
 
   static String documentStatus(String status) {
     return switch (status) {
