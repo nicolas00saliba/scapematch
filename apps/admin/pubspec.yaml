@@ -15,6 +15,7 @@ dependencies:
     sdk: flutter
   scapematch:
     path: ../..
+    version: 1.0.0+1
   dominio:
     path: ../../packages/dominio
   flutter_riverpod: ^3.4.3
