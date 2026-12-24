@@ -17,6 +17,7 @@ dependencies:
     path: ../../packages/dominio
   scapematch:
     path: ../..
+    version: 1.0.0+1
   flutter_riverpod: ^3.5.0
   intl: ^0.20.3
   supabase_flutter: ^2.18.3
