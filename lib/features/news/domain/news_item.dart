@@ -33,6 +33,10 @@ class NewsItem {
     this.sourceUrl,
     this.gameType = GameTypes.escapeRoom,
     this.carouselRank,
+    this.startsAt,
+    this.endsAt,
+    this.location,
+    this.eventUrl,
   });
 
   final String id;
@@ -66,4 +70,22 @@ class NewsItem {
 
   /// Posição no carrossel da Home. Nulo não entra na seleção do Admin.
   final int? carouselRank;
+
+  /// Início do evento. Nulo quando a novidade não marca data.
+  final DateTime? startsAt;
+
+  /// Fim do evento. Depois disso a novidade sai do feed público.
+  final DateTime? endsAt;
+
+  /// Local informado pela casa. Nulo quando não há.
+  final String? location;
+
+  /// Link da casa ou do evento. Nulo quando só existe o link de origem.
+  final String? eventUrl;
+
+  /// Verdadeiro quando [endsAt] já passou em [now].
+  bool endedAt(DateTime now) {
+    final end = endsAt;
+    return end != null && end.isBefore(now);
+  }
 }

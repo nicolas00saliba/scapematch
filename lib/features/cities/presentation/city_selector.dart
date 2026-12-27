@@ -69,7 +69,7 @@ class CitySelector extends ConsumerWidget {
     final picked = await showModalBottomSheet<City>(
       context: context,
       showDragHandle: true,
-      isScrollControlled: cities.length > citySearchThreshold,
+      isScrollControlled: true,
       builder: (context) {
         return _CityPickerSheet(cities: cities, selectedId: selectedId);
       },
@@ -117,64 +117,70 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                'Escolha a cidade',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-            if (searchable)
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: TextField(
-                  controller: _query,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.words,
-                  autocorrect: false,
-                  decoration: const InputDecoration(
-                    labelText: 'Buscar cidade',
-                    hintText: 'Digite o nome, com ou sem acento',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.search),
-                  ),
-                  onChanged: (_) => setState(() {}),
+                child: Text(
+                  'Escolha a cidade',
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  if (visible.isEmpty)
-                    const ListTile(title: Text('Nenhuma cidade encontrada.')),
-                  for (final city in visible)
-                    Semantics(
-                      button: true,
-                      identifier: 'city-option-${city.id}',
-                      label: '${city.name}, ${city.stateName}',
-                      excludeSemantics: true,
-                      child: ListTile(
-                        key: AppKeys.cityOption(city.id),
-                        title: Text(city.name),
-                        subtitle: Text(city.stateName),
-                        trailing: city.id == widget.selectedId
-                            ? Icon(
-                                Icons.check,
-                                color: Theme.of(context).colorScheme.primary,
-                              )
-                            : null,
-                        onTap: () => Navigator.pop(context, city),
-                      ),
+              if (searchable)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: TextField(
+                    controller: _query,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.words,
+                    autocorrect: false,
+                    decoration: const InputDecoration(
+                      labelText: 'Buscar cidade',
+                      hintText: 'Digite o nome, com ou sem acento',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.search),
                     ),
-                ],
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: 12),
+                  children: [
+                    if (visible.isEmpty)
+                      const ListTile(title: Text('Nenhuma cidade encontrada.')),
+                    for (final city in visible)
+                      Semantics(
+                        button: true,
+                        identifier: 'city-option-${city.id}',
+                        label: '${city.name}, ${city.stateName}',
+                        excludeSemantics: true,
+                        child: ListTile(
+                          key: AppKeys.cityOption(city.id),
+                          title: Text(city.name),
+                          subtitle: Text(city.stateName),
+                          trailing: city.id == widget.selectedId
+                              ? Icon(
+                                  Icons.check,
+                                  color: Theme.of(context).colorScheme.primary,
+                                )
+                              : null,
+                          onTap: () => Navigator.pop(context, city),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

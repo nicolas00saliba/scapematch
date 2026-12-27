@@ -10,6 +10,7 @@ abstract class NewsRepository {
   Future<List<NewsItem>> list({
     required String? cityId,
     NewsCategory? category,
+    DateTime? now,
   });
 
   Future<NewsItem?> getById(String id);

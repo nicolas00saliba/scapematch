@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/formatting/relative_time.dart';
+import 'package:scapematch/core/time/region_time.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/status_views.dart';
@@ -20,7 +21,9 @@ import 'package:scapematch/providers/repositories.dart';
 final homeNewsProvider = FutureProvider<List<NewsItem>>((ref) async {
   final cityId = ref.watch(selectedCityIdProvider);
   final gameTypeId = ref.watch(selectedGameTypeIdProvider);
-  final items = await ref.watch(newsRepositoryProvider).list(cityId: cityId);
+  final items = await ref
+      .watch(newsRepositoryProvider)
+      .list(cityId: cityId, now: ref.watch(clockProvider).now());
   final picked = [
     for (final item in items)
       if (item.carouselRank != null) item,
@@ -65,7 +68,7 @@ double newsCarouselCardHeight(BuildContext context, double cardWidth) {
     _whenStyle(theme),
     scaler,
     contentWidth,
-    1,
+    2,
   );
   return (newsCarouselImageExtent(context) +
           8 +
@@ -259,6 +262,10 @@ class _NewsStripCard extends StatelessWidget {
     final when = formatRelativeTime(publishedAt: item.publishedAt, now: now);
     final date = formatShortDate(item.publishedAt);
     final genre = GameTypes.labelOf(item.gameType);
+    final eventLine = [
+      if (item.startsAt != null) _homeEventWhen(item),
+      if ((item.location ?? '').isNotEmpty) item.location!,
+    ].join(' · ');
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -304,8 +311,8 @@ class _NewsStripCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '$when · $date',
-                    maxLines: 1,
+                    eventLine.isEmpty ? '$when · $date' : eventLine,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: _whenStyle(theme),
                   ),
@@ -318,6 +325,19 @@ class _NewsStripCard extends StatelessWidget {
     );
   }
 
+}
+
+String _homeEventWhen(NewsItem item) {
+  final start = item.startsAt!;
+  final end = item.endsAt;
+  String day(DateTime value) {
+    final wall = RegionTime.current.wallClock(value);
+    return '${wall.day.toString().padLeft(2, '0')}/${wall.month.toString().padLeft(2, '0')}/${wall.year}';
+  }
+
+  if (end == null) return day(start);
+  if (day(start) == day(end)) return day(start);
+  return '${day(start)} a ${day(end)}';
 }
 
 class _NewsPicture extends StatelessWidget {

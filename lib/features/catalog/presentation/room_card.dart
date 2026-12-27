@@ -7,6 +7,7 @@ import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/core/ui/motion.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
@@ -122,17 +123,25 @@ class RoomCard extends StatelessWidget {
                   type: MaterialType.transparency,
                   child: SizedBox(
                     height: _photoHeight,
-                    child: ScapePhoto(
-                      key: AppKeys.roomCard(room.id),
-                      bytes: image,
-                      url: image == null ? roomCoverUrl(room) : '',
-                      asset: image == null
-                          ? roomFramedAsset(
-                              roomCoverAsset(room),
-                              wide: isScapeDesktop(context),
-                            )
-                          : '',
-                      semanticLabel: room.name,
+                    child: ColoredBox(
+                      color: roomPhotoKeepsFullBanner(roomCoverAsset(room))
+                          ? const Color(0xFF000000)
+                          : Colors.transparent,
+                      child: ScapePhoto(
+                        key: AppKeys.roomCard(room.id),
+                        bytes: image,
+                        url: image == null ? roomCoverUrl(room) : '',
+                        asset: image == null
+                            ? roomFramedAsset(
+                                roomCoverAsset(room),
+                                wide: isScapeDesktop(context),
+                              )
+                            : '',
+                        fit: roomPhotoKeepsFullBanner(roomCoverAsset(room))
+                            ? BoxFit.contain
+                            : BoxFit.cover,
+                        semanticLabel: room.name,
+                      ),
                     ),
                   ),
                 ),

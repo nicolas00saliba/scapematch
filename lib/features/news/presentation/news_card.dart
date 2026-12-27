@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/relative_time.dart';
+import 'package:scapematch/core/time/region_time.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
@@ -69,6 +70,18 @@ class NewsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (item.startsAt != null ||
+                        (item.location ?? '').isNotEmpty)
+                      Text(
+                        [
+                          if (item.startsAt != null) _eventWhen(item),
+                          if ((item.location ?? '').isNotEmpty) item.location!,
+                        ].join(' · '),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     Text(
                       '$when · $source',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -105,4 +118,16 @@ class NewsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _eventWhen(NewsItem item) {
+  final start = item.startsAt!;
+  final end = item.endsAt;
+  String day(DateTime value) {
+    final wall = RegionTime.current.wallClock(value);
+    return '${wall.day.toString().padLeft(2, '0')}/${wall.month.toString().padLeft(2, '0')}/${wall.year}';
+  }
+  if (end == null) return day(start);
+  if (day(start) == day(end)) return day(start);
+  return '${day(start)} a ${day(end)}';
 }

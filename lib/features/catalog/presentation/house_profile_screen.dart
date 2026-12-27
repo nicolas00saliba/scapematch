@@ -2,6 +2,7 @@ import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/sharing/external_places.dart';
@@ -407,10 +408,18 @@ class _RoomTile extends StatelessWidget {
                   child: SizedBox(
                     width: 96,
                     height: 72,
-                    child: ScapePhoto(
-                      asset: thumb,
-                      url: thumbUrl,
-                      semanticLabel: room.name,
+                    child: ColoredBox(
+                      color: roomPhotoKeepsFullBanner(thumb)
+                          ? const Color(0xFF000000)
+                          : Colors.transparent,
+                      child: ScapePhoto(
+                        asset: thumb,
+                        url: thumbUrl,
+                        fit: roomPhotoKeepsFullBanner(thumb)
+                            ? BoxFit.contain
+                            : BoxFit.cover,
+                        semanticLabel: room.name,
+                      ),
                     ),
                   ),
                 ),

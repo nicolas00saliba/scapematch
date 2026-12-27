@@ -259,6 +259,60 @@ List<NewsItem> buildSampleNews(DateTime now) {
       sourceKind: NewsSourceKind.website,
       sourceUrl: 'https://www.elementarescaperoom.com.br/',
     ),
+    _item(
+      id: 'news-bsb-passaporte',
+      title: 'Passaporte de Férias',
+      summary:
+          'Jogue três vezes em janeiro e registre cada visita no site da casa. '
+          'Na terceira visita, o jogador ganha 1 adesivo personalizado, 1 foto '
+          'do Escape Photo e 1 selo digital. As três visitas devem acontecer em janeiro.',
+      category: NewsCategory.event,
+      houseName: '60 Minutos Píer 21',
+      cityId: 'brasilia-df',
+      cityName: 'Brasília',
+      image: 'assets/images/venues/60minutos-news.jpg',
+      publishedAt: DateTime.utc(2026, 12, 21, 20, 50),
+      sourceKind: NewsSourceKind.instagram,
+      sourceUrl: 'https://www.instagram.com/60minutos.escape/',
+      startsAt: DateTime.utc(2027, 1, 1, 3),
+      endsAt: DateTime.utc(2027, 2, 1, 2, 59, 59),
+      location: 'Píer 21, ParkShopping e Taguatinga, Brasília',
+      eventUrl: 'https://www.60minutosescape.com/',
+    ),
+    _item(
+      id: 'news-rp-passaporte',
+      title: 'Passaporte de Férias',
+      summary:
+          'Jogue três vezes em janeiro e registre cada visita no site da casa. '
+          'Na terceira visita, o jogador ganha 1 adesivo personalizado, 1 foto '
+          'do Escape Photo e 1 selo digital. As três visitas devem acontecer em janeiro.',
+      category: NewsCategory.event,
+      houseName: '60 Minutos Santa Úrsula',
+      cityId: 'ribeirao-preto-sp',
+      cityName: 'Ribeirão Preto',
+      image: 'assets/images/venues/60minutos-news.jpg',
+      publishedAt: DateTime.utc(2026, 12, 21, 20, 50),
+      sourceKind: NewsSourceKind.instagram,
+      sourceUrl: 'https://www.instagram.com/60minutos.escape/',
+      startsAt: DateTime.utc(2027, 1, 1, 3),
+      endsAt: DateTime.utc(2027, 2, 1, 2, 59, 59),
+      location: 'Shopping Santa Úrsula, Ribeirão Preto',
+      eventUrl: 'https://www.60minutosescape.com/',
+    ),
+    _item(
+      id: 'news-bsb-expirado',
+      title: 'Evento já encerrado',
+      summary: 'Novidade de teste que já passou e não deve aparecer no feed.',
+      category: NewsCategory.event,
+      houseName: '60 Minutos Píer 21',
+      cityId: 'brasilia-df',
+      cityName: 'Brasília',
+      publishedAt: DateTime.utc(2026, 12, 18, 15),
+      sourceKind: NewsSourceKind.manual,
+      startsAt: DateTime.utc(2026, 12, 18, 12),
+      endsAt: DateTime.utc(2026, 12, 20, 23),
+      location: 'ParkShopping, Brasília',
+    ),
   ];
 }
 
@@ -276,6 +330,10 @@ NewsItem _item({
   NewsIllustration illustration = NewsIllustration.category,
   String? sourceUrl,
   String gameType = GameTypes.escapeRoom,
+  DateTime? startsAt,
+  DateTime? endsAt,
+  String? location,
+  String? eventUrl,
 }) {
   return NewsItem(
     id: id,
@@ -292,6 +350,10 @@ NewsItem _item({
     sourceUrl: sourceUrl,
     sourceKind: sourceKind,
     gameType: gameType,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    location: location,
+    eventUrl: eventUrl,
   );
 }
 
@@ -306,6 +368,8 @@ String _demoHouseId(String cityId, String houseName) {
     ('florianopolis', 'Escape Master') => SampleIds.houseSpAugusta,
     ('santa-cruz-do-sul', 'Escape Master') => 'scs-master',
     ('santa-maria', 'Elementar Escape Room') => SampleIds.housePoaRedencao,
+    ('brasilia-df', '60 Minutos Píer 21') => 'bsb-60-pier',
+    ('ribeirao-preto-sp', '60 Minutos Santa Úrsula') => 'rp-60-ursula',
     _ => '',
   };
 }
