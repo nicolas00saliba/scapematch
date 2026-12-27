@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/presentation/entry_filters_fields.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -34,6 +36,7 @@ class _EditGroupSheetState extends ConsumerState<_EditGroupSheet> {
   late final TextEditingController _note;
   var _saving = false;
   String? _error;
+  late GroupEntryRules _entryRules;
 
   @override
   void initState() {
@@ -41,6 +44,7 @@ class _EditGroupSheetState extends ConsumerState<_EditGroupSheet> {
     _minimumSpots = widget.group.minimumSpots;
     _totalSpots = widget.group.totalSpots;
     _note = TextEditingController(text: widget.group.note);
+    _entryRules = widget.group.entryRules;
   }
 
   @override
@@ -62,7 +66,8 @@ class _EditGroupSheetState extends ConsumerState<_EditGroupSheet> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + bottom),
-      child: Column(
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -144,6 +149,11 @@ class _EditGroupSheetState extends ConsumerState<_EditGroupSheet> {
             ],
           ),
           const SizedBox(height: 8),
+          EntryFiltersFields(
+            rules: _entryRules,
+            onChanged: (rules) => setState(() => _entryRules = rules),
+          ),
+          const SizedBox(height: 8),
           TextField(
             key: AppKeys.editNote,
             controller: _note,
@@ -184,6 +194,7 @@ class _EditGroupSheetState extends ConsumerState<_EditGroupSheet> {
                 : const Text('Salvar'),
           ),
         ],
+        ),
       ),
     );
   }
@@ -200,6 +211,7 @@ class _EditGroupSheetState extends ConsumerState<_EditGroupSheet> {
             totalSpots: _totalSpots,
             minimumSpots: _minimumSpots,
             note: _note.text,
+            entryRules: _entryRules,
           );
       if (!mounted) {
         return;

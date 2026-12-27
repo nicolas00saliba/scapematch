@@ -3,6 +3,7 @@ import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group_phase.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 
 /// Everything a group screen needs to draw one card or one detail page.
@@ -48,6 +49,7 @@ class Group {
     this.verticalImagePath = '',
     this.verticalImageUrl = '',
     this.houseAcceptsPayment = true,
+    this.entryRules = GroupEntryRules.open,
   });
 
   final String id;
@@ -149,6 +151,9 @@ class Group {
 
   /// Falso enquanto a casa não tem conta PagBank.
   final bool houseAcceptsPayment;
+
+  /// Quem pode entrar. Aberto quando o organizador não definiu filtro.
+  final GroupEntryRules entryRules;
 
   int get openSeats =>
       GroupRules.openSeats(filledSpots: filledSpots, totalSpots: totalSpots);
@@ -291,6 +296,7 @@ class Group {
     String? verticalImagePath,
     String? verticalImageUrl,
     bool? houseAcceptsPayment,
+    GroupEntryRules? entryRules,
   }) {
     return Group(
       id: id,
@@ -335,6 +341,7 @@ class Group {
       verticalImagePath: verticalImagePath ?? this.verticalImagePath,
       verticalImageUrl: verticalImageUrl ?? this.verticalImageUrl,
       houseAcceptsPayment: houseAcceptsPayment ?? this.houseAcceptsPayment,
+      entryRules: entryRules ?? this.entryRules,
     );
   }
 }

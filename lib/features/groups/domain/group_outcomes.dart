@@ -58,6 +58,9 @@ enum JoinFailureReason {
 
   /// Alguém da turma ainda não tem data de nascimento.
   companionBirthDateRequired,
+
+  /// O grupo tem filtro e o perfil não informou ou não combina.
+  entryMismatch,
 }
 
 sealed class CreateGroupResult {
@@ -321,6 +324,7 @@ enum AddGuestFailureReason {
   sessionEnded,
   deadlinePassed,
   unavailable,
+  entryMismatch,
 }
 
 class GroupNotFoundException implements Exception {

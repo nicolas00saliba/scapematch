@@ -224,6 +224,8 @@ abstract final class GroupMessages {
       JoinFailureReason.under18 => LegalDocuments.under18,
       JoinFailureReason.companionBirthDateRequired =>
         companionBirthDateRequiredToJoin,
+      JoinFailureReason.entryMismatch =>
+        'Este grupo tem um filtro de entrada e o seu perfil não combina. Nada foi cobrado.',
     };
   }
 

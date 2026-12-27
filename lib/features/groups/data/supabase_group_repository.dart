@@ -13,6 +13,7 @@ import 'package:scapematch/features/groups/data/group_repository.dart';
 import 'package:scapematch/features/groups/data/group_rpc_errors.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/create_group_request.dart';
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
@@ -24,6 +25,13 @@ import 'package:scapematch/features/payments/domain/live_charge.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const groupColumns =
+    'id, city_id, venue_id, room_id, session_id, starts_at, total_spots, '
+    'minimum_spots, price_cents, note, cancel_window_minutes, created_by, '
+    'cancelled_at, cancel_reason, confirmed_at, closed_at, closes_at, filled_spots, '
+    'confirmed_count, entry_min_age, entry_max_age, entry_genders, '
+    'entry_experiences, entry_languages, entry_play_styles';
+
+const groupColumnsBeforeEntry =
     'id, city_id, venue_id, room_id, session_id, starts_at, total_spots, '
     'minimum_spots, price_cents, note, cancel_window_minutes, created_by, '
     'cancelled_at, cancel_reason, confirmed_at, closed_at, closes_at, filled_spots, '
@@ -56,12 +64,14 @@ class SupabaseGroupRepository implements GroupRepository {
     String cityId, {
     bool almostFullOnly = false,
   }) async {
-    final rows = await client
-        .from('groups_with_counts')
-        .select(groupColumns)
-        .eq('city_id', cityId)
-        .isFilter('cancelled_at', null)
-        .order('starts_at');
+    final rows = await _groupRows(
+      (columns) => client
+          .from('groups_with_counts')
+          .select(columns)
+          .eq('city_id', cityId)
+          .isFilter('cancelled_at', null)
+          .order('starts_at'),
+    );
     final groups = await _hydrate(rows, hideWithoutPayout: true);
     final now = clock.now();
     return [
@@ -74,11 +84,7 @@ class SupabaseGroupRepository implements GroupRepository {
 
   @override
   Future<Group?> getById(String id) async {
-    final row = await client
-        .from('groups_with_counts')
-        .select(groupColumns)
-        .eq('id', id)
-        .maybeSingle();
+    final row = await _groupRow(id);
     if (row == null) return null;
     final groups = await _hydrate([row]);
     return groups.isEmpty ? null : groups.first;
@@ -94,11 +100,13 @@ class SupabaseGroupRepository implements GroupRepository {
       for (final row in memberships) row['group_id'] as String,
     };
     if (ids.isEmpty) return const [];
-    final rows = await client
-        .from('groups_with_counts')
-        .select(groupColumns)
-        .inFilter('id', ids.toList())
-        .order('starts_at');
+    final rows = await _groupRows(
+      (columns) => client
+          .from('groups_with_counts')
+          .select(columns)
+          .inFilter('id', ids.toList())
+          .order('starts_at'),
+    );
     return _hydrate(rows);
   }
 
@@ -268,6 +276,11 @@ class SupabaseGroupRepository implements GroupRepository {
     String groupId, {
     required String actorUserId,
     required String name,
+    int? guestAge,
+    String? guestGender,
+    String? guestExperience,
+    String? guestLanguage,
+    String? guestPlayStyle,
   }) async {
     if (_userId == null || _userId != actorUserId) {
       return const AddGuestFailure(AddGuestFailureReason.notMember);
@@ -279,7 +292,16 @@ class SupabaseGroupRepository implements GroupRepository {
     try {
       await client.rpc(
         'add_group_guest',
-        params: {'p_group_id': groupId, 'p_name': clean, 'p_avatar_path': null},
+        params: {
+          'p_group_id': groupId,
+          'p_name': clean,
+          'p_avatar_path': null,
+          'p_guest_age': ?guestAge,
+          'p_guest_gender': ?guestGender,
+          'p_guest_experience': ?guestExperience,
+          'p_guest_language': ?guestLanguage,
+          'p_guest_play_style': ?guestPlayStyle,
+        },
       );
     } on PostgrestException catch (error) {
       return AddGuestFailure(_guestFailure(error));
@@ -379,6 +401,9 @@ class SupabaseGroupRepository implements GroupRepository {
     if (text.contains('not found') || text.contains('P0002')) {
       return AddGuestFailureReason.notFound;
     }
+    if (text.contains('entry_') || text.contains('menor de 18')) {
+      return AddGuestFailureReason.entryMismatch;
+    }
     return AddGuestFailureReason.unavailable;
   }
 
@@ -458,6 +483,9 @@ class SupabaseGroupRepository implements GroupRepository {
   Future<CreateGroupResult> create(CreateGroupRequest request) async {
     try {
       final companions = request.companions;
+      final rules = request.entryRules.isOpen
+          ? null
+          : request.entryRules.toJson();
       final id = companions.isEmpty
           ? await client.rpc(
               'create_group',
@@ -466,6 +494,7 @@ class SupabaseGroupRepository implements GroupRepository {
                 'p_total_spots': 1 + request.extraSpots,
                 'p_note': '',
                 'p_minimum_spots': request.minimumPlayers,
+                'p_entry_rules': ?rules,
               },
             )
           : await client.rpc(
@@ -478,6 +507,7 @@ class SupabaseGroupRepository implements GroupRepository {
                   for (final person in companions) person.userId,
                 ],
                 'p_minimum_spots': request.minimumPlayers,
+                'p_entry_rules': ?rules,
               },
             );
       final group = await getById(id.toString());
@@ -647,6 +677,7 @@ class SupabaseGroupRepository implements GroupRepository {
     required int totalSpots,
     required String note,
     int? minimumSpots,
+    GroupEntryRules? entryRules,
   }) async {
     try {
       await client.rpc(
@@ -658,6 +689,15 @@ class SupabaseGroupRepository implements GroupRepository {
           'p_minimum_spots': minimumSpots,
         },
       );
+      if (entryRules != null) {
+        await client.rpc(
+          'set_group_entry_rules',
+          params: {
+            'p_group_id': groupId,
+            'p_rules': entryRules.isOpen ? <String, Object?>{} : entryRules.toJson(),
+          },
+        );
+      }
     } on PostgrestException catch (error) {
       return EditGroupFailure(
         editFailure(rpcText(code: error.code, message: error.message)),
@@ -699,6 +739,33 @@ class SupabaseGroupRepository implements GroupRepository {
       );
     } on Object {
       // O grupo já fechou. A captura segue na próxima reconciliação.
+    }
+  }
+
+  Future<List<dynamic>> _groupRows(
+    Future<dynamic> Function(String columns) query,
+  ) async {
+    try {
+      return await query(groupColumns) as List<dynamic>;
+    } on PostgrestException {
+      return await query(groupColumnsBeforeEntry) as List<dynamic>;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _groupRow(String id) async {
+    try {
+      final row = await client
+          .from('groups_with_counts')
+          .select(groupColumns)
+          .eq('id', id)
+          .maybeSingle();
+      return row;
+    } on PostgrestException {
+      return client
+          .from('groups_with_counts')
+          .select(groupColumnsBeforeEntry)
+          .eq('id', id)
+          .maybeSingle();
     }
   }
 
@@ -843,6 +910,7 @@ class SupabaseGroupRepository implements GroupRepository {
       photoPaths: photos.photoPaths,
       verticalImagePath: room?.verticalImagePath ?? '',
       verticalImageUrl: room?.verticalImageUrl ?? '',
+      entryRules: GroupEntryRules.fromRow(row),
     );
   }
 }

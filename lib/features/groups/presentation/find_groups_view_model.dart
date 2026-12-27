@@ -3,6 +3,7 @@ import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/groups/presentation/selected_game_type_controller.dart';
 import 'package:scapematch/providers/repositories.dart';
 
@@ -56,12 +57,16 @@ final filteredGroupsProvider = Provider.autoDispose<AsyncValue<List<Group>>>((
 ) {
   final query = ref.watch(groupSearchQueryProvider);
   final gameTypeId = ref.watch(selectedGameTypeIdProvider);
+  final entryFilters = ref.watch(groupSearchFiltersProvider);
   return ref
       .watch(findGroupsViewModelProvider)
       .whenData(
-        (groups) => filterGroupsByGameType(
-          filterGroupsByText(groups, query),
-          gameTypeId,
+        (groups) => filterGroupsByEntrySearch(
+          filterGroupsByGameType(
+            filterGroupsByText(groups, query),
+            gameTypeId,
+          ),
+          entryFilters,
         ),
       );
 });

@@ -1,5 +1,6 @@
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/features/groups/domain/create_group_request.dart';
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/payments/data/card_payment_flow.dart';
 import 'package:scapematch/features/payments/domain/card_installments.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
@@ -87,6 +88,11 @@ abstract class GroupRepository {
     String groupId, {
     required String actorUserId,
     required String name,
+    int? guestAge,
+    String? guestGender,
+    String? guestExperience,
+    String? guestLanguage,
+    String? guestPlayStyle,
   });
 
   /// Tira o convidado que este integrante adicionou.
@@ -172,5 +178,6 @@ abstract class GroupRepository {
     required int totalSpots,
     required String note,
     int? minimumSpots,
+    GroupEntryRules? entryRules,
   });
 }

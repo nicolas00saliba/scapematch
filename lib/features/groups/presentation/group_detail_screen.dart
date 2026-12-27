@@ -49,6 +49,7 @@ import 'package:scapematch/features/groups/presentation/seat_face.dart';
 import 'package:scapematch/features/home/presentation/home_cache.dart';
 import 'package:scapematch/features/groups/presentation/checkin_pass_card.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
+import 'package:scapematch/features/account/presentation/play_profile_fields.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -324,6 +325,14 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                     ],
                   ),
                 ),
+                if (!group.entryRules.isOpen) ...[
+                  const SizedBox(height: 12),
+                  _SectionCard(
+                    icon: Icons.tune,
+                    title: 'Quem pode entrar',
+                    child: Text(group.entryRules.summary),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _SectionCard(
                   icon: Icons.groups_outlined,
@@ -543,12 +552,19 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   }
 
   Future<void> _addGuest(Group group) async {
-    final draft = await showAddGuestSheet(context);
+    final draft = await showAddGuestSheet(context, rules: group.entryRules);
     if (draft == null || !mounted) return;
     setState(() => _busy = true);
     final reason = await ref
         .read(groupDetailViewModelProvider(widget.groupId).notifier)
-        .addGuest(name: draft.name);
+        .addGuest(
+          name: draft.name,
+          guestAge: draft.age,
+          guestGender: draft.gender,
+          guestExperience: draft.experience,
+          guestLanguage: draft.language,
+          guestPlayStyle: draft.playStyle,
+        );
     if (!mounted) return;
     setState(() => _busy = false);
     if (reason == null) {
@@ -558,6 +574,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     _snack(switch (reason) {
       AddGuestFailureReason.full => GroupMessages.guestFull,
       AddGuestFailureReason.invalidName => GroupMessages.guestNameInvalid,
+      AddGuestFailureReason.entryMismatch =>
+        'O convidado não entra neste grupo. Nada foi cobrado.',
       _ => 'Não foi possível adicionar o convidado.',
     });
   }
@@ -1112,6 +1130,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         buttons.add(
           FilledButton(
             key: AppKeys.joinButton,
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFD2642A),
+              foregroundColor: Colors.white,
+            ),
             onPressed: _busy ? null : _join,
             child: _busy
                 ? const SizedBox(
@@ -1269,6 +1291,17 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final allowed = await ensureAdultBirthDate(context, ref);
     if (!allowed || !mounted) {
       return;
+    }
+    final current = ref.read(groupDetailViewModelProvider(widget.groupId)).asData?.value;
+    if (current != null) {
+      final ready = await ensurePlayProfileForGroup(
+        context,
+        ref,
+        current.entryRules,
+      );
+      if (!ready || !mounted) {
+        return;
+      }
     }
     await _run(() async {
       final reason = await ref
