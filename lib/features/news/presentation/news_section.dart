@@ -78,7 +78,7 @@ double newsCarouselCardHeight(BuildContext context, double cardWidth) {
       8 + chip + 6 + 8 + (title * 2) + 4 + (summary * 2) + 4 + when + 12;
   if (desktop) {
     final imageHeight = newsCarouselDesktopImageHeight;
-    return math.max(168.0, math.max(imageHeight, textHeight) + 8).ceilToDouble();
+    return math.max(168.0, math.max(imageHeight, textHeight) + 24).ceilToDouble();
   }
   final imageHeight = cardWidth * 9 / 16;
   return (imageHeight + textHeight).ceilToDouble();
