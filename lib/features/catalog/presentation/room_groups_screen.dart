@@ -81,6 +81,8 @@ class RoomGroupsScreen extends ConsumerWidget {
                       ),
                     ),
                   const SizedBox(height: 12),
+                  const GroupSearchFilterBar(),
+                  const SizedBox(height: 12),
                   if (visible.isEmpty)
                     InlineNotice(
                       message: room == null

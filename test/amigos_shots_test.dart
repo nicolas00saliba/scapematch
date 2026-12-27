@@ -40,6 +40,8 @@ void main() {
       dir,
       'amigos-filtro-390',
     );
+    await tester.tap(find.byKey(AppKeys.applyGroupFilters));
+    await tester.pumpAndSettle();
     await _openParty(tester);
     await _capture(
       tester,
@@ -74,6 +76,8 @@ void main() {
       dir,
       'amigos-filtro-1440',
     );
+    await tester.tap(find.byKey(AppKeys.applyGroupFilters));
+    await tester.pumpAndSettle();
     await _openParty(tester);
     await _capture(
       tester,
@@ -129,6 +133,9 @@ Future<void> _createCrew(WidgetTester tester) async {
 Future<void> _filter(WidgetTester tester) async {
   await _popToShell(tester);
   await tester.tap(find.byKey(AppKeys.homeTab));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(AppKeys.groupSearchFilters));
+  await tester.tap(find.byKey(AppKeys.groupSearchFilters));
   await tester.pumpAndSettle();
   final chip = find.byKey(AppKeys.crewVacancyFilter);
   await tester.ensureVisible(chip);
