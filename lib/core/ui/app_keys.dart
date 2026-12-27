@@ -365,6 +365,9 @@ abstract final class AppKeys {
   static const entryMinAge = Key('entry-min-age');
   static const entryMaxAge = Key('entry-max-age');
   static const groupSearchFilters = Key('group-search-filters');
+  static const groupSearchFilterPanel = Key('group-search-filter-panel');
+  static const groupSearchAge = Key('group-search-age');
+  static const applyGroupFilters = Key('apply-group-filters');
   static const clearGroupFilters = Key('clear-group-filters');
   static const playProfileSave = Key('play-profile-save');
 }

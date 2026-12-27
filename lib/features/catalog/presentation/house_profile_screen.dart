@@ -352,6 +352,8 @@ class _HouseLists extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
+          const GroupSearchFilterBar(),
+          const SizedBox(height: 12),
           if (page.groups.isEmpty)
             const Text('Não há vaga aberta nesta casa agora.')
           else

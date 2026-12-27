@@ -227,16 +227,17 @@ void main() {
         .set(const GroupSearchFilters(age: 30, gender: 'woman'));
     await tester.pump();
 
-    await tester.tap(find.text('30 anos'));
+    await tester.tap(find.byKey(AppKeys.groupSearchFilters));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '12');
-    await tester.tap(find.text('Aplicar'));
+    expect(find.byKey(AppKeys.groupSearchAge), findsOneWidget);
+    await tester.enterText(find.byKey(AppKeys.groupSearchAge), '12');
+    await tester.tap(find.byKey(AppKeys.applyGroupFilters));
     await tester.pumpAndSettle();
     expect(find.text('A idade fica entre 18 e 99.'), findsOneWidget);
     expect(find.text('idade:30'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), '');
-    await tester.tap(find.text('Aplicar'));
+    await tester.enterText(find.byKey(AppKeys.groupSearchAge), '');
+    await tester.tap(find.byKey(AppKeys.applyGroupFilters));
     await tester.pumpAndSettle();
     expect(find.text('idade:nenhuma'), findsOneWidget);
     expect(find.text('genero:woman'), findsOneWidget);
@@ -273,7 +274,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(SingleChildScrollView), findsOneWidget);
-    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -240));
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -240),
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byKey(AppKeys.guestSubmit), findsOneWidget);

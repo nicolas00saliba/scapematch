@@ -176,6 +176,17 @@ class GroupSearchFilters {
       language == null &&
       playStyle == null;
 
+  /// Quantos critérios a busca está usando. A idade conta como um só.
+  int get activeCount {
+    var count = 0;
+    if (age != null) count++;
+    if (gender != null) count++;
+    if (experience != null) count++;
+    if (language != null) count++;
+    if (playStyle != null) count++;
+    return count;
+  }
+
   bool matches(GroupEntryRules rules) {
     if (isEmpty) return true;
     if (rules.isOpen) return true;
