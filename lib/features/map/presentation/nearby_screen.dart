@@ -18,6 +18,7 @@ import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/groups/presentation/game_type_chips.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -59,16 +60,23 @@ final nearbyCatalogProvider =
     FutureProvider<({List<EscapeHouse> houses, List<Group> groups})>((
       ref,
     ) async {
-      final cities = await ref.watch(cityRepositoryProvider).listCities();
+      final filters = ref.watch(groupSearchFiltersProvider);
+      final citiesRepo = ref.watch(cityRepositoryProvider);
       final catalog = ref.watch(catalogRepositoryProvider);
       final groupsRepo = ref.watch(groupRepositoryProvider);
+      final cities = await citiesRepo.listCities();
       final houses = <EscapeHouse>[];
       final groups = <Group>[];
       await Future.wait([
         for (final city in cities)
           () async {
             houses.addAll(await catalog.listHousesByCity(city.id));
-            groups.addAll(await groupsRepo.listByCity(city.id));
+            groups.addAll(
+              filterGroupsByEntrySearch(
+                await groupsRepo.listByCity(city.id),
+                filters,
+              ),
+            );
           }(),
       ]);
       return (houses: houses, groups: groups);

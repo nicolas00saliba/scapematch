@@ -8,6 +8,7 @@ import 'package:scapematch/features/catalog/domain/time_slot.dart';
 import 'package:scapematch/features/cities/domain/city.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:scapematch/features/groups/domain/create_group_request.dart';
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
@@ -37,6 +38,7 @@ class CreateGroupState {
     this.loadingOptions = false,
     this.submitting = false,
     this.failure,
+    this.entryRules = GroupEntryRules.open,
   });
 
   final String? cityId;
@@ -61,6 +63,9 @@ class CreateGroupState {
   final bool loadingOptions;
   final bool submitting;
   final CreateGroupFailureReason? failure;
+
+  /// Quem pode entrar. Aberto até o organizador escolher um filtro.
+  final GroupEntryRules entryRules;
 
   EscapeHouse? get house => _byId(houses, houseId, (house) => house.id);
 
@@ -187,6 +192,7 @@ class CreateGroupState {
     bool? submitting,
     CreateGroupFailureReason? failure,
     bool clearFailure = false,
+    GroupEntryRules? entryRules,
   }) {
     return CreateGroupState(
       cityId: clearCity ? null : (cityId ?? this.cityId),
@@ -207,6 +213,7 @@ class CreateGroupState {
       loadingOptions: loadingOptions ?? this.loadingOptions,
       submitting: submitting ?? this.submitting,
       failure: clearFailure ? null : (failure ?? this.failure),
+      entryRules: entryRules ?? this.entryRules,
     );
   }
 }
@@ -398,6 +405,10 @@ class CreateGroupViewModel extends Notifier<CreateGroupState> {
     );
   }
 
+  void setEntryRules(GroupEntryRules rules) {
+    state = state.copyWith(entryRules: rules, clearFailure: true);
+  }
+
   void setMinimumPlayers(int value) {
     final floor = state.room?.minimumPlayers ?? GroupRules.minGroupSize;
     var minimum = value < floor ? floor : value;
@@ -459,6 +470,32 @@ class CreateGroupViewModel extends Notifier<CreateGroupState> {
           return null;
       }
     }
+    final rulesError = validateEntryRules(state.entryRules);
+    if (rulesError != null) {
+      state = state.copyWith(
+        submitting: false,
+        failure: CreateGroupFailureReason.entryRulesInvalid,
+      );
+      return null;
+    }
+    if (!state.entryRules.isOpen) {
+      final profile = await ref
+          .read(playProfileStoreProvider)
+          .load(user.id, birthDate: user.birthDate);
+      if (!ref.mounted) return null;
+      final block = entryBlockReason(
+        rules: state.entryRules,
+        profile: profile,
+        now: now,
+      );
+      if (block != null) {
+        state = state.copyWith(
+          submitting: false,
+          failure: CreateGroupFailureReason.entryMismatch,
+        );
+        return null;
+      }
+    }
     final crewId = state.crewId;
     final companions = crewId == null
         ? const <PartyCompanion>[]
@@ -485,6 +522,7 @@ class CreateGroupViewModel extends Notifier<CreateGroupState> {
             creatorUserId: user.id,
             creatorDisplayName: user.displayName,
             companions: companions,
+            entryRules: state.entryRules,
           ),
         );
     if (!ref.mounted) {

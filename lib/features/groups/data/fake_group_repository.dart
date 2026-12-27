@@ -5,7 +5,9 @@ import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
 import 'package:scapematch/features/groups/data/group_repository.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
+import 'package:scapematch/features/account/data/play_profile_store.dart';
 import 'package:scapematch/features/groups/domain/create_group_request.dart';
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
 import 'package:scapematch/features/groups/domain/group_phase.dart';
@@ -28,7 +30,9 @@ class FakeGroupRepository implements GroupRepository {
     this.failList = false,
     this.friends,
     CommunityBoard? board,
+    PlayProfileStore? playProfiles,
   }) : board = board ?? CommunityBoard(),
+       playProfiles = playProfiles ?? MemoryPlayProfileStore(),
        payments = PaymentBook(provider: SimulatedPaymentProvider()),
        absences = AbsenceBook();
 
@@ -46,6 +50,10 @@ class FakeGroupRepository implements GroupRepository {
 
   /// Amizades da sessão. Sem isto, entrar com turma é recusado.
   final FriendDirectory? friends;
+
+  /// Perfis de brincadeira da demonstração. Sem isto, filtro de grupo
+  /// trata a pessoa como quem ainda não informou gênero nem preferência.
+  final PlayProfileStore playProfiles;
 
   @override
   Future<List<Group>> listByCity(
@@ -94,14 +102,19 @@ class FakeGroupRepository implements GroupRepository {
     required String groupId,
     required String userId,
     required String displayName,
-  }) {
-    return Future.value(
-      board.joinWaitlist(
-        groupId: groupId,
-        userId: userId,
-        displayName: displayName,
-        now: clock.now(),
-      ),
+  }) async {
+    final group = _find(groupId);
+    if (group != null) {
+      final blocked = await _entryFailure(group, userId);
+      if (blocked != null) {
+        return 'Este grupo tem um filtro de entrada e o seu perfil não combina.';
+      }
+    }
+    return board.joinWaitlist(
+      groupId: groupId,
+      userId: userId,
+      displayName: displayName,
+      now: clock.now(),
     );
   }
 
@@ -198,6 +211,10 @@ class FakeGroupRepository implements GroupRepository {
     )) {
       return const JoinFailure(JoinFailureReason.overlapsAnotherGroup);
     }
+    final blocked = await _entryFailure(current, participantUserId);
+    if (blocked != null) {
+      return blocked;
+    }
     if (!GroupRules.canJoin(
       filledSpots: current.filledSpots,
       totalSpots: current.totalSpots,
@@ -274,7 +291,7 @@ class FakeGroupRepository implements GroupRepository {
       );
     }
 
-    final blocked = _partyBlocked(
+    final blocked = await _partyBlocked(
       current,
       party: party,
       leaderUserId: leaderUserId,
@@ -318,11 +335,11 @@ class FakeGroupRepository implements GroupRepository {
 
   /// Confere a turma inteira antes de escrever. Qualquer falha devolve
   /// o grupo como estava.
-  JoinFailure? _partyBlocked(
+  Future<JoinFailure?> _partyBlocked(
     Group current, {
     required List<({String id, String name})> party,
     required String leaderUserId,
-  }) {
+  }) async {
     final now = clock.now();
     if (current.isCancelled) {
       return const JoinFailure(JoinFailureReason.groupCancelled);
@@ -413,6 +430,13 @@ class FakeGroupRepository implements GroupRepository {
             detail: '${person.name} não é um amigo aceito. Ninguém entrou.',
           );
         }
+      }
+      final blocked = await _entryFailure(current, person.id);
+      if (blocked != null) {
+        return JoinFailure(
+          JoinFailureReason.entryMismatch,
+          detail: '${person.name} não entra neste grupo. Ninguém entrou.',
+        );
       }
     }
     return null;
@@ -698,6 +722,33 @@ class FakeGroupRepository implements GroupRepository {
       );
     }
 
+    final rulesError = validateEntryRules(request.entryRules);
+    if (rulesError != null) {
+      return const CreateGroupFailure(
+        CreateGroupFailureReason.entryRulesInvalid,
+      );
+    }
+    final creatorBlock = entryBlockReason(
+      rules: request.entryRules,
+      profile: await playProfiles.load(request.creatorUserId),
+      now: clock.now(),
+    );
+    if (creatorBlock != null) {
+      return const CreateGroupFailure(CreateGroupFailureReason.entryMismatch);
+    }
+    for (final companion in companions) {
+      final companionBlock = entryBlockReason(
+        rules: request.entryRules,
+        profile: await playProfiles.load(companion.userId),
+        now: clock.now(),
+      );
+      if (companionBlock != null) {
+        return const CreateGroupFailure(
+          CreateGroupFailureReason.companionUnavailable,
+        );
+      }
+    }
+
     final id = _database.nextGroupId();
     final seated = [
       Participant(
@@ -747,6 +798,7 @@ class FakeGroupRepository implements GroupRepository {
       verticalImageUrl: room.verticalImageUrl,
       closesAt: GroupRules.closeDeadline(startsAt: slot.startsAt, now: now),
       participants: seated,
+      entryRules: request.entryRules,
     );
     for (final companion in companions) {
       board.postNotice(
@@ -1030,6 +1082,11 @@ class FakeGroupRepository implements GroupRepository {
     String groupId, {
     required String actorUserId,
     required String name,
+    int? guestAge,
+    String? guestGender,
+    String? guestExperience,
+    String? guestLanguage,
+    String? guestPlayStyle,
   }) async {
     await _pause();
     final index = _indexOf(groupId);
@@ -1066,6 +1123,22 @@ class FakeGroupRepository implements GroupRepository {
       waitlistOffers: offers,
     )) {
       return const AddGuestFailure(AddGuestFailureReason.full);
+    }
+    final guestBlock = entryBlockReason(
+      rules: current.entryRules,
+      profile: PlayProfile(
+        birthDate: guestAge == null
+            ? null
+            : DateTime(clock.now().year - guestAge, 1, 1),
+        gender: guestGender,
+        experience: guestExperience,
+        language: guestLanguage,
+        playStyle: guestPlayStyle,
+      ),
+      now: clock.now(),
+    );
+    if (guestBlock != null) {
+      return const AddGuestFailure(AddGuestFailureReason.entryMismatch);
     }
     final people = [
       ...current.participants,
@@ -1275,6 +1348,7 @@ class FakeGroupRepository implements GroupRepository {
     required int totalSpots,
     required String note,
     int? minimumSpots,
+    GroupEntryRules? entryRules,
   }) async {
     await _pause();
     final index = _indexOf(groupId);
@@ -1303,6 +1377,9 @@ class FakeGroupRepository implements GroupRepository {
     if (minimum > current.roomCapacity) {
       return const EditGroupFailure(EditGroupFailureReason.exceedsRoomCapacity);
     }
+    if (entryRules != null && validateEntryRules(entryRules) != null) {
+      return const EditGroupFailure(EditGroupFailureReason.entryRulesInvalid);
+    }
     final validation = GroupRules.validateTotalSpots(
       totalSpots: totalSpots,
       occupiedSpots: occupied,
@@ -1328,6 +1405,7 @@ class FakeGroupRepository implements GroupRepository {
         totalSpots: totalSpots,
         minimumSpots: minimum,
         note: GroupRules.normalizeNote(note),
+        entryRules: entryRules,
       ),
     );
     _database.groups[index] = updated;
@@ -1771,6 +1849,16 @@ class FakeGroupRepository implements GroupRepository {
                   person.payment == PaymentStatus.reserved),
         )
         .length;
+  }
+
+  Future<JoinFailure?> _entryFailure(Group group, String userId) async {
+    final block = entryBlockReason(
+      rules: group.entryRules,
+      profile: await playProfiles.load(userId),
+      now: clock.now(),
+    );
+    if (block == null) return null;
+    return const JoinFailure(JoinFailureReason.entryMismatch);
   }
 
   Group? _find(String id) {

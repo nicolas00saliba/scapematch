@@ -15,6 +15,7 @@ import 'package:scapematch/features/community/domain/community_board.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/home_grid_slots.dart';
 import 'package:scapematch/features/groups/presentation/invite_sheet.dart';
@@ -72,14 +73,9 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
             return _searchBar(context, constraints.maxWidth);
           },
         ),
+        const GroupSearchFilterBar(),
         const _CrewVacancyFilter(),
-        if (widget.belowSearch == null)
-          const SizedBox(height: 8)
-        else ...[
-          const SizedBox(height: 12),
-          widget.belowSearch!,
-          const SizedBox(height: 12),
-        ],
+        if (widget.belowSearch != null) ...[widget.belowSearch!],
         KeyedSubtree(
           key: AppKeys.groupResults,
           child: Column(

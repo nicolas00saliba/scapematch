@@ -1,3 +1,4 @@
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 
 class CreateGroupRequest {
@@ -11,6 +12,7 @@ class CreateGroupRequest {
     required this.creatorUserId,
     required this.creatorDisplayName,
     this.companions = const [],
+    this.entryRules = GroupEntryRules.open,
   });
 
   final String cityId;
@@ -33,4 +35,7 @@ class CreateGroupRequest {
   /// Amigos que já sentam com quem cria. As vagas de [extraSpots] incluem
   /// essas pessoas e ainda precisam sobrar ao menos uma para desconhecidos.
   final List<PartyCompanion> companions;
+
+  /// Quem pode entrar. Aberto quando o organizador não escolheu filtro.
+  final GroupEntryRules entryRules;
 }

@@ -1,5 +1,13 @@
 # Decisões provisórias
 
+## Filtros de entrada do grupo
+- **Data:** 2026-12-27
+- **Decisão:** o organizador pode limitar quem entra por faixa de idade (nunca abaixo de 18), gênero, experiência com escape room, idioma e preferência de jogo. Sem filtro, o grupo continua aberto, inclusive os grupos que já existiam. A idade sai de `profiles.birth_date`. Gênero e preferências são opcionais e só a própria conta lê. A trava é o insert em `group_members` e `waitlist`, antes de qualquer cobrança. Quem procura grupo filtra a lista pelos mesmos critérios e pode limpar. `bot_readonly` não lê as colunas novas do perfil.
+- **Motivo:** o fundador pediu para escolher quem entra no grupo e para achar grupos com o filtro definido.
+- **Onde está no código:** `supabase/migrations/20261227160000_group_entry_filters.sql`, `lib/features/groups/domain/entry_filters.dart`.
+- **Como trocar depois:** aplicar a migration antes do app que grava os filtros. Não aplicar neste PR.
+
+
 ## Fotos oficiais da Synapse
 - **Data:** 2026-12-20
 - **Decisão:** a capa da Synapse passa a ser a foto real da recepção, recortada em 16:9 no mesmo `assets/images/venues/synapse-cover.jpg`, com o letreiro SYNAPSE inteiro. As seis salas usam os banners oficiais 1114×800. Gama Lab, M4tr1x e Teerrifier trocam o arquivo no caminho que o banco já lê. Box Relíquias do Infinito, Experimento e Sequestro ganham arquivo novo. A moldura mostra o banner inteiro (`BoxFit.contain` sobre preto), porque o letreiro fica na borda e o `cover` cortaria o nome no card, na capa larga e no detalhe do grupo. Um `*-wide.jpg` no padrão do Acerto ainda seria cortado nessas molduras. As verticais atuais ficam: o banner horizontal não vira faixa 9:16 sem cortar letreiro, reduzir a arte ou abrir barra.

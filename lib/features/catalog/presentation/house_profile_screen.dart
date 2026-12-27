@@ -19,6 +19,7 @@ import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_cover.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
@@ -42,14 +43,16 @@ class HouseProfile {
 
 final houseProfileProvider = FutureProvider.autoDispose
     .family<HouseProfile?, String>((ref, houseId) async {
-      final found = await ref
-          .watch(catalogRepositoryProvider)
-          .findHouse(houseId);
-      if (found == null) return null;
+      final filters = ref.watch(groupSearchFiltersProvider);
+      final catalog = ref.watch(catalogRepositoryProvider);
+      final groupsRepo = ref.watch(groupRepositoryProvider);
       final now = ref.watch(clockProvider).now();
-      final groups = await ref
-          .watch(groupRepositoryProvider)
-          .listByCity(found.house.cityId);
+      final found = await catalog.findHouse(houseId);
+      if (found == null) return null;
+      final groups = filterGroupsByEntrySearch(
+        await groupsRepo.listByCity(found.house.cityId),
+        filters,
+      );
       final upcoming = [
         for (final group in groups)
           if (group.houseId == houseId &&

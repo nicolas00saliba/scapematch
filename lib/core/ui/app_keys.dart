@@ -361,4 +361,10 @@ abstract final class AppKeys {
   static const installBanner = Key('install-banner');
   static const installBannerAction = Key('install-banner-action');
   static const installBannerDismiss = Key('install-banner-dismiss');
+  static const entryFilters = Key('entry-filters');
+  static const entryMinAge = Key('entry-min-age');
+  static const entryMaxAge = Key('entry-max-age');
+  static const groupSearchFilters = Key('group-search-filters');
+  static const clearGroupFilters = Key('clear-group-filters');
+  static const playProfileSave = Key('play-profile-save');
 }

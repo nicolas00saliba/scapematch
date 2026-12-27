@@ -9,6 +9,7 @@ import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/features/account/presentation/account_destination.dart';
+import 'package:scapematch/features/account/presentation/play_profile_fields.dart';
 import 'package:scapematch/features/account/presentation/account_list_tile.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
@@ -85,6 +86,7 @@ class AccountDestinationScreen extends ConsumerWidget {
         ),
         const RoomTimeVisibilitySlot(),
         const MyRoomTimesSlot(),
+        const PlayProfileFields(),
         const SizedBox(height: 16),
         _AccountLink(
           tileKey: AppKeys.accountDelete,
