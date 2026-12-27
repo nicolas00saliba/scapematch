@@ -73,8 +73,9 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
             return _searchBar(context, constraints.maxWidth);
           },
         ),
-        const GroupSearchFilterBar(),
-        const _CrewVacancyFilter(),
+        const SizedBox(height: 8),
+        const GroupSearchFilterBar(includeCrewFilter: true),
+        const SizedBox(height: 8),
         if (widget.belowSearch != null) ...[widget.belowSearch!],
         KeyedSubtree(
           key: AppKeys.groupResults,
@@ -513,51 +514,6 @@ class _CapHeight extends SingleChildRenderObjectWidget {
   @override
   void updateRenderObject(BuildContext context, _RenderCapHeight renderObject) {
     renderObject.maxHeight = maxHeight;
-  }
-}
-
-class _CrewVacancyFilter extends ConsumerWidget {
-  const _CrewVacancyFilter();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final social = ref.watch(socialViewProvider).asData?.value;
-    final crews = social?.readyCrews ?? const <CrewView>[];
-    if (crews.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final selected = ref.watch(crewSpotFilterProvider);
-    CrewView? chosen;
-    for (final crew in crews) {
-      if (crew.id == selected) {
-        chosen = crew;
-      }
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: FilterChip(
-          key: AppKeys.crewVacancyFilter,
-          label: const Text('Vagas para minha turma'),
-          selected: chosen != null,
-          onSelected: (_) {
-            final notifier = ref.read(crewSpotFilterProvider.notifier);
-            if (chosen != null) {
-              notifier.select(null);
-              return;
-            }
-            var best = crews.first;
-            for (final crew in crews) {
-              if (crew.acceptedCount > best.acceptedCount) {
-                best = crew;
-              }
-            }
-            notifier.select(best.id);
-          },
-        ),
-      ),
-    );
   }
 }
 
