@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/features/news/domain/news_draft.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -65,9 +66,35 @@ class _PartnerNewsSectionState extends ConsumerState<PartnerNewsSection> {
     if (saved == true) await _load();
   }
 
-  Future<void> _delete(String id) async {
-    await PartnerNewsStore.remove(venueId: _venueId, id: id);
-    await _load();
+  Future<void> _delete(String id, String title) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Apagar novidade?'),
+        content: Text('“$title” sai da aba Novidades desta casa.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('partner-news-delete'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Apagar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await PartnerNewsStore.remove(venueId: _venueId, id: id);
+      await _load();
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Não foi possível apagar esta novidade.';
+      });
+    }
   }
 
   @override
@@ -110,9 +137,10 @@ class _PartnerNewsSectionState extends ConsumerState<PartnerNewsSection> {
               title: Text('${row['title']}'),
               subtitle: Text(
                 [
-                  '${row['category']}',
+                  newsCategoryLabelOf('${row['category']}'),
                   if (row['location'] != null) '${row['location']}',
-                  if (row['ends_at'] != null) 'até ${row['ends_at']}',
+                  if (row['ends_at'] != null)
+                    'até ${formatNewsBrasilia(row['ends_at'])}',
                 ].join(' · '),
               ),
               trailing: Wrap(
@@ -124,7 +152,7 @@ class _PartnerNewsSectionState extends ConsumerState<PartnerNewsSection> {
                   ),
                   IconButton(
                     tooltip: 'Apagar',
-                    onPressed: () => _delete('${row['id']}'),
+                    onPressed: () => _delete('${row['id']}', '${row['title']}'),
                     icon: const Icon(Icons.delete_outline),
                   ),
                 ],
@@ -164,10 +192,10 @@ class _NewsEditorState extends State<_NewsEditor> {
     text: '${widget.row?['event_url'] ?? ''}',
   );
   late final _starts = TextEditingController(
-    text: '${widget.row?['starts_at'] ?? ''}',
+    text: formatNewsBrasilia(widget.row?['starts_at']),
   );
   late final _ends = TextEditingController(
-    text: '${widget.row?['ends_at'] ?? ''}',
+    text: formatNewsBrasilia(widget.row?['ends_at']),
   );
   var _category = 'event';
   String? _error;
@@ -211,13 +239,16 @@ class _NewsEditorState extends State<_NewsEditor> {
         eventUrl: _event.text,
         startsAt: _starts.text,
         endsAt: _ends.text,
+        sourceKind: preservedNewsSourceKind(widget.row?['source_kind']),
       );
       if (mounted) Navigator.of(context).pop(true);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = '$error';
+        _error = error is String
+            ? error
+            : 'Não foi possível salvar esta novidade.';
       });
     }
   }
@@ -257,13 +288,13 @@ class _NewsEditorState extends State<_NewsEditor> {
               TextField(
                 controller: _starts,
                 decoration: const InputDecoration(
-                  labelText: 'Início (AAAA-MM-DD HH:MM)',
+                  labelText: 'Início (AAAA-MM-DD HH:MM, horário de Brasília)',
                 ),
               ),
               TextField(
                 controller: _ends,
                 decoration: const InputDecoration(
-                  labelText: 'Fim (AAAA-MM-DD HH:MM)',
+                  labelText: 'Fim (AAAA-MM-DD HH:MM, horário de Brasília)',
                 ),
               ),
               TextField(
@@ -272,7 +303,9 @@ class _NewsEditorState extends State<_NewsEditor> {
               ),
               TextField(
                 controller: _image,
-                decoration: const InputDecoration(labelText: 'Imagem (URL ou assets/)'),
+                decoration: const InputDecoration(
+                  labelText: 'Foto do evento (link ou arquivo do app)',
+                ),
               ),
               TextField(
                 controller: _source,
@@ -332,7 +365,19 @@ abstract final class PartnerNewsStore {
     required String eventUrl,
     required String startsAt,
     required String endsAt,
+    String sourceKind = 'manual',
   }) async {
+    final problem = validateNewsDraft(
+      title: title,
+      summary: summary,
+      location: location,
+      startsAt: startsAt,
+      endsAt: endsAt,
+      imageUrl: imageUrl,
+      sourceUrl: sourceUrl,
+      eventUrl: eventUrl,
+    );
+    if (problem != null) throw problem;
     final payload = <String, dynamic>{
       'venue_id': venueId,
       'title': title.trim(),
@@ -342,9 +387,9 @@ abstract final class PartnerNewsStore {
       'image_url': imageUrl.trim().isEmpty ? null : imageUrl.trim(),
       'source_url': sourceUrl.trim().isEmpty ? null : sourceUrl.trim(),
       'event_url': eventUrl.trim().isEmpty ? null : eventUrl.trim(),
-      'starts_at': _parse(startsAt),
-      'ends_at': _parse(endsAt),
-      'source_kind': 'manual',
+      'starts_at': parseNewsBrasilia(startsAt)?.toIso8601String(),
+      'ends_at': parseNewsBrasilia(endsAt)?.toIso8601String(),
+      'source_kind': preservedNewsSourceKind(sourceKind),
     };
     if (!scapeUsesLiveBackend) {
       final rows = _memory.putIfAbsent(venueId, () => []);
@@ -352,7 +397,13 @@ abstract final class PartnerNewsStore {
         rows.add({...payload, 'id': 'demo-${rows.length + 1}'});
       } else {
         final index = rows.indexWhere((row) => row['id'] == id);
-        if (index >= 0) rows[index] = {...rows[index], ...payload};
+        if (index >= 0) {
+          rows[index] = {
+            ...rows[index],
+            ...payload,
+            'source_kind': preservedNewsSourceKind(rows[index]['source_kind']),
+          };
+        }
       }
       return;
     }
@@ -380,13 +431,4 @@ abstract final class PartnerNewsStore {
         .eq('venue_id', venueId);
   }
 
-  static String? _parse(String raw) {
-    final text = raw.trim();
-    if (text.isEmpty) return null;
-    final parsed = DateTime.tryParse(text.replaceFirst(' ', 'T'));
-    if (parsed == null) {
-      throw 'Use a data no formato AAAA-MM-DD HH:MM.';
-    }
-    return parsed.toUtc().toIso8601String();
-  }
 }

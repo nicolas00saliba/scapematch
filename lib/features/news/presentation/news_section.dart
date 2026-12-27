@@ -47,7 +47,11 @@ double newsCarouselImageExtent(BuildContext context) {
 double newsCarouselCardHeight(BuildContext context, double cardWidth) {
   final theme = Theme.of(context);
   final scaler = MediaQuery.textScalerOf(context);
-  final contentWidth = math.max(40.0, cardWidth - 24);
+  final desktop = isScapeDesktop(context);
+  final imageWidth = desktop
+      ? newsCarouselDesktopImageHeight * 16 / 9
+      : 0.0;
+  final contentWidth = math.max(40.0, cardWidth - 24 - imageWidth);
   final chip = _lineHeight(
     'Escape room',
     _chipStyle(theme),
@@ -70,18 +74,14 @@ double newsCarouselCardHeight(BuildContext context, double cardWidth) {
     contentWidth,
     2,
   );
-  return (newsCarouselImageExtent(context) +
-          8 +
-          chip +
-          6 +
-          8 +
-          (title * 2) +
-          4 +
-          (summary * 2) +
-          4 +
-          when +
-          12)
-      .ceilToDouble();
+  final textHeight =
+      8 + chip + 6 + 8 + (title * 2) + 4 + (summary * 2) + 4 + when + 12;
+  if (desktop) {
+    final imageHeight = newsCarouselDesktopImageHeight;
+    return math.max(168.0, math.max(imageHeight, textHeight) + 8).ceilToDouble();
+  }
+  final imageHeight = cardWidth * 9 / 16;
+  return (imageHeight + textHeight).ceilToDouble();
 }
 
 double _lineHeight(
@@ -266,65 +266,73 @@ class _NewsStripCard extends StatelessWidget {
       if (item.startsAt != null) _homeEventWhen(item),
       if ((item.location ?? '').isNotEmpty) item.location!,
     ].join(' · ');
+    final text = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(genre, style: _chipStyle(theme)),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            item.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _titleStyle(theme),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            item.summary,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _summaryStyle(theme),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            eventLine.isEmpty ? '$when · $date' : eventLine,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _whenStyle(theme),
+          ),
+        ],
+      ),
+    );
+    final desktop = isScapeDesktop(context);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: AppKeys.newsCard(item.id),
         onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: newsCarouselImageExtent(context),
-              width: double.infinity,
-              child: _NewsPicture(item: item),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Column(
+        child: desktop
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: _NewsPicture(item: item),
+                  ),
+                  Expanded(child: text),
+                ],
+              )
+            : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(genre, style: _chipStyle(theme)),
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: _NewsPicture(item: item),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: _titleStyle(theme),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.summary,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: _summaryStyle(theme),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    eventLine.isEmpty ? '$when · $date' : eventLine,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: _whenStyle(theme),
-                  ),
+                  text,
                 ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
-
 }
 
 String _homeEventWhen(NewsItem item) {

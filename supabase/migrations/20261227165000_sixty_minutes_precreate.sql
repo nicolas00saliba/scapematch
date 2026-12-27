@@ -52,6 +52,17 @@ begin
   where id in (v_pier, v_park, v_tagua, v_ursula)
     and owner_id = v_owner;
 
+  -- ensure_partner_venue copia o centro da cidade. Cada unidade fica no
+  -- shopping, com coordenada conferida no mapa do próprio centro comercial.
+  update public.venues set latitude = -15.81837, longitude = -47.87461
+  where id = v_pier and owner_id = v_owner;
+  update public.venues set latitude = -15.83340, longitude = -47.95487
+  where id = v_park and owner_id = v_owner;
+  update public.venues set latitude = -15.84145, longitude = -48.04401
+  where id = v_tagua and owner_id = v_owner;
+  update public.venues set latitude = -21.18246, longitude = -47.80819
+  where id = v_ursula and owner_id = v_owner;
+
   -- Píer 21. Faixas da página da unidade, não as da lista geral.
   perform private.ensure_partner_room(
     v_pier, 'A Busca pelo Santo Graal', 'O início da maldição.',

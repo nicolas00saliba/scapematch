@@ -272,3 +272,5 @@ echo "group entry filters ok"
 # supabase/migrations/20261227165000_sixty_minutes_precreate.sql
 run -f "$root/tests/news_events_sixty.sql"
 echo "news events sixty ok"
+run -f "$root/tests/sixty_minutes_coords.sql"
+echo "sixty minutes coords ok"

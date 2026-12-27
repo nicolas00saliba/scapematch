@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
+import 'package:scapematch/features/news/domain/news_draft.dart';
 import 'package:scapematch_admin/admin_pages.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -43,6 +44,35 @@ class _AdminNewsPageState extends State<AdminNewsPage> {
     }
   }
 
+  Future<void> _delete(Map<String, dynamic> row) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Apagar novidade?'),
+        content: Text('“${row['title']}” sai da aba Novidades.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('admin-news-delete'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Apagar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await AdminNewsStore.remove('${row['id']}');
+      await _load();
+    } on Object {
+      if (!mounted) return;
+      setState(() => _error = 'Não foi possível apagar esta novidade.');
+    }
+  }
+
   Future<void> _edit([Map<String, dynamic>? row]) async {
     final saved = await showDialog<bool>(
       context: context,
@@ -79,7 +109,13 @@ class _AdminNewsPageState extends State<AdminNewsPage> {
                     contentPadding: EdgeInsets.zero,
                     title: Text('${row['title']}'),
                     subtitle: Text(
-                      '${row['venue_id']} · ${row['category']} · ${row['location'] ?? 'sem local'}',
+                      [
+                        '${row['venue_id']}',
+                        newsCategoryLabelOf('${row['category']}'),
+                        '${row['location'] ?? 'sem local'}',
+                        if (row['ends_at'] != null)
+                          'até ${formatNewsBrasilia(row['ends_at'])}',
+                      ].join(' · '),
                     ),
                     trailing: Wrap(
                       children: [
@@ -90,10 +126,7 @@ class _AdminNewsPageState extends State<AdminNewsPage> {
                         ),
                         IconButton(
                           tooltip: 'Apagar',
-                          onPressed: () async {
-                            await AdminNewsStore.remove('${row['id']}');
-                            await _load();
-                          },
+                          onPressed: () => _delete(row),
                           icon: const Icon(Icons.delete_outline),
                         ),
                       ],
@@ -128,10 +161,10 @@ class _AdminNewsEditorState extends State<_AdminNewsEditor> {
     text: '${widget.row?['location'] ?? ''}',
   );
   late final _starts = TextEditingController(
-    text: '${widget.row?['starts_at'] ?? ''}',
+    text: formatNewsBrasilia(widget.row?['starts_at']),
   );
   late final _ends = TextEditingController(
-    text: '${widget.row?['ends_at'] ?? ''}',
+    text: formatNewsBrasilia(widget.row?['ends_at']),
   );
   late final _image = TextEditingController(
     text: '${widget.row?['image_url'] ?? ''}',
@@ -180,10 +213,15 @@ class _AdminNewsEditorState extends State<_AdminNewsEditor> {
         imageUrl: _image.text.trim(),
         sourceUrl: _source.text.trim(),
         eventUrl: _event.text.trim(),
+        sourceKind: preservedNewsSourceKind(widget.row?['source_kind']),
       );
       if (mounted) Navigator.of(context).pop(true);
     } on Object catch (error) {
-      setState(() => _error = '$error');
+      setState(() {
+        _error = error is String
+            ? error
+            : 'Não foi possível salvar esta novidade.';
+      });
     }
   }
 
@@ -228,19 +266,19 @@ class _AdminNewsEditorState extends State<_AdminNewsEditor> {
               TextField(
                 controller: _starts,
                 decoration: const InputDecoration(
-                  labelText: 'Início (AAAA-MM-DD HH:MM)',
+                  labelText: 'Início (AAAA-MM-DD HH:MM, horário de Brasília)',
                 ),
               ),
               TextField(
                 controller: _ends,
                 decoration: const InputDecoration(
-                  labelText: 'Fim (AAAA-MM-DD HH:MM)',
+                  labelText: 'Fim (AAAA-MM-DD HH:MM, horário de Brasília)',
                 ),
               ),
               TextField(
                 controller: _image,
                 decoration: const InputDecoration(
-                  labelText: 'Imagem (URL ou assets/)',
+                  labelText: 'Foto do evento (link ou arquivo do app)',
                 ),
               ),
               TextField(
@@ -293,26 +331,45 @@ abstract final class AdminNewsStore {
     required String imageUrl,
     required String sourceUrl,
     required String eventUrl,
+    String sourceKind = 'manual',
   }) async {
+    final problem = validateNewsDraft(
+      venueId: venueId,
+      title: title,
+      summary: summary,
+      location: location,
+      startsAt: startsAt,
+      endsAt: endsAt,
+      imageUrl: imageUrl,
+      sourceUrl: sourceUrl,
+      eventUrl: eventUrl,
+    );
+    if (problem != null) throw problem;
     final payload = <String, dynamic>{
       'venue_id': venueId,
       'title': title,
       'summary': summary,
       'category': category,
       'location': location.isEmpty ? null : location,
-      'starts_at': _parse(startsAt),
-      'ends_at': _parse(endsAt),
+      'starts_at': parseNewsBrasilia(startsAt)?.toIso8601String(),
+      'ends_at': parseNewsBrasilia(endsAt)?.toIso8601String(),
       'image_url': imageUrl.isEmpty ? null : imageUrl,
       'source_url': sourceUrl.isEmpty ? null : sourceUrl,
       'event_url': eventUrl.isEmpty ? null : eventUrl,
-      'source_kind': 'manual',
+      'source_kind': preservedNewsSourceKind(sourceKind),
     };
     if (!scapeUsesLiveBackend) {
       if (id == null) {
         memory.add({...payload, 'id': 'admin-${memory.length + 1}'});
       } else {
         final index = memory.indexWhere((row) => row['id'] == id);
-        if (index >= 0) memory[index] = {...memory[index], ...payload};
+        if (index >= 0) {
+          memory[index] = {
+            ...memory[index],
+            ...payload,
+            'source_kind': preservedNewsSourceKind(memory[index]['source_kind']),
+          };
+        }
       }
       return;
     }
@@ -332,13 +389,4 @@ abstract final class AdminNewsStore {
     await Supabase.instance.client.from('news_items').delete().eq('id', id);
   }
 
-  static String? _parse(String raw) {
-    final text = raw.trim();
-    if (text.isEmpty) return null;
-    final parsed = DateTime.tryParse(text.replaceFirst(' ', 'T'));
-    if (parsed == null) {
-      throw 'Use a data no formato AAAA-MM-DD HH:MM.';
-    }
-    return parsed.toUtc().toIso8601String();
-  }
 }

@@ -31,9 +31,7 @@ class NewsArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final path = image ?? '';
-    final keepFull =
-        roomPhotoKeepsFullBanner(path) ||
-        path == 'assets/images/venues/60minutos-news.jpg';
+    final keepFull = roomPhotoKeepsFullBanner(path);
     final picture = Stack(
       fit: StackFit.expand,
       children: [
@@ -70,9 +68,7 @@ class NewsArtwork extends StatelessWidget {
     if (path != null &&
         path.startsWith('assets/') &&
         !isGenericStockAsset(path)) {
-      final keepBanner =
-          roomPhotoKeepsFullBanner(path) ||
-          path == 'assets/images/venues/60minutos-news.jpg';
+      final keepBanner = roomPhotoKeepsFullBanner(path);
       final picture = Image.asset(
         path,
         fit: keepBanner ? BoxFit.contain : BoxFit.cover,

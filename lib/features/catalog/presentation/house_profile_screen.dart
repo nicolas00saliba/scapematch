@@ -391,8 +391,11 @@ class _RoomTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final thumb = roomLandscapeAsset(roomThumbAsset(room));
+    final sourceThumb = roomThumbAsset(room);
+    final portraitThumb = roomPhotoIsSixtyMinutosPoster(sourceThumb);
+    final thumb = portraitThumb ? sourceThumb : roomLandscapeAsset(sourceThumb);
     final thumbUrl = roomCoverUrl(room);
+    final thumbAspect = portraitThumb ? roomFullPortraitAspect(thumb) : 96 / 72;
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(16),
@@ -409,20 +412,13 @@ class _RoomTile extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
-                    width: 96,
-                    height: 72,
-                    child: ColoredBox(
-                      color: roomPhotoKeepsFullBanner(thumb)
-                          ? const Color(0xFF000000)
-                          : Colors.transparent,
-                      child: ScapePhoto(
-                        asset: thumb,
-                        url: thumbUrl,
-                        fit: roomPhotoKeepsFullBanner(thumb)
-                            ? BoxFit.contain
-                            : BoxFit.cover,
-                        semanticLabel: room.name,
-                      ),
+                    width: portraitThumb ? 72 : 96,
+                    height: portraitThumb ? 72 / thumbAspect : 72,
+                    child: ScapePhoto(
+                      asset: thumb,
+                      url: thumbUrl,
+                      fit: BoxFit.cover,
+                      semanticLabel: room.name,
                     ),
                   ),
                 ),
