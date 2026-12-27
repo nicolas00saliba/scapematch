@@ -42,14 +42,15 @@ class HouseProfile {
 
 final houseProfileProvider = FutureProvider.autoDispose
     .family<HouseProfile?, String>((ref, houseId) async {
-      final found = await ref
-          .watch(catalogRepositoryProvider)
-          .findHouse(houseId);
-      if (found == null) return null;
+      final filters = ref.watch(groupSearchFiltersProvider);
+      final catalog = ref.watch(catalogRepositoryProvider);
+      final groupsRepo = ref.watch(groupRepositoryProvider);
       final now = ref.watch(clockProvider).now();
+      final found = await catalog.findHouse(houseId);
+      if (found == null) return null;
       final groups = filterGroupsByEntrySearch(
-        await ref.watch(groupRepositoryProvider).listByCity(found.house.cityId),
-        ref.watch(groupSearchFiltersProvider),
+        await groupsRepo.listByCity(found.house.cityId),
+        filters,
       );
       final upcoming = [
         for (final group in groups)

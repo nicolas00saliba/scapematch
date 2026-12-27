@@ -27,68 +27,75 @@ class EntryFiltersFields extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        rules.isOpen ? 'Aberto a qualquer pessoa maior de 18 anos' : rules.summary,
+        rules.isOpen
+            ? 'Aberto a qualquer pessoa maior de 18 anos'
+            : rules.summary,
       ),
       children: [
         Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 4),
-        Text(
-          'Opcional. Sem filtro, qualquer pessoa maior de 18 anos pode entrar. A idade sai da data de nascimento e não aparece para o grupo.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: _AgeField(
-                fieldKey: AppKeys.entryMinAge,
-                label: 'Idade mínima',
-                value: rules.minAge,
-                onChanged: (value) => onChanged(rules.copyWith(minAge: value)),
+            const SizedBox(height: 4),
+            Text(
+              'Opcional. Sem filtro, qualquer pessoa maior de 18 anos pode entrar. A idade sai da data de nascimento e não aparece para o grupo.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.35,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _AgeField(
-                fieldKey: AppKeys.entryMaxAge,
-                label: 'Idade máxima',
-                value: rules.maxAge,
-                onChanged: (value) => onChanged(rules.copyWith(maxAge: value)),
-              ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _AgeField(
+                    fieldKey: AppKeys.entryMinAge,
+                    label: 'Idade mínima',
+                    value: rules.minAge,
+                    onChanged: (value) =>
+                        onChanged(rules.copyWith(minAge: value)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _AgeField(
+                    fieldKey: AppKeys.entryMaxAge,
+                    label: 'Idade máxima',
+                    value: rules.maxAge,
+                    onChanged: (value) =>
+                        onChanged(rules.copyWith(maxAge: value)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _ChoiceWrap(
+              title: 'Gênero',
+              choices: groupGenderChoices,
+              selected: rules.genders,
+              onChanged: (values) => onChanged(rules.copyWith(genders: values)),
+            ),
+            _ChoiceWrap(
+              title: 'Experiência com escape room',
+              choices: experienceChoices,
+              selected: rules.experiences,
+              onChanged: (values) =>
+                  onChanged(rules.copyWith(experiences: values)),
+            ),
+            _ChoiceWrap(
+              title: 'Idioma',
+              choices: languageChoices,
+              selected: rules.languages,
+              onChanged: (values) =>
+                  onChanged(rules.copyWith(languages: values)),
+            ),
+            _ChoiceWrap(
+              title: 'Preferência de jogo',
+              choices: playStyleChoices,
+              selected: rules.playStyles,
+              onChanged: (values) =>
+                  onChanged(rules.copyWith(playStyles: values)),
             ),
           ],
-        ),
-        const SizedBox(height: 12),
-        _ChoiceWrap(
-          title: 'Gênero',
-          choices: genderChoices.where((item) => item.$1 != 'prefer_not').toList(),
-          selected: rules.genders,
-          onChanged: (values) => onChanged(rules.copyWith(genders: values)),
-        ),
-        _ChoiceWrap(
-          title: 'Experiência com escape room',
-          choices: experienceChoices,
-          selected: rules.experiences,
-          onChanged: (values) => onChanged(rules.copyWith(experiences: values)),
-        ),
-        _ChoiceWrap(
-          title: 'Idioma',
-          choices: languageChoices,
-          selected: rules.languages,
-          onChanged: (values) => onChanged(rules.copyWith(languages: values)),
-        ),
-        _ChoiceWrap(
-          title: 'Preferência de jogo',
-          choices: playStyleChoices,
-          selected: rules.playStyles,
-          onChanged: (values) => onChanged(rules.copyWith(playStyles: values)),
-        ),
-      ],
         ),
       ],
     );

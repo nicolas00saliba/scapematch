@@ -48,7 +48,9 @@ class _PlayProfileFieldsState extends ConsumerState<PlayProfileFields> {
     try {
       await ref.read(playProfileStoreProvider).save(user.id, _profile);
       if (!mounted) return;
-      setState(() => _notice = 'Preferências salvas. Elas não aparecem no grupo.');
+      setState(
+        () => _notice = 'Preferências salvas. Elas não aparecem no grupo.',
+      );
     } on Object {
       if (!mounted) return;
       setState(() => _notice = 'Não foi possível salvar. Tente de novo.');
@@ -111,10 +113,7 @@ class _PlayProfileFieldsState extends ConsumerState<PlayProfileFields> {
           onPressed: _saving ? null : _save,
           child: const Text('Salvar preferências'),
         ),
-        if (_notice != null) ...[
-          const SizedBox(height: 8),
-          Text(_notice!),
-        ],
+        if (_notice != null) ...[const SizedBox(height: 8), Text(_notice!)],
       ],
     );
   }
@@ -162,7 +161,9 @@ Future<bool> ensurePlayProfileForGroup(
   final message = entryBlockMessage(block);
   if (block.endsWith('_mismatch') || block == 'menor de 18 anos') {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message ?? 'Este grupo não combina com o perfil.')),
+      SnackBar(
+        content: Text(message ?? 'Este grupo não combina com o perfil.'),
+      ),
     );
     return false;
   }
@@ -188,6 +189,27 @@ class _MissingProfileSheet extends ConsumerStatefulWidget {
 
 class _MissingProfileSheetState extends ConsumerState<_MissingProfileSheet> {
   late PlayProfile _profile = widget.profile;
+  var _saving = false;
+  String? _error;
+
+  Future<void> _save() async {
+    final user = ref.read(authSessionProvider);
+    if (user == null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(playProfileStoreProvider).save(user.id, _profile);
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on Object {
+      if (!mounted) return;
+      setState(() => _error = 'Não foi possível salvar. Tente de novo.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -199,76 +221,92 @@ class _MissingProfileSheetState extends ConsumerState<_MissingProfileSheet> {
         20,
         20 + MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Complete o perfil para entrar',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Complete o perfil para entrar',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Este grupo pediu um filtro. O que você informar fica só na sua conta e não aparece para as outras pessoas.',
-          ),
-          if (rules.genders.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: _profile.gender,
-              decoration: const InputDecoration(labelText: 'Gênero'),
-              items: [
-                for (final choice in genderChoices)
-                  DropdownMenuItem(value: choice.$1, child: Text(choice.$2)),
-              ],
-              onChanged: (value) =>
-                  setState(() => _profile = _profile.copyWith(gender: value)),
+            const SizedBox(height: 8),
+            const Text(
+              'Este grupo pediu um filtro. O que você informar fica só na sua conta e não aparece para as outras pessoas.',
             ),
-          if (rules.experiences.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: _profile.experience,
-              decoration: const InputDecoration(labelText: 'Experiência'),
-              items: [
-                for (final choice in experienceChoices)
-                  DropdownMenuItem(value: choice.$1, child: Text(choice.$2)),
-              ],
-              onChanged: (value) => setState(
-                () => _profile = _profile.copyWith(experience: value),
+            if (rules.genders.isNotEmpty)
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _profile.gender,
+                decoration: const InputDecoration(labelText: 'Gênero'),
+                items: [
+                  for (final choice in genderChoices)
+                    DropdownMenuItem(value: choice.$1, child: Text(choice.$2)),
+                ],
+                onChanged: (value) =>
+                    setState(() => _profile = _profile.copyWith(gender: value)),
               ),
+            if (rules.experiences.isNotEmpty)
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _profile.experience,
+                decoration: const InputDecoration(labelText: 'Experiência'),
+                items: [
+                  for (final choice in experienceChoices)
+                    DropdownMenuItem(value: choice.$1, child: Text(choice.$2)),
+                ],
+                onChanged: (value) => setState(
+                  () => _profile = _profile.copyWith(experience: value),
+                ),
+              ),
+            if (rules.languages.isNotEmpty)
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _profile.language,
+                decoration: const InputDecoration(labelText: 'Idioma'),
+                items: [
+                  for (final choice in languageChoices)
+                    DropdownMenuItem(value: choice.$1, child: Text(choice.$2)),
+                ],
+                onChanged: (value) => setState(
+                  () => _profile = _profile.copyWith(language: value),
+                ),
+              ),
+            if (rules.playStyles.isNotEmpty)
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _profile.playStyle,
+                decoration: const InputDecoration(labelText: 'Preferência'),
+                items: [
+                  for (final choice in playStyleChoices)
+                    DropdownMenuItem(value: choice.$1, child: Text(choice.$2)),
+                ],
+                onChanged: (value) => setState(
+                  () => _profile = _profile.copyWith(playStyle: value),
+                ),
+              ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: _saving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Salvar e continuar'),
             ),
-          if (rules.languages.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: _profile.language,
-              decoration: const InputDecoration(labelText: 'Idioma'),
-              items: [
-                for (final choice in languageChoices)
-                  DropdownMenuItem(value: choice.$1, child: Text(choice.$2)),
-              ],
-              onChanged: (value) =>
-                  setState(() => _profile = _profile.copyWith(language: value)),
-            ),
-          if (rules.playStyles.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: _profile.playStyle,
-              decoration: const InputDecoration(labelText: 'Preferência'),
-              items: [
-                for (final choice in playStyleChoices)
-                  DropdownMenuItem(value: choice.$1, child: Text(choice.$2)),
-              ],
-              onChanged: (value) =>
-                  setState(() => _profile = _profile.copyWith(playStyle: value)),
-            ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () async {
-              final user = ref.read(authSessionProvider);
-              if (user == null) return;
-              await ref.read(playProfileStoreProvider).save(user.id, _profile);
-              if (context.mounted) Navigator.pop(context, true);
-            },
-            child: const Text('Salvar e continuar'),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -38,6 +38,12 @@ CreateGroupFailureReason createGroupFailure(String text) {
   if (text.contains('duplicate')) {
     return CreateGroupFailureReason.duplicateSession;
   }
+  if (text.contains('entry_rules_invalid')) {
+    return CreateGroupFailureReason.entryRulesInvalid;
+  }
+  if (text.contains('entry_')) {
+    return CreateGroupFailureReason.entryMismatch;
+  }
   return CreateGroupFailureReason.unknownSelection;
 }
 
@@ -208,6 +214,12 @@ EditGroupFailureReason editFailure(String text) {
   }
   if (text.contains('session ended')) {
     return EditGroupFailureReason.sessionEnded;
+  }
+  if (text.contains('entry_rules_invalid')) {
+    return EditGroupFailureReason.entryRulesInvalid;
+  }
+  if (text.contains('entry_')) {
+    return EditGroupFailureReason.entryMismatch;
   }
   return EditGroupFailureReason.notFound;
 }

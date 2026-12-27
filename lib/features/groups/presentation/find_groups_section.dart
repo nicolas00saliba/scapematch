@@ -75,13 +75,7 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
         ),
         const GroupSearchFilterBar(),
         const _CrewVacancyFilter(),
-        if (widget.belowSearch == null)
-          const SizedBox(height: 8)
-        else ...[
-          const SizedBox(height: 12),
-          widget.belowSearch!,
-          const SizedBox(height: 12),
-        ],
+        if (widget.belowSearch != null) ...[widget.belowSearch!],
         KeyedSubtree(
           key: AppKeys.groupResults,
           child: Column(

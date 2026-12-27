@@ -724,7 +724,9 @@ class FakeGroupRepository implements GroupRepository {
 
     final rulesError = validateEntryRules(request.entryRules);
     if (rulesError != null) {
-      return const CreateGroupFailure(CreateGroupFailureReason.unknownSelection);
+      return const CreateGroupFailure(
+        CreateGroupFailureReason.entryRulesInvalid,
+      );
     }
     final creatorBlock = entryBlockReason(
       rules: request.entryRules,
@@ -732,7 +734,7 @@ class FakeGroupRepository implements GroupRepository {
       now: clock.now(),
     );
     if (creatorBlock != null) {
-      return const CreateGroupFailure(CreateGroupFailureReason.unknownSelection);
+      return const CreateGroupFailure(CreateGroupFailureReason.entryMismatch);
     }
     for (final companion in companions) {
       final companionBlock = entryBlockReason(
@@ -1376,7 +1378,7 @@ class FakeGroupRepository implements GroupRepository {
       return const EditGroupFailure(EditGroupFailureReason.exceedsRoomCapacity);
     }
     if (entryRules != null && validateEntryRules(entryRules) != null) {
-      return const EditGroupFailure(EditGroupFailureReason.notFound);
+      return const EditGroupFailure(EditGroupFailureReason.entryRulesInvalid);
     }
     final validation = GroupRules.validateTotalSpots(
       totalSpots: totalSpots,

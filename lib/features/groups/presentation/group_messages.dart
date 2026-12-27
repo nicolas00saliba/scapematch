@@ -224,8 +224,7 @@ abstract final class GroupMessages {
       JoinFailureReason.under18 => LegalDocuments.under18,
       JoinFailureReason.companionBirthDateRequired =>
         companionBirthDateRequiredToJoin,
-      JoinFailureReason.entryMismatch =>
-        'Este grupo tem um filtro de entrada e o seu perfil não combina. Nada foi cobrado.',
+      JoinFailureReason.entryMismatch => 'Este grupo tem um filtro de entrada e o seu perfil não combina. Nada foi cobrado.',
     };
   }
 
@@ -258,6 +257,10 @@ abstract final class GroupMessages {
       CreateGroupFailureReason.under18 => LegalDocuments.under18,
       CreateGroupFailureReason.companionBirthDateRequired =>
         companionBirthDateRequiredToCreate,
+      CreateGroupFailureReason.entryRulesInvalid =>
+        'Confira a faixa de idade e os critérios de quem pode entrar.',
+      CreateGroupFailureReason.entryMismatch =>
+        'O seu perfil não combina com o filtro deste grupo.',
     };
   }
 
@@ -298,6 +301,10 @@ abstract final class GroupMessages {
         'Este grupo foi cancelado e não pode mais ser editado.',
       EditGroupFailureReason.sessionEnded =>
         'Esta sessão já terminou e não pode mais ser editada.',
+      EditGroupFailureReason.entryRulesInvalid =>
+        'Confira a faixa de idade e os critérios de quem pode entrar.',
+      EditGroupFailureReason.entryMismatch =>
+        'O filtro novo não combina com quem já está no grupo.',
     };
   }
 

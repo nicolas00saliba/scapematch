@@ -60,9 +60,11 @@ final nearbyCatalogProvider =
     FutureProvider<({List<EscapeHouse> houses, List<Group> groups})>((
       ref,
     ) async {
-      final cities = await ref.watch(cityRepositoryProvider).listCities();
+      final filters = ref.watch(groupSearchFiltersProvider);
+      final citiesRepo = ref.watch(cityRepositoryProvider);
       final catalog = ref.watch(catalogRepositoryProvider);
       final groupsRepo = ref.watch(groupRepositoryProvider);
+      final cities = await citiesRepo.listCities();
       final houses = <EscapeHouse>[];
       final groups = <Group>[];
       await Future.wait([
@@ -72,7 +74,7 @@ final nearbyCatalogProvider =
             groups.addAll(
               filterGroupsByEntrySearch(
                 await groupsRepo.listByCity(city.id),
-                ref.watch(groupSearchFiltersProvider),
+                filters,
               ),
             );
           }(),

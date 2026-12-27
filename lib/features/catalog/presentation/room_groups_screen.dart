@@ -138,10 +138,9 @@ final roomListingProvider = FutureProvider.autoDispose
 final roomGroupsProvider = FutureProvider.autoDispose
     .family<List<Group>, String>((ref, roomId) async {
       final cityId = ref.watch(selectedCityIdProvider);
-      final groups = await ref
-          .watch(groupRepositoryProvider)
-          .listByCity(cityId);
+      final groupsRepo = ref.watch(groupRepositoryProvider);
       final filters = ref.watch(groupSearchFiltersProvider);
+      final groups = await groupsRepo.listByCity(cityId);
       return [
         for (final group in filterGroupsByEntrySearch(groups, filters))
           if (group.roomId == roomId) group,

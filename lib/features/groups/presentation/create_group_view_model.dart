@@ -470,6 +470,32 @@ class CreateGroupViewModel extends Notifier<CreateGroupState> {
           return null;
       }
     }
+    final rulesError = validateEntryRules(state.entryRules);
+    if (rulesError != null) {
+      state = state.copyWith(
+        submitting: false,
+        failure: CreateGroupFailureReason.entryRulesInvalid,
+      );
+      return null;
+    }
+    if (!state.entryRules.isOpen) {
+      final profile = await ref
+          .read(playProfileStoreProvider)
+          .load(user.id, birthDate: user.birthDate);
+      if (!ref.mounted) return null;
+      final block = entryBlockReason(
+        rules: state.entryRules,
+        profile: profile,
+        now: now,
+      );
+      if (block != null) {
+        state = state.copyWith(
+          submitting: false,
+          failure: CreateGroupFailureReason.entryMismatch,
+        );
+        return null;
+      }
+    }
     final crewId = state.crewId;
     final companions = crewId == null
         ? const <PartyCompanion>[]

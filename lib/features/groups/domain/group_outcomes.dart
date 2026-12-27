@@ -113,6 +113,12 @@ enum CreateGroupFailureReason {
 
   /// Alguém da turma ainda não tem data de nascimento.
   companionBirthDateRequired,
+
+  /// A faixa ou os critérios do filtro não são válidos.
+  entryRulesInvalid,
+
+  /// Quem cria o grupo não combina com o próprio filtro.
+  entryMismatch,
 }
 
 sealed class ConfirmAttendanceResult {
@@ -266,6 +272,12 @@ enum EditGroupFailureReason {
   noteTooLong,
   groupCancelled,
   sessionEnded,
+
+  /// A faixa ou os critérios do filtro não são válidos.
+  entryRulesInvalid,
+
+  /// O filtro novo não combina com quem já está no grupo.
+  entryMismatch,
 }
 
 sealed class PayShareResult {

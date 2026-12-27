@@ -140,7 +140,9 @@ class PlayProfile {
       experience: identical(experience, _keep)
           ? this.experience
           : experience as String?,
-      language: identical(language, _keep) ? this.language : language as String?,
+      language: identical(language, _keep)
+          ? this.language
+          : language as String?,
       playStyle: identical(playStyle, _keep)
           ? this.playStyle
           : playStyle as String?,
@@ -239,11 +241,9 @@ String? entryBlockReason({
 
 String? entryBlockMessage(String? code) {
   return switch (code) {
-    'entry_age_required' =>
-      'Este grupo pede a idade. Informe a data de nascimento no perfil. A data não aparece para as outras pessoas.',
+    'entry_age_required' => 'Este grupo pede a idade. Informe a data de nascimento no perfil. A data não aparece para as outras pessoas.',
     'entry_age_mismatch' => 'A idade do perfil não entra neste grupo.',
-    'entry_gender_required' =>
-      'Este grupo pede o gênero. Informe no perfil, se quiser. O dado fica só na sua conta.',
+    'entry_gender_required' => 'Este grupo pede o gênero. Informe no perfil, se quiser. O dado fica só na sua conta.',
     'entry_gender_mismatch' => 'O gênero do perfil não entra neste grupo.',
     'entry_experience_required' =>
       'Este grupo pede a experiência com escape room. Informe no perfil.',
@@ -266,6 +266,14 @@ const genderChoices = <(String, String)>[
   ('nonbinary', 'Não binário'),
   ('other', 'Outro'),
   ('prefer_not', 'Prefiro não informar'),
+];
+
+/// Gêneros aceitos no filtro do grupo. O perfil pode ficar em "prefiro não informar".
+const groupGenderChoices = <(String, String)>[
+  ('woman', 'Mulher'),
+  ('man', 'Homem'),
+  ('nonbinary', 'Não binário'),
+  ('other', 'Outro'),
 ];
 
 const experienceChoices = <(String, String)>[
@@ -308,13 +316,44 @@ String? validateEntryRules(GroupEntryRules rules) {
   if (minAge != null && maxAge != null && minAge > maxAge) {
     return 'A idade mínima não pode passar da máxima.';
   }
-  if (!_known(rules.genders, genderChoices) ||
+  if (!_known(rules.genders, groupGenderChoices) ||
       !_known(rules.experiences, experienceChoices) ||
       !_known(rules.languages, languageChoices) ||
       !_known(rules.playStyles, playStyleChoices)) {
     return 'Há um critério que o EscapeMatch não reconhece.';
   }
   return null;
+}
+
+/// Idade da busca. Campo vazio limpa só esse filtro.
+sealed class SearchAgeInput {
+  const SearchAgeInput();
+}
+
+final class SearchAgeCleared extends SearchAgeInput {
+  const SearchAgeCleared();
+}
+
+final class SearchAgeValue extends SearchAgeInput {
+  const SearchAgeValue(this.age);
+
+  final int age;
+}
+
+final class SearchAgeInvalid extends SearchAgeInput {
+  const SearchAgeInvalid(this.message);
+
+  final String message;
+}
+
+SearchAgeInput parseSearchAge(String raw) {
+  final text = raw.trim();
+  if (text.isEmpty) return const SearchAgeCleared();
+  final age = int.tryParse(text);
+  if (age == null || age < entryAgeFloor || age > entryAgeCeiling) {
+    return const SearchAgeInvalid('A idade fica entre 18 e 99.');
+  }
+  return SearchAgeValue(age);
 }
 
 const _keep = Object();
