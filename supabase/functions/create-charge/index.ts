@@ -255,6 +255,9 @@ export async function createCharge(
     if (!member || member.attendance === "cancelled") {
       return json({ error: "not member" }, 403);
     }
+    // A entrada (join_group, convite, turma, fila e convidado) já passou
+    // pelo filtro do grupo antes de existir cadeira. Sem cadeira não há
+    // cobrança, então ninguém paga para depois ser recusado.
 
     let payingGuest = false;
     let seatMemberId = member.id as string;

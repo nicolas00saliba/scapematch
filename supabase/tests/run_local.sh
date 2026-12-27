@@ -263,3 +263,7 @@ echo "offstation calendar ok"
 # supabase/migrations/20261219223000_venue_covers.sql
 run -f "$root/tests/venue_covers.sql"
 echo "venue covers ok"
+
+# supabase/migrations/20261227160000_group_entry_filters.sql
+run -f "$root/tests/group_entry_filters.sql"
+echo "group entry filters ok"

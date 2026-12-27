@@ -5,6 +5,7 @@ import 'package:scapematch/core/mode/app_mode.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:scapematch/features/account/data/play_profile_store.dart';
 import 'package:scapematch/features/account/data/player_cpf_store.dart';
 import 'package:scapematch/features/auth/data/fake_auth_repository.dart';
 import 'package:scapematch/features/auth/data/pending_invite_store.dart';
@@ -149,6 +150,10 @@ final socialRepositoryProvider = Provider<SocialRepository>((ref) {
   });
 });
 
+final playProfileStoreProvider = Provider<PlayProfileStore>((ref) {
+  return playProfileStoreForBackend();
+});
+
 final groupRepositoryProvider = Provider<GroupRepository>((ref) {
   if (kAllowSampleData) {
     if (!ref.watch(backendPlanProvider).connectsSupabase) {
@@ -157,6 +162,7 @@ final groupRepositoryProvider = Provider<GroupRepository>((ref) {
         clock: ref.watch(clockProvider),
         board: ref.watch(communityBoardProvider),
         friends: ref.watch(socialRepositoryProvider),
+        playProfiles: ref.watch(playProfileStoreProvider),
       );
     }
   }

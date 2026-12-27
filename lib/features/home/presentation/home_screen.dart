@@ -69,15 +69,12 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     _HomeHeader(showWordmark: !desktop),
                     if (!showLaunch || !desktop) ...[
-                      if (!(showLaunch && !desktop)) const SizedBox(height: 6),
                       const ExampleDataBanner(),
-                      if (!(showLaunch && !desktop)) const SizedBox(height: 6),
                     ],
                     FindGroupsSection(
                       belowSearch: desktop ? const _DesktopHighlights() : null,
                     ),
                     if (!desktop && showPromos) ...const [
-                      SizedBox(height: 12),
                       PromoCarousel(),
                     ],
                     const SizedBox(height: 12),

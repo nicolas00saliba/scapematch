@@ -15,6 +15,7 @@ import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/social/domain/social_rules.dart';
 import 'package:scapematch/features/social/presentation/social_providers.dart';
@@ -137,11 +138,11 @@ final roomListingProvider = FutureProvider.autoDispose
 final roomGroupsProvider = FutureProvider.autoDispose
     .family<List<Group>, String>((ref, roomId) async {
       final cityId = ref.watch(selectedCityIdProvider);
-      final groups = await ref
-          .watch(groupRepositoryProvider)
-          .listByCity(cityId);
+      final groupsRepo = ref.watch(groupRepositoryProvider);
+      final filters = ref.watch(groupSearchFiltersProvider);
+      final groups = await groupsRepo.listByCity(cityId);
       return [
-        for (final group in groups)
+        for (final group in filterGroupsByEntrySearch(groups, filters))
           if (group.roomId == roomId) group,
       ];
     });
