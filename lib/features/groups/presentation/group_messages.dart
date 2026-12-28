@@ -136,7 +136,7 @@ abstract final class GroupMessages {
     if (!closed) {
       return 'Se o grupo não confirmar, o valor reservado é liberado automaticamente.';
     }
-    return 'Cancelar com $hours h ou mais de antecedência devolve o pagamento.';
+    return cancelWindowLabel(hours);
   }
 
   static String payMyShare(String price) => 'Pagar minha parte ($price)';
@@ -578,7 +578,10 @@ abstract final class GroupMessages {
 
   static String closesAtLabel(String when) => 'Prazo para confirmar: $when';
 
+  /// Prazo da sala e o reembolso real: valor pago menos a taxa.
+  /// Cartão ainda não capturado volta inteiro, porque a taxa não foi cobrada.
   static String cancelWindowLabel(int hours) {
-    return 'Cancelar com $hours h ou mais de antecedência devolve o pagamento simulado. Menos que isso, não.';
+    final prazo = hours == 1 ? '1 hora' : '$hours horas';
+    return 'Se você cancelar com $prazo ou mais de antecedência, recebe de volta o valor pago menos a taxa de pagamento. Se o cartão ainda não foi capturado, a autorização é cancelada por inteiro. Com menos antecedência, não há reembolso.';
   }
 }
