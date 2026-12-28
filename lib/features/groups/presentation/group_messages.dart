@@ -276,6 +276,8 @@ abstract final class GroupMessages {
         'Confira a faixa de idade e os critérios de quem pode entrar.',
       CreateGroupFailureReason.entryMismatch =>
         'O seu perfil não combina com o filtro deste grupo.',
+      CreateGroupFailureReason.rateLimited =>
+        'Você atingiu o limite de grupos desta hora. Tente de novo mais tarde.',
     };
   }
 

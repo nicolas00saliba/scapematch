@@ -2,7 +2,7 @@
 
 Pedido de 22/12/2026. App do jogador EscapeMatch, conta de organização da ESCAPEMATCH TECNOLOGIA LTDA. Lançamento previsto: 01/02/2027. Bundle id `br.com.escapematch.app` (Runner) e `br.com.escapematch.app.RunnerTests`. Versão `1.0.0+1`.
 
-Nada foi publicado na App Store. O workflow `.github/workflows/ios-release.yml` só compila. IPA assinado só sai quando os segredos existirem. Os builds de release passam `--dart-define=APP_MODE=real` e os defines de `tool/sentry_defines.sh app production`. O DSN vem do segredo `SENTRY_DSN_APP` e o release é o SHA do commit, como em `deploy-web.yml`. Sem DSN o SDK fica inerte. O valor não entra no log.
+Nada foi publicado na App Store. O workflow `.github/workflows/ios-release.yml` só compila. IPA assinado só sai quando os segredos existirem. O job só gera o pacote depois de análise e testes, ou com CI verde no mesmo SHA. O build usa `--obfuscate --split-debug-info` e envia os símbolos só ao Sentry. Os builds de release passam `--dart-define=APP_MODE=real` e os defines de `tool/sentry_defines.sh app production`. O DSN vem do segredo `SENTRY_DSN_APP` e o release é o SHA do commit, como em `deploy-web.yml`. Sem DSN o SDK fica inerte. O valor não entra no log.
 
 ## Assinatura manual do IPA
 

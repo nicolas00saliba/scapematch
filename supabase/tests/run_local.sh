@@ -292,6 +292,13 @@ echo "user reports account deletion ok"
 # supabase/migrations/20261228130200_app_min_versions.sql
 run -f "$root/tests/app_min_versions.sql"
 echo "app min versions ok"
+# supabase/migrations/20261228130300_player_action_rate_limits.sql
+run -f "$root/tests/player_action_rate_limits.sql"
+echo "player action rate limits ok"
+bash "$root/tests/player_action_rate_limits_race.sh"
 # supabase/migrations/20261228140000_user_report_block_guards.sql
 run -f "$root/tests/user_report_block_guards.sql"
 echo "user report block guards ok"
+# supabase/migrations/20261228162000_friend_request_status.sql
+run -f "$root/tests/player_action_rate_limit_failures.sql"
+echo "player action rate limit failures ok"

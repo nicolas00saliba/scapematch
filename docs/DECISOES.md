@@ -7,6 +7,14 @@
 - **Onde está no código:** `supabase/migrations/20261228130100_user_reports.sql`, `supabase/tests/user_reports_account_deletion.sql`.
 - **Como trocar depois:** aplicar a migration antes do app que chama `report_user`. Não aplicar neste PR. A política de privacidade, a página `/excluir-conta` e `docs/direitos-do-titular.md` já dizem que a denúncia permanece para moderação depois da exclusão. A declaração de segurança dos dados do Google Play ainda precisa incluir essa retenção.
 
+## Release nativo só depois de análise e testes
+- **Data:** 2026-12-28
+- **Decisão:** `android-aab.yml` e `ios-release.yml` não geram o pacote se `flutter analyze`, `flutter test` ou `deno test --allow-read supabase/functions` falharem. Se o CI e o workflow Edge functions já estiverem verdes no mesmo SHA, o job não repete a suíte. O build de release usa `--obfuscate --split-debug-info`. Os símbolos Dart sobem só para o Sentry, com o `SENTRY_AUTH_TOKEN` que a web já usa. Eles não entram no artefato do GitHub. Sem token, o pacote segue e o envio vira aviso. As conferências de assinatura continuam iguais.
+- **Motivo:** um AAB ou IPA de loja não pode sair de um commit que não passou na análise ou nos testes. A ofuscação sem os símbolos no Sentry deixaria o stack ilegível.
+- **Onde está no código:** `tool/release_quality_gate.sh`, `tool/sentry_debug_symbols.sh`, os dois workflows de release.
+- **Como trocar depois:** disparar o workflow manual. Este PR não dispara release remoto.
+- **Correção 2026-12-28:** o gate tratava CI vermelho como ausência de execução e rodava só analyze, flutter test e deno. Agora a execução mais recente de CI e de Edge functions desse SHA precisa ter terminado com sucesso. Falha, cancelamento, execução ainda em andamento ou erro ao consultar o GitHub bloqueiam o pacote. Sem execução, o job roda a suíte completa, inclusive SQL, Parceiro e Admin. O APK de release também passa pelo gate. Sem `SENTRY_AUTH_TOKEN` o envio dos símbolos continua aviso, não bloqueio.
+
 ## Sessão no Keystore e no Keychain
 - **Data:** 2026-12-28
 - **Decisão:** no Android e no iOS a sessão do Supabase e o verificador PKCE ficam no armazenamento seguro (`flutter_secure_storage`: Keystore e Keychain `first_unlock_this_device`, sem sincronizar). Na primeira abertura a sessão que estava em SharedPreferences/UserDefaults migra uma vez e some do armazenamento antigo, sem deslogar. A web continua no `localStorage` padrão. O manifesto de release desliga backup (`allowBackup=false`) e aponta `fullBackupContent` e `dataExtractionRules` que excluem os dados do app.
@@ -23,6 +31,13 @@
 - **Onde está no código:** `supabase/migrations/20261228130200_app_min_versions.sql`, `lib/features/force_update/`.
 - **Como trocar depois:** aplicar a migration no remoto antes de subir o mínimo. Não aplicar neste PR. A ficha da App Store ainda não tem URL; o iOS mostra a tela sem botão até `store_url` ser preenchido.
 - **Correção 2026-12-28:** o gate lê o cache antes da rede e bloqueia na hora se o mínimo gravado já for maior que a versão instalada. O fetch tem prazo de 5 segundos; timeout conta como falha de rede. Falha ao gravar ou ler o cache não descarta a resposta do servidor nem derruba o app. A tela só abre link `https` válido; URL inválida pede para abrir a loja do aparelho. Ao voltar ao primeiro plano o gate reavalia, sem chamadas concorrentes, e não libera o app no meio da reavaliação se ele já estava bloqueado. A migration e a web não mudam.
+
+## Limites de grupo, equipe, amizade e indicação
+- **Data:** 2026-12-28
+- **Decisão:** o servidor limita, por conta e por hora, 10 criações de grupo, 10 equipes, 30 pedidos de amizade e 10 códigos de indicação. Vale para todas as versões de `create_group` e `create_group_with_party`. Uma chamada que atravessa outra função conta uma vez. Código de indicação inválido também conta. O app atual pede o status de `request_friend_by_username` e `request_friend_by_invite`: username inexistente, convite inexistente e pessoa bloqueada devolvem o mesmo texto de antes e a tentativa fica na mesma transação. As funções antigas, que devolvem uuid, continuam executáveis por `authenticated`, para o app web e os clientes já instalados. Quem passa do limite vê a frase em português pedindo para tentar mais tarde. As mensagens de erro do pedido de amizade no app atual também saem em português. Usuário inexistente e pessoa bloqueada usam a mesma frase.
+- **Motivo:** a revisão de lançamento não achou teto nesses pedidos. A revisão de segurança pediu para a falha de amizade contar na mesma transação, sem instalar extensão. Fechar a função antiga fica para depois que o app web e os clientes estiverem atualizados, num PR separado. Nenhuma migration deste PR foi aplicada em produção.
+- **Onde está no código:** `supabase/migrations/20261228130300_player_action_rate_limits.sql`, `supabase/migrations/20261228162000_friend_request_status.sql` e `lib/features/social/data/supabase_social_repository.dart`.
+- **Como trocar depois:** aplicar a migration no remoto. Não aplicar neste PR. A revogação das funções antigas não entra neste PR.
 
 ## Filtros de entrada do grupo
 - **Data:** 2026-12-27

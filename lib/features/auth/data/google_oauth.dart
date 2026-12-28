@@ -107,6 +107,8 @@ String? referralClaimMessage(String status) {
     'ok' || 'exists' => null,
     'late' => 'O prazo para usar o código de indicação acabou.',
     'self' => 'Você não pode usar o próprio código.',
+    'rate_limited' =>
+      'Você atingiu o limite de códigos de indicação desta hora. Tente de novo mais tarde.',
     _ => 'Código de indicação inválido. Confira ou deixe em branco.',
   };
 }
