@@ -1,12 +1,17 @@
+import 'package:scapematch/core/mode/app_mode.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_metrics.dart';
 import 'package:scapematch_parceiro/features/partner/domain/partner_snapshot.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const partnerMetricsRestUrl =
-    'https://eujlhicairvksvmssruz.supabase.co/functions/v1/partner-metrics-api/metrics';
-const partnerMetricsMcpUrl =
-    'https://eujlhicairvksvmssruz.supabase.co/functions/v1/partner-metrics-api/mcp';
+/// Só o release real publica a URL. A demo corta o ramo e não leva o host.
+String? get partnerMetricsRestUrl => kAppMode == AppMode.real
+    ? '$scapeSupabaseUrl/functions/v1/partner-metrics-api/metrics'
+    : null;
+
+String? get partnerMetricsMcpUrl => kAppMode == AppMode.real
+    ? '$scapeSupabaseUrl/functions/v1/partner-metrics-api/mcp'
+    : null;
 
 abstract class PartnerMetricsGateway {
   Future<PartnerMetrics> load({

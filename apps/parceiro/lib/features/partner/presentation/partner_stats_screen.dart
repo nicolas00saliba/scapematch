@@ -219,20 +219,24 @@ class _PartnerStatsSectionState extends State<PartnerStatsSection> {
             const SizedBox(height: 8),
             Text(PartnerMessages.statsApiIntro),
             const SizedBox(height: 12),
-            _CopyLine(
-              label: PartnerMessages.statsRestUrl,
-              value: partnerMetricsRestUrl,
-              copyKey: PartnerKeys.statsCopyRest,
-              onCopy: _copy,
-            ),
-            _CopyLine(
-              label: PartnerMessages.statsMcpUrl,
-              value: partnerMetricsMcpUrl,
-              copyKey: PartnerKeys.statsCopyMcp,
-              onCopy: _copy,
-            ),
-            const SizedBox(height: 8),
-            Text(PartnerMessages.statsClaudeHint),
+            if (partnerMetricsRestUrl != null &&
+                partnerMetricsMcpUrl != null) ...[
+              _CopyLine(
+                label: PartnerMessages.statsRestUrl,
+                value: partnerMetricsRestUrl!,
+                copyKey: PartnerKeys.statsCopyRest,
+                onCopy: _copy,
+              ),
+              _CopyLine(
+                label: PartnerMessages.statsMcpUrl,
+                value: partnerMetricsMcpUrl!,
+                copyKey: PartnerKeys.statsCopyMcp,
+                onCopy: _copy,
+              ),
+              const SizedBox(height: 8),
+              Text(PartnerMessages.statsClaudeHint),
+            ] else
+              const Text(PartnerMessages.statsApiDemo),
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:scapematch/core/mode/app_mode.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/features/news/domain/news_item.dart';
 
@@ -71,6 +72,7 @@ class SupabaseVenueAnalytics implements VenueAnalytics {
     String? roomId,
     String? newsId,
   }) {
+    if (kAppMode != AppMode.real) return;
     if (!scapeUsesLiveBackend || !scapeSupabaseReady) return;
     if (!_uuid.hasMatch(venueId)) return;
     if (roomId != null && roomId.isNotEmpty && !_uuid.hasMatch(roomId)) return;

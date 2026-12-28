@@ -99,6 +99,8 @@ abstract final class PartnerMessages {
       'Gere uma chave somente leitura para acompanhar estas métricas fora do painel. A chave aparece uma única vez.';
   static const statsRestUrl = 'URL da API REST';
   static const statsMcpUrl = 'URL do servidor MCP';
+  static const statsApiDemo =
+      'A API e o MCP abrem no painel real da casa, depois que a migration e a função estiverem no ar.';
   static const statsClaudeHint =
       'No Claude, abra Configurações, Conectores, Adicionar conector personalizado e cole a URL do MCP. Em Authorization, use Bearer e a chave gerada aqui.';
   static const statsCreateKey = 'Gerar chave somente leitura';
