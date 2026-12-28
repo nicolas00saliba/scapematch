@@ -430,7 +430,7 @@ abstract final class GroupMessages {
 
   static String deleteBodyFor(int hours) {
     final prazo = hours == 1 ? '1 hora' : '$hours horas';
-    return 'Você só pode excluir o grupo no EscapeMatch até $prazo antes do início. No instante exato ainda pode. Com menos tempo, a exclusão fica bloqueada. Excluir cancela o evento para todo mundo. Quem já pagou recebe de volta o valor cobrado. Se o cartão ainda não foi capturado, a autorização é cancelada. O grupo sai das listas.';
+    return 'Você pode excluir o grupo até $prazo antes do início. Excluir cancela o evento para todo mundo. Quem já pagou recebe de volta o valor cobrado. Se o cartão ainda não foi capturado, a autorização é cancelada. O grupo sai das listas.';
   }
 
   static const deleteAction = 'Excluir grupo';

@@ -9,10 +9,11 @@ void main() {
     expect(GroupMessages.deleteBody, two);
     expect(two, contains('até 2 horas antes'));
     expect(six, contains('até 6 horas antes'));
-    expect(six, contains('EscapeMatch'));
     expect(six, contains('valor cobrado'));
+    expect(six, isNot(contains('EscapeMatch')));
+    expect(six, isNot(contains('No instante exato')));
     expect(six, isNot(contains('mesmo que falte menos')));
-    expect(six, isNot(contains('reembolso integral')));
+    expect(six, isNot(contains('menos a taxa')));
     expect(two, isNot(contains('mesmo que falte menos')));
   });
 

@@ -22,7 +22,7 @@ void main() {
     );
   });
 
-  test('política de reembolso não promete o valor capturado inteiro', () {
+  test('política separa a taxa da saída e o valor integral da exclusão', () {
     expect(
       LegalDocuments.refundBody,
       contains('devolve o valor pago menos a taxa de pagamento'),
@@ -30,6 +30,14 @@ void main() {
     expect(
       LegalDocuments.refundBody,
       isNot(contains('devolve o que já tiver sido capturado')),
+    );
+    expect(
+      LegalDocuments.refundBody,
+      contains('A exclusão pelo organizador devolve o valor cobrado integralmente.'),
+    );
+    expect(
+      LegalDocuments.refundBody,
+      isNot(contains('reembolsa o valor pago menos a taxa')),
     );
   });
 }
