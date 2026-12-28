@@ -1,5 +1,12 @@
 # Decisões provisórias
 
+## Denúncias ficam para moderação depois da exclusão da conta
+- **Data:** 2026-12-28
+- **Decisão:** as denúncias feitas pela pessoa que excluiu a conta, e as feitas contra ela, continuam guardadas com o texto, somente para moderação por admin com aal2. A exclusão não apaga nem altera a denúncia e não pode falhar por causa dela. `reporter_id` e `target_id` ficam só como id, sem nome, e-mail ou contato. `delete_my_account`, a função `delete-account` e o pedido em `/excluir-conta` seguem iguais. O ajuste é a tabela `user_reports` não apontar para `auth.users`: a exclusão suave mantém o login; a exclusão dura da linha em `auth.users` não pode ser barrada pela denúncia nem levá-la embora.
+- **Motivo:** o Nícolas decidiu em 28/12/2026: "Mantenha as denúncias para moderação mesmo quando a conta for excluída."
+- **Onde está no código:** `supabase/migrations/20261228130100_user_reports.sql`, `supabase/tests/user_reports_account_deletion.sql`.
+- **Como trocar depois:** aplicar a migration antes do app que chama `report_user`. Não aplicar neste PR. A política de privacidade e a declaração de segurança dos dados do Google Play ainda precisam dizer que a denúncia permanece para moderação depois da exclusão.
+
 ## Filtros de entrada do grupo
 - **Data:** 2026-12-27
 - **Decisão:** o organizador pode limitar quem entra por faixa de idade (nunca abaixo de 18), gênero, experiência com escape room, idioma e preferência de jogo. Sem filtro, o grupo continua aberto, inclusive os grupos que já existiam. A idade sai de `profiles.birth_date`. Gênero e preferências são opcionais e só a própria conta lê. A trava é o insert em `group_members` e `waitlist`, antes de qualquer cobrança. Quem procura grupo filtra a lista pelos mesmos critérios e pode limpar. `bot_readonly` não lê as colunas novas do perfil.

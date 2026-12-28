@@ -7,10 +7,15 @@
 -- Não aplicar no projeto remoto neste PR.
 -- Não mexe em 20261217180000_passport_enabled.sql.
 
+-- reporter_id e target_id ficam sem chave para auth.users.
+-- A exclusão suave mantém a linha do Auth; a exclusão dura apagaria o
+-- login. Nos dois casos a denúncia e o texto continuam, só com os ids,
+-- para a moderação com aal2. Sem a chave, apagar auth.users não falha
+-- e não apaga nem altera a denúncia.
 create table public.user_reports (
   id uuid primary key default gen_random_uuid(),
-  reporter_id uuid not null references auth.users (id),
-  target_id uuid not null references auth.users (id),
+  reporter_id uuid not null,
+  target_id uuid not null,
   group_id uuid not null references public.groups (id),
   reason text not null,
   created_at timestamptz not null default pg_catalog.now(),
@@ -23,7 +28,13 @@ create table public.user_reports (
 );
 
 comment on table public.user_reports is
-  'Denúncia de um jogador contra outro no mesmo grupo. Autor e alvo não leem. A fila é do admin com aal2.';
+  'Denúncia de um jogador contra outro no mesmo grupo. Autor e alvo não leem. A fila é do admin com aal2. A exclusão da conta não apaga nem altera a denúncia.';
+
+comment on column public.user_reports.reporter_id is
+  'Id de quem denunciou. Continua depois da exclusão da conta, sem nome nem contato.';
+
+comment on column public.user_reports.target_id is
+  'Id de quem foi denunciado. Continua depois da exclusão da conta, sem nome nem contato.';
 
 create index user_reports_created_idx
   on public.user_reports (created_at desc);

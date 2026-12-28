@@ -283,3 +283,5 @@ echo "sixty minutes cancel 6h ok"
 # supabase/migrations/20261228130100_user_reports.sql
 run -f "$root/tests/user_reports.sql"
 echo "user reports ok"
+run -f "$root/tests/user_reports_account_deletion.sql"
+echo "user reports account deletion ok"
