@@ -6,6 +6,7 @@
 - **Motivo:** SharedPreferences e UserDefaults entram no backup do aparelho; o refresh token não pode viajar com esse backup.
 - **Onde está no código:** `lib/core/supabase/secure_session_storage.dart`, `lib/core/supabase/scape_backend.dart`, `android/app/src/main/AndroidManifest.xml`.
 - **Como trocar depois:** publicar o app nativo. Sem migration e sem mudança no projeto remoto.
+- **Correção 2026-12-28:** o CI conferia o backup com `flutter build apk --release`. No GitHub Actions isso exige a keystore de release, e o job não recebe esse segredo. O passo agora gera só o manifesto mesclado com `flutter build apk --config-only` e `processReleaseMainManifest`, e continua rodando `tool/check_android_release_backup.sh`. `processReleaseMainManifest` depende de `preReleaseBuild`, e a trava atual do Gradle trata qualquer task terminada em `Release` como assemble. Por isso só esse comando do manifesto roda sem `CI` e `GITHUB_ACTIONS`. `assembleRelease` e `bundleRelease` continuam exigindo a keystore no CI. Nenhum segredo novo entra no job.
 
 ## Filtros de entrada do grupo
 - **Data:** 2026-12-27
