@@ -12,6 +12,18 @@ import 'package:scapematch/features/groups/domain/participant.dart';
 abstract final class GroupMessages {
   static String get _hours => '${GroupRules.refundDeadline.inHours}';
 
+  /// Horas inteiras da janela da sala. 360 min vira 6; o padrão continua 2.
+  static int cancelHours(Duration window) {
+    final minutes = window.inMinutes;
+    if (minutes <= 0) {
+      return 0;
+    }
+    if (minutes % 60 == 0) {
+      return minutes ~/ 60;
+    }
+    return window.inHours;
+  }
+
   static String confirmedCount(int count) {
     if (count == 0) {
       return 'Nenhuma presença confirmada';
@@ -124,7 +136,7 @@ abstract final class GroupMessages {
     if (!closed) {
       return 'Se o grupo não confirmar, o valor reservado é liberado automaticamente.';
     }
-    return 'Cancelar com $hours h ou mais de antecedência devolve o pagamento.';
+    return cancelWindowLabel(hours);
   }
 
   static String payMyShare(String price) => 'Pagar minha parte ($price)';
@@ -172,11 +184,14 @@ abstract final class GroupMessages {
 
   static const cannotDeleteYet = 'Exclusão bloqueada (menos de 2 h)';
 
+  static String cannotDeleteYetFor(int hours) =>
+      'Exclusão bloqueada (menos de $hours h)';
+
   static const leaveUnpaidBody =
       'Você ainda não pagou esta parte. Sair agora só libera a vaga. Não há valor para devolver.';
 
-  static String? refundLabel(Participant person) {
-    final hours = _hours;
+  static String? refundLabel(Participant person, {int? hours}) {
+    hours ??= int.parse(_hours);
     return switch (person.refundReason) {
       RefundReason.none => null,
       RefundReason.cancelledInTime =>
@@ -318,8 +333,12 @@ abstract final class GroupMessages {
 
   static String get leaveWithoutRefundTitle => 'Sair sem reembolso?';
 
-  static String get leaveWithoutRefundBody =>
-      'Falta menos de $_hours horas para o início. Se você sair agora, não há reembolso. A vaga fica livre para outra pessoa.';
+  static String get leaveWithoutRefundBody => leaveWithoutRefundBodyFor(
+    int.parse(_hours),
+  );
+
+  static String leaveWithoutRefundBodyFor(int hours) =>
+      'Falta menos de $hours horas para o início. Se você sair agora, não há reembolso. A vaga fica livre para outra pessoa.';
 
   static String guestCancelTitle(String name) =>
       'Cancelar e reembolsar a vaga de $name?';
@@ -330,8 +349,8 @@ abstract final class GroupMessages {
   static String guestCancelRefundUnknown(String name) =>
       'Não foi possível calcular o valor da vaga de $name. A taxa de pagamento não é devolvida. A sua vaga continua.';
 
-  static String guestCancelNoRefund(String name) =>
-      'Falta menos de $_hours horas. A vaga de $name é cancelada sem reembolso. A sua vaga continua.';
+  static String guestCancelNoRefund(String name, {int? hours}) =>
+      'Falta menos de ${hours ?? _hours} horas. A vaga de $name é cancelada sem reembolso. A sua vaga continua.';
 
   static String guestCancelUnpaid(String name) =>
       'A vaga de $name ainda não foi paga. Cancelar só libera essa vaga. A sua vaga continua.';
@@ -372,7 +391,10 @@ abstract final class GroupMessages {
 
   static const sessionAlreadyStarted = 'A sessão já começou.';
 
-  static String deleteFailure(DeleteGroupFailureReason reason) {
+  static String deleteFailure(
+    DeleteGroupFailureReason reason, {
+    int? hours,
+  }) {
     return switch (reason) {
       DeleteGroupFailureReason.notFound => 'Não encontramos esse grupo.',
       DeleteGroupFailureReason.notCreator =>
@@ -381,7 +403,9 @@ abstract final class GroupMessages {
         'Este grupo já foi cancelado.',
       DeleteGroupFailureReason.sessionStarted => sessionAlreadyStarted,
       DeleteGroupFailureReason.sessionEnded => 'Esta sessão já terminou.',
-      DeleteGroupFailureReason.tooCloseToDelete => cannotDeleteYet,
+      DeleteGroupFailureReason.tooCloseToDelete => cannotDeleteYetFor(
+        hours ?? int.parse(_hours),
+      ),
     };
   }
 
@@ -402,8 +426,12 @@ abstract final class GroupMessages {
 
   static String get deleteTitle => 'Excluir grupo?';
 
-  static String get deleteBody =>
-      'Excluir cancela o evento para todo mundo. Quem ainda está no grupo recebe reembolso integral, mesmo que falte menos de $_hours horas, porque o cancelamento é do organizador. O grupo sai das listas.';
+  static String get deleteBody => deleteBodyFor(int.parse(_hours));
+
+  static String deleteBodyFor(int hours) {
+    final prazo = hours == 1 ? '1 hora' : '$hours horas';
+    return 'Você pode excluir o grupo até $prazo antes do início. Excluir cancela o evento para todo mundo. Quem já pagou recebe de volta o valor cobrado. Se o cartão ainda não foi capturado, a autorização é cancelada. O grupo sai das listas.';
+  }
 
   static const deleteAction = 'Excluir grupo';
 
@@ -557,7 +585,10 @@ abstract final class GroupMessages {
 
   static String closesAtLabel(String when) => 'Prazo para confirmar: $when';
 
+  /// Prazo da sala e o reembolso real: valor pago menos a taxa.
+  /// Cartão ainda não capturado volta inteiro, porque a taxa não foi cobrada.
   static String cancelWindowLabel(int hours) {
-    return 'Cancelar com $hours h ou mais de antecedência devolve o pagamento simulado. Menos que isso, não.';
+    final prazo = hours == 1 ? '1 hora' : '$hours horas';
+    return 'Se você cancelar com $prazo ou mais de antecedência, recebe de volta o valor pago menos a taxa de pagamento. Se o cartão ainda não foi capturado, a autorização é cancelada por inteiro. Com menos antecedência, não há reembolso.';
   }
 }

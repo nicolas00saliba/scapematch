@@ -465,7 +465,14 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                               radius: 20,
                             ),
                             title: Text(person.displayName),
-                            subtitle: Text(_personSubtitle(person)),
+                            subtitle: Text(
+                              _personSubtitle(
+                                person,
+                                hours: GroupMessages.cancelHours(
+                                  group.cancelWindow,
+                                ),
+                              ),
+                            ),
                             trailing: _rosterTrailing(
                               group,
                               userId,
@@ -523,8 +530,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     );
   }
 
-  String _personSubtitle(Participant person) {
-    final refund = GroupMessages.refundLabel(person);
+  String _personSubtitle(Participant person, {required int hours}) {
+    final refund = GroupMessages.refundLabel(person, hours: hours);
     final status = GroupMessages.participantSubtitle(person);
     if (refund != null) {
       return '$status · $refund';
@@ -602,6 +609,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       refunds: refunds,
       reserved: reserved,
       refundCents: refundCents,
+      hours: GroupMessages.cancelHours(group.cancelWindow),
     );
     if (!accepted || !mounted) return;
     setState(() => _busy = true);
@@ -1040,6 +1048,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
           final canDelete = GroupRules.canDeleteGroup(
             startsAt: group.startsAt,
             now: now,
+            window: group.cancelWindow,
           );
           buttons.add(
             FilledButton(
@@ -1048,9 +1057,13 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                 backgroundColor: Theme.of(context).colorScheme.error,
                 foregroundColor: Theme.of(context).colorScheme.onError,
               ),
-              onPressed: _busy || !canDelete ? null : _delete,
+              onPressed: _busy || !canDelete ? null : () => _delete(group),
               child: Text(
-                canDelete ? 'Excluir grupo' : GroupMessages.cannotDeleteYet,
+                canDelete
+                    ? 'Excluir grupo'
+                    : GroupMessages.cannotDeleteYetFor(
+                        GroupMessages.cancelHours(group.cancelWindow),
+                      ),
               ),
             ),
           );
@@ -1344,6 +1357,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       paid: paid,
       reserved: reserved,
       refundCents: refundCents,
+      hours: GroupMessages.cancelHours(group.cancelWindow),
     );
     if (!accepted || !mounted) {
       return;
@@ -1406,8 +1420,11 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     return refunded ? GroupMessages.leaveRefunded : GroupMessages.leaveDenied;
   }
 
-  Future<void> _delete() async {
-    final accepted = await showDeleteDialog(context);
+  Future<void> _delete(Group group) async {
+    final accepted = await showDeleteDialog(
+      context,
+      hours: GroupMessages.cancelHours(group.cancelWindow),
+    );
     if (!accepted || !mounted) {
       return;
     }
@@ -1421,7 +1438,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       _snack(
         reason == null
             ? GroupMessages.deletedSnack
-            : GroupMessages.deleteFailure(reason),
+            : GroupMessages.deleteFailure(
+                reason,
+                hours: GroupMessages.cancelHours(group.cancelWindow),
+              ),
       );
     });
   }
@@ -1957,11 +1977,23 @@ class _PaymentCard extends StatelessWidget {
             ),
           ),
         ],
-        if (mine != null && GroupMessages.refundLabel(mine) != null) ...[
+        if (mine != null &&
+            GroupMessages.refundLabel(
+                  mine,
+                  hours: GroupMessages.cancelHours(group.cancelWindow),
+                ) !=
+                null) ...[
           const SizedBox(height: 4),
-          if (GroupMessages.refundLabel(mine) != null)
+          if (GroupMessages.refundLabel(
+                mine,
+                hours: GroupMessages.cancelHours(group.cancelWindow),
+              ) !=
+              null)
             Text(
-              GroupMessages.refundLabel(mine)!,
+              GroupMessages.refundLabel(
+                mine,
+                hours: GroupMessages.cancelHours(group.cancelWindow),
+              )!,
               key: AppKeys.refundStatus,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w700,
@@ -1982,7 +2014,7 @@ class _PaymentCard extends StatelessWidget {
         Text(
           GroupMessages.paymentPolicy(
             closed: group.isFull && !group.isCancelled,
-            hours: group.cancelWindow.inHours,
+            hours: GroupMessages.cancelHours(group.cancelWindow),
           ),
           style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
         ),

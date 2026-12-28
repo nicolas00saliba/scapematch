@@ -238,6 +238,16 @@ class _RoomDetailState extends State<_RoomDetail> {
                   ),
                   const SizedBox(height: 2),
                   Text(
+                    GroupMessages.cancelWindowLabel(
+                      GroupMessages.cancelHours(room.cancelWindow),
+                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
                     '${room.durationMinutes} min',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
