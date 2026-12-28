@@ -30,7 +30,13 @@ begin
     if tg_op = 'UPDATE'
        and old.user_id is not distinct from new.user_id
        and old.group_id is not distinct from new.group_id then
-      return new;
+      -- Nome e encerrar oferta não reativam a espera.
+      -- Abrir ou renovar a oferta de quem está bloqueado, sim.
+      if new.offer_expires_at is not distinct from old.offer_expires_at
+         or new.offer_expires_at is null
+         or new.offer_expires_at <= pg_catalog.now() then
+        return new;
+      end if;
     end if;
   end if;
   if private.group_has_block(new.group_id, new.user_id) then

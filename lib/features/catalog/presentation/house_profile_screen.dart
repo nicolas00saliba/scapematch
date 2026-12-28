@@ -22,6 +22,7 @@ import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_cover.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
@@ -322,6 +323,10 @@ class _HouseLists extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final now = ref.watch(clockProvider).now();
+    final visibleGroups = [
+      for (final group in page.groups)
+        if (!groupHiddenFromHome(ref, group)) group,
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
@@ -354,10 +359,12 @@ class _HouseLists extends ConsumerWidget {
           const SizedBox(height: 8),
           const GroupSearchFilterBar(),
           const SizedBox(height: 12),
-          if (page.groups.isEmpty)
+          if (persistedBlocksPending(ref))
+            const Text('Carregando as vagas desta casa...')
+          else if (visibleGroups.isEmpty)
             const Text('Não há vaga aberta nesta casa agora.')
           else
-            for (final group in page.groups) ...[
+            for (final group in visibleGroups) ...[
               GroupCard(
                 group: group,
                 now: now,

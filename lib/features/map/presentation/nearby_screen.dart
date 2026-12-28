@@ -15,6 +15,7 @@ import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
@@ -383,7 +384,11 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
   }) {
     final origin = _origin;
     final gameTypeId = ref.watch(selectedGameTypeIdProvider);
-    final visibleGroups = filterGroupsByGameType(groups, gameTypeId);
+    final visibleGroups = [
+      for (final group in filterGroupsByGameType(groups, gameTypeId))
+        if (!persistedBlocksPending(ref) && !groupHiddenFromHome(ref, group))
+          group,
+    ];
     final nearby = formingWithinRadius(
       groups: visibleGroups,
       houses: houses,
