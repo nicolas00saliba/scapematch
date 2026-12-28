@@ -11,6 +11,8 @@ import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/community/domain/safety_messages.dart';
+import 'package:scapematch/features/social/domain/social_models.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
@@ -155,6 +157,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final detail = ref.watch(groupDetailViewModelProvider(widget.groupId));
     final now = ref.watch(clockProvider).now();
     final userId = ref.watch(currentUserProvider).id;
+    ref.watch(communityTickProvider);
+    ref.watch(socialViewProvider);
     final page = AppScaffold(
       desktopMaxWidth: 1040,
       appBar: AppBar(
@@ -844,7 +848,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       userId: person.userId,
       seatId: person.id,
     );
-    return !ref.read(communityBoardProvider).isBlocked(viewer.id, key);
+    if (ref.read(communityBoardProvider).isBlocked(viewer.id, key)) {
+      return false;
+    }
+    final targetId = person.userId;
+    if (targetId == null || targetId.isEmpty) {
+      return true;
+    }
+    final blocked = ref.read(socialViewProvider).asData?.value?.blocked ?? [];
+    return !blocked.any((card) => card.userId == targetId);
   }
 
   Widget? _rosterTrailing(
@@ -887,10 +899,28 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     return person.userId != viewer.id;
   }
 
-  void _block(Participant person) {
+  Future<void> _block(Participant person) async {
     final viewer = ref.read(authSessionProvider);
     if (viewer == null) {
       return;
+    }
+    final live = ref.read(backendPlanProvider).connectsSupabase;
+    final targetId = person.userId;
+    if (live) {
+      if (targetId == null || targetId.isEmpty) {
+        return;
+      }
+      final result = await ref
+          .read(socialRepositoryProvider)
+          .blockUser(actorId: viewer.id, otherUserId: targetId);
+      if (!mounted) {
+        return;
+      }
+      if (result is SocialFailure) {
+        _snack(blockFailureMessage(result.message));
+        return;
+      }
+      ref.read(socialTickProvider.notifier).bump();
     }
     ref
         .read(communityBoardProvider)
@@ -924,6 +954,31 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       },
     );
     if (reason == null) {
+      return;
+    }
+    final live = ref.read(backendPlanProvider).connectsSupabase;
+    if (live) {
+      final targetId = person.userId;
+      if (targetId == null || targetId.isEmpty) {
+        return;
+      }
+      try {
+        await ref
+            .read(userReportGatewayProvider)
+            .reportUser(
+              targetId: targetId,
+              groupId: widget.groupId,
+              reason: _reportLabel(reason),
+            );
+      } on Object catch (error) {
+        if (mounted) {
+          _snack(reportFailureMessage(error));
+        }
+        return;
+      }
+      if (mounted) {
+        _snack(GroupMessages.reportedLiveSnack);
+      }
       return;
     }
     ref
@@ -1305,7 +1360,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     if (!allowed || !mounted) {
       return;
     }
-    final current = ref.read(groupDetailViewModelProvider(widget.groupId)).asData?.value;
+    final current = ref
+        .read(groupDetailViewModelProvider(widget.groupId))
+        .asData
+        ?.value;
     if (current != null) {
       final ready = await ensurePlayProfileForGroup(
         context,

@@ -313,7 +313,7 @@ class _LiveAccountDeletionState extends ConsumerState<_LiveAccountDeletion> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Pagamentos, pontos e aceites dos termos ficam guardados sem nome nem documento, porque a lei manda guardar o registro financeiro e fiscal.',
+            'Pagamentos, pontos e aceites dos termos ficam guardados sem nome nem documento, porque a lei manda guardar o registro financeiro e fiscal. As denúncias feitas por você, e as feitas contra você, continuam guardadas com o texto e só com os identificadores da conta, para moderação, mesmo depois da exclusão.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

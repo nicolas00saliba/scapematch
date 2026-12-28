@@ -490,6 +490,8 @@ abstract final class GroupMessages {
       'Pessoa bloqueada. Ela some dos seus grupos e dos cartões da Home, e não entra em grupo em que você esteja.';
   static const reportedSnack =
       'Denúncia registrada neste exemplo. Ninguém é punido de verdade.';
+  static const reportedLiveSnack =
+      'Denúncia enviada. A equipe do EscapeMatch analisa o caso.';
 
   static String seatCount(int filled, int total) => '$filled/$total';
 

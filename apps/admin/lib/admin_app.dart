@@ -13,6 +13,7 @@ import 'package:scapematch_admin/admin_pages.dart';
 import 'package:scapematch_admin/admin_payments.dart';
 import 'package:scapematch_admin/admin_reconcile.dart';
 import 'package:scapematch_admin/admin_ranking.dart';
+import 'package:scapematch_admin/admin_reports.dart';
 import 'package:scapematch_admin/admin_reviews.dart';
 import 'package:scapematch_admin/admin_place.dart';
 import 'package:scapematch_admin/admin_session.dart';
@@ -93,6 +94,7 @@ class AdminShell extends ConsumerWidget {
     (AdminSection.avaliacoes, 'Avaliações', Icons.reviews_outlined),
     (AdminSection.ranking, 'Ranking', Icons.emoji_events_outlined),
     (AdminSection.news, 'Novidades', Icons.newspaper_outlined),
+    (AdminSection.denuncias, 'Denúncias', Icons.flag_outlined),
   ];
 
   @override
@@ -119,6 +121,7 @@ class AdminShell extends ConsumerWidget {
       AdminSection.avaliacoes => const AvaliacoesPage(),
       AdminSection.ranking => const RankingPage(),
       AdminSection.news => const AdminNewsPage(),
+      AdminSection.denuncias => const DenunciasPage(),
     };
 
     void go(int next) =>

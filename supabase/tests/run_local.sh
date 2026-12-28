@@ -284,6 +284,11 @@ echo "sixty minutes catalog ribeirao ok"
 # supabase/migrations/20261228123000_sixty_minutes_cancel_6h.sql
 run -f "$root/tests/sixty_minutes_cancel_6h.sql"
 echo "sixty minutes cancel 6h ok"
+# supabase/migrations/20261228130100_user_reports.sql
+run -f "$root/tests/user_reports.sql"
+echo "user reports ok"
+run -f "$root/tests/user_reports_account_deletion.sql"
+echo "user reports account deletion ok"
 # supabase/migrations/20261228130200_app_min_versions.sql
 run -f "$root/tests/app_min_versions.sql"
 echo "app min versions ok"
@@ -291,6 +296,11 @@ echo "app min versions ok"
 run -f "$root/tests/player_action_rate_limits.sql"
 echo "player action rate limits ok"
 bash "$root/tests/player_action_rate_limits_race.sh"
+# supabase/migrations/20261228140000_user_report_block_guards.sql
+run -f "$root/tests/user_report_block_guards.sql"
+echo "user report block guards ok"
+run -f "$root/tests/user_report_block_offer_update.sql"
+echo "user report block offer update ok"
 # supabase/migrations/20261228162000_friend_request_status.sql
 run -f "$root/tests/player_action_rate_limit_failures.sql"
 echo "player action rate limit failures ok"

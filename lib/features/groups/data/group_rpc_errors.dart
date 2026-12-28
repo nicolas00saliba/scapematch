@@ -115,6 +115,7 @@ JoinFailureReason joinFailure(String text) {
   }
   if (text.contains('session started')) return JoinFailureReason.alreadyStarted;
   if (text.contains('overlap')) return JoinFailureReason.overlapsAnotherGroup;
+  if (text.contains('blocked')) return JoinFailureReason.blocked;
   if (text.contains('entry_')) {
     return JoinFailureReason.entryMismatch;
   }
@@ -250,6 +251,9 @@ String waitlistError(String text) {
   }
   if (text.contains('not found')) return 'Não encontramos esse grupo.';
   if (text.contains('not authenticated')) return 'Entre para entrar na fila.';
+  if (text.contains('blocked')) {
+    return 'Alguém deste grupo bloqueou a sua conta. Não dá para entrar na lista de espera.';
+  }
   if (text.contains('entry_')) {
     return 'Este grupo tem um filtro de entrada e o seu perfil não combina.';
   }

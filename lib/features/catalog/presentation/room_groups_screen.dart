@@ -9,11 +9,10 @@ import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
-import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
-import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
@@ -47,17 +46,18 @@ class RoomGroupsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(roomGroupsProvider(roomId)),
           ),
           data: (items) {
+            if (persistedBlocksPending(ref)) {
+              return const LoadingView(
+                message: 'Carregando grupos desta sala...',
+              );
+            }
             final room = listing.asData?.value;
-            final viewer = ref.watch(authSessionProvider);
-            ref.watch(communityTickProvider);
-            final board = ref.watch(communityBoardProvider);
             final friendIds =
                 ref.watch(socialViewProvider).asData?.value?.friendIds ??
                 const <String>{};
             final visible = [
               for (final group in items)
-                if (viewer == null || !board.hiddenFromHome(viewer.id, group))
-                  group,
+                if (!groupHiddenFromHome(ref, group)) group,
             ];
             return PullToRefresh(
               onRefresh: () => reloadProviders(ref, [

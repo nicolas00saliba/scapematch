@@ -8,10 +8,9 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
-import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/cities/presentation/cities_provider.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
-import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
@@ -254,16 +253,19 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
         onAction: () => ref.invalidate(findGroupsViewModelProvider),
       ),
       data: (items) {
-        final viewer = ref.watch(authSessionProvider);
-        ref.watch(communityTickProvider);
-        final board = ref.watch(communityBoardProvider);
+        if (persistedBlocksPending(ref)) {
+          return const InlineNotice(
+            message: 'Carregando grupos...',
+            loading: true,
+          );
+        }
         final social = ref.watch(socialViewProvider).asData?.value;
         final friendIds = social?.friendIds ?? const <String>{};
         final crewId = ref.watch(crewSpotFilterProvider);
         final crewSeats = _crewSeats(social, crewId);
         final visible = [
           for (final group in items)
-            if (viewer == null || !board.hiddenFromHome(viewer.id, group))
+            if (!groupHiddenFromHome(ref, group))
               if (crewSeats == null ||
                   SocialRules.groupFitsCrew(
                     openSeats: group.openSeats,

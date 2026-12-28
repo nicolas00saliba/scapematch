@@ -14,6 +14,7 @@ enum AdminSection {
   avaliacoes,
   ranking,
   news,
+  denuncias,
 }
 
 class AdminPlace {
