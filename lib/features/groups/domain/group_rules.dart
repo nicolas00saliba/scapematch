@@ -197,11 +197,12 @@ class GroupRules {
   static bool canDeleteGroup({
     required DateTime startsAt,
     required DateTime now,
+    Duration? window,
   }) {
     return dominio.canDeleteGroup(
       startsAt: startsAt,
       now: now,
-      lead: deleteLead,
+      lead: window ?? deleteLead,
     );
   }
 

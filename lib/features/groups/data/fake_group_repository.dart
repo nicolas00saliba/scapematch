@@ -954,7 +954,11 @@ class FakeGroupRepository implements GroupRepository {
     if (GroupRules.hasStarted(startsAt: current.startsAt, now: now)) {
       return const DeleteGroupFailure(DeleteGroupFailureReason.sessionStarted);
     }
-    if (!GroupRules.canDeleteGroup(startsAt: current.startsAt, now: now)) {
+    if (!GroupRules.canDeleteGroup(
+      startsAt: current.startsAt,
+      now: now,
+      window: current.cancelWindow,
+    )) {
       return const DeleteGroupFailure(
         DeleteGroupFailureReason.tooCloseToDelete,
       );

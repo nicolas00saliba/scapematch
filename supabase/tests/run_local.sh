@@ -277,3 +277,6 @@ echo "sixty minutes coords ok"
 # supabase/migrations/20261228114500_sixty_minutes_catalog_ribeirao.sql
 run -f "$root/tests/sixty_minutes_catalog_ribeirao.sql"
 echo "sixty minutes catalog ribeirao ok"
+# supabase/migrations/20261228123000_sixty_minutes_cancel_6h.sql
+run -f "$root/tests/sixty_minutes_cancel_6h.sql"
+echo "sixty minutes cancel 6h ok"

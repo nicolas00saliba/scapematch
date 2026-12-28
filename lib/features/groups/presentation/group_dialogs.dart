@@ -8,6 +8,7 @@ Future<bool> showLeaveDialog(
   required bool paid,
   bool reserved = false,
   int? refundCents,
+  int hours = 2,
 }) {
   if (reserved) {
     return _showConfirmDialog(
@@ -36,7 +37,7 @@ Future<bool> showLeaveDialog(
         ? (refundCents == null
               ? GroupMessages.leaveRefundUnknown
               : GroupMessages.leaveRefundAmount(refundCents))
-        : GroupMessages.leaveWithoutRefundBody,
+        : GroupMessages.leaveWithoutRefundBodyFor(hours),
     confirmLabel: refunds
         ? GroupMessages.leaveWithRefundAction
         : GroupMessages.leaveWithoutRefundAction,
@@ -54,11 +55,11 @@ Future<bool> showCloseDialog(BuildContext context, {required int seated}) {
   );
 }
 
-Future<bool> showDeleteDialog(BuildContext context) {
+Future<bool> showDeleteDialog(BuildContext context, {int hours = 2}) {
   return _showConfirmDialog(
     context,
     title: GroupMessages.deleteTitle,
-    body: GroupMessages.deleteBody,
+    body: GroupMessages.deleteBodyFor(hours),
     confirmLabel: GroupMessages.deleteAction,
     destructive: true,
   );
@@ -71,6 +72,7 @@ Future<bool> showCancelGuestDialog(
   required bool refunds,
   bool reserved = false,
   int? refundCents,
+  int hours = 2,
 }) {
   final String body;
   if (reserved) {
@@ -78,7 +80,7 @@ Future<bool> showCancelGuestDialog(
   } else if (!paid) {
     body = GroupMessages.guestCancelUnpaid(name);
   } else if (!refunds) {
-    body = GroupMessages.guestCancelNoRefund(name);
+    body = GroupMessages.guestCancelNoRefund(name, hours: hours);
   } else if (refundCents == null) {
     body = GroupMessages.guestCancelRefundUnknown(name);
   } else {

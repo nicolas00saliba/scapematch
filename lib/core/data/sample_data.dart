@@ -1091,6 +1091,7 @@ List<EscapeRoom> _sixtyRooms(
       priceCents: 8490,
       photoAssets: [poster],
       verticalImagePath: poster,
+      cancelWindow: const Duration(hours: 6),
     );
   }
 

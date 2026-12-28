@@ -158,6 +158,18 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
               height: 1.35,
             ),
           ),
+          if (state.room != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              GroupMessages.cancelWindowLabel(
+                GroupMessages.cancelHours(state.room!.cancelWindow),
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.35,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Text(
             'Mínimo para confirmar',

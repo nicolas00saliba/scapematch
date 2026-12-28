@@ -56,7 +56,7 @@ Pix. Se o grupo não atingir o mínimo até o prazo, ou se for cancelado antes d
 
 Cartão. A autorização não é capturada enquanto o grupo não confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. Se o grupo confirmar, a captura acontece e a parte entra no extrato da casa, já com a comissão da intermediação separada.
 
-Cancelamento pelo jogador. Cada casa define a antecedência mínima. Sair dentro dessa janela, antes do início, devolve o que já tiver sido capturado. Sair depois da janela não devolve. O organizador pode excluir o grupo até 2 horas antes do início. No instante exato das 2 horas ainda pode. A exclusão libera a reserva ou reembolsa o que já foi capturado.
+Cancelamento pelo jogador. Cada casa define a antecedência mínima. O padrão é 2 horas; a 60 Minutos Escape Game usa 6 horas. A sala e o grupo mostram o prazo daquela casa. Sair dentro dessa janela, antes do início, devolve o que já tiver sido capturado. Sair depois da janela não devolve. O organizador pode excluir o grupo até essa mesma antecedência. No instante exato ainda pode. A exclusão libera a reserva ou reembolsa o que já foi capturado.
 
 Arrependimento. Nas compras feitas fora do estabelecimento, o Código de Defesa do Consumidor (art. 49) prevê o direito de arrependimento em 7 dias a contar da contratação, enquanto o serviço não tiver sido usufruído. Como a sessão tem data marcada, a aplicação desse prazo a um horário já reservado precisa da revisão do advogado. Até lá, a janela prática desta versão é a da casa e a regra de o grupo não confirmar.
 
