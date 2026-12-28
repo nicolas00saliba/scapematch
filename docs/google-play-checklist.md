@@ -2,7 +2,7 @@
 
 Pedido de 15/12/2026. Atualizado em 22/12/2026 para a conta de organização da ESCAPEMATCH TECNOLOGIA LTDA. O app do jogador é Flutter nativo (não é WebView). O site público é `https://escapematch.com.br`. O app na web é `https://app.escapematch.com.br`. Lançamento previsto nas lojas: 01/02/2027.
 
-Identificadores deste preparo: `applicationId` e namespace Android `br.com.escapematch.app`. Versão `1.0.0+1`. O `minSdk` passou a 26 porque o `sentry_flutter` 10.3.0 declara esse mínimo no manifesto Android. O AAB de release sai pelo workflow manual `.github/workflows/android-aab.yml`. Nada é publicado na loja por este repositório.
+Identificadores deste preparo: `applicationId` e namespace Android `br.com.escapematch.app`. Versão `1.0.0+1`. O `minSdk` passou a 26 porque o `sentry_flutter` 10.3.0 declara esse mínimo no manifesto Android. O AAB de release sai pelo workflow manual `.github/workflows/android-aab.yml`. Nada é publicado na loja por este repositório. O job só gera o pacote depois de análise e testes, ou com CI verde no mesmo SHA. O build usa `--obfuscate --split-debug-info` e envia os símbolos só ao Sentry.
 
 O retorno do login nativo passou a `br.com.escapematch.app://login-callback`. O projeto remoto `eujlhicairvksvmssruz` não foi alterado. Antes de lançar, incluir exatamente essa URL em Authentication > URL Configuration > Redirect URLs.
 

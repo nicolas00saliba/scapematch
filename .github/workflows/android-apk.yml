@@ -77,6 +77,20 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Set up Deno
+        if: matrix.mode == 'release'
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+
+      - name: Require analyze and tests
+        if: matrix.mode == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash tool/release_quality_gate.sh
+
       # Flutter 3.47 defaults to compileSdk 36 and NDK 28.2.13676358.
       # Install those packages explicitly so the build does not stop on a
       # license prompt or a missing SDK component.

@@ -1,5 +1,13 @@
 # Decisões provisórias
 
+## Release nativo só depois de análise e testes
+- **Data:** 2026-12-28
+- **Decisão:** `android-aab.yml` e `ios-release.yml` não geram o pacote se `flutter analyze`, `flutter test` ou `deno test --allow-read supabase/functions` falharem. Se o CI e o workflow Edge functions já estiverem verdes no mesmo SHA, o job não repete a suíte. O build de release usa `--obfuscate --split-debug-info`. Os símbolos Dart sobem só para o Sentry, com o `SENTRY_AUTH_TOKEN` que a web já usa. Eles não entram no artefato do GitHub. Sem token, o pacote segue e o envio vira aviso. As conferências de assinatura continuam iguais.
+- **Motivo:** um AAB ou IPA de loja não pode sair de um commit que não passou na análise ou nos testes. A ofuscação sem os símbolos no Sentry deixaria o stack ilegível.
+- **Onde está no código:** `tool/release_quality_gate.sh`, `tool/sentry_debug_symbols.sh`, os dois workflows de release.
+- **Como trocar depois:** disparar o workflow manual. Este PR não dispara release remoto.
+- **Correção 2026-12-28:** o gate tratava CI vermelho como ausência de execução e rodava só analyze, flutter test e deno. Agora a execução mais recente de CI e de Edge functions desse SHA precisa ter terminado com sucesso. Falha, cancelamento, execução ainda em andamento ou erro ao consultar o GitHub bloqueiam o pacote. Sem execução, o job roda a suíte completa, inclusive SQL, Parceiro e Admin. O APK de release também passa pelo gate. Sem `SENTRY_AUTH_TOKEN` o envio dos símbolos continua aviso, não bloqueio.
+
 ## Sessão no Keystore e no Keychain
 - **Data:** 2026-12-28
 - **Decisão:** no Android e no iOS a sessão do Supabase e o verificador PKCE ficam no armazenamento seguro (`flutter_secure_storage`: Keystore e Keychain `first_unlock_this_device`, sem sincronizar). Na primeira abertura a sessão que estava em SharedPreferences/UserDefaults migra uma vez e some do armazenamento antigo, sem deslogar. A web continua no `localStorage` padrão. O manifesto de release desliga backup (`allowBackup=false`) e aponta `fullBackupContent` e `dataExtractionRules` que excluem os dados do app.
