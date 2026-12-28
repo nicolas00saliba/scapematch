@@ -8,6 +8,7 @@ import 'package:scapematch_admin/admin_casa.dart';
 import 'package:scapematch_admin/admin_invites.dart';
 import 'package:scapematch_admin/admin_mfa.dart';
 import 'package:scapematch_admin/admin_ops.dart';
+import 'package:scapematch_admin/admin_news.dart';
 import 'package:scapematch_admin/admin_pages.dart';
 import 'package:scapematch_admin/admin_payments.dart';
 import 'package:scapematch_admin/admin_reconcile.dart';
@@ -91,6 +92,7 @@ class AdminShell extends ConsumerWidget {
     (AdminSection.auditoria, 'Auditoria', Icons.history),
     (AdminSection.avaliacoes, 'Avaliações', Icons.reviews_outlined),
     (AdminSection.ranking, 'Ranking', Icons.emoji_events_outlined),
+    (AdminSection.news, 'Novidades', Icons.newspaper_outlined),
   ];
 
   @override
@@ -116,6 +118,7 @@ class AdminShell extends ConsumerWidget {
       AdminSection.auditoria => const AuditoriaPage(),
       AdminSection.avaliacoes => const AvaliacoesPage(),
       AdminSection.ranking => const RankingPage(),
+      AdminSection.news => const AdminNewsPage(),
     };
 
     void go(int next) =>

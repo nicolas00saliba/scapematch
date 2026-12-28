@@ -7,7 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _newsColumns =
     'id, venue_id, title, summary, category, game_type, image_url, '
-    'source_kind, source_url, published_at, carousel_rank';
+    'source_kind, source_url, published_at, carousel_rank, '
+    'starts_at, ends_at, location, event_url';
 
 class SupabaseNewsRepository implements NewsRepository {
   SupabaseNewsRepository(this._client);
@@ -18,6 +19,7 @@ class SupabaseNewsRepository implements NewsRepository {
   Future<List<NewsItem>> list({
     required String? cityId,
     NewsCategory? category,
+    DateTime? now,
   }) async {
     if (cityId == null || cityId.isEmpty) return const [];
     final venues = await _houses(cityId);
@@ -28,8 +30,10 @@ class SupabaseNewsRepository implements NewsRepository {
         .inFilter('venue_id', venues.keys.toList())
         .order('published_at', ascending: false);
     final cityName = await _cityName(cityId);
+    final clock = now ?? DateTime.now();
     final items = [
-      for (final row in rows) _item(row, venues, cityId, cityName),
+      for (final row in rows)
+        if (!_ended(row, clock)) _item(row, venues, cityId, cityName),
     ];
     if (category == null) return items;
     return [
@@ -54,12 +58,19 @@ class SupabaseNewsRepository implements NewsRepository {
         .maybeSingle();
     if (venue == null || venue['status'] != 'approved') return null;
     final cityId = textOf(venue['city_id']);
-    return _item(
+    final item = _item(
       row,
       {venueId: textOf(venue['name'])},
       cityId,
       await _cityName(cityId),
     );
+    if (item.endedAt(DateTime.now())) return null;
+    return item;
+  }
+
+  bool _ended(Map<String, dynamic> row, DateTime now) {
+    final end = dateTimeOf(row['ends_at']);
+    return end != null && end.isBefore(now);
   }
 
   Future<Map<String, String>> _houses(String cityId) async {
@@ -106,6 +117,14 @@ class SupabaseNewsRepository implements NewsRepository {
           ? GameTypes.escapeRoom
           : textOf(row['game_type']),
       carouselRank: optionalRank(row['carousel_rank']),
+      startsAt: dateTimeOf(row['starts_at']),
+      endsAt: dateTimeOf(row['ends_at']),
+      location: textOf(row['location']).trim().isEmpty
+          ? null
+          : textOf(row['location']),
+      eventUrl: textOf(row['event_url']).trim().isEmpty
+          ? null
+          : textOf(row['event_url']),
     );
   }
 }

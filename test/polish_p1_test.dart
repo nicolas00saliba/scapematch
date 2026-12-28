@@ -319,8 +319,9 @@ class _CountingNews extends FakeNewsRepository {
   Future<List<NewsItem>> list({
     required String? cityId,
     NewsCategory? category,
+    DateTime? now,
   }) async {
     calls++;
-    return super.list(cityId: cityId, category: category);
+    return super.list(cityId: cityId, category: category, now: now);
   }
 }

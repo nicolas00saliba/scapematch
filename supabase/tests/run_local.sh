@@ -267,3 +267,13 @@ echo "venue covers ok"
 # supabase/migrations/20261227160000_group_entry_filters.sql
 run -f "$root/tests/group_entry_filters.sql"
 echo "group entry filters ok"
+
+# supabase/migrations/20261227164000_news_event_fields.sql
+# supabase/migrations/20261227165000_sixty_minutes_precreate.sql
+run -f "$root/tests/news_events_sixty.sql"
+echo "news events sixty ok"
+run -f "$root/tests/sixty_minutes_coords.sql"
+echo "sixty minutes coords ok"
+# supabase/migrations/20261228114500_sixty_minutes_catalog_ribeirao.sql
+run -f "$root/tests/sixty_minutes_catalog_ribeirao.sql"
+echo "sixty minutes catalog ribeirao ok"

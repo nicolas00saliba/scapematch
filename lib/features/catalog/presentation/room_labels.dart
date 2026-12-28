@@ -1,3 +1,4 @@
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/room_category.dart';
@@ -59,7 +60,15 @@ const roomPortraitAspect = 1080 / 1920;
 
 /// Verdadeiro quando [asset] é a foto em pé que o perfil mostra inteira.
 bool roomPhotoIsFullPortrait(String asset) {
-  return roomLandscapePhotoAssets.containsKey(realPhotoAsset(asset));
+  final real = realPhotoAsset(asset);
+  return roomLandscapePhotoAssets.containsKey(real) ||
+      roomPhotoIsSixtyMinutosPoster(real);
+}
+
+/// Proporção da moldura em pé. O pôster da 60 Minutos usa a medida do arquivo.
+double roomFullPortraitAspect(String asset) {
+  final real = realPhotoAsset(asset);
+  return sixtyMinutosPosterAspect[real] ?? roomPortraitAspect;
 }
 
 /// Corte horizontal da foto em pé. Outro arquivo volta igual.

@@ -631,6 +631,7 @@ class _PausableNewsRepository implements NewsRepository {
   Future<List<NewsItem>> list({
     required String? cityId,
     NewsCategory? category,
+    DateTime? now,
   }) async {
     final pause = this.pause;
     if (pause != null) {
@@ -648,6 +649,7 @@ class _HangingNewsRepository implements NewsRepository {
   Future<List<NewsItem>> list({
     required String? cityId,
     NewsCategory? category,
+    DateTime? now,
   }) {
     if (cityId == null) {
       return Future<List<NewsItem>>.value(const []);

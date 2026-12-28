@@ -88,6 +88,13 @@ void main() {
             east: -52.1,
           ),
           'santa-maria': (south: -30.0, north: -29.4, west: -54.1, east: -53.5),
+          'brasilia-df': (south: -16.1, north: -15.5, west: -48.3, east: -47.3),
+          'ribeirao-preto-sp': (
+            south: -21.4,
+            north: -20.9,
+            west: -48.1,
+            east: -47.5,
+          ),
         };
     for (final house in db.houses) {
       final box = boxes[house.cityId]!;
