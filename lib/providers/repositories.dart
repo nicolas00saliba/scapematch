@@ -11,6 +11,7 @@ import 'package:scapematch/features/auth/data/fake_auth_repository.dart';
 import 'package:scapematch/features/auth/data/pending_invite_store.dart';
 import 'package:scapematch/features/auth/data/supabase_auth_repository.dart';
 import 'package:scapematch/features/auth/domain/auth_repository.dart';
+import 'package:scapematch/features/community/data/user_report_gateway.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
 import 'package:scapematch/features/catalog/data/asset_experience_source.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
@@ -135,6 +136,14 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
 
 /// Amigos e turmas. Com sessão real, as funções de
 /// `20261104120700_friends_crews.sql`. Sem ela, a memória da demonstração.
+/// Denúncia no servidor. A demonstração não chama esta função.
+final userReportGatewayProvider = Provider<UserReportGateway>((ref) {
+  if (!ref.watch(backendPlanProvider).connectsSupabase) {
+    return const UnavailableUserReportGateway();
+  }
+  return const SupabaseUserReportGateway();
+});
+
 final socialRepositoryProvider = Provider<SocialRepository>((ref) {
   if (kAllowSampleData) {
     if (!ref.watch(backendPlanProvider).connectsSupabase) {

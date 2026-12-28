@@ -112,6 +112,7 @@ JoinFailureReason joinFailure(String text) {
   }
   if (text.contains('session started')) return JoinFailureReason.alreadyStarted;
   if (text.contains('overlap')) return JoinFailureReason.overlapsAnotherGroup;
+  if (text.contains('blocked')) return JoinFailureReason.blocked;
   if (text.contains('entry_')) {
     return JoinFailureReason.entryMismatch;
   }
