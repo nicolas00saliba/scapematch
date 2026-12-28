@@ -264,6 +264,10 @@ echo "offstation calendar ok"
 run -f "$root/tests/venue_covers.sql"
 echo "venue covers ok"
 
+# supabase/migrations/20261228130000_venue_covers_write.sql
+run -f "$root/tests/venue_covers_write.sql"
+echo "venue covers write ok"
+
 # supabase/migrations/20261227160000_group_entry_filters.sql
 run -f "$root/tests/group_entry_filters.sql"
 echo "group entry filters ok"
@@ -280,6 +284,9 @@ echo "sixty minutes catalog ribeirao ok"
 # supabase/migrations/20261228123000_sixty_minutes_cancel_6h.sql
 run -f "$root/tests/sixty_minutes_cancel_6h.sql"
 echo "sixty minutes cancel 6h ok"
+# supabase/migrations/20261228130200_app_min_versions.sql
+run -f "$root/tests/app_min_versions.sql"
+echo "app min versions ok"
 # supabase/migrations/20261228130300_player_action_rate_limits.sql
 run -f "$root/tests/player_action_rate_limits.sql"
 echo "player action rate limits ok"

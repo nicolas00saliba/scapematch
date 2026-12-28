@@ -370,4 +370,6 @@ abstract final class AppKeys {
   static const applyGroupFilters = Key('apply-group-filters');
   static const clearGroupFilters = Key('clear-group-filters');
   static const playProfileSave = Key('play-profile-save');
+  static const forceUpdateScreen = Key('force-update-screen');
+  static const forceUpdateStore = Key('force-update-store');
 }
