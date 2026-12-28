@@ -119,6 +119,9 @@ enum CreateGroupFailureReason {
 
   /// Quem cria o grupo não combina com o próprio filtro.
   entryMismatch,
+
+  /// O servidor recusou porque a conta passou do limite desta hora.
+  rateLimited,
 }
 
 sealed class ConfirmAttendanceResult {

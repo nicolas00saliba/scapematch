@@ -130,6 +130,8 @@ class _ScapePointsBodyState extends ConsumerState<ScapePointsBody> {
         'late' => 'O código só entra no cadastro.',
         'exists' => 'Esta conta já tem um código.',
         'self' => 'Use o código de outra pessoa.',
+        'rate_limited' =>
+          'Você atingiu o limite de códigos de indicação desta hora. Tente de novo mais tarde.',
         _ => 'Código não encontrado.',
       };
       setState(() => _error = result == 'ok' ? null : message);
