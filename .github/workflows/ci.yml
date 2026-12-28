@@ -57,6 +57,17 @@ jobs:
       - name: Test
         run: flutter test
 
+      - name: Check release backup is off
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$SDK" ]; then
+            echo "::error::Android SDK ausente para conferir o manifesto de release."
+            exit 1
+          fi
+          flutter build apk --release --dart-define=APP_MODE=real
+          bash tool/check_android_release_backup.sh
+
       - name: Analyze domain package
         working-directory: packages/dominio
         run: |

@@ -1,5 +1,12 @@
 # Decisões provisórias
 
+## Sessão no Keystore e no Keychain
+- **Data:** 2026-12-28
+- **Decisão:** no Android e no iOS a sessão do Supabase e o verificador PKCE ficam no armazenamento seguro (`flutter_secure_storage`: Keystore e Keychain `first_unlock_this_device`, sem sincronizar). Na primeira abertura a sessão que estava em SharedPreferences/UserDefaults migra uma vez e some do armazenamento antigo, sem deslogar. A web continua no `localStorage` padrão. O manifesto de release desliga backup (`allowBackup=false`) e aponta `fullBackupContent` e `dataExtractionRules` que excluem os dados do app.
+- **Motivo:** SharedPreferences e UserDefaults entram no backup do aparelho; o refresh token não pode viajar com esse backup.
+- **Onde está no código:** `lib/core/supabase/secure_session_storage.dart`, `lib/core/supabase/scape_backend.dart`, `android/app/src/main/AndroidManifest.xml`.
+- **Como trocar depois:** publicar o app nativo. Sem migration e sem mudança no projeto remoto.
+
 ## Filtros de entrada do grupo
 - **Data:** 2026-12-27
 - **Decisão:** o organizador pode limitar quem entra por faixa de idade (nunca abaixo de 18), gênero, experiência com escape room, idioma e preferência de jogo. Sem filtro, o grupo continua aberto, inclusive os grupos que já existiam. A idade sai de `profiles.birth_date`. Gênero e preferências são opcionais e só a própria conta lê. A trava é o insert em `group_members` e `waitlist`, antes de qualquer cobrança. Quem procura grupo filtra a lista pelos mesmos critérios e pode limpar. `bot_readonly` não lê as colunas novas do perfil.
