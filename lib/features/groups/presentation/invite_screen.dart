@@ -96,6 +96,15 @@ class _InviteBody extends ConsumerWidget {
             now: now,
           ),
         ),
+        if (group.showCloseDeadline(now)) ...[
+          const SizedBox(height: 8),
+          Text(
+            GroupMessages.closesAtLabel(formatSession(group.closesAtResolved)),
+            key: AppKeys.closeDeadline,
+          ),
+          const SizedBox(height: 4),
+          const Text(GroupMessages.closeDeadlineHint),
+        ],
         const SizedBox(height: 8),
         Text(
           '${GroupMessages.playerBand(filled: group.filledSpots, minimum: group.minimumSpots, maximum: group.totalSpots)} · $spots',
@@ -123,7 +132,7 @@ class _InviteBody extends ConsumerWidget {
           ),
         if (group.isCancelled) ...[
           const SizedBox(height: 12),
-          const Text(GroupMessages.cancelledBanner),
+          Text(GroupMessages.cancelledBannerFor(group.cancelReason)),
         ],
         const SizedBox(height: 16),
         if (inGroup)

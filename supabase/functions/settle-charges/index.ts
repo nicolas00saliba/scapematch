@@ -8,6 +8,7 @@ import { pollPendingPagBankCharges } from "../_shared/charge_notice.ts";
 import {
   expireUnconfirmedGroups,
   maySettle,
+  retryCancelledPaidCharges,
   settleGroup,
 } from "../_shared/settle_group.ts";
 import { adminWithMfa } from "../_shared/admin_session.ts";
@@ -118,7 +119,10 @@ export async function handleSettle(
         }
       }
     }
-    if (body.sweep) await processMemberRefunds(admin, pagbank);
+    if (body.sweep) {
+      await retryCancelledPaidCharges(admin, pagbank);
+      await processMemberRefunds(admin, pagbank);
+    }
     if (!body.sweep && ids.length === 1 && settled.length === 0) {
       return json({ error: "not member" }, 403);
     }

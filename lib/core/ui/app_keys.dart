@@ -25,6 +25,7 @@ abstract final class AppKeys {
   static const waitlistAccept = Key('waitlist-accept');
   static const waitlistDecline = Key('waitlist-decline');
   static const closeDeadline = Key('close-deadline');
+  static const minimumAboveRoom = Key('minimum-above-room');
   static const signupBirthDay = Key('signup-birth-day');
   static const signupBirthMonth = Key('signup-birth-month');
   static const signupBirthYear = Key('signup-birth-year');

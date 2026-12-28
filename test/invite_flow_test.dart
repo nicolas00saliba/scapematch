@@ -263,7 +263,8 @@ void main() {
     expect(find.byKey(AppKeys.groupSearch), findsOneWidget);
 
     await _openInvite(tester, SampleIds.groupSpCoberturaOpen);
-    expect(find.text('Este grupo já começou'), findsOneWidget);
+    expect(find.text(GroupMessages.missedCloseBanner), findsOneWidget);
+    expect(find.text('Este convite não aceita mais gente'), findsOneWidget);
     expect(find.text('Participar'), findsNothing);
   });
 
@@ -341,6 +342,11 @@ void main() {
       await tester.pumpAndSettle();
       await _openInvite(tester, SampleIds.groupSpCoberturaOpen);
       expect(tester.takeException(), isNull, reason: '$size invite');
+      await tester.scrollUntilVisible(
+        find.byKey(AppKeys.participate),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(AppKeys.participate));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size login');

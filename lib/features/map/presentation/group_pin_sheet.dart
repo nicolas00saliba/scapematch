@@ -207,6 +207,10 @@ class GroupPinSheet extends StatelessWidget {
                     GroupMessages.closesAtLabel(
                       formatSession(group.closesAtResolved),
                     ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    GroupMessages.closeDeadlineHint,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.secondary,
                       fontWeight: FontWeight.w700,
