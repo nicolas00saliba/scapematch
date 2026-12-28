@@ -1,6 +1,6 @@
 #!/bin/bash
-# Duas sessões pedem o 11º grupo ao mesmo tempo. A trava deixa passar só
-# uma. Sem a trava as duas leriam 10 e as duas entrariam.
+# Duas sessões pedem o 10º grupo ao mesmo tempo. A trava deixa passar só
+# uma. Sem a trava as duas leriam 9 e as duas entrariam.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -56,7 +56,7 @@ values
 
 insert into public.player_action_attempts (actor_id, action, attempted_at)
 select 'b2000000-0000-4000-8000-000000000001', 'create_group', pg_catalog.now()
-from generate_series(1, 10);
+from generate_series(1, 9);
 SQL
 
 run_create() {
@@ -78,11 +78,12 @@ pid_b=$!
 wait "$pid_a" || true
 wait "$pid_b" || true
 
-ok_count="$(grep -c 'b2' /tmp/scapematch-rate-a.log /tmp/scapematch-rate-b.log | awk -F: '{s+=$2} END {print s+0}')"
-limit_count="$(grep -c 'limite de grupos desta hora' /tmp/scapematch-rate-a.log /tmp/scapematch-rate-b.log | awk -F: '{s+=$2} END {print s+0}')"
+limit_count=0
+grep -q 'limite de grupos desta hora' /tmp/scapematch-rate-a.log && limit_count=$((limit_count + 1))
+grep -q 'limite de grupos desta hora' /tmp/scapematch-rate-b.log && limit_count=$((limit_count + 1))
 
-if [[ "$limit_count" -lt 1 ]]; then
-  echo "a corrida não mostrou o limite"
+if [[ "$limit_count" -ne 1 ]]; then
+  echo "a corrida mostrou o limite $limit_count vez, esperado 1"
   echo "--- a ---"
   cat /tmp/scapematch-rate-a.log
   echo "--- b ---"
@@ -91,13 +92,8 @@ if [[ "$limit_count" -lt 1 ]]; then
 fi
 
 created="$(psql_db -At -c "select count(*) from public.groups where created_by = 'b2000000-0000-4000-8000-000000000001' and cancelled_at is null")"
-if [[ "$created" != "1" && "$created" != "0" ]]; then
-  echo "a corrida criou $created grupos, esperado no máximo 1"
-  exit 1
-fi
-# Com 10 tentativas já gravadas, nenhuma das duas pode criar.
-if [[ "$created" != "0" ]]; then
-  echo "a corrida criou grupo acima do limite"
+if [[ "$created" != "1" ]]; then
+  echo "a corrida criou $created grupos, esperado 1"
   exit 1
 fi
 
