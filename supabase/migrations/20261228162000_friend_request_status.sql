@@ -1,7 +1,8 @@
 -- Pedido de amizade inválido conta na mesma transação
--- quando o app pede o status. As funções antigas continuam devolvendo
--- uuid e o mesmo erro, para as versões já instaladas. O convite com
--- status não chama a função de username, então conta uma vez.
+-- quando o app pede o status. As funções antigas continuam
+-- executáveis por authenticated e devolvem uuid, para o app
+-- web e os clientes já instalados. O convite com status não
+-- chama a função de username, então conta uma vez.
 -- Não aplicar no projeto remoto neste PR.
 
 create or replace function public.request_friend_by_username(p_username text)

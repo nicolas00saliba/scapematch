@@ -200,13 +200,21 @@ class SupabaseSocialRepository implements SocialRepository {
         'rate_limited' => const SocialFailure(
           'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.',
         ),
-        'user_not_found' => const SocialFailure('user not found'),
-        'invite_not_found' => const SocialFailure('invite not found'),
-        'invalid_username' => const SocialFailure('invalid username'),
-        'cannot_friend_self' => const SocialFailure('cannot friend self'),
-        'already_friends' => const SocialFailure('already friends'),
-        'already_requested' => const SocialFailure('already requested'),
-        _ => SocialFailure(status),
+        'user_not_found' => const SocialFailure(
+          'Não encontramos esse usuário.',
+        ),
+        'invite_not_found' => const SocialFailure('Esse convite não existe.'),
+        'invalid_username' => const SocialFailure(
+          'O usuário precisa ter de 3 a 20 letras, números ou _.',
+        ),
+        'cannot_friend_self' => const SocialFailure(
+          'Você não pode adicionar a própria conta.',
+        ),
+        'already_friends' => const SocialFailure('Vocês já são amigos.'),
+        'already_requested' => const SocialFailure('O pedido já foi enviado.'),
+        _ => const SocialFailure(
+          'Não foi possível enviar o pedido de amizade.',
+        ),
       };
     } catch (error) {
       final text = '$error'.toLowerCase();
@@ -215,7 +223,9 @@ class SupabaseSocialRepository implements SocialRepository {
           'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.',
         );
       }
-      return SocialFailure('$error');
+      return const SocialFailure(
+        'Não foi possível enviar o pedido de amizade.',
+      );
     }
   }
 
@@ -297,7 +307,9 @@ class SupabaseSocialRepository implements SocialRepository {
                 userId: '${row['member_id']}',
                 displayName: '${row['member_name'] ?? ''}',
                 username: '${row['member_username'] ?? ''}',
-                avatarUrl: trustedAvatarUrl('${row['member_avatar_url'] ?? ''}'),
+                avatarUrl: trustedAvatarUrl(
+                  '${row['member_avatar_url'] ?? ''}',
+                ),
                 status: _memberStatus(row['member_status']),
               ),
           ],
@@ -357,4 +369,3 @@ class SupabasePartyGateway {
     });
   }
 }
-

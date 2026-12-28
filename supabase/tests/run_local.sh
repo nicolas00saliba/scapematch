@@ -292,6 +292,5 @@ run -f "$root/tests/player_action_rate_limits.sql"
 echo "player action rate limits ok"
 bash "$root/tests/player_action_rate_limits_race.sh"
 # supabase/migrations/20261228162000_friend_request_status.sql
-# supabase/migrations/20261228170000_revoke_legacy_friend_request.sql
 run -f "$root/tests/player_action_rate_limit_failures.sql"
 echo "player action rate limit failures ok"

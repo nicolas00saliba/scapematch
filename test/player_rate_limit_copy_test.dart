@@ -65,4 +65,65 @@ void main() {
       ),
     );
   });
+
+  test('erro de pedido de amizade chega em português', () async {
+    Future<SocialFailure> fail(String status) async {
+      final social = SupabaseSocialRepository((function, args) async => status);
+      final result = await social.requestByUsername(
+        actorId: 'local',
+        username: 'ana',
+      );
+      return result as SocialFailure;
+    }
+
+    expect(
+      (await fail('user_not_found')).message,
+      'Não encontramos esse usuário.',
+    );
+    expect(
+      (await fail('invite_not_found')).message,
+      'Esse convite não existe.',
+    );
+    expect(
+      (await fail('invalid_username')).message,
+      'O usuário precisa ter de 3 a 20 letras, números ou _.',
+    );
+    expect(
+      (await fail('cannot_friend_self')).message,
+      'Você não pode adicionar a própria conta.',
+    );
+    expect((await fail('already_friends')).message, 'Vocês já são amigos.');
+    expect(
+      (await fail('already_requested')).message,
+      'O pedido já foi enviado.',
+    );
+    expect(
+      (await fail('relation friendships does not exist')).message,
+      'Não foi possível enviar o pedido de amizade.',
+    );
+
+    final blocked = SupabaseSocialRepository((function, args) async {
+      return 'user_not_found';
+    });
+    final blockedResult = await blocked.requestByInvite(
+      actorId: 'local',
+      code: 'abcd',
+    );
+    expect(
+      (blockedResult as SocialFailure).message,
+      'Não encontramos esse usuário.',
+    );
+
+    final unexpected = SupabaseSocialRepository((function, args) async {
+      throw Exception('PostgrestException: JWT expired');
+    });
+    final unexpectedResult = await unexpected.requestByUsername(
+      actorId: 'local',
+      username: 'ana',
+    );
+    expect(
+      (unexpectedResult as SocialFailure).message,
+      'Não foi possível enviar o pedido de amizade.',
+    );
+  });
 }
