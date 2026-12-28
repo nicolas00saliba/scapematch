@@ -210,7 +210,55 @@ end $$;
 
 reset role;
 
--- Admin em aal1 não grava capa de outra casa.
+-- Admin em aal1 não troca nem apaga a capa existente da casa A.
+select set_config('request.jwt.claim.sub', 'c0c11111-1111-4111-8111-111111111111', false);
+select set_config('request.jwt.claim.aal', 'aal1', false);
+set role authenticated;
+
+do $$
+declare
+  v_updated integer;
+  v_deleted integer;
+begin
+  update storage.objects
+  set name = name
+  where bucket_id = 'venue-covers'
+    and name = 'c0a31111-1111-4111-8111-111111111111/cover.jpg';
+  get diagnostics v_updated = row_count;
+  if v_updated <> 0 then
+    raise exception 'admin aal1 sobrescreveu a capa de A';
+  end if;
+
+  delete from storage.objects
+  where bucket_id = 'venue-covers'
+    and name = 'c0a31111-1111-4111-8111-111111111111/cover.jpg';
+  get diagnostics v_deleted = row_count;
+  if v_deleted <> 0 then
+    raise exception 'admin aal1 apagou a capa de A';
+  end if;
+end $$;
+
+reset role;
+
+do $$
+declare
+  v_intact integer;
+begin
+  select count(*) into v_intact
+  from storage.objects
+  where bucket_id = 'venue-covers'
+    and name = 'c0a31111-1111-4111-8111-111111111111/cover.jpg';
+  if v_intact <> 1 then
+    raise exception 'capa de A não ficou intacta depois do admin aal1: %', v_intact;
+  end if;
+end $$;
+
+-- Sem a capa de B, o INSERT do admin em aal1 nessa casa existente
+-- precisa ser recusado pelo RLS.
+delete from storage.objects
+where bucket_id = 'venue-covers'
+  and name = 'c0b31111-1111-4111-8111-111111111111/cover.jpg';
+
 select set_config('request.jwt.claim.sub', 'c0c11111-1111-4111-8111-111111111111', false);
 select set_config('request.jwt.claim.aal', 'aal1', false);
 set role authenticated;
@@ -219,19 +267,36 @@ do $$
 begin
   begin
     insert into storage.objects (bucket_id, name)
-    values ('venue-covers', 'c0c31111-1111-4111-8111-111111111111/cover.jpg');
-    raise exception 'admin aal1 gravou capa';
+    values ('venue-covers', 'c0b31111-1111-4111-8111-111111111111/cover.jpg');
+    raise exception 'admin aal1 gravou a capa de B';
   exception
     when insufficient_privilege then
       null;
     when others then
       if sqlerrm !~ 'row-level security|policy|new row violates' then
-        raise exception 'insert de admin aal1: %', sqlerrm;
+        raise exception 'insert de admin aal1 na casa B: %', sqlerrm;
       end if;
   end;
 end $$;
 
 reset role;
+
+do $$
+declare
+  v_written integer;
+begin
+  select count(*) into v_written
+  from storage.objects
+  where bucket_id = 'venue-covers'
+    and name = 'c0b31111-1111-4111-8111-111111111111/cover.jpg';
+  if v_written <> 0 then
+    raise exception 'admin aal1 deixou capa na casa B: %', v_written;
+  end if;
+end $$;
+
+insert into storage.objects (bucket_id, name)
+values
+  ('venue-covers', 'c0b31111-1111-4111-8111-111111111111/cover.jpg');
 
 -- Admin com aal2 grava, troca e apaga em qualquer casa.
 select set_config('request.jwt.claim.sub', 'c0c11111-1111-4111-8111-111111111111', false);
