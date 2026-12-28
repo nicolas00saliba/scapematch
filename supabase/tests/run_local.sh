@@ -264,6 +264,10 @@ echo "offstation calendar ok"
 run -f "$root/tests/venue_covers.sql"
 echo "venue covers ok"
 
+# supabase/migrations/20261228130000_venue_covers_write.sql
+run -f "$root/tests/venue_covers_write.sql"
+echo "venue covers write ok"
+
 # supabase/migrations/20261227160000_group_entry_filters.sql
 run -f "$root/tests/group_entry_filters.sql"
 echo "group entry filters ok"
