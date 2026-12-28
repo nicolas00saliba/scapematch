@@ -3,8 +3,10 @@
 # secrets exist. Never prints certificates, profiles or passwords.
 # Sentry uses the same secrets and release SHA as deploy-web.yml.
 # SENTRY_DSN_APP is optional: without it the SDK stays inert.
-# Before the package, the job requires flutter analyze, flutter test and
-# deno test, unless CI and Edge functions are already green on this SHA.
+# Before the package, the latest CI and Edge functions runs on this SHA
+# must have finished successfully. A failed, cancelled or still-running
+# latest run blocks the package. With no run, the job executes the full
+# suite, including SQL, Partner and Admin.
 # The release build is obfuscated. Dart symbols go only to Sentry.
 name: iOS release
 

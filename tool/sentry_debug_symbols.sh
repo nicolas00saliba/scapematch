@@ -23,7 +23,7 @@ if [ ! -d "$pasta" ]; then
 fi
 
 if [ -z "${SENTRY_AUTH_TOKEN:-}" ]; then
-  echo "::notice::SENTRY_AUTH_TOKEN ausente: símbolos de $projeto não subiram."
+  echo "::warning::SENTRY_AUTH_TOKEN ausente: os símbolos de $projeto ficam só neste runner e não sobem ao Sentry. O pacote segue. Sem o token, um crash ofuscado chega sem stack legível."
   exit 0
 fi
 

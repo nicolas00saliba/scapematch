@@ -23,6 +23,7 @@ printf 'simbolo\n' > "$tmp/symbols/app.android-arm64.symbols"
     bash "$script" escapematch-app "$tmp/symbols"
 ) > "$tmp/saida"
 grep -q 'SENTRY_AUTH_TOKEN ausente' "$tmp/saida"
+grep -q 'O pacote segue' "$tmp/saida"
 test ! -s "$tmp/log"
 
 # Com token: sobe debug-files e não fala em publicar artefato.
