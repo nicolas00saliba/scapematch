@@ -48,6 +48,7 @@ class PartnerSnapshot {
     required this.standings,
     required this.invoices,
     required this.fiscal,
+    this.taxRegistration = defaultVenueTaxRegistration,
     this.attendanceMarks = const {},
   });
 
@@ -106,6 +107,9 @@ class PartnerSnapshot {
 
   /// Dados fiscais desta sessão. CPF fica sem emissão do serviço.
   final VenueFiscalProfile fiscal;
+
+  /// Regime declarado pela casa. Não informado até ela escolher.
+  final VenueTaxRegistration taxRegistration;
 
   int absenceCount(String playerId) => absenceCounts[playerId] ?? 0;
 
