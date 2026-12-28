@@ -41,6 +41,12 @@ jobs:
       - name: Check Sentry source map upload script
         run: bash tool/test_sentry_sourcemaps.sh
 
+      - name: Check release quality gate
+        run: bash tool/test_release_quality_gate.sh
+
+      - name: Check Sentry debug symbol upload script
+        run: bash tool/test_sentry_debug_symbols.sh
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:

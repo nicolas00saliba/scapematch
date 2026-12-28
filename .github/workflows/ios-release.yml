@@ -3,6 +3,9 @@
 # secrets exist. Never prints certificates, profiles or passwords.
 # Sentry uses the same secrets and release SHA as deploy-web.yml.
 # SENTRY_DSN_APP is optional: without it the SDK stays inert.
+# Before the package, the job requires flutter analyze, flutter test and
+# deno test, unless CI and Edge functions are already green on this SHA.
+# The release build is obfuscated. Dart symbols go only to Sentry.
 name: iOS release
 
 on:
@@ -19,8 +22,9 @@ jobs:
   ios:
     name: Build iOS
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
+      actions: read
       contents: read
     steps:
       - name: Checkout
@@ -36,13 +40,31 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+
+      - name: Require analyze and tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash tool/release_quality_gate.sh
+
       - name: Build iOS without signing
         env:
           SENTRY_DSN_APP: ${{ secrets.SENTRY_DSN_APP }}
           SENTRY_RELEASE: ${{ github.sha }}
         run: |
           set -euo pipefail
-          flutter build ios --release --no-codesign --dart-define=APP_MODE=real $(bash tool/sentry_defines.sh app production)
+          flutter build ios --release --no-codesign --obfuscate --split-debug-info=build/debug-info/ios --dart-define=APP_MODE=real $(bash tool/sentry_defines.sh app production)
+
+      - name: Upload Dart symbols to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: escapematch
+        run: bash tool/sentry_debug_symbols.sh escapematch-app build/debug-info/ios
 
       - name: Check signing secrets
         id: signing
@@ -111,7 +133,14 @@ jobs:
             exit 1
           fi
           python3 tool/ios_manual_signing.py "${TEAM_ID}" "${PROFILE_NAME}" "${IDENTITY}" "${EXPORT_PLIST}"
-          flutter build ipa --release --export-options-plist="${EXPORT_PLIST}" --dart-define=APP_MODE=real $(bash tool/sentry_defines.sh app production)
+          flutter build ipa --release --obfuscate --split-debug-info=build/debug-info/ios --export-options-plist="${EXPORT_PLIST}" --dart-define=APP_MODE=real $(bash tool/sentry_defines.sh app production)
+
+      - name: Upload signed IPA symbols to Sentry
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: escapematch
+        run: bash tool/sentry_debug_symbols.sh escapematch-app build/debug-info/ios
 
       - name: Upload unsigned iOS build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

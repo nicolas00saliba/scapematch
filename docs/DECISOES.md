@@ -1,5 +1,12 @@
 # Decisões provisórias
 
+## Release nativo só depois de análise e testes
+- **Data:** 2026-12-28
+- **Decisão:** `android-aab.yml` e `ios-release.yml` não geram o pacote se `flutter analyze`, `flutter test` ou `deno test --allow-read supabase/functions` falharem. Se o CI e o workflow Edge functions já estiverem verdes no mesmo SHA, o job não repete a suíte. O build de release usa `--obfuscate --split-debug-info`. Os símbolos Dart sobem só para o Sentry, com o `SENTRY_AUTH_TOKEN` que a web já usa. Eles não entram no artefato do GitHub. Sem token, o pacote segue e o envio vira aviso. As conferências de assinatura continuam iguais.
+- **Motivo:** um AAB ou IPA de loja não pode sair de um commit que não passou na análise ou nos testes. A ofuscação sem os símbolos no Sentry deixaria o stack ilegível.
+- **Onde está no código:** `tool/release_quality_gate.sh`, `tool/sentry_debug_symbols.sh`, os dois workflows de release.
+- **Como trocar depois:** disparar o workflow manual. Este PR não dispara release remoto.
+
 ## Filtros de entrada do grupo
 - **Data:** 2026-12-27
 - **Decisão:** o organizador pode limitar quem entra por faixa de idade (nunca abaixo de 18), gênero, experiência com escape room, idioma e preferência de jogo. Sem filtro, o grupo continua aberto, inclusive os grupos que já existiam. A idade sai de `profiles.birth_date`. Gênero e preferências são opcionais e só a própria conta lê. A trava é o insert em `group_members` e `waitlist`, antes de qualquer cobrança. Quem procura grupo filtra a lista pelos mesmos critérios e pode limpar. `bot_readonly` não lê as colunas novas do perfil.
