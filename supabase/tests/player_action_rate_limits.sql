@@ -191,31 +191,24 @@ set local role authenticated;
 
 do $$
 declare
-  v_id uuid;
-  v_msg text;
   n integer;
 begin
-  v_id := public.request_friend_by_invite('abcd1234ef56');
-  if v_id is null then
+  if public.request_friend_by_invite('abcd1234ef56', true) <> 'ok' then
     raise exception 'pedido por convite falhou';
   end if;
 
   for n in 4..32 loop
-    perform public.request_friend_by_username(
-      'lim' || lpad(n::text, 2, '0')
-    );
+    if public.request_friend_by_username(
+      'lim' || lpad(n::text, 2, '0'),
+      true
+    ) <> 'ok' then
+      raise exception 'pedido de amizade falhou';
+    end if;
   end loop;
 
-  begin
-    perform public.request_friend_by_username('lim33');
+  if public.request_friend_by_username('lim33', true) <> 'rate_limited' then
     raise exception 'o 31º pedido de amizade passou do limite';
-  exception
-    when sqlstate 'P0001' then
-      get stacked diagnostics v_msg = message_text;
-      if v_msg <> 'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.' then
-        raise exception 'mensagem inesperada do limite de amizade: %', v_msg;
-      end if;
-  end;
+  end if;
 end $$;
 
 reset role;
@@ -245,8 +238,7 @@ do $$
 declare
   v_id uuid;
 begin
-  v_id := public.request_friend_by_username('lim33');
-  if v_id is null then
+  if public.request_friend_by_username('lim33', true) <> 'ok' then
     raise exception 'depois da janela o pedido de amizade não voltou';
   end if;
 end $$;

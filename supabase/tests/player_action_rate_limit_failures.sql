@@ -198,6 +198,17 @@ begin
   ) then
     raise exception 'friend_request_status ficou executável';
   end if;
+  if has_function_privilege(
+    'authenticated',
+    'public.request_friend_by_username(text)',
+    'execute'
+  ) or has_function_privilege(
+    'authenticated',
+    'public.request_friend_by_invite(text)',
+    'execute'
+  ) then
+    raise exception 'a função antiga de amizade continua acessível';
+  end if;
 end $$;
 
 update public.player_action_attempts
