@@ -3,7 +3,7 @@
 ## Limites de grupo, equipe, amizade e indicação
 - **Data:** 2026-12-28
 - **Decisão:** o servidor limita, por conta e por hora, 10 criações de grupo, 10 equipes, 30 pedidos de amizade e 10 códigos de indicação. Vale para todas as versões de `create_group` e `create_group_with_party`. Uma chamada que atravessa outra função conta uma vez. Código de indicação inválido também conta. O app atual pede o status de `request_friend_by_username` e `request_friend_by_invite`: username inexistente, convite inexistente e pessoa bloqueada devolvem o mesmo texto de antes e a tentativa fica na mesma transação. As funções antigas, que lançam erro e desfazem a tentativa, deixam de ser executáveis por `authenticated`. O contrato antigo muda: o app instalado precisa da versão que devolve status. Quem passa do limite vê a frase em português pedindo para tentar mais tarde.
-- **Motivo:** a revisão de lançamento não achou teto nesses pedidos. A revisão de segurança tirou o dblink e a função antiga que permitia adivinhar usuário ou convite sem contar a falha.
+- **Motivo:** a revisão de lançamento não achou teto nesses pedidos. A revisão de segurança pediu para a falha de amizade contar na mesma transação, sem instalar extensão, e para a função antiga deixar de permitir adivinhar usuário ou convite sem contar a falha. Nenhuma migration deste PR foi aplicada em produção.
 - **Onde está no código:** `supabase/migrations/20261228130300_player_action_rate_limits.sql`, `supabase/migrations/20261228162000_friend_request_status.sql` e `supabase/migrations/20261228170000_revoke_legacy_friend_request.sql`.
 - **Como trocar depois:** aplicar a migration no remoto. Não aplicar neste PR.
 

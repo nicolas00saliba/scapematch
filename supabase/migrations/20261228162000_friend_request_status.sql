@@ -1,11 +1,8 @@
--- Tira o dblink. Pedido de amizade inválido conta na mesma transação
+-- Pedido de amizade inválido conta na mesma transação
 -- quando o app pede o status. As funções antigas continuam devolvendo
 -- uuid e o mesmo erro, para as versões já instaladas. O convite com
 -- status não chama a função de username, então conta uma vez.
 -- Não aplicar no projeto remoto neste PR.
-
-drop function if exists private.persist_friend_attempt(uuid);
-drop extension if exists dblink;
 
 create or replace function public.request_friend_by_username(p_username text)
 returns uuid
