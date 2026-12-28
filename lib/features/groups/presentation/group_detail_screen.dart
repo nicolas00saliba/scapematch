@@ -1438,7 +1438,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       _snack(
         reason == null
             ? GroupMessages.deletedSnack
-            : GroupMessages.deleteFailure(reason),
+            : GroupMessages.deleteFailure(
+                reason,
+                hours: GroupMessages.cancelHours(group.cancelWindow),
+              ),
       );
     });
   }

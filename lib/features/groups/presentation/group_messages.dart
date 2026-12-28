@@ -391,7 +391,10 @@ abstract final class GroupMessages {
 
   static const sessionAlreadyStarted = 'A sessão já começou.';
 
-  static String deleteFailure(DeleteGroupFailureReason reason) {
+  static String deleteFailure(
+    DeleteGroupFailureReason reason, {
+    int? hours,
+  }) {
     return switch (reason) {
       DeleteGroupFailureReason.notFound => 'Não encontramos esse grupo.',
       DeleteGroupFailureReason.notCreator =>
@@ -400,7 +403,9 @@ abstract final class GroupMessages {
         'Este grupo já foi cancelado.',
       DeleteGroupFailureReason.sessionStarted => sessionAlreadyStarted,
       DeleteGroupFailureReason.sessionEnded => 'Esta sessão já terminou.',
-      DeleteGroupFailureReason.tooCloseToDelete => cannotDeleteYet,
+      DeleteGroupFailureReason.tooCloseToDelete => cannotDeleteYetFor(
+        hours ?? int.parse(_hours),
+      ),
     };
   }
 
@@ -423,8 +428,10 @@ abstract final class GroupMessages {
 
   static String get deleteBody => deleteBodyFor(int.parse(_hours));
 
-  static String deleteBodyFor(int hours) =>
-      'Excluir cancela o evento para todo mundo. Quem ainda está no grupo recebe reembolso integral, mesmo que falte menos de $hours horas, porque o cancelamento é do organizador. O grupo sai das listas.';
+  static String deleteBodyFor(int hours) {
+    final prazo = hours == 1 ? '1 hora' : '$hours horas';
+    return 'Você só pode excluir o grupo no EscapeMatch até $prazo antes do início. No instante exato ainda pode. Com menos tempo, a exclusão fica bloqueada. Excluir cancela o evento para todo mundo. Quem já pagou recebe de volta o valor cobrado. Se o cartão ainda não foi capturado, a autorização é cancelada. O grupo sai das listas.';
+  }
 
   static const deleteAction = 'Excluir grupo';
 
