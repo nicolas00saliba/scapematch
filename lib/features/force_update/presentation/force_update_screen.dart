@@ -3,6 +3,17 @@ import 'package:scapematch/core/sharing/external_url_launch.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 
+/// Link https da loja. URL inválida ou sem https não vira botão.
+Uri? forceUpdateStoreUri(String? raw) {
+  final text = raw?.trim() ?? '';
+  if (text.isEmpty) return null;
+  final uri = Uri.tryParse(text);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+    return null;
+  }
+  return uri;
+}
+
 /// Tela cheia quando a versão instalada ficou abaixo do mínimo.
 class ForceUpdateScreen extends StatelessWidget {
   const ForceUpdateScreen({super.key, required this.minVersion, this.storeUrl});
@@ -13,8 +24,7 @@ class ForceUpdateScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final url = storeUrl?.trim();
-    final hasStore = url != null && url.isNotEmpty;
+    final uri = forceUpdateStoreUri(storeUrl);
     return AppScaffold(
       key: AppKeys.forceUpdateScreen,
       body: Padding(
@@ -35,10 +45,10 @@ class ForceUpdateScreen extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 28),
-            if (hasStore)
+            if (uri != null)
               FilledButton(
                 key: AppKeys.forceUpdateStore,
-                onPressed: () => launchExternalUrl(Uri.parse(url)),
+                onPressed: () => launchExternalUrl(uri),
                 child: const Text('Abrir a loja'),
               )
             else

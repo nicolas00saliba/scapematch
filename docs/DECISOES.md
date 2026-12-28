@@ -7,6 +7,7 @@
 - **Motivo:** depois do lançamento nas lojas precisa existir um jeito de aposentar um binário inseguro sem depender só da loja.
 - **Onde está no código:** `supabase/migrations/20261228130200_app_min_versions.sql`, `lib/features/force_update/`.
 - **Como trocar depois:** aplicar a migration no remoto antes de subir o mínimo. Não aplicar neste PR. A ficha da App Store ainda não tem URL; o iOS mostra a tela sem botão até `store_url` ser preenchido.
+- **Correção 2026-12-28:** o gate lê o cache antes da rede e bloqueia na hora se o mínimo gravado já for maior que a versão instalada. O fetch tem prazo de 5 segundos; timeout conta como falha de rede. Falha ao gravar ou ler o cache não descarta a resposta do servidor nem derruba o app. A tela só abre link `https` válido; URL inválida pede para abrir a loja do aparelho. Ao voltar ao primeiro plano o gate reavalia, sem chamadas concorrentes, e não libera o app no meio da reavaliação se ele já estava bloqueado. A migration e a web não mudam.
 
 ## Filtros de entrada do grupo
 - **Data:** 2026-12-27

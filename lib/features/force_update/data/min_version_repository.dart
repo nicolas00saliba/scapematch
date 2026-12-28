@@ -33,15 +33,25 @@ class MinVersionRepository {
       minVersion: row['min_version'] as String,
       storeUrl: row['store_url'] as String?,
     );
-    await _writeCache(config);
+    await cacheFetchedConfig(config);
+    return config;
+  }
+
+  /// Grava o cache sem descartar a configuração se o disco falhar.
+  Future<MinVersionConfig> cacheFetchedConfig(MinVersionConfig config) async {
+    try {
+      await _writeCache(config);
+    } on Object {
+      // A resposta do servidor continua válida.
+    }
     return config;
   }
 
   Future<MinVersionConfig?> readCache(String platform) async {
-    final prefs = await _preferences();
-    final raw = prefs.getString('$minVersionCacheKey.$platform');
-    if (raw == null || raw.isEmpty) return null;
     try {
+      final prefs = await _preferences();
+      final raw = prefs.getString('$minVersionCacheKey.$platform');
+      if (raw == null || raw.isEmpty) return null;
       final map = jsonDecode(raw) as Map<String, dynamic>;
       return MinVersionConfig(
         platform: map['platform'] as String? ?? platform,
