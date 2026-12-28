@@ -1,4 +1,5 @@
 import 'package:scapematch/core/mode/app_mode.dart';
+import 'package:scapematch/core/supabase/secure_session_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// URL e chave publicável do projeto EscapeMatch.
@@ -22,6 +23,9 @@ Future<void> startScapeSupabase() async {
   await Supabase.initialize(
     url: scapeSupabaseUrl,
     publishableKey: scapeSupabasePublishableKey,
+    authOptions: scapeAuthClientOptions(
+      persistSessionKey: scapePersistSessionKey(scapeSupabaseUrl),
+    ),
   );
   scapeUsesLiveBackend = true;
   scapeSupabaseReady = true;
