@@ -75,6 +75,56 @@ abstract final class PartnerMessages {
   static const rooms = 'Salas';
   static const house = 'Casa';
   static const news = 'Novidades';
+  static const stats = 'Estatísticas';
+  static const statsTitle = 'Desempenho da parceria';
+  static const statsIntro =
+      'Visualizações, cliques, reservas, comparecimento e receita da casa no período. Os números são agregados e não mostram jogador.';
+  static const statsLoadError = 'Não foi possível carregar as estatísticas.';
+  static const statsViews = 'Visualizações da casa';
+  static const statsRoomViews = 'Visualizações das salas';
+  static const statsNewsClicks = 'Cliques em Novidades';
+  static const statsBookingClicks = 'Cliques de reserva';
+  static const statsGroups = 'Grupos criados';
+  static const statsConfirmed = 'Jogadores confirmados';
+  static const statsCheckins = 'Check-ins';
+  static const statsConversion = 'Conversão';
+  static const statsRevenue = 'Receita bruta';
+  static const statsCommission = 'Comissão';
+  static const statsFunnel = 'Funil da parceria';
+  static const statsRooms = 'Por sala';
+  static const statsEvents = 'Por evento';
+  static const statsEmptyPeriod = 'Nada neste período.';
+  static const statsApiTitle = 'API e MCP (Claude)';
+  static const statsApiIntro =
+      'Gere uma chave somente leitura para acompanhar estas métricas fora do painel. A chave aparece uma única vez.';
+  static const statsRestUrl = 'URL da API REST';
+  static const statsMcpUrl = 'URL do servidor MCP';
+  static const statsClaudeHint =
+      'No Claude, abra Configurações, Conectores, Adicionar conector personalizado e cole a URL do MCP. Em Authorization, use Bearer e a chave gerada aqui.';
+  static const statsCreateKey = 'Gerar chave somente leitura';
+  static const statsKeyOnce =
+      'Copie agora. Esta chave não será mostrada de novo.';
+  static const statsCopy = 'Copiar';
+  static const statsCopied = 'Copiado.';
+  static const statsKeyError = 'Não foi possível gerar a chave.';
+  static const statsNoKeys = 'Nenhuma chave gerada ainda.';
+  static const statsKeyActive = 'Ativa';
+  static const statsKeyRevoked = 'Revogada';
+  static const statsRevoke = 'Revogar';
+  static const statsColRoom = 'Sala';
+  static const statsColEvent = 'Evento';
+  static const statsColClicks = 'Cliques';
+  static String statsPeriod(int days) => '$days dias';
+  static String statsFunnelStep(String step) => switch (step) {
+    'venue_views' => 'Visualizações da casa',
+    'room_views' => 'Visualizações das salas',
+    'news_clicks' => 'Cliques em Novidades',
+    'booking_clicks' => 'Cliques de reserva',
+    'groups_created' => 'Grupos criados',
+    'confirmed_players' => 'Jogadores confirmados',
+    'checkins' => 'Check-ins',
+    _ => step,
+  };
   static const venueCoverTitle = 'Capa da casa';
   static const venueCoverBody =
       'A capa aparece no perfil da casa no EscapeMatch. Use uma imagem horizontal 16:9, com pelo menos 960×540 pixels.';

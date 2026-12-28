@@ -9,6 +9,7 @@ import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/features/analytics/venue_analytics.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
@@ -110,7 +111,16 @@ class RoomGroupsScreen extends ConsumerWidget {
                     key: AppKeys.roomGroupsCreate(roomId),
                     onPressed: room == null || !room.bookingsOpen
                         ? null
-                        : () => context.push('/groups/new?roomId=$roomId'),
+                        : () {
+                            final houseId = listing.asData?.value?.houseId;
+                            if (houseId != null) {
+                              recordBookingClick(
+                                venueId: houseId,
+                                roomId: roomId,
+                              );
+                            }
+                            context.push('/groups/new?roomId=$roomId');
+                          },
                     icon: Icon(
                       room != null && !room.bookingsOpen
                           ? Icons.schedule

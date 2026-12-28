@@ -6,6 +6,7 @@ import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/option_sheet.dart';
+import 'package:scapematch/features/analytics/venue_analytics.dart';
 import 'package:scapematch/features/catalog/domain/difficulty.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
@@ -370,6 +371,11 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
     final allowed = await ensureAdultBirthDate(context, ref);
     if (!allowed || !mounted) {
       return;
+    }
+    final draft = ref.read(createGroupViewModelProvider);
+    final houseId = draft.houseId;
+    if (houseId != null) {
+      recordBookingClick(venueId: houseId, roomId: draft.roomId);
     }
     final group = await ref
         .read(createGroupViewModelProvider.notifier)

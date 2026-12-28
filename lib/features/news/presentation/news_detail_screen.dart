@@ -9,6 +9,7 @@ import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
+import 'package:scapematch/features/analytics/venue_analytics.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/news/domain/news_item.dart';
@@ -45,7 +46,10 @@ class NewsDetailScreen extends ConsumerWidget {
               icon: Icons.newspaper_outlined,
             );
           }
-          return _Detail(item: item, now: now);
+          return RecordAnalyticsOnce(
+            onRecord: () => recordNewsClick(item),
+            child: _Detail(item: item, now: now),
+          );
         },
       ),
     );

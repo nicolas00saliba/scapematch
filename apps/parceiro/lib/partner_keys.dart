@@ -102,6 +102,15 @@ abstract final class PartnerKeys {
   static Key invoiceShare(String id) => Key('invoice-share-$id');
   static Key invoiceCopy(String id) => Key('invoice-copy-$id');
   static Key invoiceSelect(String id) => Key('invoice-select-$id');
+  static const statsScreen = Key('partner-stats');
+  static const statsApiSection = Key('partner-stats-api');
+  static const statsCreateKey = Key('partner-stats-create-key');
+  static const statsFreshKey = Key('partner-stats-fresh-key');
+  static const statsCopyKey = Key('partner-stats-copy-key');
+  static const statsCopyRest = Key('partner-stats-copy-rest');
+  static const statsCopyMcp = Key('partner-stats-copy-mcp');
+  static Key statsPeriod(int days) => Key('partner-stats-period-$days');
+  static Key statsRevokeKey(String id) => Key('partner-stats-revoke-$id');
   static const partnerHouseName = Key('partner-house-name');
   static const partnerVenueSwitcher = Key('partner-venue-switcher');
   static const venueReferralCodeError = Key('venue-referral-code-error');

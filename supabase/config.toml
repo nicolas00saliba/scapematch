@@ -147,3 +147,7 @@ verify_jwt = true
 # O Google Agenda assina o link sem JWT. O token no query é a chave.
 [functions.calendar-feed]
 verify_jwt = false
+
+# A casa manda a chave somente leitura. Sem JWT de jogador.
+[functions.partner-metrics-api]
+verify_jwt = false

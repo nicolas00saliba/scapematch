@@ -21,6 +21,7 @@ import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
+import 'package:scapematch/features/analytics/venue_analytics.dart';
 import 'package:scapematch/features/catalog/presentation/house_cover.dart';
 import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
@@ -108,7 +109,10 @@ class HouseProfileScreen extends ConsumerWidget {
             ),
           );
         }
-        return _HouseBody(page: page);
+        return RecordAnalyticsOnce(
+          onRecord: () => recordVenueView(page.house.id),
+          child: _HouseBody(page: page),
+        );
       },
     );
   }
