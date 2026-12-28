@@ -44,6 +44,9 @@ CreateGroupFailureReason createGroupFailure(String text) {
   if (text.contains('entry_')) {
     return CreateGroupFailureReason.entryMismatch;
   }
+  if (text.contains('limite de grupos')) {
+    return CreateGroupFailureReason.rateLimited;
+  }
   return CreateGroupFailureReason.unknownSelection;
 }
 

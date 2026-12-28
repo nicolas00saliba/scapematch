@@ -280,3 +280,7 @@ echo "sixty minutes catalog ribeirao ok"
 # supabase/migrations/20261228123000_sixty_minutes_cancel_6h.sql
 run -f "$root/tests/sixty_minutes_cancel_6h.sql"
 echo "sixty minutes cancel 6h ok"
+# supabase/migrations/20261228130300_player_action_rate_limits.sql
+run -f "$root/tests/player_action_rate_limits.sql"
+echo "player action rate limits ok"
+bash "$root/tests/player_action_rate_limits_race.sh"

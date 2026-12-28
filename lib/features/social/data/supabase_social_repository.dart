@@ -188,6 +188,17 @@ class SupabaseSocialRepository implements SocialRepository {
       await _rpc(function, args);
       return const SocialOk();
     } catch (error) {
+      final text = '$error'.toLowerCase();
+      if (text.contains('limite de pedidos de amizade')) {
+        return const SocialFailure(
+          'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.',
+        );
+      }
+      if (text.contains('limite de equipes')) {
+        return const SocialFailure(
+          'Você atingiu o limite de equipes desta hora. Tente de novo mais tarde.',
+        );
+      }
       return SocialFailure('$error');
     }
   }

@@ -1,5 +1,12 @@
 # Decisões provisórias
 
+## Limites de grupo, equipe, amizade e indicação
+- **Data:** 2026-12-28
+- **Decisão:** o servidor limita, por conta e por hora, 10 criações de grupo, 10 equipes, 30 pedidos de amizade e 10 códigos de indicação. Vale para todas as versões de `create_group` e `create_group_with_party`. Uma chamada que atravessa outra função conta uma vez. Código de indicação inválido também conta. Quem passa do limite vê a frase em português pedindo para tentar mais tarde.
+- **Motivo:** a revisão de lançamento não achou teto nesses pedidos.
+- **Onde está no código:** `supabase/migrations/20261228130300_player_action_rate_limits.sql`.
+- **Como trocar depois:** aplicar a migration no remoto. Não aplicar neste PR.
+
 ## Filtros de entrada do grupo
 - **Data:** 2026-12-27
 - **Decisão:** o organizador pode limitar quem entra por faixa de idade (nunca abaixo de 18), gênero, experiência com escape room, idioma e preferência de jogo. Sem filtro, o grupo continua aberto, inclusive os grupos que já existiam. A idade sai de `profiles.birth_date`. Gênero e preferências são opcionais e só a própria conta lê. A trava é o insert em `group_members` e `waitlist`, antes de qualquer cobrança. Quem procura grupo filtra a lista pelos mesmos critérios e pode limpar. `bot_readonly` não lê as colunas novas do perfil.
