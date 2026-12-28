@@ -1,5 +1,13 @@
 # Decisões provisórias
 
+## Sessão no Keystore e no Keychain
+- **Data:** 2026-12-28
+- **Decisão:** no Android e no iOS a sessão do Supabase e o verificador PKCE ficam no armazenamento seguro (`flutter_secure_storage`: Keystore e Keychain `first_unlock_this_device`, sem sincronizar). Na primeira abertura a sessão que estava em SharedPreferences/UserDefaults migra uma vez e some do armazenamento antigo, sem deslogar. A web continua no `localStorage` padrão. O manifesto de release desliga backup (`allowBackup=false`) e aponta `fullBackupContent` e `dataExtractionRules` que excluem os dados do app.
+- **Motivo:** SharedPreferences e UserDefaults entram no backup do aparelho; o refresh token não pode viajar com esse backup.
+- **Onde está no código:** `lib/core/supabase/secure_session_storage.dart`, `lib/core/supabase/scape_backend.dart`, `android/app/src/main/AndroidManifest.xml`.
+- **Como trocar depois:** publicar o app nativo. Sem migration e sem mudança no projeto remoto.
+- **Correção 2026-12-28:** o CI conferia o backup com `flutter build apk --release`. No GitHub Actions isso exige a keystore de release, e o job não recebe esse segredo. O passo agora gera só o manifesto mesclado com `flutter build apk --config-only` e `processReleaseMainManifest`, e continua rodando `tool/check_android_release_backup.sh`. `processReleaseMainManifest` depende de `preReleaseBuild`, e a trava atual do Gradle trata qualquer task terminada em `Release` como assemble. Por isso só esse comando do manifesto roda sem `CI` e `GITHUB_ACTIONS`. `assembleRelease` e `bundleRelease` continuam exigindo a keystore no CI. Nenhum segredo novo entra no job.
+
 ## Versão mínima obrigatória no Android e no iOS
 - **Data:** 2026-12-28
 - **Decisão:** a tabela pública `app_min_versions` guarda o mínimo de Android e de iOS. O app nativo real lê essa linha depois do Supabase iniciar. Abaixo do mínimo aparece a tela “Atualize o app” com o link da loja. Igual ou acima segue. A semente é `1.0.0`, então a versão atual `1.0.0+1` não é bloqueada. A web não entra na trava.

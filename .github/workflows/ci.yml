@@ -41,6 +41,9 @@ jobs:
       - name: Check Sentry source map upload script
         run: bash tool/test_sentry_sourcemaps.sh
 
+      - name: Check release backup CI step
+        run: bash tool/test_android_release_backup_ci.sh
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -56,6 +59,24 @@ jobs:
 
       - name: Test
         run: flutter test
+
+      - name: Check release backup is off
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$SDK" ]; then
+            echo "::error::Android SDK ausente para conferir o manifesto de release."
+            exit 1
+          fi
+          # Só o manifesto mesclado. assembleRelease no CI exige keystore
+          # e este job não recebe segredo de assinatura.
+          # processReleaseMainManifest puxa preReleaseBuild, e o Gradle
+          # trata qualquer task *Release como assemble. Sem CI neste
+          # comando o manifesto sai; a trava da keystore continua no
+          # assembleRelease e no bundleRelease.
+          flutter build apk --config-only --dart-define=APP_MODE=real
+          (cd android && env -u CI -u GITHUB_ACTIONS ./gradlew :app:processReleaseMainManifest)
+          bash tool/check_android_release_backup.sh
 
       - name: Analyze domain package
         working-directory: packages/dominio
