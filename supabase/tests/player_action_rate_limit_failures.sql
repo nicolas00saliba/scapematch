@@ -198,63 +198,16 @@ begin
   ) then
     raise exception 'friend_request_status ficou executável';
   end if;
-  if not has_function_privilege(
+  if has_function_privilege(
     'authenticated',
     'public.request_friend_by_username(text)',
     'execute'
-  ) or not has_function_privilege(
+  ) or has_function_privilege(
     'authenticated',
     'public.request_friend_by_invite(text)',
     'execute'
   ) then
-    raise exception 'a função antiga de amizade deixou de ser executável';
-  end if;
-end $$;
-
--- Cliente antigo: a função de um argumento ainda cria um pedido válido.
-insert into auth.users (id, email, raw_user_meta_data)
-values
-  ('b3000000-0000-4000-8000-000000000004', 'legado-um@example.com',
-    '{"display_name":"Legado Um"}'),
-  ('b3000000-0000-4000-8000-000000000005', 'legado-dois@example.com',
-    '{"display_name":"Legado Dois"}')
-on conflict (id) do nothing;
-
-update public.profiles
-set username = 'legado_um'
-where id = 'b3000000-0000-4000-8000-000000000004';
-
-update public.profiles
-set username = 'legado_dois'
-where id = 'b3000000-0000-4000-8000-000000000005';
-
-begin;
-select set_config('request.jwt.claim.sub', 'b3000000-0000-4000-8000-000000000004', true);
-set local role authenticated;
-
-do $$
-declare
-  v_id uuid;
-begin
-  v_id := public.request_friend_by_username('legado_dois');
-  if v_id is null then
-    raise exception 'a função antiga não criou o pedido válido';
-  end if;
-end $$;
-
-reset role;
-commit;
-
-do $$
-begin
-  if not exists (
-    select 1
-    from public.friendships
-    where requester_id = 'b3000000-0000-4000-8000-000000000004'
-      and addressee_id = 'b3000000-0000-4000-8000-000000000005'
-      and status = 'pending'
-  ) then
-    raise exception 'o pedido válido da função antiga não ficou pendente';
+    raise exception 'a função antiga de amizade continua acessível';
   end if;
 end $$;
 
