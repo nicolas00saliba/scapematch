@@ -1,4 +1,5 @@
 import 'package:scapematch/core/imaging/avatar_url.dart';
+import 'package:scapematch/features/community/domain/safety_messages.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/social/data/social_repository.dart';
 import 'package:scapematch/features/social/domain/social_models.dart';
@@ -98,8 +99,12 @@ class SupabaseSocialRepository implements SocialRepository {
   Future<SocialResult> blockUser({
     required String actorId,
     required String otherUserId,
-  }) {
-    return _ok('block_user', {'p_other': otherUserId});
+  }) async {
+    final result = await _ok('block_user', {'p_other': otherUserId});
+    if (result is SocialFailure) {
+      return SocialFailure(blockFailureMessage(result.message));
+    }
+    return result;
   }
 
   @override
@@ -250,7 +255,9 @@ class SupabaseSocialRepository implements SocialRepository {
                 userId: '${row['member_id']}',
                 displayName: '${row['member_name'] ?? ''}',
                 username: '${row['member_username'] ?? ''}',
-                avatarUrl: trustedAvatarUrl('${row['member_avatar_url'] ?? ''}'),
+                avatarUrl: trustedAvatarUrl(
+                  '${row['member_avatar_url'] ?? ''}',
+                ),
                 status: _memberStatus(row['member_status']),
               ),
           ],
@@ -310,4 +317,3 @@ class SupabasePartyGateway {
     });
   }
 }
-

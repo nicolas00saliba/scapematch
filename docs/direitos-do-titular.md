@@ -33,6 +33,7 @@ Tudo abaixo continua ligado só ao id interno da conta, que depois da exclusão 
 | Presentes do passaporte (`passport_gift_claims`) | Comprovante de entrega da casa. |
 | Equipes (`crews`) | A equipe pertence também aos outros membros. Sai só o vínculo da conta excluída (`crew_members`). A equipe criada por ela continua com o nome que os outros membros já usam, ligada ao id sem nome. |
 | Denúncias de avaliação feitas pela conta (`review_reports`) | Integridade da moderação. Sem nome. |
+| Denúncias de jogador feitas pela conta, e as feitas contra ela (`user_reports`) | Moderação. O texto fica. `reporter_id` e `target_id` continuam só como id, sem nome, e-mail ou contato. A pessoa denunciada não lê a denúncia. A exclusão não apaga nem altera a denúncia. |
 
 O que muda de lugar: nome em grupos e fila de espera vira "Conta excluída", comentário de avaliação é esvaziado, e a nota fica (a média da sala não muda).
 

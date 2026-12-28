@@ -292,3 +292,6 @@ echo "user reports account deletion ok"
 # supabase/migrations/20261228130200_app_min_versions.sql
 run -f "$root/tests/app_min_versions.sql"
 echo "app min versions ok"
+# supabase/migrations/20261228140000_user_report_block_guards.sql
+run -f "$root/tests/user_report_block_guards.sql"
+echo "user report block guards ok"

@@ -30,10 +30,10 @@ class _DenunciasPageState extends ConsumerState<DenunciasPage> {
         _error = null;
         _loading = false;
       });
-    } on Object catch (error) {
+    } on Object {
       if (!mounted) return;
       setState(() {
-        _error = '$error';
+        _error = 'Não foi possível carregar as denúncias. Tente de novo.';
         _loading = false;
       });
     }

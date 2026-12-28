@@ -11,6 +11,7 @@ import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/community/domain/safety_messages.dart';
 import 'package:scapematch/features/social/domain/social_models.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
@@ -916,7 +917,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         return;
       }
       if (result is SocialFailure) {
-        _snack(GroupMessages.actionFailed);
+        _snack(blockFailureMessage(result.message));
         return;
       }
       ref.read(socialTickProvider.notifier).bump();
@@ -969,9 +970,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
               groupId: widget.groupId,
               reason: _reportLabel(reason),
             );
-      } on Object {
+      } on Object catch (error) {
         if (mounted) {
-          _snack(GroupMessages.actionFailed);
+          _snack(reportFailureMessage(error));
         }
         return;
       }
