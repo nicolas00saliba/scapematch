@@ -2,9 +2,9 @@
 
 ## Limites de grupo, equipe, amizade e indicação
 - **Data:** 2026-12-28
-- **Decisão:** o servidor limita, por conta e por hora, 10 criações de grupo, 10 equipes, 30 pedidos de amizade e 10 códigos de indicação. Vale para todas as versões de `create_group` e `create_group_with_party`. Uma chamada que atravessa outra função conta uma vez. Código de indicação inválido também conta. Pedido de amizade com username inexistente, convite inexistente ou pessoa bloqueada também conta: o erro continua o mesmo, e a tentativa é gravada numa conexão à parte porque o raise desfaz a transação. Quem passa do limite vê a frase em português pedindo para tentar mais tarde.
-- **Motivo:** a revisão de lançamento não achou teto nesses pedidos. A revisão seguinte pediu que a falha de amizade também conte, sem mudar o contrato das telas.
-- **Onde está no código:** `supabase/migrations/20261228130300_player_action_rate_limits.sql` e `supabase/migrations/20261228143000_friend_failed_attempt_persist.sql`.
+- **Decisão:** o servidor limita, por conta e por hora, 10 criações de grupo, 10 equipes, 30 pedidos de amizade e 10 códigos de indicação. Vale para todas as versões de `create_group` e `create_group_with_party`. Uma chamada que atravessa outra função conta uma vez. Código de indicação inválido também conta. O app atual pede o status de `request_friend_by_username` e `request_friend_by_invite`: username inexistente, convite inexistente e pessoa bloqueada devolvem o mesmo texto de antes e a tentativa fica na mesma transação. As funções antigas, sem o status, seguem para as versões já instaladas e mantêm o limite. Quem passa do limite vê a frase em português pedindo para tentar mais tarde.
+- **Motivo:** a revisão de lançamento não achou teto nesses pedidos. A revisão seguinte tirou o dblink, que não está garantido no Supabase hospedado.
+- **Onde está no código:** `supabase/migrations/20261228130300_player_action_rate_limits.sql` e `supabase/migrations/20261228162000_friend_request_status.sql`.
 - **Como trocar depois:** aplicar a migration no remoto. Não aplicar neste PR.
 
 ## Filtros de entrada do grupo

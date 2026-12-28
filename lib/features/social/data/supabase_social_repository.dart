@@ -53,7 +53,10 @@ class SupabaseSocialRepository implements SocialRepository {
     required String actorId,
     required String username,
   }) {
-    return _ok('request_friend_by_username', {'p_username': username});
+    return _friendStatus('request_friend_by_username', {
+      'p_username': username,
+      'p_return_status': true,
+    });
   }
 
   @override
@@ -61,7 +64,10 @@ class SupabaseSocialRepository implements SocialRepository {
     required String actorId,
     required String code,
   }) {
-    return _ok('request_friend_by_invite', {'p_code': code});
+    return _friendStatus('request_friend_by_invite', {
+      'p_code': code,
+      'p_return_status': true,
+    });
   }
 
   @override
@@ -181,6 +187,36 @@ class SupabaseSocialRepository implements SocialRepository {
       for (final row in raw)
         if (row is Map) Map<String, dynamic>.from(row),
     ];
+  }
+
+  Future<SocialResult> _friendStatus(
+    String function,
+    Map<String, dynamic> args,
+  ) async {
+    try {
+      final status = '${await _rpc(function, args)}';
+      return switch (status) {
+        'ok' => const SocialOk(),
+        'rate_limited' => const SocialFailure(
+          'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.',
+        ),
+        'user_not_found' => const SocialFailure('user not found'),
+        'invite_not_found' => const SocialFailure('invite not found'),
+        'invalid_username' => const SocialFailure('invalid username'),
+        'cannot_friend_self' => const SocialFailure('cannot friend self'),
+        'already_friends' => const SocialFailure('already friends'),
+        'already_requested' => const SocialFailure('already requested'),
+        _ => SocialFailure(status),
+      };
+    } catch (error) {
+      final text = '$error'.toLowerCase();
+      if (text.contains('limite de pedidos de amizade')) {
+        return const SocialFailure(
+          'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.',
+        );
+      }
+      return SocialFailure('$error');
+    }
   }
 
   Future<SocialResult> _ok(String function, Map<String, dynamic> args) async {

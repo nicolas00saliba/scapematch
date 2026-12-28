@@ -1,5 +1,6 @@
 -- Tentativa inválida de amizade e de indicação da casa também conta.
--- supabase/migrations/20261228143000_friend_failed_attempt_persist.sql
+-- O app atual pede o status, então a falha não desfaz a tentativa.
+-- supabase/migrations/20261228162000_friend_request_status.sql
 
 \set ON_ERROR_STOP on
 
@@ -58,61 +59,35 @@ set local role authenticated;
 
 do $$
 declare
-  v_msg text;
+  v_status text;
   n integer;
 begin
-  begin
-    perform public.request_friend_by_username('naoexiste_zz');
-    raise exception 'username inexistente passou';
-  exception
-    when sqlstate 'P0002' then
-      get stacked diagnostics v_msg = message_text;
-      if v_msg <> 'user not found' then
-        raise exception 'username inexistente mudou a mensagem: %', v_msg;
-      end if;
-  end;
+  v_status := public.request_friend_by_username('naoexiste_zz', true);
+  if v_status <> 'user_not_found' then
+    raise exception 'username inexistente devolveu %', v_status;
+  end if;
 
-  begin
-    perform public.request_friend_by_username('falha_dois');
-    raise exception 'usuário bloqueado passou';
-  exception
-    when sqlstate 'P0002' then
-      get stacked diagnostics v_msg = message_text;
-      if v_msg <> 'user not found' then
-        raise exception 'bloqueio mudou a mensagem: %', v_msg;
-      end if;
-  end;
+  v_status := public.request_friend_by_username('falha_dois', true);
+  if v_status <> 'user_not_found' then
+    raise exception 'usuário bloqueado devolveu %', v_status;
+  end if;
 
-  begin
-    perform public.request_friend_by_invite('conviteinexistente');
-    raise exception 'convite inexistente passou';
-  exception
-    when sqlstate 'P0002' then
-      get stacked diagnostics v_msg = message_text;
-      if v_msg <> 'invite not found' then
-        raise exception 'convite inexistente mudou a mensagem: %', v_msg;
-      end if;
-  end;
+  v_status := public.request_friend_by_invite('conviteinexistente', true);
+  if v_status <> 'invite_not_found' then
+    raise exception 'convite inexistente devolveu %', v_status;
+  end if;
 
   for n in 1..27 loop
-    begin
-      perform public.request_friend_by_username('naoexiste_zz');
-    exception
-      when sqlstate 'P0002' then
-        null;
-    end;
+    v_status := public.request_friend_by_username('naoexiste_zz', true);
+    if v_status <> 'user_not_found' then
+      raise exception 'falha repetida devolveu %', v_status;
+    end if;
   end loop;
 
-  begin
-    perform public.request_friend_by_invite('outroinexistente');
-    raise exception 'a 31ª tentativa inválida passou do limite';
-  exception
-    when sqlstate 'P0001' then
-      get stacked diagnostics v_msg = message_text;
-      if v_msg <> 'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.' then
-        raise exception 'limite depois de falha mudou a mensagem: %', v_msg;
-      end if;
-  end;
+  v_status := public.request_friend_by_invite('outroinexistente', true);
+  if v_status <> 'rate_limited' then
+    raise exception 'a 31ª tentativa inválida devolveu %', v_status;
+  end if;
 end $$;
 
 reset role;
@@ -129,6 +104,12 @@ begin
   if v_count <> 30 then
     raise exception 'falha de amizade contou %, esperado 30', v_count;
   end if;
+  if exists (select 1 from pg_extension where extname = 'dblink') then
+    raise exception 'dblink continua instalado';
+  end if;
+  if to_regprocedure('private.persist_friend_attempt(uuid)') is not null then
+    raise exception 'persist_friend_attempt continua no banco';
+  end if;
 end $$;
 
 update public.player_action_attempts
@@ -142,18 +123,12 @@ set local role authenticated;
 
 do $$
 declare
-  v_msg text;
+  v_status text;
 begin
-  begin
-    perform public.request_friend_by_username('naoexiste_zz');
-    raise exception 'depois da janela o username inexistente passou';
-  exception
-    when sqlstate 'P0002' then
-      get stacked diagnostics v_msg = message_text;
-      if v_msg <> 'user not found' then
-        raise exception 'depois da janela a mensagem mudou: %', v_msg;
-      end if;
-  end;
+  v_status := public.request_friend_by_username('naoexiste_zz', true);
+  if v_status <> 'user_not_found' then
+    raise exception 'depois da janela o username inexistente devolveu %', v_status;
+  end if;
 end $$;
 
 reset role;
@@ -212,10 +187,16 @@ begin
   if has_table_privilege('bot_readonly', 'public.player_action_attempts', 'select') then
     raise exception 'bot_readonly lê as tentativas';
   end if;
-  if has_function_privilege('authenticated', 'private.persist_friend_attempt(uuid)', 'execute')
-    or has_function_privilege('bot_readonly', 'private.persist_friend_attempt(uuid)', 'execute')
-  then
-    raise exception 'persist_friend_attempt ficou executável';
+  if has_function_privilege(
+    'authenticated',
+    'private.friend_request_status(text)',
+    'execute'
+  ) or has_function_privilege(
+    'bot_readonly',
+    'private.friend_request_status(text)',
+    'execute'
+  ) then
+    raise exception 'friend_request_status ficou executável';
   end if;
 end $$;
 
