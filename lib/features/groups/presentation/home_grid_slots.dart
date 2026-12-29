@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/sharing/site_links.dart';
+import 'package:scapematch/core/ui/min_tap_target.dart';
 import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
@@ -263,21 +264,23 @@ class HomeGridSlotCard extends StatelessWidget {
                             widthFactor: 1,
                             height: 4,
                           ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              onPressed: () => _open(context),
-                              style: TextButton.styleFrom(
-                                foregroundColor: scheme.secondary,
-                                visualDensity: VisualDensity.compact,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                minimumSize: const Size(40, 32),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
+                          OverflowHitBox(
+                            child: MinTapTarget(
+                              child: TextButton(
+                                onPressed: () => _open(context),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: scheme.secondary,
+                                  visualDensity: VisualDensity.compact,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  minimumSize: const Size(40, 32),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
                                 ),
+                                child: Text(_actionLabel(kind)),
                               ),
-                              child: Text(_actionLabel(kind)),
                             ),
                           ),
                         ],

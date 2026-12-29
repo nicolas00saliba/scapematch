@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/min_tap_target.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
@@ -183,26 +184,27 @@ class GroupCard extends StatelessWidget {
                             ),
                           ],
                           if (onInvite != null)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton(
-                                key: AppKeys.inviteOnCard(group.id),
-                                onPressed: onInvite,
-                                style: TextButton.styleFrom(
-                                  foregroundColor: scheme.secondary,
-                                  visualDensity: VisualDensity.compact,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  minimumSize: dense
-                                      ? const Size(48, 24)
-                                      : null,
-                                  padding: dense
-                                      ? const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                        )
-                                      : null,
+                            OverflowHitBox(
+                              child: MinTapTarget(
+                                child: TextButton(
+                                  key: AppKeys.inviteOnCard(group.id),
+                                  onPressed: onInvite,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: scheme.secondary,
+                                    visualDensity: VisualDensity.compact,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    minimumSize: dense
+                                        ? const Size(48, 24)
+                                        : null,
+                                    padding: dense
+                                        ? const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          )
+                                        : null,
+                                  ),
+                                  child: const Text('Convidar'),
                                 ),
-                                child: const Text('Convidar'),
                               ),
                             ),
                         ],
@@ -392,12 +394,18 @@ class _OneSeatBanner extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                OneSeatCall.badge,
-                key: Key('one-seat-badge-${group.id}'),
-                style: theme.textTheme.labelLarge?.copyWith(
+              DecoratedBox(
+                decoration: BoxDecoration(
                   color: const Color(0xFFF08A4B),
-                  fontWeight: FontWeight.w800,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  OneSeatCall.badge,
+                  key: Key('one-seat-badge-${group.id}'),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: const Color(0xFF161513),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
@@ -411,20 +419,22 @@ class _OneSeatBanner extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              FilledButton(
-                key: Key('one-seat-join-${group.id}'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFF08A4B),
-                  foregroundColor: const Color(0xFF161513),
-                  minimumSize: const Size.fromHeight(44),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  textStyle: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+              MinTapTarget(
+                child: FilledButton(
+                  key: Key('one-seat-join-${group.id}'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFF08A4B),
+                    foregroundColor: const Color(0xFF161513),
+                    minimumSize: const Size.fromHeight(44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    textStyle: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
+                  onPressed: onPressed,
+                  child: const Text(OneSeatCall.button),
                 ),
-                onPressed: onPressed,
-                child: const Text(OneSeatCall.button),
               ),
             ],
           ),

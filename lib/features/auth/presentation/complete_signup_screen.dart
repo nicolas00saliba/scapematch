@@ -9,6 +9,7 @@ import 'package:scapematch/core/network/transient_retry.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
+import 'package:scapematch/core/ui/min_tap_target.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
 import 'package:scapematch/features/cities/domain/city.dart';
@@ -318,21 +319,26 @@ class _CompleteSignupScreenState extends ConsumerState<CompleteSignupScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Checkbox(
-                  key: AppKeys.signupTerms,
-                  value: _accepted,
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onChanged: _busy
-                      ? null
-                      : (value) => setState(() => _accepted = value ?? false),
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: _termsSentence(context)),
-              ],
+            OverflowHitBox(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MinTapTarget(
+                    child: Checkbox(
+                      key: AppKeys.signupTerms,
+                      value: _accepted,
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onChanged: _busy
+                          ? null
+                          : (value) =>
+                                setState(() => _accepted = value ?? false),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: _termsSentence(context)),
+                ],
+              ),
             ),
             if (_error != null) ...[const SizedBox(height: 12), Text(_error!)],
             const SizedBox(height: 16),
