@@ -53,8 +53,11 @@ enum JoinFailureReason {
   /// O perfil ainda não tem data de nascimento.
   birthDateRequired,
 
-  /// A data informada no perfil é de menor de 18 anos.
+  /// A data informada no perfil é de menor de 13 anos.
   under18,
+
+  /// Conta de 13 a 17 anos sem responsável legal.
+  guardianRequired,
 
   /// Alguém da turma ainda não tem data de nascimento.
   companionBirthDateRequired,
@@ -108,8 +111,11 @@ enum CreateGroupFailureReason {
   /// O perfil ainda não tem data de nascimento.
   birthDateRequired,
 
-  /// A data informada no perfil é de menor de 18 anos.
+  /// A data informada no perfil é de menor de 13 anos.
   under18,
+
+  /// Conta de 13 a 17 anos sem responsável legal.
+  guardianRequired,
 
   /// Alguém da turma ainda não tem data de nascimento.
   companionBirthDateRequired,

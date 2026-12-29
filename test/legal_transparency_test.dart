@@ -17,8 +17,9 @@ void main() {
     for (final provider in ['PagBank', 'Supabase', 'Cloudflare', 'Sentry']) {
       expect(privacy, contains(provider), reason: provider);
     }
-    expect(privacy, contains('maiores de 18 anos'));
-    expect(privacy, contains('mostra menos de 18 anos'));
+    expect(privacy, contains('a partir de 13 anos'));
+    expect(privacy, contains('mostra menos de 13 anos'));
+    expect(privacy, contains('responsável legal'));
     expect(privacy, contains('não conferimos documento'));
     expect(privacy, isNot(contains('nem dados de cartão')));
   });

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/features/auth/domain/guardian_consent.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/features/auth/presentation/guardian_fields.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
-import 'package:scapematch/features/legal/legal_documents.dart';
 import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 
@@ -35,7 +36,8 @@ Future<bool> ensureAdultBirthDate(BuildContext context, WidgetRef ref) async {
   if (!scapeUsesLiveBackend) return true;
   final user = ref.read(authSessionProvider);
   if (user == null) return true;
-  if (user.birthDate != null) return true;
+  final now = ref.read(clockProvider).now();
+  if (user.birthDate != null && !user.missingGuardian(now)) return true;
   final saved = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -56,14 +58,30 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
   final _day = TextEditingController();
   final _month = TextEditingController();
   final _year = TextEditingController();
+  final _guardianName = TextEditingController();
+  final _guardianContact = TextEditingController();
+  var _guardianConfirmed = false;
   String? _error;
   var _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final birth = ref.read(authSessionProvider)?.birthDate;
+    if (birth != null) {
+      _day.text = '${birth.day}';
+      _month.text = '${birth.month}';
+      _year.text = '${birth.year}';
+    }
+  }
 
   @override
   void dispose() {
     _day.dispose();
     _month.dispose();
     _year.dispose();
+    _guardianName.dispose();
+    _guardianContact.dispose();
     super.dispose();
   }
 
@@ -84,15 +102,34 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
     return date;
   }
 
+  bool _needsGuardian() {
+    final birth = _birthDate();
+    if (birth == null) return false;
+    return GroupRules.needsGuardian(
+      birthDate: birth,
+      now: ref.read(clockProvider).now(),
+    );
+  }
+
   Future<void> _confirm() async {
-    final date = _birthDate();
+    final existing = ref.read(authSessionProvider)?.birthDate;
+    final date = existing ?? _birthDate();
     if (date == null) {
       setState(() => _error = 'Informe uma data de nascimento válida.');
       return;
     }
     final now = ref.read(clockProvider).now();
-    if (!GroupRules.isAdult(birthDate: date, now: now)) {
-      setState(() => _error = LegalDocuments.under18);
+    final ageError = accountAgeError(
+      birthDate: date,
+      now: now,
+      guardian: GuardianConsent(
+        name: _guardianName.text,
+        contact: _guardianContact.text,
+        confirmed: _guardianConfirmed,
+      ),
+    );
+    if (ageError != null) {
+      setState(() => _error = ageError);
       return;
     }
     final locked = await showDialog<bool>(
@@ -137,7 +174,12 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
     });
     final error = await ref
         .read(authSessionProvider.notifier)
-        .saveBirthDate(birthDate: date);
+        .saveBirthDate(
+          birthDate: date,
+          guardianName: _guardianName.text,
+          guardianContact: _guardianContact.text,
+          guardianConfirmed: _guardianConfirmed,
+        );
     if (!mounted) return;
     if (error != null) {
       setState(() {
@@ -153,7 +195,8 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Data de nascimento'),
-      content: Column(
+      content: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -193,6 +236,7 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
                   controller: _year,
                   enabled: !_busy,
                   keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Ano',
                     border: OutlineInputBorder(),
@@ -201,6 +245,14 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
               ),
             ],
           ),
+          if (_needsGuardian())
+            GuardianFields(
+              name: _guardianName,
+              contact: _guardianContact,
+              confirmed: _guardianConfirmed,
+              enabled: !_busy,
+              onConfirmed: (value) => setState(() => _guardianConfirmed = value),
+            ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -209,6 +261,7 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
             ),
           ],
         ],
+        ),
       ),
       actions: [
         TextButton(

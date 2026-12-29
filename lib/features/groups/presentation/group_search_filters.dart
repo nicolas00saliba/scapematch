@@ -285,7 +285,7 @@ class _GroupSearchFilterPanelState
                     textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
                       labelText: 'Idade para achar grupo',
-                      hintText: '18 a 99',
+                      hintText: '13 a 99',
                       errorText: _ageError,
                     ),
                     onChanged: (_) {

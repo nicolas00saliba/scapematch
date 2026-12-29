@@ -28,7 +28,7 @@ class EntryFiltersFields extends StatelessWidget {
       ),
       subtitle: Text(
         rules.isOpen
-            ? 'Aberto a qualquer pessoa maior de 18 anos'
+            ? 'Aberto a qualquer pessoa a partir de 13 anos'
             : rules.summary,
       ),
       children: [
@@ -37,7 +37,7 @@ class EntryFiltersFields extends StatelessWidget {
           children: [
             const SizedBox(height: 4),
             Text(
-              'Opcional. Sem filtro, qualquer pessoa maior de 18 anos pode entrar. A idade sai da data de nascimento e não aparece para o grupo.',
+              'Opcional. Sem filtro, qualquer pessoa a partir de 13 anos pode entrar. A idade sai da data de nascimento e não aparece para o grupo.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 height: 1.35,
