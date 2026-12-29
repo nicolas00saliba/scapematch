@@ -263,6 +263,7 @@ class SupabaseCatalogRepository implements CatalogRepository {
           photoAssets: splitRoomPhotoSources(
             photoUrls[row['id'] as String] ?? const <String>[],
           ).photoAssets,
+          photoPaths: photoUrls[row['id'] as String] ?? const <String>[],
           verticalImageUrl: resolvedVerticalArt(
             textOf(row['vertical_image_path']),
             verticalResolved,
@@ -395,6 +396,7 @@ EscapeRoom roomFromRow(
   Map<String, dynamic> row, {
   List<String> photoUrls = const [],
   List<String> photoAssets = const [],
+  List<String> photoPaths = const [],
   String verticalImageUrl = '',
 }) {
   return EscapeRoom(
@@ -420,6 +422,7 @@ EscapeRoom roomFromRow(
     featuredRank: optionalRank(row['featured_rank']),
     photoUrls: photoUrls,
     photoAssets: photoAssets,
+    photoPaths: photoPaths,
     verticalImagePath: textOf(row['vertical_image_path']),
     verticalImageUrl: verticalImageUrl,
   );

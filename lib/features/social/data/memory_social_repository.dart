@@ -595,7 +595,21 @@ class MemorySocialRepository implements SocialRepository {
     required String displayName,
     String? username,
   }) {
-    if (_profiles.containsKey(id)) {
+    final existing = _profiles[id];
+    if (existing != null) {
+      final chosen = SocialRules.normalizeUsername(username ?? '');
+      if (chosen != null && chosen != existing.username) {
+        _byUsername.remove(existing.username);
+        _remember(
+          PublicProfile(
+            id: existing.id,
+            displayName: displayName.trim().isEmpty
+                ? existing.displayName
+                : displayName.trim(),
+            username: chosen,
+          ),
+        );
+      }
       return;
     }
     final base =

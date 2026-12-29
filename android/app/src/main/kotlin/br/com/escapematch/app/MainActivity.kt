@@ -1,4 +1,4 @@
-package dev.scapematch.scapematch
+package br.com.escapematch.app
 
 import io.flutter.embedding.android.FlutterActivity
 

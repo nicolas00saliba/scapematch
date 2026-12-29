@@ -17,6 +17,7 @@ import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/groups/presentation/create_group_view_model.dart';
+import 'package:scapematch/features/groups/presentation/entry_filters_fields.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/features/social/domain/social_models.dart';
@@ -157,6 +158,18 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
               height: 1.35,
             ),
           ),
+          if (state.room != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              GroupMessages.cancelWindowLabel(
+                GroupMessages.cancelHours(state.room!.cancelWindow),
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.35,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Text(
             'Mínimo para confirmar',
@@ -278,6 +291,13 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
               ),
             ),
           ],
+          const SizedBox(height: 16),
+          EntryFiltersFields(
+            rules: state.entryRules,
+            onChanged: (rules) => ref
+                .read(createGroupViewModelProvider.notifier)
+                .setEntryRules(rules),
+          ),
         ],
       ),
       bottomBar: FilledButton(

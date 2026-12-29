@@ -292,12 +292,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   : 'O cadastro só segue com o aceite. A versão do texto e a data ficam registradas.',
             ),
             const SizedBox(height: 16),
-            GoogleSignInButton(
-              key: AppKeys.googleSignIn,
-              busy: _busy,
-              onPressed: _google,
-            ),
-            const GoogleOrDivider(),
+            if (googleSignInVisible) ...[
+              GoogleSignInButton(
+                key: AppKeys.googleSignIn,
+                busy: _busy,
+                onPressed: _google,
+              ),
+              const GoogleOrDivider(),
+            ],
             TextField(
               key: AppKeys.signupName,
               controller: _name,

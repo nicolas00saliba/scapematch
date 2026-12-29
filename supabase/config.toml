@@ -120,6 +120,12 @@ client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 skip_nonce_check = false
 
+# Redirect do login nativo. O CLI local lê esta lista. O projeto remoto
+# eujlhicairvksvmssruz não muda com este arquivo: antes de lançar, incluir
+# br.com.escapematch.app://login-callback em Authentication > URL Configuration.
+[auth]
+additional_redirect_urls = ["br.com.escapematch.app://login-callback"]
+
 # O jogador chama com o próprio JWT. A função anonimiza a conta pela RPC e
 # só então tira o login do Auth com a chave de serviço do projeto.
 [functions.delete-account]

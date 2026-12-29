@@ -25,6 +25,7 @@ class EscapeRoom {
     this.pictures = const [],
     this.photoAssets = const [],
     this.photoUrls = const [],
+    this.photoPaths = const [],
     this.verticalImagePath = '',
     this.verticalImageUrl = '',
     this.pricePublished = true,
@@ -76,6 +77,10 @@ class EscapeRoom {
   /// privado). A primeira é a capa. Vazio, ou URL que não carrega, cai no tema.
   final List<String> photoUrls;
 
+  /// Fotos na ordem de `sort_order`, misturando `assets/` e URL assinada.
+  /// Vazio: a tela segue [photoUrls] e, sem elas, [photoAssets].
+  final List<String> photoPaths;
+
   /// Caminho da arte vertical 9:16. `assets/...` ou objeto do bucket
   /// `room-photos`. Vazio: o card do grupo usa a foto padrão.
   final String verticalImagePath;
@@ -114,6 +119,7 @@ class EscapeRoom {
     int? accent,
     List<RoomPicture>? pictures,
     List<String>? photoUrls,
+    List<String>? photoPaths,
     String? verticalImagePath,
     String? verticalImageUrl,
   }) {
@@ -134,6 +140,7 @@ class EscapeRoom {
       pictures: pictures ?? this.pictures,
       photoAssets: photoAssets,
       photoUrls: photoUrls ?? this.photoUrls,
+      photoPaths: photoPaths ?? this.photoPaths,
       verticalImagePath: verticalImagePath ?? this.verticalImagePath,
       verticalImageUrl: verticalImageUrl ?? this.verticalImageUrl,
       pricePublished: pricePublished,
@@ -162,6 +169,7 @@ class EscapeRoom {
       pictures: pictures,
       photoAssets: photoAssets,
       photoUrls: photoUrls,
+      photoPaths: photoPaths,
       verticalImagePath: verticalImagePath,
       verticalImageUrl: verticalImageUrl,
       pricePublished: pricePublished,
@@ -180,6 +188,5 @@ class RoomRating {
   final double average;
   final int count;
 
-  String get averageLabel =>
-      average.toStringAsFixed(1).replaceAll('.', ',');
+  String get averageLabel => average.toStringAsFixed(1).replaceAll('.', ',');
 }

@@ -237,7 +237,7 @@ void main() {
       findsOneWidget,
     );
     final hero = tester.getSize(find.byKey(AppKeys.roomHero));
-    expect(hero.width / hero.height, closeTo(16 / 9, 0.08));
+    expect(hero.width / hero.height, closeTo(9 / 16, 0.08));
     expect(hero.width, lessThan(900));
   });
 }
@@ -319,8 +319,9 @@ class _CountingNews extends FakeNewsRepository {
   Future<List<NewsItem>> list({
     required String? cityId,
     NewsCategory? category,
+    DateTime? now,
   }) async {
     calls++;
-    return super.list(cityId: cityId, category: category);
+    return super.list(cityId: cityId, category: category, now: now);
   }
 }

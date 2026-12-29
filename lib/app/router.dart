@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/app/app_shell.dart';
@@ -48,8 +49,17 @@ final routerProvider = Provider<GoRouter>((ref) {
   // push de sala, grupo e Achar grupo grava a URL de verdade. Sem isto a
   // barra fica em `/` e um clique em Meus grupos recarrega o site na Home.
   GoRouter.optionURLReflectsImperativeAPIs = true;
+  final sessionRefresh = ValueNotifier<int>(0);
+  ref.listen(authSessionProvider, (previous, next) {
+    if (previous?.id != next?.id ||
+        previous?.googleProfilePending != next?.googleProfilePending) {
+      sessionRefresh.value++;
+    }
+  });
+  ref.onDispose(sessionRefresh.dispose);
   final router = GoRouter(
     initialLocation: '/',
+    refreshListenable: sessionRefresh,
     redirect: (context, state) {
       final path = state.uri.path;
       final session = ref.read(authSessionProvider);

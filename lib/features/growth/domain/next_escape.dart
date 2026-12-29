@@ -1,4 +1,5 @@
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/scape_points/domain/passport_book.dart';
@@ -77,8 +78,8 @@ List<NextEscapeRoom> nextEscapeRooms({
         name: room.name,
         houseName: listing.houseName,
         priceCents: room.priceCents,
-        coverAsset: room.photoAssets.isEmpty ? '' : room.photoAssets.first,
-        coverUrl: room.photoUrls.isEmpty ? '' : room.photoUrls.first,
+        coverAsset: roomLandscapeAsset(roomCoverAsset(room)),
+        coverUrl: roomCoverUrl(room),
       ),
     );
     if (picks.length == cap) break;

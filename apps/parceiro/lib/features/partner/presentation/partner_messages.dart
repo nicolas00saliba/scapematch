@@ -74,6 +74,7 @@ abstract final class PartnerMessages {
   static const rewards = 'Recompensas';
   static const rooms = 'Salas';
   static const house = 'Casa';
+  static const news = 'Novidades';
   static const venueCoverTitle = 'Capa da casa';
   static const venueCoverBody =
       'A capa aparece no perfil da casa no EscapeMatch. Use uma imagem horizontal 16:9, com pelo menos 960×540 pixels.';

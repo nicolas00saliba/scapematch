@@ -3,6 +3,7 @@ import 'package:scapematch/features/groups/domain/attendance.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group_phase.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 
 /// Everything a group screen needs to draw one card or one detail page.
@@ -44,9 +45,11 @@ class Group {
     this.coverAsset = '',
     this.photoAssets = const [],
     this.photoUrls = const [],
+    this.photoPaths = const [],
     this.verticalImagePath = '',
     this.verticalImageUrl = '',
     this.houseAcceptsPayment = true,
+    this.entryRules = GroupEntryRules.open,
   });
 
   final String id;
@@ -123,9 +126,17 @@ class Group {
   /// A primeira é a capa. Vazio usa [coverAsset].
   final List<String> photoUrls;
 
+  /// Fotos na ordem de `sort_order`, misturando `assets/` e URL assinada.
+  /// Vazio: a capa e a faixa seguem o comportamento antigo.
+  final List<String> photoPaths;
+
   /// Capa que a casa subiu. Vazio quando a sala não tem foto dela.
   /// Caminho `assets/` em [photoUrls] não entra: isso é arquivo local.
   String get coverUrl {
+    if (photoPaths.isNotEmpty) {
+      final first = photoPaths.first;
+      return first.startsWith('https://') ? first : '';
+    }
     for (final url in photoUrls) {
       if (url.startsWith('https://')) return url;
     }
@@ -140,6 +151,9 @@ class Group {
 
   /// Falso enquanto a casa não tem conta PagBank.
   final bool houseAcceptsPayment;
+
+  /// Quem pode entrar. Aberto quando o organizador não definiu filtro.
+  final GroupEntryRules entryRules;
 
   int get openSeats =>
       GroupRules.openSeats(filledSpots: filledSpots, totalSpots: totalSpots);
@@ -278,9 +292,11 @@ class Group {
     String? coverAsset,
     List<String>? photoAssets,
     List<String>? photoUrls,
+    List<String>? photoPaths,
     String? verticalImagePath,
     String? verticalImageUrl,
     bool? houseAcceptsPayment,
+    GroupEntryRules? entryRules,
   }) {
     return Group(
       id: id,
@@ -321,9 +337,11 @@ class Group {
       coverAsset: coverAsset ?? this.coverAsset,
       photoAssets: photoAssets ?? this.photoAssets,
       photoUrls: photoUrls ?? this.photoUrls,
+      photoPaths: photoPaths ?? this.photoPaths,
       verticalImagePath: verticalImagePath ?? this.verticalImagePath,
       verticalImageUrl: verticalImageUrl ?? this.verticalImageUrl,
       houseAcceptsPayment: houseAcceptsPayment ?? this.houseAcceptsPayment,
+      entryRules: entryRules ?? this.entryRules,
     );
   }
 }

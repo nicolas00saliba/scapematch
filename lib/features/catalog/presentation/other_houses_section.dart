@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
+import 'package:scapematch/core/ui/arrow_carousel.dart';
 import 'package:scapematch/core/ui/compact_cards.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/features/catalog/domain/catalog_search.dart';
@@ -47,16 +50,109 @@ class OtherHousesSection extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            CompactCardGrid(
-              children: [
-                for (final house in visible) UnclaimedHouseCard(house: house),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // Um cartão só não estica até a faixa inteira no site.
+                final stripWidth = visible.length == 1
+                    ? math.min(compactCardWidth, constraints.maxWidth)
+                    : constraints.maxWidth;
+                final layout = CarouselLayout.fit(
+                  viewport: stripWidth,
+                  itemCount: visible.length,
+                  preferredItemWidth: carouselPreferredItemWidth,
+                );
+                final height = visible
+                    .map(
+                      (house) => unclaimedHouseCardHeight(
+                        context,
+                        house,
+                        width: layout.itemWidth,
+                      ),
+                    )
+                    .reduce(math.max)
+                    .ceilToDouble();
+                return Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: stripWidth,
+                    child: ArrowCarousel(
+                      id: 'other-houses',
+                      height: height,
+                      itemCount: visible.length,
+                      preferredItemWidth: carouselPreferredItemWidth,
+                      itemBuilder: (context, index) {
+                        return UnclaimedHouseCard(house: visible[index]);
+                      },
+                    ),
+                  ),
+                );
+              },
             ),
           ],
         );
       },
     );
   }
+}
+
+/// Altura do cartão para o carrossel acompanhar o texto e o textScale.
+double unclaimedHouseCardHeight(
+  BuildContext context,
+  UnclaimedHouse house, {
+  required double width,
+}) {
+  final theme = Theme.of(context);
+  final scaler = MediaQuery.textScalerOf(context);
+  final contentWidth = math.max(40.0, width - 24);
+  final title = _lineHeight(
+    house.name,
+    theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+    scaler,
+    contentWidth,
+    2,
+  );
+  final place = house.cityName.trim();
+  final placeHeight = place.isEmpty
+      ? 0.0
+      : 4 +
+            math.max(
+              housePlaceLogoSize,
+              _lineHeight(
+                place,
+                housePlaceCityStyle(theme),
+                scaler,
+                contentWidth - housePlaceLogoSize - 4,
+                1,
+              ),
+            );
+  final notice =
+      4 +
+      _lineHeight(
+        aindaNaoEstaLabel,
+        theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+        scaler,
+        contentWidth,
+        2,
+      );
+  // Dois pixels cobrem o arredondamento da linha e a borda do cartão.
+  return (64 + 10 + title + placeHeight + notice + 12 + 2).ceilToDouble();
+}
+
+double _lineHeight(
+  String sample,
+  TextStyle? style,
+  TextScaler scaler,
+  double maxWidth,
+  int maxLines,
+) {
+  final painter = TextPainter(
+    text: TextSpan(text: sample, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: maxLines,
+    ellipsis: '…',
+  )..layout(maxWidth: maxWidth);
+  return painter.height;
 }
 
 class UnclaimedHouseCard extends StatelessWidget {

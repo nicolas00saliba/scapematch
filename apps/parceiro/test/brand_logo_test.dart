@@ -20,19 +20,23 @@ void main() {
     );
 
     final loaded = await ScapePinLoader(ScapeLogo.markAsset).readSvg();
-    final shared = await rootBundle.load(
-      ScapePinLoader.packagedKey(ScapeLogo.markAsset),
+    final local = await rootBundle.load(ScapeLogo.markAsset);
+    expect(Uint8List.sublistView(loaded), Uint8List.sublistView(local));
+    expect(
+      String.fromCharCodes(Uint8List.sublistView(loaded)),
+      contains('M100 250 L28 154'),
     );
-    expect(Uint8List.sublistView(loaded), Uint8List.sublistView(shared));
 
     final loadedOnDark = await ScapePinLoader(ScapeLogo.markOnDarkAsset)
         .readSvg();
-    final sharedOnDark = await rootBundle.load(
-      ScapePinLoader.packagedKey(ScapeLogo.markOnDarkAsset),
-    );
+    final localOnDark = await rootBundle.load(ScapeLogo.markOnDarkAsset);
     expect(
       Uint8List.sublistView(loadedOnDark),
-      Uint8List.sublistView(sharedOnDark),
+      Uint8List.sublistView(localOnDark),
+    );
+    expect(
+      String.fromCharCodes(Uint8List.sublistView(loadedOnDark)),
+      contains('#F4F1EA'),
     );
   });
 }

@@ -1,4 +1,5 @@
 import 'package:scapematch/core/imaging/avatar_url.dart';
+import 'package:scapematch/features/community/domain/safety_messages.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
 import 'package:scapematch/features/social/data/social_repository.dart';
 import 'package:scapematch/features/social/domain/social_models.dart';
@@ -53,7 +54,10 @@ class SupabaseSocialRepository implements SocialRepository {
     required String actorId,
     required String username,
   }) {
-    return _ok('request_friend_by_username', {'p_username': username});
+    return _friendStatus('request_friend_by_username', {
+      'p_username': username,
+      'p_return_status': true,
+    });
   }
 
   @override
@@ -61,7 +65,10 @@ class SupabaseSocialRepository implements SocialRepository {
     required String actorId,
     required String code,
   }) {
-    return _ok('request_friend_by_invite', {'p_code': code});
+    return _friendStatus('request_friend_by_invite', {
+      'p_code': code,
+      'p_return_status': true,
+    });
   }
 
   @override
@@ -98,8 +105,12 @@ class SupabaseSocialRepository implements SocialRepository {
   Future<SocialResult> blockUser({
     required String actorId,
     required String otherUserId,
-  }) {
-    return _ok('block_user', {'p_other': otherUserId});
+  }) async {
+    final result = await _ok('block_user', {'p_other': otherUserId});
+    if (result is SocialFailure) {
+      return SocialFailure(blockFailureMessage(result.message));
+    }
+    return result;
   }
 
   @override
@@ -183,11 +194,62 @@ class SupabaseSocialRepository implements SocialRepository {
     ];
   }
 
+  Future<SocialResult> _friendStatus(
+    String function,
+    Map<String, dynamic> args,
+  ) async {
+    try {
+      final status = '${await _rpc(function, args)}';
+      return switch (status) {
+        'ok' => const SocialOk(),
+        'rate_limited' => const SocialFailure(
+          'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.',
+        ),
+        'user_not_found' => const SocialFailure(
+          'Não encontramos esse usuário.',
+        ),
+        'invite_not_found' => const SocialFailure('Esse convite não existe.'),
+        'invalid_username' => const SocialFailure(
+          'O usuário precisa ter de 3 a 20 letras, números ou _.',
+        ),
+        'cannot_friend_self' => const SocialFailure(
+          'Você não pode adicionar a própria conta.',
+        ),
+        'already_friends' => const SocialFailure('Vocês já são amigos.'),
+        'already_requested' => const SocialFailure('O pedido já foi enviado.'),
+        _ => const SocialFailure(
+          'Não foi possível enviar o pedido de amizade.',
+        ),
+      };
+    } catch (error) {
+      final text = '$error'.toLowerCase();
+      if (text.contains('limite de pedidos de amizade')) {
+        return const SocialFailure(
+          'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.',
+        );
+      }
+      return const SocialFailure(
+        'Não foi possível enviar o pedido de amizade.',
+      );
+    }
+  }
+
   Future<SocialResult> _ok(String function, Map<String, dynamic> args) async {
     try {
       await _rpc(function, args);
       return const SocialOk();
     } catch (error) {
+      final text = '$error'.toLowerCase();
+      if (text.contains('limite de pedidos de amizade')) {
+        return const SocialFailure(
+          'Você atingiu o limite de pedidos de amizade desta hora. Tente de novo mais tarde.',
+        );
+      }
+      if (text.contains('limite de equipes')) {
+        return const SocialFailure(
+          'Você atingiu o limite de equipes desta hora. Tente de novo mais tarde.',
+        );
+      }
       return SocialFailure('$error');
     }
   }
@@ -250,7 +312,9 @@ class SupabaseSocialRepository implements SocialRepository {
                 userId: '${row['member_id']}',
                 displayName: '${row['member_name'] ?? ''}',
                 username: '${row['member_username'] ?? ''}',
-                avatarUrl: trustedAvatarUrl('${row['member_avatar_url'] ?? ''}'),
+                avatarUrl: trustedAvatarUrl(
+                  '${row['member_avatar_url'] ?? ''}',
+                ),
                 status: _memberStatus(row['member_status']),
               ),
           ],
@@ -310,4 +374,3 @@ class SupabasePartyGateway {
     });
   }
 }
-

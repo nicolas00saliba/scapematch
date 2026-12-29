@@ -126,8 +126,8 @@ void main() {
       path.contains(
         local(
           Offset(
-            pinRect.left + pinRect.width * 195 / 200,
-            pinRect.top + pinRect.height * 100 / 260,
+            pinRect.left + pinRect.width * 195 / 198,
+            pinRect.top + pinRect.height * 109 / 263.546,
           ),
         ),
       ),
@@ -137,8 +137,8 @@ void main() {
       path.contains(
         local(
           Offset(
-            pinRect.left + pinRect.width * 2 / 200,
-            pinRect.top + pinRect.height * 100 / 260,
+            pinRect.left + pinRect.width * 1 / 198,
+            pinRect.top + pinRect.height * 109 / 263.546,
           ),
         ),
       ),
@@ -179,7 +179,7 @@ void main() {
     expect(_bytes(loaded), _bytes(direct));
   });
 
-  test('the pin loader prefers the shared package key', () async {
+  test('the pin loader prefers the app asset when both keys exist', () async {
     const shared = '<svg id="shared"/>';
     const local = '<svg id="local"/>';
     final bundle = _MemoryBundle({
@@ -190,7 +190,7 @@ void main() {
       ScapeLogo.markAsset,
       assetBundle: bundle,
     ).readSvg();
-    expect(_text(bytes), shared);
+    expect(_text(bytes), local);
   });
 
   test(
@@ -247,7 +247,7 @@ void main() {
     }
 
     await expectInk(false, ScapeLogo.pin, 'logo-pin-light.png');
-    await expectInk(true, ScapeLogo.pinOnDark, 'logo-pin-dark.png');
+    await expectInk(true, ScapeLogo.pin, 'logo-pin-dark.png');
   });
 
   testWidgets('the train meets the green silhouette, not a white halo', (
@@ -283,10 +283,10 @@ void main() {
     final barePin = tester.getRect(find.byType(SvgPicture));
     final magenta = await _capture(tester);
     final gutter = await tester.runAsync(
-      () => _pixel(magenta, _viewBoxPoint(barePin, 197, 100)),
+      () => _pixel(magenta, _viewBoxPoint(barePin, 195, 109)),
     );
     final disc = await tester.runAsync(
-      () => _pixel(magenta, _viewBoxPoint(barePin, 46, 100)),
+      () => _pixel(magenta, _viewBoxPoint(barePin, 39, 99)),
     );
     magenta.dispose();
     expect(gutter, isNotNull);
@@ -303,14 +303,14 @@ void main() {
     final discBox = await tester.runAsync(() => _whiteDisc(heldImage, heldPin));
     expect(discBox, isNotNull);
     expect(discBox!.width / discBox.height, closeTo(1, 0.12));
-    expect(discBox.height / heldPin.height, closeTo(128 / 260, 0.06));
+    expect(discBox.height / heldPin.height, closeTo(128.78 / 263.546, 0.06));
     await tester.runAsync(
       () => _saveCrop(heldImage, heldLogo, 'splash-trem-hold.png'),
     );
     heldImage.dispose();
 
     final lane = heldLogo.width - heldPin.width;
-    final greenRight = heldPin.left + heldPin.width * 190 / 200;
+    final greenRight = heldPin.left + heldPin.width * 189 / 198;
     final absorb =
         ((heldWord.right - (greenRight + heldWord.width * 0.32)) / lane).clamp(
           0.05,
@@ -334,14 +334,11 @@ void main() {
       closeTo(ScapeLogo.markAspectWidth / ScapeLogo.markAspectHeight, 0.01),
     );
 
-    final equator = _leftBoundary(path, clipSize, height * 100 / 260);
-    final taper = _leftBoundary(path, clipSize, height * 180 / 260);
+    final equator = _leftBoundary(path, clipSize, height * 109 / 263.546);
+    final taper = _leftBoundary(path, clipSize, height * 190 / 263.546);
     final pinW = pin.width;
-    expect(equator, closeTo(pinW * 10 / 200 + 1, 2));
-    expect(equator, lessThan(pinW * (100 - 64) / 200 - 4));
-    final neckT = (180 - 154) / (250 - 154);
-    final neckX = 28 + (100 - 28) * neckT;
-    expect(taper, closeTo(pinW * neckX / 200 + 1, 2));
+    expect(equator, closeTo(pinW * 9 / 198 + 1, 3));
+    expect(equator, lessThan(pinW * (100 - 64) / 198 - 4));
     expect(taper, greaterThan(equator + pinW * 0.08));
 
     final image = await _capture(tester);

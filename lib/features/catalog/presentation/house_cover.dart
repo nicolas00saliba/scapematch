@@ -81,13 +81,17 @@ class HouseCoverBanner extends StatelessWidget {
     if (!hasCover) {
       return HouseInstitutionalCover(house: house, assetPackage: assetPackage);
     }
-    return ScapePhoto(
+    final keepFull = local.endsWith('60minutos-cover.jpg');
+    final photo = ScapePhoto(
       asset: local,
       url: remote,
       bytes: memory == null ? null : Uint8List.fromList(memory),
       semanticLabel: house.name,
       placeholder: MediaPlaceholderKind.house,
       assetPackage: assetPackage,
+      fit: keepFull ? BoxFit.contain : BoxFit.cover,
     );
+    if (!keepFull) return photo;
+    return ColoredBox(color: const Color(0xFF000000), child: photo);
   }
 }

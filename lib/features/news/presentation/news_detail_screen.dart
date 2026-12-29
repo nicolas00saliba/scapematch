@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/formatting/relative_time.dart';
+import 'package:scapematch/core/time/region_time.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/core/sharing/safe_external_url.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
@@ -93,10 +94,20 @@ class _Detail extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               '${item.cityName} · $when · ${formatShortDate(item.publishedAt)} · $source',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
             ),
+            if (item.startsAt != null || (item.location ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                [
+                  if (item.startsAt != null) _eventWindow(item),
+                  if ((item.location ?? '').isNotEmpty) item.location!,
+                ].join(' · '),
+                key: const Key('news-event-when'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             Text(
               GameTypes.labelOf(item.gameType),
@@ -118,6 +129,31 @@ class _Detail extends StatelessWidget {
               item.summary,
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.4),
             ),
+            if (item.eventUrl != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Link da casa ou do evento',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              SelectableText(
+                item.eventUrl!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              if (Uri.tryParse(item.eventUrl!) case final eventLink?
+                  when isSafeExternalWebUrl(eventLink)) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  key: const Key('news-event-link'),
+                  onPressed: () => openExternalUrl(eventLink),
+                  child: const Text('Abrir página da casa'),
+                ),
+              ],
+            ],
             if (item.sourceUrl != null) ...[
               const SizedBox(height: 16),
               Text(
@@ -155,4 +191,20 @@ class _Detail extends StatelessWidget {
       ),
     );
   }
+}
+
+String _eventWindow(NewsItem item) {
+  final start = item.startsAt!;
+  final end = item.endsAt;
+  String stamp(DateTime value) {
+    final wall = RegionTime.current.wallClock(value);
+    final day = wall.day.toString().padLeft(2, '0');
+    final month = wall.month.toString().padLeft(2, '0');
+    final hour = wall.hour.toString().padLeft(2, '0');
+    final minute = wall.minute.toString().padLeft(2, '0');
+    return '$day/$month/${wall.year} $hour:$minute';
+  }
+
+  if (end == null) return stamp(start);
+  return '${stamp(start)} a ${stamp(end)}';
 }

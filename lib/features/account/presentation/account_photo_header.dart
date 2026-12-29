@@ -6,6 +6,7 @@ import 'package:scapematch/core/ui/person_avatar.dart';
 import 'package:scapematch/features/account/data/profile_photo_service.dart';
 import 'package:scapematch/features/account/domain/current_user.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/providers/repositories.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/my_groups_view_model.dart';
@@ -27,10 +28,21 @@ class _AccountPhotoHeaderState extends ConsumerState<AccountPhotoHeader> {
     return trustedAvatarUrl(widget.user.avatarUrl) != null;
   }
 
+  bool get _profileReady {
+    return ref.read(authRepositoryProvider).profileConfirmed;
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.watch(authSessionProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final pending = !_hasPhoto && !_profileReady;
+    final title = _hasPhoto
+        ? 'Sua foto no EscapeMatch'
+        : pending
+        ? 'Carregando foto'
+        : 'Sem foto ainda';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -72,7 +84,7 @@ class _AccountPhotoHeaderState extends ConsumerState<AccountPhotoHeader> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _hasPhoto ? 'Sua foto no EscapeMatch' : 'Sem foto ainda',
+                title,
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -83,25 +95,37 @@ class _AccountPhotoHeaderState extends ConsumerState<AccountPhotoHeader> {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  TextButton(
-                    onPressed: _busy ? null : _replace,
-                    child: Text(_hasPhoto ? 'Alterar foto' : 'Adicionar foto'),
-                  ),
-                  if (_hasPhoto)
+                  if (pending)
+                    const SizedBox(
+                      height: 48,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Icon(Icons.hourglass_empty, size: 18),
+                      ),
+                    )
+                  else ...[
                     TextButton(
-                      key: AppKeys.accountPhotoRemove,
-                      onPressed: _busy ? null : _remove,
+                      onPressed: _busy ? null : _replace,
                       child: Text(
-                        'Remover foto',
-                        style: TextStyle(color: scheme.error),
+                        _hasPhoto ? 'Alterar foto' : 'Adicionar foto',
                       ),
                     ),
-                  if (_busy)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                    if (_hasPhoto)
+                      TextButton(
+                        key: AppKeys.accountPhotoRemove,
+                        onPressed: _busy ? null : _remove,
+                        child: Text(
+                          'Remover foto',
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ),
+                    if (_busy)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
                 ],
               ),
             ],

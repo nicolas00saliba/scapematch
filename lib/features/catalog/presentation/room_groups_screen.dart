@@ -9,12 +9,12 @@ import 'package:scapematch/core/ui/scape_grid.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/status_views.dart';
-import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
-import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/social/domain/social_rules.dart';
 import 'package:scapematch/features/social/presentation/social_providers.dart';
@@ -46,17 +46,18 @@ class RoomGroupsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(roomGroupsProvider(roomId)),
           ),
           data: (items) {
+            if (persistedBlocksPending(ref)) {
+              return const LoadingView(
+                message: 'Carregando grupos desta sala...',
+              );
+            }
             final room = listing.asData?.value;
-            final viewer = ref.watch(authSessionProvider);
-            ref.watch(communityTickProvider);
-            final board = ref.watch(communityBoardProvider);
             final friendIds =
                 ref.watch(socialViewProvider).asData?.value?.friendIds ??
                 const <String>{};
             final visible = [
               for (final group in items)
-                if (viewer == null || !board.hiddenFromHome(viewer.id, group))
-                  group,
+                if (!groupHiddenFromHome(ref, group)) group,
             ];
             return PullToRefresh(
               onRefresh: () => reloadProviders(ref, [
@@ -79,6 +80,8 @@ class RoomGroupsScreen extends ConsumerWidget {
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
+                  const SizedBox(height: 12),
+                  const GroupSearchFilterBar(),
                   const SizedBox(height: 12),
                   if (visible.isEmpty)
                     InlineNotice(
@@ -137,11 +140,11 @@ final roomListingProvider = FutureProvider.autoDispose
 final roomGroupsProvider = FutureProvider.autoDispose
     .family<List<Group>, String>((ref, roomId) async {
       final cityId = ref.watch(selectedCityIdProvider);
-      final groups = await ref
-          .watch(groupRepositoryProvider)
-          .listByCity(cityId);
+      final groupsRepo = ref.watch(groupRepositoryProvider);
+      final filters = ref.watch(groupSearchFiltersProvider);
+      final groups = await groupsRepo.listByCity(cityId);
       return [
-        for (final group in groups)
+        for (final group in filterGroupsByEntrySearch(groups, filters))
           if (group.roomId == roomId) group,
       ];
     });

@@ -3,7 +3,7 @@ import 'package:scapematch/features/auth/data/auth_return_url.dart';
 import 'package:scapematch/features/auth/data/password_recovery.dart';
 
 /// Esquema do app nativo. O mesmo valor vai no AndroidManifest e no Info.plist.
-const googleNativeRedirect = 'dev.scapematch.scapematch://login-callback';
+const googleNativeRedirect = 'br.com.escapematch.app://login-callback';
 
 const googleCancelledMessage = 'Você cancelou a entrada com o Google.';
 
@@ -107,6 +107,8 @@ String? referralClaimMessage(String status) {
     'ok' || 'exists' => null,
     'late' => 'O prazo para usar o código de indicação acabou.',
     'self' => 'Você não pode usar o próprio código.',
+    'rate_limited' =>
+      'Você atingiu o limite de códigos de indicação desta hora. Tente de novo mais tarde.',
     _ => 'Código de indicação inválido. Confira ou deixe em branco.',
   };
 }

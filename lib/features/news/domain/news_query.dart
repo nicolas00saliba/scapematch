@@ -12,6 +12,7 @@ List<NewsItem> filterNews(
   List<NewsItem> items, {
   required String? cityId,
   NewsCategory? category,
+  DateTime? now,
 }) {
   if (cityId == null || cityId.isEmpty) {
     return const [];
@@ -20,7 +21,8 @@ List<NewsItem> filterNews(
       [
         for (final item in items)
           if (item.cityId == cityId &&
-              (category == null || item.category == category))
+              (category == null || item.category == category) &&
+              (now == null || !item.endedAt(now)))
             item,
       ]..sort((a, b) {
         final byDate = b.publishedAt.compareTo(a.publishedAt);

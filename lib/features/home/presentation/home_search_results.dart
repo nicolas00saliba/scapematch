@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/status_views.dart';
-import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
@@ -13,7 +12,7 @@ import 'package:scapematch/features/catalog/presentation/houses_section.dart';
 import 'package:scapematch/features/catalog/presentation/other_houses_section.dart';
 import 'package:scapematch/features/catalog/presentation/room_catalog_view_model.dart';
 import 'package:scapematch/features/catalog/presentation/rooms_carousel.dart';
-import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
@@ -72,7 +71,7 @@ class HomeSearchResults extends ConsumerWidget {
       for (final house in others.asData?.value ?? const <UnclaimedHouse>[])
         if (unclaimedMatchesQuery(house, query)) house,
     ];
-    final visibleGroups = groups.hasValue
+    final visibleGroups = groups.hasValue && !persistedBlocksPending(ref)
         ? _visibleGroups(ref, groups.requireValue)
         : const <Group>[];
 
@@ -163,15 +162,12 @@ class HomeSearchResults extends ConsumerWidget {
   }
 
   List<Group> _visibleGroups(WidgetRef ref, List<Group> items) {
-    final viewer = ref.watch(authSessionProvider);
-    ref.watch(communityTickProvider);
-    final board = ref.watch(communityBoardProvider);
     final social = ref.watch(socialViewProvider).asData?.value;
     final crewId = ref.watch(crewSpotFilterProvider);
     final crewSeats = _crewSeats(social, crewId);
     return [
       for (final group in items)
-        if (viewer == null || !board.hiddenFromHome(viewer.id, group))
+        if (!groupHiddenFromHome(ref, group))
           if (crewSeats == null ||
               SocialRules.groupFitsCrew(
                 openSeats: group.openSeats,

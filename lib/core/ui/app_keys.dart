@@ -249,6 +249,8 @@ abstract final class AppKeys {
   static const roomGallery = Key('room-gallery');
   static const roomGallerySelected = Key('room-gallery-selected');
   static Key roomGalleryPhoto(int index) => Key('room-gallery-photo-$index');
+  static const roomPhotoViewer = Key('room-photo-viewer');
+  static const roomPhotoClose = Key('room-photo-close');
   static const groupCover = Key('group-cover');
   static const roomProfile = Key('room-profile');
   static const groupRoomGallery = Key('group-room-gallery');
@@ -359,4 +361,15 @@ abstract final class AppKeys {
   static const installBanner = Key('install-banner');
   static const installBannerAction = Key('install-banner-action');
   static const installBannerDismiss = Key('install-banner-dismiss');
+  static const entryFilters = Key('entry-filters');
+  static const entryMinAge = Key('entry-min-age');
+  static const entryMaxAge = Key('entry-max-age');
+  static const groupSearchFilters = Key('group-search-filters');
+  static const groupSearchFilterPanel = Key('group-search-filter-panel');
+  static const groupSearchAge = Key('group-search-age');
+  static const applyGroupFilters = Key('apply-group-filters');
+  static const clearGroupFilters = Key('clear-group-filters');
+  static const playProfileSave = Key('play-profile-save');
+  static const forceUpdateScreen = Key('force-update-screen');
+  static const forceUpdateStore = Key('force-update-store');
 }

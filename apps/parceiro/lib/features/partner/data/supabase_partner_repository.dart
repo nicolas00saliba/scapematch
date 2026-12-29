@@ -1122,9 +1122,10 @@ Group _group(
       minutes: intOf(row['cancel_window_minutes'], fallback: 120),
     ),
     streetAddress: house.streetAddress,
-    coverAsset: room == null ? '' : roomCoverAsset(room),
+    coverAsset: room == null ? '' : roomLandscapeAsset(roomCoverAsset(room)),
     photoAssets: room?.photoAssets ?? const [],
     photoUrls: room?.photoUrls ?? const [],
+    photoPaths: room?.photoPaths ?? const [],
     verticalImagePath: room?.verticalImagePath ?? '',
     verticalImageUrl: room?.verticalImageUrl ?? '',
   );

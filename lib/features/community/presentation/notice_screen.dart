@@ -12,21 +12,19 @@ import 'package:scapematch/providers/repositories.dart';
 class NoticeInbox extends AsyncNotifier<List<AppNotice>> {
   @override
   Future<List<AppNotice>> build() async {
-    final session = ref.watch(authSessionProvider);
+    final userId = ref.watch(authSessionProvider.select((user) => user?.id));
     ref.watch(communityTickProvider);
-    if (session == null) {
+    if (userId == null) {
       return const [];
     }
-    final groups = await ref
-        .watch(groupRepositoryProvider)
-        .listForUser(session.id);
+    final groups = await ref.watch(groupRepositoryProvider).listForUser(userId);
     final board = ref.read(communityBoardProvider);
     board.syncReminders(
       groups: groups,
-      userId: session.id,
+      userId: userId,
       now: ref.read(clockProvider).now(),
     );
-    return board.visibleFor(session.id);
+    return board.visibleFor(userId);
   }
 }
 

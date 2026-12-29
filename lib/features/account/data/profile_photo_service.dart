@@ -56,15 +56,17 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
       final raw = await (pickBytes ?? _pick)();
       if (raw == null) return null;
       final jpeg = await prepareProfilePhoto(raw);
-      await client.storage.from(bucket).uploadBinary(
-        _path,
-        jpeg,
-        fileOptions: const FileOptions(
-          upsert: true,
-          contentType: 'image/jpeg',
-          cacheControl: '3600',
-        ),
-      );
+      await client.storage
+          .from(bucket)
+          .uploadBinary(
+            _path,
+            jpeg,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+              cacheControl: '3600',
+            ),
+          );
       final version = DateTime.now().millisecondsSinceEpoch;
       return await auth.saveAvatarUrl(
         profileAvatarUrl(userId: userId, version: version),
@@ -107,6 +109,6 @@ final profilePhotoServiceProvider = Provider<ProfilePhotoService>((ref) {
   return SupabaseProfilePhotoService(
     client: ref.watch(supabaseClientProvider),
     auth: ref.watch(authRepositoryProvider),
-    userId: ref.watch(authSessionProvider)?.id ?? '',
+    userId: ref.watch(authSessionProvider.select((user) => user?.id)) ?? '',
   );
 });

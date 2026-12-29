@@ -92,12 +92,31 @@ abstract class AdminApi {
   Future<void> releasePagbankSignupHold();
   Future<DivergenceBoard> divergences();
   Future<List<PartnerInvite>> listPartnerInvites();
+  Future<List<UserReportRow>> userReports();
   Future<PartnerInvite> createPartnerInvite({
     required String label,
     required String cityId,
     String? badge,
     String? prefix,
   });
+}
+
+class UserReportRow {
+  const UserReportRow({
+    required this.id,
+    required this.reporterId,
+    required this.targetId,
+    required this.groupId,
+    required this.reason,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String reporterId;
+  final String targetId;
+  final String groupId;
+  final String reason;
+  final DateTime? createdAt;
 }
 
 /// O banco recusou o pedido. A mensagem é a do `raise` (SQLSTATE 22023).
@@ -1504,6 +1523,21 @@ class SupabaseAdminApi implements AdminApi {
   }
 
   @override
+  Future<List<UserReportRow>> userReports() async {
+    return [
+      for (final item in _list(await _rpc('admin_list_user_reports')))
+        UserReportRow(
+          id: _text(item['id']),
+          reporterId: _text(item['reporter_id']),
+          targetId: _text(item['target_id']),
+          groupId: _text(item['group_id']),
+          reason: _text(item['reason']),
+          createdAt: DateTime.tryParse(_text(item['created_at'])),
+        ),
+    ];
+  }
+
+  @override
   Future<PartnerInvite> createPartnerInvite({
     required String label,
     required String cityId,
@@ -2439,6 +2473,9 @@ class MemoryAdminApi implements AdminApi {
 
   @override
   Future<List<PartnerInvite>> listPartnerInvites() async => List.of(invites);
+
+  @override
+  Future<List<UserReportRow>> userReports() async => const [];
 
   @override
   Future<PartnerInvite> createPartnerInvite({

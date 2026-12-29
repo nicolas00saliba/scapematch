@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 
@@ -146,7 +147,7 @@ class _PosterCard extends StatelessWidget {
             SizedBox(
               height: 168,
               child: ScapePhoto(
-                asset: groupCoverAsset(group),
+                asset: roomLandscapeAsset(groupCoverAsset(group)),
                 url: group.coverUrl,
                 semanticLabel: group.roomName,
               ),

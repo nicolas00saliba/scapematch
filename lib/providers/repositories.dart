@@ -5,11 +5,13 @@ import 'package:scapematch/core/mode/app_mode.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/time/clock.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:scapematch/features/account/data/play_profile_store.dart';
 import 'package:scapematch/features/account/data/player_cpf_store.dart';
 import 'package:scapematch/features/auth/data/fake_auth_repository.dart';
 import 'package:scapematch/features/auth/data/pending_invite_store.dart';
 import 'package:scapematch/features/auth/data/supabase_auth_repository.dart';
 import 'package:scapematch/features/auth/domain/auth_repository.dart';
+import 'package:scapematch/features/community/data/user_report_gateway.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
 import 'package:scapematch/features/catalog/data/asset_experience_source.dart';
 import 'package:scapematch/features/catalog/data/catalog_repository.dart';
@@ -134,6 +136,14 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
 
 /// Amigos e turmas. Com sessão real, as funções de
 /// `20261104120700_friends_crews.sql`. Sem ela, a memória da demonstração.
+/// Denúncia no servidor. A demonstração não chama esta função.
+final userReportGatewayProvider = Provider<UserReportGateway>((ref) {
+  if (!ref.watch(backendPlanProvider).connectsSupabase) {
+    return const UnavailableUserReportGateway();
+  }
+  return const SupabaseUserReportGateway();
+});
+
 final socialRepositoryProvider = Provider<SocialRepository>((ref) {
   if (kAllowSampleData) {
     if (!ref.watch(backendPlanProvider).connectsSupabase) {
@@ -149,6 +159,10 @@ final socialRepositoryProvider = Provider<SocialRepository>((ref) {
   });
 });
 
+final playProfileStoreProvider = Provider<PlayProfileStore>((ref) {
+  return playProfileStoreForBackend();
+});
+
 final groupRepositoryProvider = Provider<GroupRepository>((ref) {
   if (kAllowSampleData) {
     if (!ref.watch(backendPlanProvider).connectsSupabase) {
@@ -157,6 +171,7 @@ final groupRepositoryProvider = Provider<GroupRepository>((ref) {
         clock: ref.watch(clockProvider),
         board: ref.watch(communityBoardProvider),
         friends: ref.watch(socialRepositoryProvider),
+        playProfiles: ref.watch(playProfileStoreProvider),
       );
     }
   }

@@ -42,6 +42,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_palett
 import 'package:scapematch_parceiro/features/partner/presentation/partner_room_form.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_cover_card.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_news_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_switcher.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
 import 'package:scapematch_parceiro/partner_mark.dart';
@@ -68,6 +69,7 @@ class PartnerHome extends ConsumerWidget {
       PartnerSection.ranking => PartnerRankingSection(snapshot: snapshot),
       PartnerSection.rewards => _PartnerRewards(snapshot: snapshot),
       PartnerSection.house => _HouseSection(snapshot: snapshot),
+      PartnerSection.news => PartnerNewsSection(snapshot: snapshot),
     };
     return Scaffold(
       body: Column(
@@ -250,6 +252,7 @@ String _sectionLabel(PartnerSection section) {
     PartnerSection.ranking => PartnerMessages.ranking,
     PartnerSection.rewards => PartnerMessages.rewards,
     PartnerSection.house => PartnerMessages.house,
+    PartnerSection.news => PartnerMessages.news,
   };
 }
 
@@ -343,6 +346,11 @@ class _PartnerRail extends ConsumerWidget {
           icon: Icon(Icons.storefront_outlined),
           selectedIcon: Icon(Icons.storefront),
           label: Text(PartnerMessages.house),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.newspaper_outlined),
+          selectedIcon: Icon(Icons.newspaper),
+          label: Text(PartnerMessages.news),
         ),
       ],
     );

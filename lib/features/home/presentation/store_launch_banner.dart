@@ -20,15 +20,16 @@ final storeLaunchVisibleProvider = Provider<bool>((ref) {
   return ref.watch(storeLaunchConfigProvider).isVisible(now);
 });
 
-/// Faixa no topo da Home.
+/// Cartão no topo da Home, separado do cabeçalho.
 ///
-/// Não fecha: é curta, não cobre o conteúdo e some sozinha em
+/// Não fecha: é curto, não cobre o conteúdo e some sozinho em
 /// [StoreLaunchConfig.liveOn]. Guardar um “fechar” esconderia a data
 /// de quem tocou sem querer.
 ///
-/// No site, a faixa tem a mesma altura da antiga pilha do selo de
-/// demonstração (60px) e abriga esse selo, para a primeira tela
-/// continuar cabendo sem rolar. No celular ela fica acima do selo.
+/// No site o cartão abriga o selo de demonstração. A altura fica em
+/// [desktopBandHeight] para a primeira fileira de grupos continuar
+/// cabendo em 720px depois do respiro até o cabeçalho. No celular
+/// o cartão fica acima do selo.
 class StoreLaunchBanner extends ConsumerWidget {
   const StoreLaunchBanner({super.key, required this.embedDemoChip});
 
@@ -38,6 +39,15 @@ class StoreLaunchBanner extends ConsumerWidget {
   static const petroleum = Color(0xFF0F4C4A);
   static const ink = Color(0xFFE7E1D6);
   static const orange = Color(0xFFF08A4B);
+
+  /// Recuo lateral: o cartão alinha com o cabeçalho da Home.
+  static const inset = 16.0;
+
+  /// Canto do cartão, no mesmo raio dos blocos da sala.
+  static const radius = 16.0;
+
+  /// Respiro entre o cartão e o cabeçalho (logo, cidade, Todos).
+  static const headerGap = 16.0;
 
   /// Altura visível dos selos no site. A Apple pede 40px na tela.
   static const desktopBadge = 40.0;
@@ -49,6 +59,14 @@ class StoreLaunchBanner extends ConsumerWidget {
 
   /// 7 + 28 + 7 + 28 + 7. A folga é um quarto da altura do selo.
   static const phoneBandHeight = 77.0;
+
+  /// No site o selo da Apple continua com 40px. A faixa antiga tinha
+  /// 60px; 52px, com o texto sem o vão de 2px, libera o respiro do
+  /// cabeçalho sem cortar o selo nem empurrar a primeira fileira.
+  static const desktopBandHeight = 52.0;
+
+  /// Folga vertical do selo no site, dentro de [desktopBandHeight].
+  static const desktopBadgeClear = 6.0;
 
   /// O PNG oficial tem 646×250. A arte opaca ocupa 192px de altura;
   /// o resto é transparência do arquivo, não um corte nosso.
@@ -70,16 +88,21 @@ class StoreLaunchBanner extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final announce = config.announcesAt(now);
-    return ColoredBox(
-      key: AppKeys.storeLaunchBanner,
-      color: petroleum,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: orange, width: 3)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: inset),
+      child: Material(
+        key: AppKeys.storeLaunchBanner,
+        color: petroleum,
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: Clip.antiAlias,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(left: BorderSide(color: orange, width: 3)),
+          ),
+          child: embedDemoChip
+              ? _DesktopBody(config: config, announce: announce)
+              : _PhoneBody(config: config, announce: announce),
         ),
-        child: embedDemoChip
-            ? _DesktopBody(config: config, announce: announce)
-            : _PhoneBody(config: config, announce: announce),
       ),
     );
   }
@@ -100,13 +123,13 @@ class _DesktopBody extends StatelessWidget {
           if (kShowDemoChrome && !scapeUsesLiveBackend) ...const [
             SizedBox(
               width: 168,
-              height: 60,
+              height: StoreLaunchBanner.desktopBandHeight,
               child: Center(child: ExampleDataBanner()),
             ),
             SizedBox(width: 8),
           ],
           Expanded(
-            child: _Copy(config: config, announce: announce),
+            child: _Copy(config: config, announce: announce, lineGap: 0),
           ),
           _Badges(
             config: config,
@@ -210,11 +233,13 @@ class _Copy extends StatelessWidget {
     required this.config,
     required this.announce,
     this.headlineSize = 14,
+    this.lineGap = 2,
   });
 
   final StoreLaunchConfig config;
   final bool announce;
   final double headlineSize;
+  final double lineGap;
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +262,7 @@ class _Copy extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: lineGap),
         Text(
           announce ? '$subline ${StoreLaunchConfig.soonLabel}.' : subline,
           style: const TextStyle(
@@ -267,7 +292,10 @@ class _Badges extends StatelessWidget {
   Widget build(BuildContext context) {
     final clear = visibleHeight / 4;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: clear, vertical: clear),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: StoreLaunchBanner.desktopBadgeClear,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,

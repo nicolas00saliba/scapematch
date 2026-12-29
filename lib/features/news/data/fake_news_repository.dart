@@ -21,12 +21,13 @@ class FakeNewsRepository implements NewsRepository {
   Future<List<NewsItem>> list({
     required String? cityId,
     NewsCategory? category,
+    DateTime? now,
   }) async {
     await _pause();
     if (failList) {
       throw Exception('sample news list failed');
     }
-    return filterNews(_items, cityId: cityId, category: category);
+    return filterNews(_items, cityId: cityId, category: category, now: now);
   }
 
   @override
@@ -34,6 +35,7 @@ class FakeNewsRepository implements NewsRepository {
     await _pause();
     for (final item in _items) {
       if (item.id == id) {
+        if (item.endedAt(DateTime.now())) return null;
         return item;
       }
     }

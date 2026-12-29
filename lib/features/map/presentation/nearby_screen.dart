@@ -15,8 +15,11 @@ import 'package:scapematch/core/ui/pull_to_refresh.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
+import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/groups/presentation/group_room_photos.dart';
 import 'package:scapematch/features/groups/presentation/game_type_chips.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -58,16 +61,23 @@ final nearbyCatalogProvider =
     FutureProvider<({List<EscapeHouse> houses, List<Group> groups})>((
       ref,
     ) async {
-      final cities = await ref.watch(cityRepositoryProvider).listCities();
+      final filters = ref.watch(groupSearchFiltersProvider);
+      final citiesRepo = ref.watch(cityRepositoryProvider);
       final catalog = ref.watch(catalogRepositoryProvider);
       final groupsRepo = ref.watch(groupRepositoryProvider);
+      final cities = await citiesRepo.listCities();
       final houses = <EscapeHouse>[];
       final groups = <Group>[];
       await Future.wait([
         for (final city in cities)
           () async {
             houses.addAll(await catalog.listHousesByCity(city.id));
-            groups.addAll(await groupsRepo.listByCity(city.id));
+            groups.addAll(
+              filterGroupsByEntrySearch(
+                await groupsRepo.listByCity(city.id),
+                filters,
+              ),
+            );
           }(),
       ]);
       return (houses: houses, groups: groups);
@@ -374,7 +384,11 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
   }) {
     final origin = _origin;
     final gameTypeId = ref.watch(selectedGameTypeIdProvider);
-    final visibleGroups = filterGroupsByGameType(groups, gameTypeId);
+    final visibleGroups = [
+      for (final group in filterGroupsByGameType(groups, gameTypeId))
+        if (!persistedBlocksPending(ref) && !groupHiddenFromHome(ref, group))
+          group,
+    ];
     final nearby = formingWithinRadius(
       groups: visibleGroups,
       houses: houses,
@@ -698,6 +712,8 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                   const SizedBox(height: 10),
                   _top(context, cityName),
                   const SizedBox(height: 12),
+                  const GroupSearchFilterBar(),
+                  const SizedBox(height: 12),
                   _heading(context, nearby, now, visibleGroups),
                 ],
               ),
@@ -788,6 +804,8 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                   ),
                 ),
                 const SizedBox(height: 10),
+                const GroupSearchFilterBar(),
+                const SizedBox(height: 8),
                 _heading(context, nearby, now, visibleGroups),
                 for (final item in nearby) _row(context, item, now),
               ],
@@ -1089,5 +1107,8 @@ const _darkTiles = ColorFilter.matrix(<double>[
 ]);
 
 GroupRoomPhoto _nearbyCover(Group group) {
-  return (asset: groupCoverAsset(group), url: group.coverUrl);
+  return (
+    asset: roomLandscapeAsset(groupCoverAsset(group)),
+    url: group.coverUrl,
+  );
 }

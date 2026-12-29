@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/arrow_carousel.dart';
-import 'package:scapematch/core/ui/compact_cards.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/features/catalog/domain/catalog_search.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
@@ -31,7 +30,7 @@ List<RoomListing> filterRoomsByGameType(
   ];
 }
 
-/// Reserváveis primeiro. "Reservas em breve" fica numa lista à parte.
+/// Reserváveis primeiro. "Reservas em breve" fica num carrossel à parte.
 ({List<RoomListing> open, List<RoomListing> soon}) splitRoomsForShowcase(
   List<RoomListing> rooms,
 ) {
@@ -102,7 +101,7 @@ class RoomsCarousel extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  _OpenRooms(rooms: showcase.open),
+                  _RoomsStrip(id: 'rooms', rooms: showcase.open),
                 ],
                 if (showcase.soon.isNotEmpty) ...[
                   if (showcase.open.isNotEmpty) const SizedBox(height: 16),
@@ -115,12 +114,7 @@ class RoomsCarousel extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  CompactCardGrid(
-                    children: [
-                      for (final listing in showcase.soon)
-                        RoomCard(listing: listing),
-                    ],
-                  ),
+                  _RoomsStrip(id: 'rooms-soon', rooms: showcase.soon),
                 ],
               ],
             );
@@ -131,9 +125,10 @@ class RoomsCarousel extends ConsumerWidget {
   }
 }
 
-class _OpenRooms extends StatelessWidget {
-  const _OpenRooms({required this.rooms});
+class _RoomsStrip extends StatelessWidget {
+  const _RoomsStrip({required this.id, required this.rooms});
 
+  final String id;
   final List<RoomListing> rooms;
 
   @override
@@ -155,7 +150,7 @@ class _OpenRooms extends StatelessWidget {
             .reduce(math.max)
             .ceilToDouble();
         return ArrowCarousel(
-          id: 'rooms',
+          id: id,
           height: height,
           itemCount: rooms.length,
           preferredItemWidth: carouselPreferredItemWidth,

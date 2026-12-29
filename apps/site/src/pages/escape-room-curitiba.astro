@@ -7,7 +7,7 @@ import { faqPage, fraseSozinhoCuritiba, idOrganizacao } from '../data/seo';
 import { appAcharGrupoCuritiba, jogarSozinhoCuritiba, ondeAchoGenteCuritiba, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../data/perguntas-marca';
 
 const descricao =
-  'Como jogar escape room em Curitiba pelo EscapeMatch: achar grupo, reservar a vaga, avaliar a sala e ver o ranking de tempo.';
+  'Escape room em Curitiba sem precisar fechar a turma: ache um grupo no app, veja o preço por pessoa e pague só a sua vaga.';
 
 const perguntas = [
   jogarSozinhoCuritiba,
@@ -19,7 +19,12 @@ const perguntas = [
   {
     pergunta: 'Como reservar a vaga?',
     resposta:
-      'A reserva é feita no app, por pessoa. O preço é o da sala e aparece lá. A cobrança acontece quando o grupo confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.',
+      'A reserva é feita no app. Você escolhe a sala e o horário, entra no grupo e reserva a sua vaga. A saída do grupo segue as Regras de cancelamento.',
+  },
+  {
+    pergunta: 'Quanto custa um escape room em Curitiba?',
+    resposta:
+      'Não há um preço único. Cada sala tem o próprio valor, por pessoa. Você paga só a sua vaga. O valor aparece no app na hora de entrar, antes de pagar. A cobrança acontece quando o grupo confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.',
   },
   {
     pergunta: 'Onde ficam as avaliações e o ranking de tempo?',
@@ -60,7 +65,7 @@ const servico = {
 ---
 
 <Base
-  title="Escape room em Curitiba | EscapeMatch"
+  title="Escape room em Curitiba: ache grupo e reserve | EscapeMatch"
   description={descricao}
   path="/escape-room-curitiba"
   jsonLd={[servico, faqPage(perguntas)]}
@@ -95,13 +100,21 @@ const servico = {
 
     <h2>Reservar</h2>
     <p>
-      A reserva é de uma vaga. O preço é o da sala, por pessoa, mostrado no app na hora de entrar.
-      A cobrança acontece quando o grupo confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
-      Pix e cartão são processados pela PagBank.
+      A reserva é de uma vaga. Você escolhe a sala e o horário e reserva no app.
     </p>
     <p>
-      O momento da cobrança está em <a href="/como-funciona/pagamento">Pagamento e regras</a>.
       A saída do grupo está em <a href="/cancelamento">Regras de cancelamento</a>.
+    </p>
+
+    <h2>Quanto custa um escape room em Curitiba?</h2>
+    <p>
+      Não há um preço único. Cada sala tem o próprio valor, por pessoa.
+      Você paga só a sua vaga. O preço é o da sala, mostrado no app na hora de entrar, antes de pagar.
+    </p>
+    <p>
+      A cobrança acontece quando o grupo confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado.
+      Pix e cartão são processados pela PagBank.
+      O momento da cobrança está em <a href="/como-funciona/pagamento">Pagamento e regras</a>.
     </p>
 
     <h2>Avaliações</h2>

@@ -145,6 +145,12 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> refresh() async {}
 
   @override
+  bool get profileConfirmed => true;
+
+  @override
+  Future<void> prepare() async {}
+
+  @override
   Future<String?> requestPasswordReset({required String email}) async {
     if (!email.contains('@')) return 'Informe um e-mail válido.';
     return 'Neste exemplo o link não é enviado.';
