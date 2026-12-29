@@ -1,6 +1,6 @@
 -- Tentativa inválida de amizade e de indicação da casa também conta.
 -- O app atual pede o status, então a falha não desfaz a tentativa.
--- supabase/migrations/20261228162000_friend_request_status.sql
+-- supabase/migrations/20261228144651_20261228162000_friend_request_status.sql
 
 \set ON_ERROR_STOP on
 

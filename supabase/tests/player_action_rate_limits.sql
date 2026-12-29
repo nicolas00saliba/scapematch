@@ -3,7 +3,7 @@
 -- e depois da janela de uma hora volta a funcionar.
 -- Também cobre versão antiga, turma, filtro de entrada, convite e a
 -- janela de 6 h da 60 Minutos.
--- supabase/migrations/20261228130300_player_action_rate_limits.sql
+-- supabase/migrations/20261228144639_20261228130300_player_action_rate_limits.sql
 
 \set ON_ERROR_STOP on
 
