@@ -24,7 +24,7 @@ void main() {
     await _pump(tester, auth);
     await tester.enterText(find.byKey(AppKeys.signupBirthDay), '1');
     await tester.enterText(find.byKey(AppKeys.signupBirthMonth), '1');
-    await tester.enterText(find.byKey(AppKeys.signupBirthYear), '2010');
+    await tester.enterText(find.byKey(AppKeys.signupBirthYear), '2015');
     await tester.tap(find.byKey(AppKeys.completeSignup));
     await tester.pumpAndSettle();
     expect(find.text(LegalDocuments.termsRequired), findsOneWidget);

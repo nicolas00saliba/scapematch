@@ -50,7 +50,8 @@ Future<({String? groupId, String? notice})> consumePendingInvite(
         JoinFailureReason.deadlinePassed => 'O prazo deste grupo acabou.',
         JoinFailureReason.birthDateRequired =>
           GroupMessages.birthDateRequiredToJoin,
-        JoinFailureReason.under18 => GroupMessages.joinFailure(reason),
+        JoinFailureReason.under18 ||
+        JoinFailureReason.guardianRequired => GroupMessages.joinFailure(reason),
         JoinFailureReason.companionBirthDateRequired =>
           GroupMessages.companionBirthDateRequiredToJoin,
         JoinFailureReason.entryMismatch => GroupMessages.joinFailure(reason),

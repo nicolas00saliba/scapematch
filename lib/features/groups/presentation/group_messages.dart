@@ -237,6 +237,7 @@ abstract final class GroupMessages {
       JoinFailureReason.deadlinePassed => 'O prazo deste grupo acabou.',
       JoinFailureReason.birthDateRequired => birthDateRequiredToJoin,
       JoinFailureReason.under18 => LegalDocuments.under18,
+      JoinFailureReason.guardianRequired => LegalDocuments.guardianRequired,
       JoinFailureReason.companionBirthDateRequired =>
         companionBirthDateRequiredToJoin,
       JoinFailureReason.entryMismatch => 'Este grupo tem um filtro de entrada e o seu perfil não combina. Nada foi cobrado.',
@@ -270,6 +271,7 @@ abstract final class GroupMessages {
       CreateGroupFailureReason.priceUnavailable => reservasEmBreveLabel,
       CreateGroupFailureReason.birthDateRequired => birthDateRequiredToCreate,
       CreateGroupFailureReason.under18 => LegalDocuments.under18,
+      CreateGroupFailureReason.guardianRequired => LegalDocuments.guardianRequired,
       CreateGroupFailureReason.companionBirthDateRequired =>
         companionBirthDateRequiredToCreate,
       CreateGroupFailureReason.entryRulesInvalid =>

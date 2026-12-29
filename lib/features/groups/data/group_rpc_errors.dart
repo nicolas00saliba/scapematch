@@ -8,8 +8,11 @@ CreateGroupFailureReason createGroupFailure(String text) {
   if (text.contains('birth_date_required')) {
     return CreateGroupFailureReason.birthDateRequired;
   }
-  if (text.contains('menor de 18')) {
+  if (text.contains('menor de 13') || text.contains('menor de 18')) {
     return CreateGroupFailureReason.under18;
+  }
+  if (text.contains('responsavel_required')) {
+    return CreateGroupFailureReason.guardianRequired;
   }
   if (text.contains('conta de recebimento pendente')) {
     return CreateGroupFailureReason.payoutPending;
@@ -94,8 +97,11 @@ JoinFailureReason joinFailure(String text) {
   if (text.contains('birth_date_required')) {
     return JoinFailureReason.birthDateRequired;
   }
-  if (text.contains('menor de 18')) {
+  if (text.contains('menor de 13') || text.contains('menor de 18')) {
     return JoinFailureReason.under18;
+  }
+  if (text.contains('responsavel_required')) {
+    return JoinFailureReason.guardianRequired;
   }
   if (text.contains('offer expired') || text.contains('not on waitlist')) {
     return JoinFailureReason.offerExpired;

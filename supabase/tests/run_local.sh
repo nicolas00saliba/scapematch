@@ -304,3 +304,8 @@ echo "user report block offer update ok"
 # supabase/migrations/20261228144651_20261228162000_friend_request_status.sql
 run -f "$root/tests/player_action_rate_limit_failures.sql"
 echo "player action rate limit failures ok"
+# supabase/migrations/20261229120000_minimum_age_13_guardian.sql
+run -f "$root/tests/minimum_age_13_guardian.sql"
+echo "minimum age 13 guardian ok"
+run -f "$root/tests/guardian_consent_server_time.sql"
+echo "guardian consent server time ok"

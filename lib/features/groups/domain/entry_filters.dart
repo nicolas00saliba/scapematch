@@ -213,7 +213,7 @@ String? entryBlockReason({
   if (rules.minAge != null || rules.maxAge != null) {
     final age = profile.ageOn(now);
     if (age == null) return 'entry_age_required';
-    if (age < 18) return 'menor de 18 anos';
+    if (age < 13) return 'menor de 13 anos';
     if (rules.minAge != null && age < rules.minAge!) {
       return 'entry_age_mismatch';
     }
@@ -266,7 +266,10 @@ String? entryBlockMessage(String? code) {
       'Este grupo pede a preferência de jogo. Informe no perfil.',
     'entry_style_mismatch' =>
       'A preferência de jogo do perfil não entra neste grupo.',
-    'menor de 18 anos' => 'A EscapeMatch é para maiores de 18 anos.',
+    'menor de 13 anos' => 'A EscapeMatch é a partir de 13 anos.',
+    'menor de 18 anos' => 'A EscapeMatch é a partir de 13 anos.',
+    'responsavel_required' =>
+      'De 13 a 17 anos, a conta precisa do responsável legal.',
     _ => null,
   };
 }
@@ -312,17 +315,17 @@ String languageLabel(String id) => _label(languageChoices, id);
 String playStyleLabel(String id) => _label(playStyleChoices, id);
 
 /// Idade mínima do app. A faixa do grupo não desce disso.
-const entryAgeFloor = 18;
+const entryAgeFloor = 13;
 const entryAgeCeiling = 99;
 
 String? validateEntryRules(GroupEntryRules rules) {
   final minAge = rules.minAge;
   final maxAge = rules.maxAge;
   if (minAge != null && (minAge < entryAgeFloor || minAge > entryAgeCeiling)) {
-    return 'A idade mínima fica entre 18 e 99.';
+    return 'A idade mínima fica entre 13 e 99.';
   }
   if (maxAge != null && (maxAge < entryAgeFloor || maxAge > entryAgeCeiling)) {
-    return 'A idade máxima fica entre 18 e 99.';
+    return 'A idade máxima fica entre 13 e 99.';
   }
   if (minAge != null && maxAge != null && minAge > maxAge) {
     return 'A idade mínima não pode passar da máxima.';
@@ -362,7 +365,7 @@ SearchAgeInput parseSearchAge(String raw) {
   if (text.isEmpty) return const SearchAgeCleared();
   final age = int.tryParse(text);
   if (age == null || age < entryAgeFloor || age > entryAgeCeiling) {
-    return const SearchAgeInvalid('A idade fica entre 18 e 99.');
+    return const SearchAgeInvalid('A idade fica entre 13 e 99.');
   }
   return SearchAgeValue(age);
 }

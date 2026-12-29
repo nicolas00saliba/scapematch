@@ -694,6 +694,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     return (points: points, sample: sample, quote: quote, rooms: rooms);
   }
 
+  bool _guardianPays() {
+    final birth = ref.read(authSessionProvider)?.birthDate;
+    if (birth == null) return false;
+    return GroupRules.needsGuardian(
+      birthDate: birth,
+      now: ref.read(clockProvider).now(),
+    );
+  }
+
   Future<void> _payGuest(Group group, Participant person) async {
     if (!await ensurePlayerCpf(context, ref) || !mounted) return;
     final follow = await _paymentFollowUp(group);
@@ -702,6 +711,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final outcome = await showPayShareSheet(
       context: context,
       title: GroupMessages.payGuestTitle(person.displayName),
+      guardianPaymentNotice: _guardianPays(),
       availablePoints: follow.points,
       pointsAreSample: follow.sample,
       freeSessionQuote: follow.quote,
@@ -774,6 +784,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final model = groupDetailViewModelProvider(widget.groupId);
     final outcome = await showPayShareSheet(
       context: context,
+      guardianPaymentNotice: _guardianPays(),
       startsAt: group.startsAt,
       isShareSettled: scapeUsesLiveBackend
           ? () => ref.read(model.notifier).isMyShareSettled()

@@ -401,7 +401,10 @@ class SupabaseGroupRepository implements GroupRepository {
     if (text.contains('not found') || text.contains('P0002')) {
       return AddGuestFailureReason.notFound;
     }
-    if (text.contains('entry_') || text.contains('menor de 18')) {
+    if (text.contains('entry_') ||
+        text.contains('menor de 13') ||
+        text.contains('menor de 18') ||
+        text.contains('responsavel_required')) {
       return AddGuestFailureReason.entryMismatch;
     }
     return AddGuestFailureReason.unavailable;

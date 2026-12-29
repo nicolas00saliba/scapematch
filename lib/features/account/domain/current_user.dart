@@ -13,6 +13,9 @@ class CurrentUser {
     this.cityId,
     this.googleProfilePending = false,
     this.avatarUrl,
+    this.guardianName,
+    this.guardianContact,
+    this.guardianConsentAt,
   });
 
   /// Stable id for this person. Today it is local. Tomorrow it is the
@@ -38,6 +41,25 @@ class CurrentUser {
   /// Foto própria. Nula mostra o boneco branco.
   final String? avatarUrl;
 
+  /// Nome do responsável. Só existe de 13 a 17 anos.
+  final String? guardianName;
+
+  /// E-mail ou telefone do responsável.
+  final String? guardianContact;
+
+  /// Quando a conta confirmou a autorização do responsável.
+  final DateTime? guardianConsentAt;
+
+  /// Conta de 13 a 17 anos ainda sem o responsável gravado.
+  bool missingGuardian(DateTime now) {
+    final birth = birthDate;
+    if (birth == null) return false;
+    if (!_needsGuardian(birth, now)) return false;
+    return guardianConsentAt == null ||
+        (guardianName ?? '').trim().isEmpty ||
+        (guardianContact ?? '').trim().isEmpty;
+  }
+
   CurrentUser copyWith({Object? avatarUrl = _keepAvatar}) {
     return CurrentUser(
       id: id,
@@ -49,11 +71,28 @@ class CurrentUser {
       avatarUrl: identical(avatarUrl, _keepAvatar)
           ? this.avatarUrl
           : avatarUrl as String?,
+      guardianName: guardianName,
+      guardianContact: guardianContact,
+      guardianConsentAt: guardianConsentAt,
     );
   }
 }
 
 const _keepAvatar = Object();
+
+bool _needsGuardian(DateTime birthDate, DateTime now) {
+  final thirteenth = DateTime(
+    birthDate.year + 13,
+    birthDate.month,
+    birthDate.day,
+  );
+  final eighteenth = DateTime(
+    birthDate.year + 18,
+    birthDate.month,
+    birthDate.day,
+  );
+  return !now.isBefore(thirteenth) && now.isBefore(eighteenth);
+}
 
 /// Fictional signed-in user used until login replaces the provider.
 const sampleCurrentUser = CurrentUser(

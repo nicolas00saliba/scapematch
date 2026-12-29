@@ -83,8 +83,9 @@ void main() {
     expect(GroupSearchFilters.empty.matches(const GroupEntryRules(genders: ['man'])), isTrue);
   });
 
-  test('faixa abaixo de 18 é inválida', () {
-    expect(validateEntryRules(const GroupEntryRules(minAge: 16)), isNotNull);
+  test('faixa abaixo de 13 é inválida', () {
+    expect(validateEntryRules(const GroupEntryRules(minAge: 12)), isNotNull);
+    expect(validateEntryRules(const GroupEntryRules(minAge: 16)), isNull);
     expect(validateEntryRules(const GroupEntryRules(minAge: 30, maxAge: 20)), isNotNull);
     expect(validateEntryRules(GroupEntryRules.open), isNull);
   });

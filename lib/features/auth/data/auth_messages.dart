@@ -61,8 +61,11 @@ String authErrorMessage(Object error, {required String fallback}) {
   if (text.contains('nascimento ja definido')) {
     return 'A data de nascimento já foi definida e não pode ser alterada.';
   }
-  if (text.contains('menor de 18')) {
-    return LegalDocuments.under18;
+  if (text.contains('menor de 13') || text.contains('menor de 18')) {
+    return LegalDocuments.underMinimumAge;
+  }
+  if (text.contains('responsavel_required')) {
+    return LegalDocuments.guardianRequired;
   }
   if (text.contains('birth_date_required')) {
     return 'Informe a data de nascimento para continuar.';
