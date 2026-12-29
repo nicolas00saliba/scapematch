@@ -22,6 +22,8 @@ import urllib.request
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE_ID = "br.com.escapematch.app"
 APPLE_APP_ID = "6853685000"
+HTTP_TRANSITORIOS = {408, 429, 500, 502, 503, 504}
+TENTATIVAS_HTTP = 6
 
 
 def b64url(data: bytes) -> str:
@@ -82,23 +84,44 @@ def jwt_atual() -> str:
     return f"{header}.{payload}.{b64url(der_ecdsa_para_jose(assinado.stdout))}"
 
 
+def espera_retry(tentativa: int) -> float:
+    return float(min(2 ** tentativa, 60))
+
+
+def api_get_url(url: str, rotulo: str) -> dict:
+    ultimo_erro = ""
+    for tentativa in range(TENTATIVAS_HTTP):
+        pedido = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Bearer {jwt_atual()}",
+                "Accept": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(pedido, timeout=60) as resposta:
+                return json.loads(resposta.read().decode())
+        except urllib.error.HTTPError as erro:
+            detalhe = erro.read().decode("utf-8", "replace")[:500]
+            ultimo_erro = f"App Store Connect HTTP {erro.code} em {rotulo}: {detalhe}"
+            if erro.code in HTTP_TRANSITORIOS and tentativa < TENTATIVAS_HTTP - 1:
+                time.sleep(espera_retry(tentativa))
+                continue
+            raise SystemExit(ultimo_erro) from erro
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as erro:
+            ultimo_erro = f"App Store Connect indisponível em {rotulo}: {erro}"
+            if tentativa < TENTATIVAS_HTTP - 1:
+                time.sleep(espera_retry(tentativa))
+                continue
+            raise SystemExit(ultimo_erro) from erro
+    raise SystemExit(ultimo_erro or f"App Store Connect falhou em {rotulo}.")
+
+
 def api_get(caminho: str, query: dict[str, str] | None = None) -> dict:
     url = API + caminho
     if query:
         url += "?" + urllib.parse.urlencode(query)
-    pedido = urllib.request.Request(
-        url,
-        headers={
-            "Authorization": f"Bearer {jwt_atual()}",
-            "Accept": "application/json",
-        },
-    )
-    try:
-        with urllib.request.urlopen(pedido, timeout=60) as resposta:
-            return json.loads(resposta.read().decode())
-    except urllib.error.HTTPError as erro:
-        detalhe = erro.read().decode("utf-8", "replace")[:500]
-        raise SystemExit(f"App Store Connect HTTP {erro.code} em {caminho}: {detalhe}") from erro
+    return api_get_url(url, caminho)
 
 
 def api_get_paginas(caminho: str, query: dict[str, str] | None = None) -> list[dict]:
@@ -109,19 +132,7 @@ def api_get_paginas(caminho: str, query: dict[str, str] | None = None) -> list[d
         proxima = (pagina.get("links") or {}).get("next")
         if not proxima:
             return dados
-        pedido = urllib.request.Request(
-            proxima,
-            headers={
-                "Authorization": f"Bearer {jwt_atual()}",
-                "Accept": "application/json",
-            },
-        )
-        try:
-            with urllib.request.urlopen(pedido, timeout=60) as resposta:
-                pagina = json.loads(resposta.read().decode())
-        except urllib.error.HTTPError as erro:
-            detalhe = erro.read().decode("utf-8", "replace")[:500]
-            raise SystemExit(f"App Store Connect HTTP {erro.code} na paginação: {detalhe}") from erro
+        pagina = api_get_url(proxima, "paginação")
 
 
 def confirmar_app() -> None:

@@ -11,6 +11,32 @@ import plistlib
 import sys
 
 
+def atualizar_xcconfig(caminho: pathlib.Path, team: str) -> None:
+    """Mantém includes e o resto do arquivo; só grava time e estilo."""
+    if caminho.is_file():
+        linhas = caminho.read_text(encoding="utf-8").splitlines()
+    else:
+        linhas = ['#include "Generated.xcconfig"']
+    novas: list[str] = []
+    viu_team = False
+    viu_estilo = False
+    for linha in linhas:
+        chave = linha.split("=", 1)[0].strip()
+        if chave == "DEVELOPMENT_TEAM":
+            novas.append(f"DEVELOPMENT_TEAM={team}")
+            viu_team = True
+        elif chave == "CODE_SIGN_STYLE":
+            novas.append("CODE_SIGN_STYLE=Automatic")
+            viu_estilo = True
+        else:
+            novas.append(linha)
+    if not viu_team:
+        novas.append(f"DEVELOPMENT_TEAM={team}")
+    if not viu_estilo:
+        novas.append("CODE_SIGN_STYLE=Automatic")
+    caminho.write_text("\n".join(novas) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         print("uso: ios_cloud_signing.py <team> <export.plist>", file=sys.stderr)
@@ -19,12 +45,7 @@ def main() -> int:
     if not team:
         print("time vazio", file=sys.stderr)
         return 1
-    pathlib.Path("ios/Flutter/Release.xcconfig").write_text(
-        '#include "Generated.xcconfig"\n'
-        f"DEVELOPMENT_TEAM={team}\n"
-        "CODE_SIGN_STYLE=Automatic\n",
-        encoding="utf-8",
-    )
+    atualizar_xcconfig(pathlib.Path("ios/Flutter/Release.xcconfig"), team)
     with open(export_path, "wb") as handle:
         plistlib.dump(
             {

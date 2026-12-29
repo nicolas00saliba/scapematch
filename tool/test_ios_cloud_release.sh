@@ -14,6 +14,10 @@ grep -F -q -- '-allowProvisioningUpdates' "$yml"
 grep -F -q -- '-authenticationKeyPath' "$yml"
 grep -F -q 'V7CYWW7ZXM' "$yml"
 grep -F -q 'tool/ios_upload_testflight.sh' "$yml"
+if grep -F -q -- '--upload-package' "$raiz/tool/ios_upload_testflight.sh"; then
+  echo "o fallback --upload-package sem apple-id não deve existir" >&2
+  exit 1
+fi
 grep -F -q 'tool/ios_strip_codesign.sh' "$yml"
 grep -F -q 'tool/ios_verify_ipa.sh' "$yml"
 grep -F -q 'esperar-testflight' "$yml"
@@ -93,18 +97,29 @@ mensagem = f"{header}.{payload}".encode()
 der = subprocess.run(["openssl","dgst","-sha256","-sign",str(key)], input=mensagem, check=True, capture_output=True).stdout
 jose = mod.der_ecdsa_para_jose(der)
 assert len(jose) == 64
-# openssl verifica a assinatura DER original
-ver = subprocess.run(
-    ["openssl","dgst","-sha256","-verify",str(key),"-signature","/dev/stdin"],
-    input=der,
-    capture_output=True,
-)
-# verify lê a mensagem de stdin também se misturar; só confere o tamanho JOSE.
 assert jose != b"\x00" * 64
+pub = tmpdir / "test.pub"
+subprocess.run(["openssl","pkey","-in",str(key),"-pubout","-out",str(pub)], check=True)
+sig = tmpdir / "sig.der"
+sig.write_bytes(der)
+msg = tmpdir / "msg.bin"
+msg.write_bytes(mensagem)
+ver = subprocess.run(
+    ["openssl","dgst","-sha256","-verify",str(pub),"-signature",str(sig), str(msg)],
+    capture_output=True,
+    text=True,
+)
+assert ver.returncode == 0, ver.stderr
+assert mod.espera_retry(0) == 1
+assert mod.espera_retry(3) == 8
+assert 500 in mod.HTTP_TRANSITORIOS
+assert 503 in mod.HTTP_TRANSITORIOS
 PY
 
 # ExportOptions da nuvem, sem alterar o repositório de verdade.
 cp "$raiz/ios/Flutter/Release.xcconfig" "$tmpdir/Release.xcconfig.bak"
+# Simula o include dos Pods que o flutter build pode gravar.
+printf '%s\n' '#include "Generated.xcconfig"' '#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"' 'DEVELOPMENT_TEAM=OLDTEAM' > "$raiz/ios/Flutter/Release.xcconfig"
 python3 "$raiz/tool/ios_cloud_signing.py" "V7CYWW7ZXM" "$tmpdir/export.plist"
 python3 - "$tmpdir/export.plist" "$raiz/ios/Flutter/Release.xcconfig" <<'PY'
 import pathlib, plistlib, sys
@@ -114,7 +129,10 @@ assert opcoes["method"] == "app-store-connect"
 assert opcoes["signingStyle"] == "automatic"
 assert opcoes["teamID"] == "V7CYWW7ZXM"
 texto = pathlib.Path(sys.argv[2]).read_text()
+assert '#include "Generated.xcconfig"' in texto
+assert '#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"' in texto
 assert "DEVELOPMENT_TEAM=V7CYWW7ZXM" in texto
+assert "DEVELOPMENT_TEAM=OLDTEAM" not in texto
 assert "CODE_SIGN_STYLE=Automatic" in texto
 PY
 cp "$tmpdir/Release.xcconfig.bak" "$raiz/ios/Flutter/Release.xcconfig"
