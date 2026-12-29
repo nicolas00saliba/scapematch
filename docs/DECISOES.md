@@ -4,7 +4,7 @@
 - **Data:** 2026-12-28
 - **Decisão:** as denúncias feitas pela pessoa que excluiu a conta, e as feitas contra ela, continuam guardadas com o texto, somente para moderação por admin com aal2. A exclusão não apaga nem altera a denúncia e não pode falhar por causa dela. `reporter_id` e `target_id` ficam só como id, sem nome, e-mail ou contato. `delete_my_account`, a função `delete-account` e o pedido em `/excluir-conta` seguem iguais. O ajuste é a tabela `user_reports` não apontar para `auth.users`: a exclusão suave mantém o login; a exclusão dura da linha em `auth.users` não pode ser barrada pela denúncia nem levá-la embora.
 - **Motivo:** o Nícolas decidiu em 28/12/2026: "Mantenha as denúncias para moderação mesmo quando a conta for excluída."
-- **Onde está no código:** `supabase/migrations/20261228130100_user_reports.sql`, `supabase/tests/user_reports_account_deletion.sql`.
+- **Onde está no código:** `supabase/migrations/20261228163805_20261228130100_user_reports.sql`, `supabase/tests/user_reports_account_deletion.sql`.
 - **Como trocar depois:** aplicar a migration antes do app que chama `report_user`. Não aplicar neste PR. A política de privacidade, a página `/excluir-conta`, `docs/direitos-do-titular.md` e o rascunho da declaração do Google Play já dizem que a denúncia permanece para moderação depois da exclusão. Nada disso foi publicado.
 
 ## Release nativo só depois de análise e testes
@@ -36,7 +36,7 @@
 - **Data:** 2026-12-28
 - **Decisão:** o servidor limita, por conta e por hora, 10 criações de grupo, 10 equipes, 30 pedidos de amizade e 10 códigos de indicação. Vale para todas as versões de `create_group` e `create_group_with_party`. Uma chamada que atravessa outra função conta uma vez. Código de indicação inválido também conta. O app atual pede o status de `request_friend_by_username` e `request_friend_by_invite`: username inexistente, convite inexistente e pessoa bloqueada devolvem o mesmo texto de antes e a tentativa fica na mesma transação. As funções antigas, que devolvem uuid, continuam executáveis por `authenticated`, para o app web e os clientes já instalados. Quem passa do limite vê a frase em português pedindo para tentar mais tarde. As mensagens de erro do pedido de amizade no app atual também saem em português. Usuário inexistente e pessoa bloqueada usam a mesma frase.
 - **Motivo:** a revisão de lançamento não achou teto nesses pedidos. A revisão de segurança pediu para a falha de amizade contar na mesma transação, sem instalar extensão. Fechar a função antiga fica para depois que o app web e os clientes estiverem atualizados, num PR separado. Nenhuma migration deste PR foi aplicada em produção.
-- **Onde está no código:** `supabase/migrations/20261228130300_player_action_rate_limits.sql`, `supabase/migrations/20261228162000_friend_request_status.sql` e `lib/features/social/data/supabase_social_repository.dart`.
+- **Onde está no código:** `supabase/migrations/20261228144639_20261228130300_player_action_rate_limits.sql`, `supabase/migrations/20261228144651_20261228162000_friend_request_status.sql` e `lib/features/social/data/supabase_social_repository.dart`.
 - **Como trocar depois:** aplicar a migration no remoto. Não aplicar neste PR. A revogação das funções antigas não entra neste PR.
 
 ## Filtros de entrada do grupo
