@@ -36,12 +36,5 @@ if xcrun altool --upload-app --type ios --file "${ipa}" \
   exit 0
 fi
 
-echo "altool --upload-app falhou; tentando --upload-package."
-if xcrun altool --upload-package "${ipa}" --type ios \
-  --apiKey "${ASC_KEY_ID}" --apiIssuer "${ASC_ISSUER_ID}"; then
-  echo "Upload ao App Store Connect concluído."
-  exit 0
-fi
-
 echo "::error::O upload do IPA ao App Store Connect falhou."
 exit 1

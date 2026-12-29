@@ -196,6 +196,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="${TEAM_ID}"
+          bash tool/ios_strip_codesign.sh "${ARCHIVE_PATH}/Products/Applications/Runner.app"
           xcodebuild -exportArchive \
             -archivePath "${ARCHIVE_PATH}" \
             -exportPath "${EXPORT_DIR}" \
@@ -217,6 +218,7 @@ jobs:
             exit 1
           fi
           cp "${IPA_SRC}" "build/ios/ipa/EscapeMatch.ipa"
+          bash tool/ios_verify_ipa.sh "build/ios/ipa/EscapeMatch.ipa"
           echo "IPA ${IOS_MARKETING_VERSION} (${IOS_BUILD_NUMBER}) exportado."
 
       - name: Build signed IPA
