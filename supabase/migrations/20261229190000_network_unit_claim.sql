@@ -305,6 +305,8 @@ as $$
       or p_venue.owner_id is not distinct from private.catalog_owner_id()
     )
     and p_venue.status not in ('rejected', 'merged')
+    and p_venue.suspended_at is null
+    and p_venue.deactivated_at is null
     and p_venue.is_test is not true;
 $$;
 
@@ -341,6 +343,12 @@ begin
   where venue.id = p_venue_id;
   if not found or v_house.is_test or v_house.status in ('rejected', 'merged') then
     raise exception 'casa nao encontrada' using errcode = 'P0002';
+  end if;
+  if v_house.status is distinct from 'approved'
+    or v_house.suspended_at is not null
+    or v_house.deactivated_at is not null
+  then
+    raise exception 'casa indisponivel' using errcode = '42501';
   end if;
   if v_house.claimed_at is null then
     raise exception 'casa nao reivindicada' using errcode = '42501';

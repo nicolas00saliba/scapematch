@@ -75,24 +75,31 @@ class _PartnerNetworkOfferGateState
   @override
   Widget build(BuildContext context) {
     final dismissed = ref.watch(networkOfferDismissedProvider);
+    final confirmed = ref.watch(networkOfferConfirmedProvider);
+    if (confirmed) {
+      return _NetworkAdoptedNotice(
+        onContinue: () {
+          ref.read(networkOfferConfirmedProvider.notifier).clear();
+        },
+      );
+    }
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final units = _units ?? const <NetworkUnitOffer>[];
-    if (units.isEmpty || dismissed.contains(widget.venueId)) {
+    if (units.isEmpty || dismissed) {
       return widget.child;
     }
     return PartnerNetworkUnitsScreen(
       sourceVenueId: widget.venueId,
       units: units,
       onDone: () async {
+        ref.read(networkOfferDismissedProvider.notifier).dismiss();
+        ref.read(networkOfferConfirmedProvider.notifier).show();
         await ref.read(partnerSessionProvider.notifier).reload();
-        if (mounted) await _load();
       },
       onSkip: () {
-        ref
-            .read(networkOfferDismissedProvider.notifier)
-            .dismiss(widget.venueId);
+        ref.read(networkOfferDismissedProvider.notifier).dismiss();
       },
     );
   }
@@ -231,6 +238,7 @@ class _PartnerNetworkUnitsScreenState
                 selected: _selected[unit.venueId] == true,
                 cep: _cep[unit.venueId]!,
                 phone: _phone[unit.venueId]!,
+                enabled: !_busy,
                 onChanged: (value) {
                   setState(() => _selected[unit.venueId] = value);
                 },
@@ -281,6 +289,7 @@ class _UnitTile extends StatelessWidget {
     required this.selected,
     required this.cep,
     required this.phone,
+    required this.enabled,
     required this.onChanged,
   });
 
@@ -288,6 +297,7 @@ class _UnitTile extends StatelessWidget {
   final bool selected;
   final TextEditingController cep;
   final TextEditingController phone;
+  final bool enabled;
   final ValueChanged<bool> onChanged;
 
   @override
@@ -303,7 +313,7 @@ class _UnitTile extends StatelessWidget {
             CheckboxListTile(
               key: PartnerKeys.partnerNetworkUnit(unit.venueId),
               value: selected,
-              onChanged: (value) => onChanged(value ?? false),
+              onChanged: enabled ? (value) => onChanged(value ?? false) : null,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(
                 unit.name,
@@ -312,12 +322,7 @@ class _UnitTile extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              subtitle: Text(
-                [
-                  if (unit.place.isNotEmpty) unit.place,
-                  if (unit.neighborhood.isNotEmpty) unit.neighborhood,
-                ].join(' · '),
-              ),
+              subtitle: Text(unit.locationLabel),
             ),
             if (selected && unit.needsPostalCode)
               Padding(
@@ -325,6 +330,7 @@ class _UnitTile extends StatelessWidget {
                 child: TextField(
                   key: PartnerKeys.partnerNetworkCep(unit.venueId),
                   controller: cep,
+                  enabled: enabled,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
@@ -338,6 +344,7 @@ class _UnitTile extends StatelessWidget {
                 child: TextField(
                   key: PartnerKeys.partnerNetworkPhone(unit.venueId),
                   controller: phone,
+                  enabled: enabled,
                   keyboardType: TextInputType.phone,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
@@ -345,6 +352,57 @@ class _UnitTile extends StatelessWidget {
                   ),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NetworkAdoptedNotice extends StatelessWidget {
+  const _NetworkAdoptedNotice({required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: PartnerKeys.partnerNetworkSuccess,
+      backgroundColor: housePaper,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 36, 24, 32),
+          children: [
+            const Text(
+              PartnerMessages.networkAdoptedTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: houseInk,
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                height: 1.15,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              PartnerMessages.networkAdoptedBody,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: houseInk, height: 1.45, fontSize: 16),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              key: PartnerKeys.partnerNetworkContinue,
+              onPressed: onContinue,
+              style: FilledButton.styleFrom(
+                backgroundColor: houseTeal,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: const Text(PartnerMessages.houseContinue),
+            ),
           ],
         ),
       ),

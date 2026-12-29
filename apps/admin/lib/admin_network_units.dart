@@ -230,8 +230,21 @@ class _AdminNetworkUnitsCardState extends ConsumerState<AdminNetworkUnitsCard> {
   @override
   Widget build(BuildContext context) {
     final units = _units;
-    if (units == null || units.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    if (units == null || units.isEmpty) {
+      if (_message == null) return const SizedBox.shrink();
+      return Card(
+        key: const Key('admin-rede-unidades'),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            _message!,
+            key: const Key('admin-rede-aviso'),
+            style: TextStyle(color: _error ? theme.colorScheme.error : null),
+          ),
+        ),
+      );
+    }
     return Card(
       key: const Key('admin-rede-unidades'),
       child: Padding(

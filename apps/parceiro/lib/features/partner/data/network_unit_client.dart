@@ -90,17 +90,34 @@ final networkUnitClientProvider = Provider<NetworkUnitClient>(
   (ref) => const LiveNetworkUnitClient(),
 );
 
-/// Unidades cuja oferta o dono adiou com "Agora não" nesta sessão.
-class NetworkOfferDismissed extends Notifier<Set<String>> {
+/// A oferta da rede foi adiada nesta sessão, para a conta inteira.
+/// Trocar de unidade no seletor não reabre o passo.
+class NetworkOfferDismissed extends Notifier<bool> {
   @override
-  Set<String> build() => <String>{};
+  bool build() => false;
 
-  void dismiss(String venueId) {
-    state = {...state, venueId};
+  void dismiss() {
+    state = true;
   }
 }
 
 final networkOfferDismissedProvider =
-    NotifierProvider<NetworkOfferDismissed, Set<String>>(
-      NetworkOfferDismissed.new,
-    );
+    NotifierProvider<NetworkOfferDismissed, bool>(NetworkOfferDismissed.new);
+
+/// Confirmação depois de trazer unidades. Fica no provider para sobreviver
+/// ao reload da sessão.
+class NetworkOfferConfirmed extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void show() {
+    state = true;
+  }
+
+  void clear() {
+    state = false;
+  }
+}
+
+final networkOfferConfirmedProvider =
+    NotifierProvider<NetworkOfferConfirmed, bool>(NetworkOfferConfirmed.new);

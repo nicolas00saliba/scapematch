@@ -23,9 +23,18 @@ class NetworkUnitOffer {
   final String phone;
 
   String get place {
-    if (cityName.isEmpty) return neighborhood;
+    if (cityName.isEmpty) return '';
     if (stateCode.isEmpty) return cityName;
     return '$cityName/$stateCode';
+  }
+
+  /// Cidade e bairro, sem repetir o bairro quando a cidade não veio.
+  String get locationLabel {
+    final parts = <String>[
+      if (place.isNotEmpty) place,
+      if (neighborhood.isNotEmpty && neighborhood != place) neighborhood,
+    ];
+    return parts.join(' · ');
   }
 
   static NetworkUnitOffer? fromJson(Map<String, dynamic> json) {

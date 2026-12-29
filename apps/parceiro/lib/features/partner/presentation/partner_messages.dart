@@ -318,6 +318,9 @@ abstract final class PartnerMessages {
       'Informe o CEP de $name para concluir.';
   static String networkNeedPhone(String name) =>
       'Informe o telefone de $name para concluir.';
+  static const networkAdoptedTitle = 'As unidades escolhidas entraram';
+  static const networkAdoptedBody =
+      'As unidades marcadas ficaram neste login da EscapeMatch. As que você não marcou continuam de fora, como em Agora não.';
   static const houseBack = 'Voltar e corrigir';
   static const houseTermsMissing =
       'Aceite os termos do Parceiro, a privacidade e a política de cancelamento para seguir.';
