@@ -1,6 +1,10 @@
-# Manual iOS build for the player app. Does not publish to the App Store.
-# Always compiles without signing. Builds a signed IPA only when the Apple
-# secrets exist. Never prints certificates, profiles or passwords.
+# Manual iOS build for the player app.
+# Always compiles without signing. When the App Store Connect API key
+# secrets exist, archives, cloud-signs an App Store IPA with that key
+# (no stored certificate or profile) and uploads it to TestFlight.
+# The older manual path still runs when IOS_* secrets exist and the
+# API key does not. Never prints certificates, profiles, passwords or
+# the .p8. The key file lives only in RUNNER_TEMP and is deleted.
 # Sentry uses the same secrets and release SHA as deploy-web.yml.
 # SENTRY_DSN_APP is optional: without it the SDK stays inert.
 # Before the package, the latest CI and Edge functions runs on this SHA
@@ -8,6 +12,7 @@
 # latest run blocks the package. With no run, the job executes the full
 # suite, including SQL, Partner and Admin.
 # The release build is obfuscated. Dart symbols go only to Sentry.
+# Does not submit to App Review and does not add external testers.
 name: iOS release
 
 on:
@@ -24,7 +29,7 @@ jobs:
   ios:
     name: Build iOS
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       actions: read
       contents: read
@@ -46,6 +51,39 @@ jobs:
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
+
+      - name: Wait for CI on this SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          prazo=$((SECONDS + 3600))
+          while [ "${SECONDS}" -lt "${prazo}" ]; do
+            pendente=0
+            for workflow in ci.yml edge-functions.yml; do
+              json="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow "${workflow}" --commit "${GITHUB_SHA}" --limit 30 --json conclusion,status,headSha,createdAt)"
+              latest="$(printf '%s' "${json}" | jq -c --arg sha "${GITHUB_SHA}" '[.[] | select(.headSha == $sha)] | sort_by(.createdAt) | last // empty')"
+              if [ -z "${latest}" ] || [ "${latest}" = "null" ]; then
+                echo "${workflow}: ainda sem execução neste SHA."
+                pendente=1
+                continue
+              fi
+              status="$(printf '%s' "${latest}" | jq -r '.status // empty')"
+              if [ "${status}" != "completed" ]; then
+                echo "${workflow}: ${status}."
+                pendente=1
+              fi
+            done
+            if [ "${pendente}" = "0" ]; then
+              echo "CI e Edge functions terminaram neste SHA."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::CI ou Edge functions não terminaram a tempo neste SHA."
+          exit 1
 
       - name: Require analyze and tests
         env:
@@ -71,22 +109,115 @@ jobs:
       - name: Check signing secrets
         id: signing
         env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
           IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
           IOS_KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -n "${IOS_CERTIFICATE_BASE64}" ] && [ -n "${IOS_CERTIFICATE_PASSWORD}" ] && [ -n "${IOS_PROVISION_PROFILE_BASE64}" ] && [ -n "${IOS_KEYCHAIN_PASSWORD}" ]; then
+          if [ -n "${ASC_KEY_ID}" ] && [ -n "${ASC_ISSUER_ID}" ] && [ -n "${ASC_KEY_P8}" ]; then
+            echo "mode=cloud" >> "${GITHUB_OUTPUT}"
+            echo "ready=true" >> "${GITHUB_OUTPUT}"
+            echo "Chave da App Store Connect presente. IPA de loja com assinatura na nuvem."
+          elif [ -n "${IOS_CERTIFICATE_BASE64}" ] && [ -n "${IOS_CERTIFICATE_PASSWORD}" ] && [ -n "${IOS_PROVISION_PROFILE_BASE64}" ] && [ -n "${IOS_KEYCHAIN_PASSWORD}" ]; then
+            echo "mode=manual" >> "${GITHUB_OUTPUT}"
             echo "ready=true" >> "${GITHUB_OUTPUT}"
             echo "Segredos de assinatura iOS presentes. O IPA assinado será gerado."
           else
+            echo "mode=unsigned" >> "${GITHUB_OUTPUT}"
             echo "ready=false" >> "${GITHUB_OUTPUT}"
-            echo "Segredos de assinatura iOS ausentes. Fica só o build sem assinatura."
+            echo "Sem chave da App Store Connect e sem segredos IOS_*. Fica só o build sem assinatura."
           fi
 
+      - name: Write App Store Connect API key
+        if: steps.signing.outputs.mode == 'cloud'
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          KEY_PATH="${RUNNER_TEMP}/AuthKey_escapematch.p8"
+          bash tool/ios_write_asc_key.sh "${KEY_PATH}"
+          echo "ASC_KEY_PATH=${KEY_PATH}" >> "${GITHUB_ENV}"
+
+      - name: Choose marketing version and build number
+        if: steps.signing.outputs.mode == 'cloud'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          python3 tool/ios_asc_api.py proximo-build \
+            --run-number "${GITHUB_RUN_NUMBER}" \
+            --pubspec pubspec.yaml \
+            --saida "${RUNNER_TEMP}/escapematch-ios-version.env"
+          set -a
+          # shellcheck disable=SC1091
+          source "${RUNNER_TEMP}/escapematch-ios-version.env"
+          set +a
+          echo "IOS_MARKETING_VERSION=${MARKETING_VERSION}" >> "${GITHUB_ENV}"
+          echo "IOS_BUILD_NUMBER=${BUILD_NUMBER}" >> "${GITHUB_ENV}"
+
+      - name: Build signed IPA with cloud signing
+        if: steps.signing.outputs.mode == 'cloud'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          SENTRY_DSN_APP: ${{ secrets.SENTRY_DSN_APP }}
+          SENTRY_RELEASE: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          TEAM_ID="V7CYWW7ZXM"
+          ARCHIVE_PATH="${RUNNER_TEMP}/escapematch-ios.xcarchive"
+          EXPORT_DIR="${RUNNER_TEMP}/escapematch-ios-export"
+          EXPORT_PLIST="${RUNNER_TEMP}/escapematch-ios-export.plist"
+          flutter build ios --release --no-codesign --obfuscate \
+            --split-debug-info=build/debug-info/ios \
+            --build-name="${IOS_MARKETING_VERSION}" \
+            --build-number="${IOS_BUILD_NUMBER}" \
+            --dart-define=APP_MODE=real $(bash tool/sentry_defines.sh app production)
+          python3 tool/ios_cloud_signing.py "${TEAM_ID}" "${EXPORT_PLIST}"
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "${ARCHIVE_PATH}" \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="${TEAM_ID}"
+          bash tool/ios_strip_codesign.sh "${ARCHIVE_PATH}/Products/Applications/Runner.app"
+          xcodebuild -exportArchive \
+            -archivePath "${ARCHIVE_PATH}" \
+            -exportPath "${EXPORT_DIR}" \
+            -exportOptionsPlist "${EXPORT_PLIST}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${ASC_KEY_PATH}" \
+            -authenticationKeyID "${ASC_KEY_ID}" \
+            -authenticationKeyIssuerID "${ASC_ISSUER_ID}"
+          mkdir -p build/ios/ipa
+          IPA_SRC=""
+          for candidato in "${EXPORT_DIR}"/*.ipa; do
+            if [ -f "${candidato}" ]; then
+              IPA_SRC="${candidato}"
+              break
+            fi
+          done
+          if [ -z "${IPA_SRC}" ]; then
+            echo "::error::A exportação não gerou IPA."
+            exit 1
+          fi
+          cp "${IPA_SRC}" "build/ios/ipa/EscapeMatch.ipa"
+          bash tool/ios_verify_ipa.sh "build/ios/ipa/EscapeMatch.ipa"
+          echo "IPA ${IOS_MARKETING_VERSION} (${IOS_BUILD_NUMBER}) exportado."
+
       - name: Build signed IPA
-        if: steps.signing.outputs.ready == 'true'
+        if: steps.signing.outputs.mode == 'manual'
         env:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
@@ -161,6 +292,22 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Upload IPA to TestFlight
+        if: steps.signing.outputs.mode == 'cloud'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash tool/ios_upload_testflight.sh build/ios/ipa/EscapeMatch.ipa
+
+      - name: Wait for TestFlight processing
+        if: steps.signing.outputs.mode == 'cloud'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          python3 tool/ios_asc_api.py esperar-testflight --build "${IOS_BUILD_NUMBER}"
+
       - name: Remove temporary signing files
         if: always()
         run: |
@@ -177,5 +324,11 @@ jobs:
             "${RUNNER_TEMP}/escapematch-ios.mobileprovision" \
             "${RUNNER_TEMP}/escapematch-ios-profile.plist" \
             "${RUNNER_TEMP}/escapematch-ios-export.plist" \
-            "${RUNNER_TEMP}/escapematch-ios.keychain-db"
+            "${RUNNER_TEMP}/escapematch-ios.keychain-db" \
+            "${RUNNER_TEMP}/AuthKey_escapematch.p8" \
+            "${RUNNER_TEMP}/escapematch-ios-version.env" \
+            "${ASC_KEY_PATH:-}"
+          rm -rf "${RUNNER_TEMP}/escapematch-ios.xcarchive" \
+            "${RUNNER_TEMP}/escapematch-ios-export"
+          rm -f "${HOME}/.appstoreconnect/private_keys"/AuthKey_*.p8
           git checkout -- ios/Flutter/Release.xcconfig ios/Runner.xcodeproj/project.pbxproj || true
