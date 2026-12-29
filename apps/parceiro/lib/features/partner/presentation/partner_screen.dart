@@ -14,6 +14,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_pendin
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_approval_screen.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_house_start.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_network_units_screen.dart';
 
 /// Sem sessão, o login da casa. Com sessão, o painel.
 class PartnerScreen extends ConsumerWidget {
@@ -119,9 +120,12 @@ class _PartnerSignedIn extends ConsumerWidget {
         }
         // A chave refaz o painel ao trocar de unidade: nada de estado de uma
         // unidade (saldo, saques, código) fica na tela da outra.
-        return PartnerHome(
-          key: ValueKey('partner-home-${session.houseId}'),
-          snapshot: snapshot,
+        return PartnerNetworkOfferGate(
+          venueId: session.houseId,
+          child: PartnerHome(
+            key: ValueKey('partner-home-${session.houseId}'),
+            snapshot: snapshot,
+          ),
         );
       },
     );

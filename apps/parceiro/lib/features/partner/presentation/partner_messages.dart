@@ -306,6 +306,21 @@ abstract final class PartnerMessages {
   static const houseSuccessYoursAlreadyBody =
       'Nada novo foi aberto. Esta conta já era a dona desta ficha.';
   static const houseContinue = 'Continuar';
+  static const networkOfferTitle = 'Encontramos outras unidades da sua rede';
+  static const networkOfferBody =
+      'Estas fichas foram pré-cadastradas na EscapeMatch e ainda não têm dono. Marque as que são suas para trazê-las a este login. Documento, renda e tipo de empresa vêm da unidade que você acabou de reivindicar. O CEP e o telefone de cada unidade continuam os dela, quando já existem.';
+  static const networkConfirm = 'Trazer unidades marcadas';
+  static const networkSkip = 'Agora não';
+  static const networkSaving = 'Trazendo unidades…';
+  static const networkCepLabel = 'CEP da unidade';
+  static const networkPhoneLabel = 'Telefone da unidade';
+  static String networkNeedCep(String name) =>
+      'Informe o CEP de $name para concluir.';
+  static String networkNeedPhone(String name) =>
+      'Informe o telefone de $name para concluir.';
+  static const networkAdoptedTitle = 'As unidades escolhidas entraram';
+  static const networkAdoptedBody =
+      'As unidades marcadas ficaram neste login da EscapeMatch. As que você não marcou continuam de fora, como em Agora não.';
   static const houseBack = 'Voltar e corrigir';
   static const houseTermsMissing =
       'Aceite os termos do Parceiro, a privacidade e a política de cancelamento para seguir.';
