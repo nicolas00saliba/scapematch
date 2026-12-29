@@ -17,11 +17,6 @@ name: iOS release
 
 on:
   workflow_dispatch:
-  # Temporário: o token desta sessão não dispara workflow_dispatch (403).
-  # Só esta branch; sai no commit seguinte depois do TestFlight.
-  push:
-    branches:
-      - cursor/ios-testflight-asc-7f71
 
 permissions:
   contents: read
