@@ -6,6 +6,7 @@ raiz="$(cd "$(dirname "$0")/.." && pwd)"
 yml="$raiz/.github/workflows/ios-release.yml"
 plist="$raiz/ios/Runner/Info.plist"
 
+grep -F -q 'workflow_dispatch' "$yml"
 grep -F -q 'ASC_KEY_ID' "$yml"
 grep -F -q 'ASC_ISSUER_ID' "$yml"
 grep -F -q 'ASC_KEY_P8' "$yml"

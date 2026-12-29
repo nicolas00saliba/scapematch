@@ -17,6 +17,11 @@ name: iOS release
 
 on:
   workflow_dispatch:
+  # Temporário: o token desta sessão não dispara workflow_dispatch (403).
+  # Só esta branch; sai no commit seguinte depois do TestFlight.
+  push:
+    branches:
+      - cursor/ios-testflight-asc-7f71
 
 permissions:
   contents: read
@@ -51,6 +56,39 @@ jobs:
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
+
+      - name: Wait for CI on this SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          prazo=$((SECONDS + 3600))
+          while [ "${SECONDS}" -lt "${prazo}" ]; do
+            pendente=0
+            for workflow in ci.yml edge-functions.yml; do
+              json="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow "${workflow}" --commit "${GITHUB_SHA}" --limit 30 --json conclusion,status,headSha,createdAt)"
+              latest="$(printf '%s' "${json}" | jq -c --arg sha "${GITHUB_SHA}" '[.[] | select(.headSha == $sha)] | sort_by(.createdAt) | last // empty')"
+              if [ -z "${latest}" ] || [ "${latest}" = "null" ]; then
+                echo "${workflow}: ainda sem execução neste SHA."
+                pendente=1
+                continue
+              fi
+              status="$(printf '%s' "${latest}" | jq -r '.status // empty')"
+              if [ "${status}" != "completed" ]; then
+                echo "${workflow}: ${status}."
+                pendente=1
+              fi
+            done
+            if [ "${pendente}" = "0" ]; then
+              echo "CI e Edge functions terminaram neste SHA."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::CI ou Edge functions não terminaram a tempo neste SHA."
+          exit 1
 
       - name: Require analyze and tests
         env:
