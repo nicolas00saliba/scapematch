@@ -8,6 +8,7 @@ import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/sharing/external_places.dart';
 import 'package:scapematch/core/sharing/external_url.dart';
+import 'package:scapematch/features/analytics/venue_analytics.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
@@ -1365,6 +1366,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         .asData
         ?.value;
     if (current != null) {
+      recordBookingClick(venueId: current.houseId, roomId: current.roomId);
       final ready = await ensurePlayProfileForGroup(
         context,
         ref,

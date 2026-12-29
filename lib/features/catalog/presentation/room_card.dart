@@ -10,6 +10,7 @@ import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/window_class.dart';
+import 'package:scapematch/features/analytics/venue_analytics.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
@@ -30,6 +31,7 @@ double roomCardPhotoHeight(RoomListing listing, double width) {
   if (!roomPhotoIsSixtyMinutosPoster(asset)) return _photoHeight;
   return width / roomFullPortraitAspect(asset);
 }
+
 const _pad = 12.0;
 const _textTop = 10.0;
 const _pinSize = 16.0;
@@ -249,8 +251,14 @@ class _RoomFooter extends StatelessWidget {
           stacked: plan.stackButtons,
           acceptsBookings: listing.bookingsOpen,
           closedLabel: listing.bookingsClosedLabel,
-          onFind: () => context.push('/rooms/${room.id}/groups'),
-          onCreate: () => context.push('/groups/new?roomId=${room.id}'),
+          onFind: () {
+            recordBookingClick(venueId: listing.houseId, roomId: room.id);
+            context.push('/rooms/${room.id}/groups');
+          },
+          onCreate: () {
+            recordBookingClick(venueId: listing.houseId, roomId: room.id);
+            context.push('/groups/new?roomId=${room.id}');
+          },
           findLabel: 'Achar grupo na sala ${room.name}',
           createLabel: 'Criar grupo na sala ${room.name}',
         );

@@ -13,6 +13,7 @@ import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
+import 'package:scapematch/features/analytics/venue_analytics.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
@@ -90,6 +91,12 @@ class _RoomDetailState extends State<_RoomDetail> {
   var _selected = 0;
 
   RoomListing get listing => widget.listing;
+
+  @override
+  void initState() {
+    super.initState();
+    recordRoomView(venueId: listing.houseId, roomId: listing.room.id);
+  }
 
   @override
   void didUpdateWidget(covariant _RoomDetail oldWidget) {
@@ -539,13 +546,19 @@ class _RoomDetailState extends State<_RoomDetail> {
       children: [
         FilledButton(
           key: AppKeys.roomFindGroup(room.id),
-          onPressed: () => context.push('/rooms/${room.id}/groups'),
+          onPressed: () {
+            recordBookingClick(venueId: listing.houseId, roomId: room.id);
+            context.push('/rooms/${room.id}/groups');
+          },
           child: const Text('Achar grupo'),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
           key: AppKeys.roomCreateGroup(room.id),
-          onPressed: () => context.push('/groups/new?roomId=${room.id}'),
+          onPressed: () {
+            recordBookingClick(venueId: listing.houseId, roomId: room.id);
+            context.push('/groups/new?roomId=${room.id}');
+          },
           child: const Text('Criar grupo'),
         ),
       ],

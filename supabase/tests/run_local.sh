@@ -304,3 +304,6 @@ echo "user report block offer update ok"
 # supabase/migrations/20261228144651_20261228162000_friend_request_status.sql
 run -f "$root/tests/player_action_rate_limit_failures.sql"
 echo "player action rate limit failures ok"
+# supabase/migrations/20261228190000_venue_partner_metrics.sql
+run -f "$root/tests/venue_partner_metrics.sql"
+echo "venue partner metrics ok"
