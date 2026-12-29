@@ -30,11 +30,20 @@ limpar_chave_altool() {
 }
 trap limpar_chave_altool EXIT
 
+log_upload="$(mktemp)"
+trap 'rm -f "${log_upload}"; limpar_chave_altool' EXIT
+
 if xcrun altool --upload-app --type ios --file "${ipa}" \
-  --apiKey "${ASC_KEY_ID}" --apiIssuer "${ASC_ISSUER_ID}"; then
+  --apiKey "${ASC_KEY_ID}" --apiIssuer "${ASC_ISSUER_ID}" >"${log_upload}" 2>&1; then
+  cat "${log_upload}"
+  if grep -E -q 'ITMS-90683|Missing Purpose String' "${log_upload}"; then
+    echo "::error::A Apple aceitou o upload, mas avisou purpose string ausente."
+    exit 1
+  fi
   echo "Upload ao App Store Connect concluído."
   exit 0
 fi
+cat "${log_upload}"
 
 echo "::error::O upload do IPA ao App Store Connect falhou."
 exit 1

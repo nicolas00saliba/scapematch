@@ -23,6 +23,8 @@ O Supabase remoto `eujlhicairvksvmssruz` não muda neste preparo. Antes de lanç
 - `CFBundleDisplayName` e `CFBundleName`: EscapeMatch.
 - `CFBundleLocalizations`: `pt-BR`.
 - `ITSAppUsesNonExemptEncryption`: `false`.
+- `NSLocationWhenInUseUsageDescription` e `NSLocationAlwaysAndWhenInUseUsageDescription`: o mapa mostra grupos perto de você. Sem `UIBackgroundModes` de localização.
+- `NSPhotoLibraryUsageDescription`: a foto de perfil sai da biblioteca. O `file_picker` 13 no iOS usa o seletor de fotos; a Apple não pediu câmera neste binário.
 
 O código usa HTTPS/TLS do sistema e do Dart (`Supabase`, PagBank via funções, tiles do OpenStreetMap, Sentry quando há DSN, `api.pwnedpasswords.com`). O pacote `crypto` só calcula SHA-1 e SHA-256. Não há cifra própria, VPN nem algoritmo fora do TLS padrão. Isso é criptografia isenta: o valor `false` evita o questionário a cada envio e declara que o app não usa criptografia não isenta.
 

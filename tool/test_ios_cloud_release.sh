@@ -41,8 +41,12 @@ if info.get("ITSAppUsesNonExemptEncryption") is not False:
     raise SystemExit("Info.plist precisa de ITSAppUsesNonExemptEncryption=false")
 if "NSLocationWhenInUseUsageDescription" not in info:
     raise SystemExit("falta NSLocationWhenInUseUsageDescription")
+if "NSLocationAlwaysAndWhenInUseUsageDescription" not in info:
+    raise SystemExit("falta NSLocationAlwaysAndWhenInUseUsageDescription")
 if "NSPhotoLibraryUsageDescription" not in info:
     raise SystemExit("falta NSPhotoLibraryUsageDescription")
+if info.get("UIBackgroundModes"):
+    raise SystemExit("não habilitar localização em segundo plano")
 PY
 
 tmpdir="$(mktemp -d)"
