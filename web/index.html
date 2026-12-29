@@ -465,6 +465,50 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script id="scape-asset-bust">
+    // O Cloudflare guarda .json e .svg por até 4 h e o nome não muda entre
+    // deploys. O manifesto velho pode omitir o pin, ou um 404 antigo do SVG
+    // continuar no cache. O ID do build entra na URL para furar esse cache.
+    // Sem a meta (flutter run), o pedido segue igual.
+    (function () {
+      function buildId() {
+        var meta = document.querySelector('meta[name="scapematch-build"]');
+        return meta && meta.getAttribute('content');
+      }
+      function bust(url) {
+        var id = buildId();
+        if (!id || id === 'dev' || url == null) return url;
+        var raw = String(url);
+        if (raw.indexOf('v=') !== -1) return raw;
+        var hit =
+          raw.indexOf('AssetManifest') !== -1 ||
+          raw.indexOf('FontManifest.json') !== -1 ||
+          raw.indexOf('logo_simbolo.svg') !== -1 ||
+          raw.indexOf('logo_simbolo_claro.svg') !== -1;
+        if (!hit) return raw;
+        return raw + (raw.indexOf('?') === -1 ? '?' : '&') + 'v=' + id;
+      }
+      if (window.fetch) {
+        var origFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+          if (typeof input === 'string') {
+            input = bust(input);
+          } else if (input && typeof input.url === 'string') {
+            var next = bust(input.url);
+            if (next !== input.url) input = new Request(next, input);
+          }
+          return origFetch(input, init);
+        };
+      }
+      if (window.XMLHttpRequest) {
+        var origOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function (method, url) {
+          arguments[1] = bust(url);
+          return origOpen.apply(this, arguments);
+        };
+      }
+    })();
+  </script>
   <script>
     if (!window.scapeHoldFlutter) {
       var boot = document.createElement('script');

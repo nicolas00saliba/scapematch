@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:dominio/dominio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/core/network/transient_retry.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
@@ -35,6 +38,7 @@ class _CompleteSignupScreenState extends ConsumerState<CompleteSignupScreen> {
   final _month = TextEditingController();
   final _year = TextEditingController();
   String? _error;
+  String? _cityLoadError;
   var _busy = false;
   var _accepted = false;
   List<City> _cities = knownCities;
@@ -56,11 +60,35 @@ class _CompleteSignupScreenState extends ConsumerState<CompleteSignupScreen> {
     _name.text = repo.suggestedName;
     _cityId = ref.read(selectedCityIdProvider);
     if (!scapeUsesLiveBackend) return;
-    Future<void>(() async {
-      final cities = await ref.read(cityRepositoryProvider).listCities();
-      if (!mounted || cities.isEmpty) return;
-      setState(() => _cities = cities);
-    });
+    unawaited(_loadCities());
+  }
+
+  Future<void> _loadCities() async {
+    try {
+      final cities = await retryTransientLoad(
+        () => ref.read(cityRepositoryProvider).listCities(),
+        onTransientFailure: (_, _) {
+          if (!mounted) return;
+          setState(() {
+            _cityLoadError =
+                'Não foi possível carregar as cidades agora. Tente de novo.';
+          });
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _cityLoadError = null;
+        if (cities.isNotEmpty) {
+          _cities = cities;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _cityLoadError =
+            'Não foi possível carregar as cidades agora. Tente de novo.';
+      });
+    }
   }
 
   @override
@@ -205,6 +233,18 @@ class _CompleteSignupScreenState extends ConsumerState<CompleteSignupScreen> {
               enabled: !_busy,
               onChanged: (value) => setState(() => _cityId = value),
             ),
+            if (_cityLoadError != null) ...[
+              const SizedBox(height: 8),
+              Text(_cityLoadError!),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: AppKeys.retry,
+                  onPressed: _busy ? null : () => unawaited(_loadCities()),
+                  child: const Text('Tentar de novo'),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Row(
               children: [
