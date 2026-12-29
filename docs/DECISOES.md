@@ -1,5 +1,12 @@
 # Decisões provisórias
 
+## Rede pré-cadastrada junta unidades pelo network_key
+- **Data:** 2026-12-29
+- **Decisão:** depois da primeira reivindicação, o Parceiro oferece as outras unidades pré-cadastradas da mesma rede. Mesma rede é `venues.network_key` igual. O dono placeholder do catálogo é o mesmo para toda ficha pré-criada, e o nome da unidade não identifica a marca. A 60 Minutos Escape Game recebeu a chave `60-minutos-escape-game`. Unidade já reivindicada, de outra rede ou sem chave não entra. A adoção copia documento, renda e tipo de empresa da unidade já reivindicada e mantém CEP e telefone próprios quando existem.
+- **Motivo:** o dono reivindicava só a unidade em que entrou e as outras ficavam soltas.
+- **Onde está no código:** `supabase/migrations/20261229190000_network_unit_claim.sql`, `apps/parceiro/lib/features/partner/presentation/partner_network_units_screen.dart`, `apps/admin/lib/admin_network_units.dart`.
+- **Como trocar depois:** aplicar a migration no remoto antes do app que chama `list_unclaimed_network_units` e `adopt_network_units`. Não aplicar neste PR.
+
 ## Denúncias ficam para moderação depois da exclusão da conta
 - **Data:** 2026-12-28
 - **Decisão:** as denúncias feitas pela pessoa que excluiu a conta, e as feitas contra ela, continuam guardadas com o texto, somente para moderação por admin com aal2. A exclusão não apaga nem altera a denúncia e não pode falhar por causa dela. `reporter_id` e `target_id` ficam só como id, sem nome, e-mail ou contato. `delete_my_account`, a função `delete-account` e o pedido em `/excluir-conta` seguem iguais. O ajuste é a tabela `user_reports` não apontar para `auth.users`: a exclusão suave mantém o login; a exclusão dura da linha em `auth.users` não pode ser barrada pela denúncia nem levá-la embora.
