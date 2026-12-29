@@ -66,6 +66,9 @@ class ScapeLogo extends StatelessWidget {
   static const markAsset = 'assets/brand/logo_simbolo.svg';
   static const markOnDarkAsset = 'assets/brand/logo_simbolo_claro.svg';
 
+  /// Pin desenhado quando o SVG não abre. A introdução continua de pé.
+  static const pinFallbackKey = Key('scape-pin-fallback');
+
   /// O Parceiro carrega o mesmo caminho pelo pacote. Enquanto isso for
   /// verdade, ele continua no viewBox e no desenho anteriores.
   static bool legacyPartnerMark = false;
@@ -138,15 +141,12 @@ class ScapeLogo extends StatelessWidget {
         gaplessPlayback: true,
       );
     }
-    final picture = SvgPicture(
-      ScapePinLoader(dark ? markOnDarkAsset : markAsset),
-      height: height,
+    return _SafePin(
+      assetName: dark ? markOnDarkAsset : markAsset,
       width: width,
-      fit: BoxFit.contain,
-      alignment: Alignment.center,
-      excludeFromSemantics: true,
+      height: height,
+      onDark: dark,
     );
-    return picture;
   }
 
   @override
@@ -473,6 +473,188 @@ class _Wordmark extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Carrega o SVG sem deixar o erro subir ao Sentry. Se o arquivo falha,
+/// o fallback pinta o pin e a tela segue.
+class _SafePin extends StatefulWidget {
+  const _SafePin({
+    required this.assetName,
+    required this.width,
+    required this.height,
+    required this.onDark,
+  });
+
+  final String assetName;
+  final double width;
+  final double height;
+  final bool onDark;
+
+  @override
+  State<_SafePin> createState() => _SafePinState();
+}
+
+class _SafePinState extends State<_SafePin> {
+  var _failed = false;
+
+  @override
+  void didUpdateWidget(covariant _SafePin oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.assetName != widget.assetName) {
+      _failed = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) {
+      return ScapePinFallback(
+        width: widget.width,
+        height: widget.height,
+        onDark: widget.onDark,
+      );
+    }
+    // O primeiro quadro já monta o SvgPicture: testes e o layout medem o pin
+    // antes do arquivo voltar. O loader da tela engole a falha para o erro
+    // não subir ao Sentry; [ScapePinLoader.readSvg] continua denunciando
+    // arquivo ausente.
+    return SvgPicture(
+      _QuietPinLoader(
+        widget.assetName,
+        onFailed: () {
+          if (!mounted || _failed) return;
+          setState(() {
+            _failed = true;
+          });
+        },
+      ),
+      height: widget.height,
+      width: widget.width,
+      fit: BoxFit.contain,
+      alignment: Alignment.center,
+      excludeFromSemantics: true,
+      errorBuilder: (context, error, stackTrace) {
+        return ScapePinFallback(
+          width: widget.width,
+          height: widget.height,
+          onDark: widget.onDark,
+        );
+      },
+    );
+  }
+}
+
+/// SVG mínimo só para o [SvgPicture] não estourar quando o arquivo falta.
+const _missingPinSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1 198 263.546"></svg>';
+
+class _QuietPinLoader extends ScapePinLoader {
+  const _QuietPinLoader(super.assetName, {required this.onFailed});
+
+  final VoidCallback onFailed;
+
+  @override
+  Future<ByteData?> prepareMessage(BuildContext? context) async {
+    try {
+      return await super.prepareMessage(context);
+    } on Object {
+      onFailed();
+      final units = _missingPinSvg.codeUnits;
+      return ByteData.sublistView(Uint8List.fromList(units));
+    }
+  }
+}
+
+/// Pin mínimo quando o SVG não carrega. Mantém a caixa e as cores da marca
+/// para o letreiro não ficar sozinho e a tela não cair.
+class ScapePinFallback extends StatelessWidget {
+  const ScapePinFallback({
+    super.key = ScapeLogo.pinFallbackKey,
+    required this.width,
+    required this.height,
+    required this.onDark,
+  });
+
+  final double width;
+  final double height;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: CustomPaint(
+        painter: _PinFallbackPainter(onDark: onDark),
+      ),
+    );
+  }
+}
+
+class _PinFallbackPainter extends CustomPainter {
+  const _PinFallbackPainter({required this.onDark});
+
+  final bool onDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final fill = Paint()
+      ..color = onDark ? ScapeLogo.pinOnDark : ScapeLogo.pin
+      ..style = PaintingStyle.fill;
+    final disc = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+    final copper = Paint()
+      ..color = ScapeLogo.copper
+      ..style = PaintingStyle.fill;
+    final cx = size.width / 2;
+    final cy = size.height * 100 / 263.546;
+    final radius = size.width * 90 / 198;
+    final path = Path()
+      ..moveTo(cx, size.height * 0.97)
+      ..cubicTo(
+        size.width * 0.78,
+        size.height * 0.68,
+        size.width * 0.96,
+        size.height * 0.56,
+        size.width * 0.96,
+        cy,
+      )
+      ..arcToPoint(
+        Offset(size.width * 0.04, cy),
+        radius: Radius.circular(radius),
+        clockwise: false,
+      )
+      ..cubicTo(
+        size.width * 0.04,
+        size.height * 0.56,
+        size.width * 0.22,
+        size.height * 0.68,
+        cx,
+        size.height * 0.97,
+      )
+      ..close();
+    canvas.drawPath(path, fill);
+    canvas.drawCircle(Offset(cx, cy), size.width * 64 / 198, disc);
+    canvas.drawCircle(
+      Offset(size.width * 64 / 198, size.height * 78 / 263.546),
+      size.width * 11 / 198,
+      copper,
+    );
+    canvas.drawCircle(
+      Offset(size.width * 136 / 198, size.height * 78 / 263.546),
+      size.width * 11 / 198,
+      copper,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PinFallbackPainter oldDelegate) {
+    return oldDelegate.onDark != onDark;
   }
 }
 
