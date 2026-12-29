@@ -102,8 +102,10 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
     return date;
   }
 
+  DateTime? _savedBirthDate() => ref.read(authSessionProvider)?.birthDate;
+
   bool _needsGuardian() {
-    final birth = _birthDate();
+    final birth = _savedBirthDate() ?? _birthDate();
     if (birth == null) return false;
     return GroupRules.needsGuardian(
       birthDate: birth,
@@ -112,7 +114,7 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
   }
 
   Future<void> _confirm() async {
-    final existing = ref.read(authSessionProvider)?.birthDate;
+    final existing = _savedBirthDate();
     final date = existing ?? _birthDate();
     if (date == null) {
       setState(() => _error = 'Informe uma data de nascimento válida.');
@@ -193,6 +195,8 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final dateLocked = _savedBirthDate() != null;
+    final fieldsEnabled = !_busy && !dateLocked;
     return AlertDialog(
       title: const Text('Data de nascimento'),
       content: SingleChildScrollView(
@@ -208,8 +212,10 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
                 child: TextField(
                   key: AppKeys.birthGateDay,
                   controller: _day,
-                  enabled: !_busy,
+                  enabled: fieldsEnabled,
+                  readOnly: dateLocked,
                   keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Dia',
                     border: OutlineInputBorder(),
@@ -221,8 +227,10 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
                 child: TextField(
                   key: AppKeys.birthGateMonth,
                   controller: _month,
-                  enabled: !_busy,
+                  enabled: fieldsEnabled,
+                  readOnly: dateLocked,
                   keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Mês',
                     border: OutlineInputBorder(),
@@ -234,7 +242,8 @@ class _BirthDateGateDialogState extends ConsumerState<BirthDateGateDialog> {
                 child: TextField(
                   key: AppKeys.birthGateYear,
                   controller: _year,
-                  enabled: !_busy,
+                  enabled: fieldsEnabled,
+                  readOnly: dateLocked,
                   keyboardType: TextInputType.number,
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(

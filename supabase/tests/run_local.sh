@@ -307,3 +307,5 @@ echo "player action rate limit failures ok"
 # supabase/migrations/20261229120000_minimum_age_13_guardian.sql
 run -f "$root/tests/minimum_age_13_guardian.sql"
 echo "minimum age 13 guardian ok"
+run -f "$root/tests/guardian_consent_server_time.sql"
+echo "guardian consent server time ok"

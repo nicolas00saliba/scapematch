@@ -241,7 +241,17 @@ begin
   -- sem sessão podem gravar o nascimento; entrar e criar grupo continuam
   -- barrados pelo gatilho reject_minor_player.
   if v_age < 18 and auth.uid() is not null and not private.is_admin() then
-    if new.guardian_consent_at is null
+    -- O primeiro consentimento vale a hora do servidor. O valor mandado
+    -- pelo cliente é ignorado. Depois de gravado, a conta não troca.
+    if tg_op = 'INSERT' then
+      if private.guardian_ready(
+        new.guardian_name,
+        new.guardian_contact,
+        pg_catalog.now()
+      ) then
+        new.guardian_consent_at := pg_catalog.now();
+      end if;
+    elsif old.guardian_consent_at is null
       and private.guardian_ready(
         new.guardian_name,
         new.guardian_contact,

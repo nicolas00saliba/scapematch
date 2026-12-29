@@ -286,6 +286,7 @@ class _CompleteSignupScreenState extends ConsumerState<CompleteSignupScreen> {
                     key: AppKeys.signupBirthDay,
                     controller: _day,
                     keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Dia',
                       border: OutlineInputBorder(),
@@ -298,6 +299,7 @@ class _CompleteSignupScreenState extends ConsumerState<CompleteSignupScreen> {
                     key: AppKeys.signupBirthMonth,
                     controller: _month,
                     keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Mês',
                       border: OutlineInputBorder(),
