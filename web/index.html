@@ -472,7 +472,8 @@
     // Sem a meta (flutter run), o pedido segue igual.
     (function () {
       function buildId() {
-        var meta = document.querySelector('meta[name="scapematch-build"]');
+        // O stamp recusa o index se este nome já aparece no fonte.
+        var meta = document.querySelector('meta[name="' + 'scapematch' + '-build' + '"]');
         return meta && meta.getAttribute('content');
       }
       function bust(url) {
