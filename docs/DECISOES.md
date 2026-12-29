@@ -7,6 +7,14 @@
 - **Onde está no código:** `supabase/migrations/20261229190000_network_unit_claim.sql`, `apps/parceiro/lib/features/partner/presentation/partner_network_units_screen.dart`, `apps/admin/lib/admin_network_units.dart`.
 - **Como trocar depois:** aplicar a migration no remoto antes do app que chama `list_unclaimed_network_units` e `adopt_network_units`. Não aplicar neste PR.
 
+## Idade mínima 13 anos, com responsável de 13 a 17
+- **Data:** 2026-12-29
+- **Decisão:** a conta do jogador é a partir de 13 anos. Abaixo de 13 o cadastro continua recusado. De 13 a 17 o cadastro pede só o nome e o contato do responsável legal e a confirmação de que ele autorizou a conta e está ciente dos pagamentos. Quando a casa exigir, quem tem menos de 18 joga acompanhado do responsável. O filtro de entrada do grupo pode descer até 13. Sem filtro, entra quem tem 13 anos ou mais. A responsável pela conta da casa no PagBank continua com 18 anos ou mais.
+- **Motivo:** o Nícolas decidiu em 29/12/2026, para a classificação 13+ da Apple e o público-alvo a partir de 13 no Google Play. O tratamento segue o art. 14 da LGPD: melhor interesse do adolescente e o mínimo de dado do responsável.
+- **Onde está no código:** `supabase/migrations/20261229120000_minimum_age_13_guardian.sql`, `lib/features/auth/domain/guardian_consent.dart`, `lib/features/legal/legal_documents.dart`.
+- **Como trocar depois:** aplicar a migration antes do app que grava o responsável. Não aplicar neste PR.
+
+
 ## Denúncias ficam para moderação depois da exclusão da conta
 - **Data:** 2026-12-28
 - **Decisão:** as denúncias feitas pela pessoa que excluiu a conta, e as feitas contra ela, continuam guardadas com o texto, somente para moderação por admin com aal2. A exclusão não apaga nem altera a denúncia e não pode falhar por causa dela. `reporter_id` e `target_id` ficam só como id, sem nome, e-mail ou contato. `delete_my_account`, a função `delete-account` e o pedido em `/excluir-conta` seguem iguais. O ajuste é a tabela `user_reports` não apontar para `auth.users`: a exclusão suave mantém o login; a exclusão dura da linha em `auth.users` não pode ser barrada pela denúncia nem levá-la embora.

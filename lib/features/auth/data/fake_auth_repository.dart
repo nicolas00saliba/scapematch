@@ -1,6 +1,7 @@
 import 'package:dominio/dominio.dart';
 import 'package:scapematch/features/account/domain/current_user.dart';
 import 'package:scapematch/features/auth/domain/auth_repository.dart';
+import 'package:scapematch/features/auth/domain/guardian_consent.dart';
 import 'package:scapematch/features/auth/data/google_oauth.dart';
 import 'package:scapematch/features/auth/domain/signup_result.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
@@ -77,22 +78,36 @@ class FakeAuthRepository implements AuthRepository {
     String? cityId,
     String? referralCode,
     String? phone,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   }) async {
     if (!acceptedTerms) {
       return LegalDocuments.termsRequired;
     }
-    if (!GroupRules.isAdult(birthDate: birthDate, now: now)) {
-      return LegalDocuments.under18;
-    }
+    final ageError = accountAgeError(
+      birthDate: birthDate,
+      now: now,
+      guardian: GuardianConsent(
+        name: guardianName ?? '',
+        contact: guardianContact ?? '',
+        confirmed: guardianConfirmed,
+      ),
+    );
+    if (ageError != null) return ageError;
     final key = _normalize(email);
     if (_accounts.containsKey(key)) {
       return 'Esse e-mail já está neste exemplo. Entre com ele.';
     }
+    final teen = GroupRules.needsGuardian(birthDate: birthDate, now: now);
     final user = CurrentUser(
       id: 'user-signup-$_nextId',
       displayName: name.trim(),
       birthDate: birthDate,
       cityId: cityId,
+      guardianName: teen ? guardianName!.trim() : null,
+      guardianContact: teen ? normalizeGuardianContact(guardianContact!) : null,
+      guardianConsentAt: teen ? now : null,
     );
     _nextId += 1;
     _accounts[key] = (user: user, password: password);
@@ -183,20 +198,34 @@ class FakeAuthRepository implements AuthRepository {
     String? cityId,
     String? referralCode,
     String? phone,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   }) async {
     if (!acceptedTerms) return LegalDocuments.termsRequired;
-    if (!GroupRules.isAdult(birthDate: birthDate, now: now)) {
-      return LegalDocuments.under18;
-    }
+    final ageError = accountAgeError(
+      birthDate: birthDate,
+      now: now,
+      guardian: GuardianConsent(
+        name: guardianName ?? '',
+        contact: guardianContact ?? '',
+        confirmed: guardianConfirmed,
+      ),
+    );
+    if (ageError != null) return ageError;
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'Informe o nome.';
     final current = _user;
+    final teen = GroupRules.needsGuardian(birthDate: birthDate, now: now);
     _user = CurrentUser(
       id: current?.id ?? 'user-google',
       displayName: trimmed,
       username: current?.username,
       birthDate: birthDate,
       cityId: cityId,
+      guardianName: teen ? guardianName!.trim() : null,
+      guardianContact: teen ? normalizeGuardianContact(guardianContact!) : null,
+      guardianConsentAt: teen ? now : null,
     );
     final acceptedAt = DateTime(
       now.year,
@@ -229,17 +258,31 @@ class FakeAuthRepository implements AuthRepository {
   Future<String?> saveBirthDate({
     required DateTime birthDate,
     required DateTime now,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   }) async {
     final current = _user;
     if (current == null) {
       return 'Entre para informar a data de nascimento.';
     }
-    if (!GroupRules.isAdult(birthDate: birthDate, now: now)) {
-      return LegalDocuments.under18;
-    }
-    if (current.birthDate != null) {
+    final ageError = accountAgeError(
+      birthDate: birthDate,
+      now: now,
+      guardian: GuardianConsent(
+        name: guardianName ?? '',
+        contact: guardianContact ?? '',
+        confirmed: guardianConfirmed,
+      ),
+    );
+    if (ageError != null) return ageError;
+    if (current.birthDate != null && current.birthDate != birthDate) {
       return 'A data de nascimento já foi definida e não pode ser alterada.';
     }
+    if (current.birthDate != null && !current.missingGuardian(now)) {
+      return 'A data de nascimento já foi definida e não pode ser alterada.';
+    }
+    final teen = GroupRules.needsGuardian(birthDate: birthDate, now: now);
     _user = CurrentUser(
       id: current.id,
       displayName: current.displayName,
@@ -248,6 +291,9 @@ class FakeAuthRepository implements AuthRepository {
       cityId: current.cityId,
       googleProfilePending: current.googleProfilePending,
       avatarUrl: current.avatarUrl,
+      guardianName: teen ? guardianName!.trim() : null,
+      guardianContact: teen ? normalizeGuardianContact(guardianContact!) : null,
+      guardianConsentAt: teen ? now : null,
     );
     return null;
   }

@@ -23,6 +23,9 @@ abstract class AuthRepository {
     String? cityId,
     String? referralCode,
     String? phone,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   });
 
   /// Reenvia o e-mail de confirmação do cadastro. Nulo quando saiu.
@@ -45,7 +48,7 @@ abstract class AuthRepository {
   /// A frase é erro, cancelamento, popup bloqueado ou provedor desligado.
   Future<String?> signInWithGoogle();
 
-  /// Completa o cadastro de quem entrou só com o Google: nome, 18 anos,
+  /// Completa o cadastro de quem entrou só com o Google: nome, idade mínima,
   /// aceite e, se vier, cidade, telefone e indicação. Nulo quando gravou.
   Future<String?> completeGoogleProfile({
     required String name,
@@ -55,6 +58,9 @@ abstract class AuthRepository {
     String? cityId,
     String? referralCode,
     String? phone,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   });
 
   /// Nome sugerido pelo Google, antes de a pessoa confirmar.
@@ -78,6 +84,9 @@ abstract class AuthRepository {
   Future<String?> saveBirthDate({
     required DateTime birthDate,
     required DateTime now,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   });
 
   /// Grava ou apaga a foto do perfil. Nulo quando a linha foi atualizada.

@@ -95,6 +95,9 @@ class AuthController extends Notifier<CurrentUser?> {
     String? cityId,
     String? referralCode,
     String? phone,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   }) async {
     final repo = ref.read(authRepositoryProvider);
     final error = await repo.signUp(
@@ -107,6 +110,9 @@ class AuthController extends Notifier<CurrentUser?> {
       cityId: cityId,
       referralCode: referralCode,
       phone: phone,
+      guardianName: guardianName,
+      guardianContact: guardianContact,
+      guardianConfirmed: guardianConfirmed,
     );
     await repo.refresh();
     state = repo.signedInUser;
@@ -142,6 +148,9 @@ class AuthController extends Notifier<CurrentUser?> {
     String? cityId,
     String? referralCode,
     String? phone,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   }) async {
     final repo = ref.read(authRepositoryProvider);
     final error = await repo.completeGoogleProfile(
@@ -152,6 +161,9 @@ class AuthController extends Notifier<CurrentUser?> {
       cityId: cityId,
       referralCode: referralCode,
       phone: phone,
+      guardianName: guardianName,
+      guardianContact: guardianContact,
+      guardianConfirmed: guardianConfirmed,
     );
     await repo.refresh();
     state = repo.signedInUser;
@@ -159,11 +171,19 @@ class AuthController extends Notifier<CurrentUser?> {
     return error;
   }
 
-  Future<String?> saveBirthDate({required DateTime birthDate}) async {
+  Future<String?> saveBirthDate({
+    required DateTime birthDate,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
+  }) async {
     final repo = ref.read(authRepositoryProvider);
     final error = await repo.saveBirthDate(
       birthDate: birthDate,
       now: ref.read(clockProvider).now(),
+      guardianName: guardianName,
+      guardianContact: guardianContact,
+      guardianConfirmed: guardianConfirmed,
     );
     await repo.refresh();
     state = repo.signedInUser;

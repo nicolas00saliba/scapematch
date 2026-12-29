@@ -40,8 +40,9 @@ test('a privacidade identifica o controlador, o CPF, os terceiros e a exclusão'
     assert.ok(pagina.includes(terceiro), terceiro);
   }
   assert.ok(pagina.includes('cinco primeiros caracteres do hash'));
-  assert.ok(pagina.includes('maiores de 18 anos'));
-  assert.ok(pagina.includes('mostra menos de 18 anos'));
+  assert.ok(pagina.includes('a partir de 13 anos'));
+  assert.ok(pagina.includes('mostra menos de 13 anos'));
+  assert.ok(pagina.includes('responsável legal'));
   assert.ok(pagina.includes('não conferimos documento'));
   assert.ok(!pagina.includes('nem dados de cartão'));
   assert.ok(pagina.includes('Pedir exclusão da conta'));
