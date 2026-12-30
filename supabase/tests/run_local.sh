@@ -318,3 +318,9 @@ echo "guardian consent server time ok"
 # supabase/migrations/20261230180000_group_members_public_rpc.sql
 run -f "$root/tests/group_members_rls.sql"
 echo "group members rls ok"
+# supabase/migrations/20261230200000_network_unit_house.sql
+run -f "$root/tests/network_unit_house.sql"
+echo "network unit house ok"
+# supabase/migrations/20261230201000_network_unit_house_rules.sql
+run -f "$root/tests/network_unit_house_rules.sql"
+echo "network unit house rules ok"

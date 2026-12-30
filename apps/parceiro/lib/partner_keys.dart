@@ -330,4 +330,14 @@ abstract final class PartnerKeys {
   static Key partnerNetworkUnit(String id) => Key('partner-network-unit-$id');
   static Key partnerNetworkCep(String id) => Key('partner-network-cep-$id');
   static Key partnerNetworkPhone(String id) => Key('partner-network-phone-$id');
+  static Key partnerNetworkStreet(String id) =>
+      Key('partner-network-street-$id');
+  static Key partnerNetworkDocumentMode(String id) =>
+      Key('partner-network-document-mode-$id');
+  static Key partnerNetworkDocument(String id) =>
+      Key('partner-network-document-$id');
+  static const unitHouseProfile = Key('partner-unit-house-profile');
+  static const unitHouseUnavailable = Key('partner-unit-house-unavailable');
+  static const unitFiscalSave = Key('partner-unit-fiscal-save');
+  static const unitCancelSave = Key('partner-unit-cancel-save');
 }
