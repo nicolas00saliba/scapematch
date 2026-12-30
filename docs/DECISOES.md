@@ -1,11 +1,19 @@
 # Decisões provisórias
 
+## Rede com várias unidades entra como uma casa só
+- **Data:** 2026-12-30
+- **Decisão:** a rede continua junta pelo `network_key`. Na adoção, o dono escolhe por unidade o CNPJ da matriz ou o CNPJ próprio. CEP, telefone e endereço ficam os da unidade. Sem escolha no pedido, a adoção ainda copia o documento da unidade já reivindicada. Depois, o Parceiro edita esses dados por unidade. A conta PagBank de recebimento continua uma só por casa, e a nota fiscal sai pelo CNPJ da conta que recebe. A janela de cancelamento da rede vale em todas as unidades, com ajuste por unidade. Unidade nova do dono e ficha pré-cadastrada que entra depois herdam a chave e as regras. As proteções do #409 permanecem: dono suspenso, desativado ou pendente não adota; unidade suspensa não é oferecida; o cliente não grava `network_key`.
+- **Motivo:** a 60 Minutos reivindicou só a ParkShopping; as outras unidades foram ligadas à mão e o mesmo CNPJ foi copiado, embora cada unidade tenha CNPJ próprio.
+- **Onde está no código:** `supabase/migrations/20261230120000_network_unit_house.sql`, `apps/parceiro/lib/features/partner/presentation/partner_network_units_screen.dart`, `apps/parceiro/lib/features/partner/presentation/partner_unit_house_card.dart`.
+- **Como trocar depois:** aplicar a migration no remoto antes do app que manda `document_mode` e chama `update_my_unit_fiscal`. Não aplicar neste PR.
+
 ## Rede pré-cadastrada junta unidades pelo network_key
 - **Data:** 2026-12-29
 - **Decisão:** depois da primeira reivindicação, o Parceiro oferece as outras unidades pré-cadastradas da mesma rede. Mesma rede é `venues.network_key` igual. O dono placeholder do catálogo é o mesmo para toda ficha pré-criada, e o nome da unidade não identifica a marca. A 60 Minutos Escape Game recebeu a chave `60-minutos-escape-game`. Unidade já reivindicada, de outra rede ou sem chave não entra. A adoção copia documento, renda e tipo de empresa da unidade já reivindicada e mantém CEP e telefone próprios quando existem.
 - **Motivo:** o dono reivindicava só a unidade em que entrou e as outras ficavam soltas.
 - **Onde está no código:** `supabase/migrations/20261229190000_network_unit_claim.sql`, `apps/parceiro/lib/features/partner/presentation/partner_network_units_screen.dart`, `apps/admin/lib/admin_network_units.dart`.
 - **Como trocar depois:** aplicar a migration no remoto antes do app que chama `list_unclaimed_network_units` e `adopt_network_units`. Não aplicar neste PR.
+- **Correção 2026-12-30:** a cópia automática do documento da primeira unidade foi substituída pela escolha por unidade. Sem `document_mode` no pedido, a cópia antiga continua para o caminho já publicado.
 
 ## Idade mínima 13 anos, com responsável de 13 a 17
 - **Data:** 2026-12-29

@@ -308,7 +308,29 @@ abstract final class PartnerMessages {
   static const houseContinue = 'Continuar';
   static const networkOfferTitle = 'Encontramos outras unidades da sua rede';
   static const networkOfferBody =
-      'Estas fichas foram pré-cadastradas na EscapeMatch e ainda não têm dono. Marque as que são suas para trazê-las a este login. Documento, renda e tipo de empresa vêm da unidade que você acabou de reivindicar. O CEP e o telefone de cada unidade continuam os dela, quando já existem.';
+      'Estas fichas foram pré-cadastradas na EscapeMatch e ainda não têm dono. Marque as que são suas para trazê-las a este login. Cada unidade fica com o próprio CEP, telefone e endereço. Você escolhe se ela usa o CNPJ da matriz ou o CNPJ dela. A conta PagBank de recebimento continua uma só para a casa, e a nota fiscal sai pelo CNPJ dessa conta.';
+  static const networkDocumentHeadquarters = 'CNPJ da matriz';
+  static const networkDocumentOwn = 'CNPJ desta unidade';
+  static const networkDocumentLabel = 'CNPJ ou CPF da unidade';
+  static const networkIncomeLabel = 'Renda mensal da unidade';
+  static const networkStreetLabel = 'Rua da unidade';
+  static const networkNumberLabel = 'Número';
+  static String networkNeedDocument(String name) =>
+      'Informe o CNPJ ou o CPF de $name para concluir.';
+  static String networkNeedIncome(String name) =>
+      'Informe a renda mensal de $name para concluir.';
+  static String networkNeedAddress(String name) =>
+      'Informe o endereço de $name para concluir.';
+  static const unitFiscalTitle = 'Dados desta unidade';
+  static const unitFiscalBody =
+      'CEP, telefone, endereço e CNPJ são desta unidade. A nota fiscal sai pelo CNPJ da conta PagBank que recebe.';
+  static const unitFiscalSave = 'Salvar dados da unidade';
+  static const unitCancelTitle = 'Cancelamento e reembolso';
+  static const unitCancelBody =
+      'A janela da rede vale em todas as unidades. Você pode ajustar só esta.';
+  static const unitCancelUseNetwork = 'Usar a janela da rede';
+  static const unitCancelSave = 'Salvar janela desta unidade';
+  static const unitCancelHoursLabel = 'Horas de antecedência';
   static const networkConfirm = 'Trazer unidades marcadas';
   static const networkSkip = 'Agora não';
   static const networkSaving = 'Trazendo unidades…';

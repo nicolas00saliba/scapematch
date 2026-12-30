@@ -40,6 +40,7 @@ import 'package:scapematch_parceiro/features/partner/presentation/partner_my_dat
 import 'package:scapematch_parceiro/features/partner/presentation/partner_money.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_palette.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_room_form.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_unit_house_card.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_venue_cover_card.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_news_screen.dart';
@@ -412,7 +413,10 @@ class _HouseSection extends ConsumerWidget {
       child: ListView(
         physics: pullToRefreshPhysics,
         padding: EdgeInsets.fromLTRB(wide ? 32 : 16, 20, wide ? 32 : 16, 32),
-        children: [PartnerVenueCoverCard(snapshot: snapshot)],
+        children: [
+          PartnerVenueCoverCard(snapshot: snapshot),
+          PartnerUnitHouseCard(venueId: snapshot.house.id),
+        ],
       ),
     );
   }

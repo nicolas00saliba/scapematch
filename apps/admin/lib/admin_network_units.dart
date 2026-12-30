@@ -192,7 +192,7 @@ class _AdminNetworkUnitsCardState extends ConsumerState<AdminNetworkUnitsCard> {
     final ok = await confirmTyped(
       context,
       title: 'Juntar unidades da rede?',
-      body: 'As unidades marcadas passam para o mesmo login desta casa. Documento, renda e tipo de empresa vêm desta unidade.\n\nDigite JUNTAR para confirmar.',
+      body: 'As unidades marcadas passam para o mesmo login desta casa. Sem CNPJ próprio no pedido, documento, renda e tipo de empresa vêm desta unidade. CEP, telefone e endereço continuam os de cada ficha. A conta PagBank da casa passa a receber pelas unidades adotadas.\n\nDigite JUNTAR para confirmar.',
       word: 'JUNTAR',
     );
     if (!ok || !mounted) return;

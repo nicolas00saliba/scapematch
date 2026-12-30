@@ -306,6 +306,9 @@ run -f "$root/tests/network_unit_claim.sql"
 echo "network unit claim ok"
 run -f "$root/tests/network_unit_claim_guards.sql"
 echo "network unit claim guards ok"
+# supabase/migrations/20261230120000_network_unit_house.sql
+run -f "$root/tests/network_unit_house.sql"
+echo "network unit house ok"
 # supabase/migrations/20261228144651_20261228162000_friend_request_status.sql
 run -f "$root/tests/player_action_rate_limit_failures.sql"
 echo "player action rate limit failures ok"

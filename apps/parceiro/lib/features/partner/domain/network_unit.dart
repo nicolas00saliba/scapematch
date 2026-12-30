@@ -8,8 +8,16 @@ class NetworkUnitOffer {
     required this.neighborhood,
     required this.needsPostalCode,
     required this.needsPhone,
+    this.needsAddress = false,
     this.postalCode = '',
     this.phone = '',
+    this.streetAddress = '',
+    this.addressNumber = '',
+    this.documentNumber = '',
+    this.incomeValue = '',
+    this.headquartersDocument = '',
+    this.headquartersIncome = '',
+    this.headquartersCompanyType = 'LIMITED',
   });
 
   final String venueId;
@@ -19,8 +27,16 @@ class NetworkUnitOffer {
   final String neighborhood;
   final bool needsPostalCode;
   final bool needsPhone;
+  final bool needsAddress;
   final String postalCode;
   final String phone;
+  final String streetAddress;
+  final String addressNumber;
+  final String documentNumber;
+  final String incomeValue;
+  final String headquartersDocument;
+  final String headquartersIncome;
+  final String headquartersCompanyType;
 
   String get place {
     if (cityName.isEmpty) return '';
@@ -49,8 +65,17 @@ class NetworkUnitOffer {
       neighborhood: '${json['neighborhood'] ?? ''}',
       needsPostalCode: json['needs_postal_code'] == true,
       needsPhone: json['needs_phone'] == true,
+      needsAddress: json['needs_address'] == true,
       postalCode: '${json['postal_code'] ?? ''}',
       phone: '${json['phone'] ?? ''}',
+      streetAddress: '${json['street_address'] ?? ''}',
+      addressNumber: '${json['address_number'] ?? ''}',
+      documentNumber: '${json['document_number'] ?? ''}',
+      incomeValue: '${json['income_value'] ?? ''}',
+      headquartersDocument: '${json['headquarters_document'] ?? ''}',
+      headquartersIncome: '${json['headquarters_income'] ?? ''}',
+      headquartersCompanyType:
+          '${json['headquarters_company_type'] ?? 'LIMITED'}',
     );
   }
 }

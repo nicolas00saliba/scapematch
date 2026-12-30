@@ -17,7 +17,10 @@ String networkUnitFailureText(Object error) {
       ? error.message.toLowerCase()
       : error.toString().toLowerCase();
   if (text.contains('dados incompletos')) {
-    return 'Faltam CEP ou telefone de alguma unidade.';
+    return 'Faltam dados fiscais, CEP, telefone ou endereço de alguma unidade.';
+  }
+  if (text.contains('documento invalido')) {
+    return 'Confira o CNPJ ou o CPF de cada unidade.';
   }
   if (text.contains('not owner') || text.contains('casa nao reivindicada')) {
     return 'Só o dono da unidade já reivindicada pode trazer as outras.';
@@ -72,6 +75,22 @@ class LiveNetworkUnitClient implements NetworkUnitClient {
                   'postal_code': VenueDraft.digits(unit['postal_code']!),
                 if ((unit['phone'] ?? '').isNotEmpty)
                   'phone': VenueDraft.digits(unit['phone']!),
+                if ((unit['street_address'] ?? '').isNotEmpty)
+                  'street_address': unit['street_address'],
+                if ((unit['address_number'] ?? '').isNotEmpty)
+                  'address_number': unit['address_number'],
+                if ((unit['document_mode'] ?? '').isNotEmpty)
+                  'document_mode': unit['document_mode'],
+                if ((unit['document_number'] ?? '').isNotEmpty)
+                  'document_number': VenueDraft.digits(
+                    unit['document_number']!,
+                  ),
+                if ((unit['document_kind'] ?? '').isNotEmpty)
+                  'document_kind': unit['document_kind'],
+                if ((unit['income_value'] ?? '').isNotEmpty)
+                  'income_value': unit['income_value'],
+                if ((unit['company_type'] ?? '').isNotEmpty)
+                  'company_type': unit['company_type'],
               },
           ],
         },
@@ -90,19 +109,28 @@ final networkUnitClientProvider = Provider<NetworkUnitClient>(
   (ref) => const LiveNetworkUnitClient(),
 );
 
-/// A oferta da rede foi adiada nesta sessão, para a conta inteira.
-/// Trocar de unidade no seletor não reabre o passo.
-class NetworkOfferDismissed extends Notifier<bool> {
+/// Unidades cuja oferta já foi dispensada nesta sessão.
+/// Trocar de unidade no seletor não reabre as mesmas fichas.
+/// Unidade nova da rede, que entra depois, volta a aparecer.
+class NetworkOfferDismissed extends Notifier<Set<String>> {
   @override
-  bool build() => false;
+  Set<String> build() => <String>{};
 
   void dismiss() {
-    state = true;
+    state = {...state, '*'};
   }
+
+  void dismissIds(Iterable<String> ids) {
+    state = {...state, ...ids};
+  }
+
+  bool hides(String venueId) => state.contains('*') || state.contains(venueId);
 }
 
 final networkOfferDismissedProvider =
-    NotifierProvider<NetworkOfferDismissed, bool>(NetworkOfferDismissed.new);
+    NotifierProvider<NetworkOfferDismissed, Set<String>>(
+      NetworkOfferDismissed.new,
+    );
 
 /// Confirmação depois de trazer unidades. Fica no provider para sobreviver
 /// ao reload da sessão.

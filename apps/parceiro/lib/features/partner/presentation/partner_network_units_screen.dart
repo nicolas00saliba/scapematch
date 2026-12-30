@@ -86,20 +86,27 @@ class _PartnerNetworkOfferGateState
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final units = _units ?? const <NetworkUnitOffer>[];
-    if (units.isEmpty || dismissed) {
+    final units = [
+      for (final unit in _units ?? const <NetworkUnitOffer>[])
+        if (!dismissed.contains('*') && !dismissed.contains(unit.venueId)) unit,
+    ];
+    if (units.isEmpty) {
       return widget.child;
     }
     return PartnerNetworkUnitsScreen(
       sourceVenueId: widget.venueId,
       units: units,
       onDone: () async {
-        ref.read(networkOfferDismissedProvider.notifier).dismiss();
+        ref
+            .read(networkOfferDismissedProvider.notifier)
+            .dismissIds(units.map((unit) => unit.venueId));
         ref.read(networkOfferConfirmedProvider.notifier).show();
         await ref.read(partnerSessionProvider.notifier).reload();
       },
       onSkip: () {
-        ref.read(networkOfferDismissedProvider.notifier).dismiss();
+        ref
+            .read(networkOfferDismissedProvider.notifier)
+            .dismissIds(units.map((unit) => unit.venueId));
       },
     );
   }
@@ -129,6 +136,11 @@ class _PartnerNetworkUnitsScreenState
   late final Map<String, bool> _selected;
   late final Map<String, TextEditingController> _cep;
   late final Map<String, TextEditingController> _phone;
+  late final Map<String, TextEditingController> _street;
+  late final Map<String, TextEditingController> _number;
+  late final Map<String, TextEditingController> _document;
+  late final Map<String, TextEditingController> _income;
+  late final Map<String, bool> _ownDocument;
   String? _error;
   var _busy = false;
 
@@ -144,14 +156,38 @@ class _PartnerNetworkUnitsScreenState
       for (final unit in widget.units)
         unit.venueId: TextEditingController(text: unit.phone),
     };
+    _street = {
+      for (final unit in widget.units)
+        unit.venueId: TextEditingController(text: unit.streetAddress),
+    };
+    _number = {
+      for (final unit in widget.units)
+        unit.venueId: TextEditingController(text: unit.addressNumber),
+    };
+    _document = {
+      for (final unit in widget.units)
+        unit.venueId: TextEditingController(text: unit.documentNumber),
+    };
+    _income = {
+      for (final unit in widget.units)
+        unit.venueId: TextEditingController(text: unit.incomeValue),
+    };
+    _ownDocument = {
+      for (final unit in widget.units)
+        unit.venueId: unit.documentNumber.isNotEmpty,
+    };
   }
 
   @override
   void dispose() {
-    for (final controller in _cep.values) {
-      controller.dispose();
-    }
-    for (final controller in _phone.values) {
+    for (final controller in [
+      ..._cep.values,
+      ..._phone.values,
+      ..._street.values,
+      ..._number.values,
+      ..._document.values,
+      ..._income.values,
+    ]) {
       controller.dispose();
     }
     super.dispose();
@@ -177,6 +213,26 @@ class _PartnerNetworkUnitsScreenState
         setState(() => _error = PartnerMessages.networkNeedPhone(unit.name));
         return;
       }
+      if (unit.needsAddress && _street[unit.venueId]!.text.trim().length < 2) {
+        setState(() => _error = PartnerMessages.networkNeedAddress(unit.name));
+        return;
+      }
+      if (_ownDocument[unit.venueId] == true) {
+        final document = VenueDraft.digits(_document[unit.venueId]!.text);
+        if (document.length != 11 && document.length != 14) {
+          setState(
+            () => _error = PartnerMessages.networkNeedDocument(unit.name),
+          );
+          return;
+        }
+        final income = double.tryParse(
+          _income[unit.venueId]!.text.trim().replaceAll(',', '.'),
+        );
+        if (income == null || income <= 0) {
+          setState(() => _error = PartnerMessages.networkNeedIncome(unit.name));
+          return;
+        }
+      }
     }
     setState(() {
       _busy = true;
@@ -193,6 +249,24 @@ class _PartnerNetworkUnitsScreenState
                   'venue_id': unit.venueId,
                   'postal_code': _cep[unit.venueId]!.text,
                   'phone': _phone[unit.venueId]!.text,
+                  'street_address': _street[unit.venueId]!.text,
+                  'address_number': _number[unit.venueId]!.text,
+                  'document_mode': _ownDocument[unit.venueId] == true
+                      ? 'own'
+                      : 'headquarters',
+                  if (_ownDocument[unit.venueId] == true) ...{
+                    'document_number': _document[unit.venueId]!.text,
+                    'document_kind':
+                        VenueDraft.digits(_document[unit.venueId]!.text)
+                                .length ==
+                            11
+                        ? 'cpf'
+                        : 'cnpj',
+                    'income_value': _income[unit.venueId]!.text
+                        .trim()
+                        .replaceAll(',', '.'),
+                    'company_type': unit.headquartersCompanyType,
+                  },
                 },
             ],
           );
@@ -213,68 +287,93 @@ class _PartnerNetworkUnitsScreenState
       key: PartnerKeys.partnerNetworkOffer,
       backgroundColor: housePaper,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+        child: Column(
           children: [
-            const Text(
-              PartnerMessages.networkOfferTitle,
-              key: PartnerKeys.partnerNetworkTitle,
-              style: TextStyle(
-                color: houseInk,
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+                children: [
+                  const Text(
+                    PartnerMessages.networkOfferTitle,
+                    key: PartnerKeys.partnerNetworkTitle,
+                    style: TextStyle(
+                      color: houseInk,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    PartnerMessages.networkOfferBody,
+                    style: TextStyle(
+                      color: houseInk,
+                      height: 1.45,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  for (final unit in widget.units) ...[
+                    _UnitTile(
+                      unit: unit,
+                      selected: _selected[unit.venueId] == true,
+                      cep: _cep[unit.venueId]!,
+                      phone: _phone[unit.venueId]!,
+                      street: _street[unit.venueId]!,
+                      number: _number[unit.venueId]!,
+                      document: _document[unit.venueId]!,
+                      income: _income[unit.venueId]!,
+                      ownDocument: _ownDocument[unit.venueId] == true,
+                      enabled: !_busy,
+                      onChanged: (value) {
+                        setState(() => _selected[unit.venueId] = value);
+                      },
+                      onOwnDocument: (value) {
+                        setState(() => _ownDocument[unit.venueId] = value);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (_error != null) ...[
+                    Text(
+                      _error!,
+                      key: PartnerKeys.partnerNetworkError,
+                      style: const TextStyle(color: Color(0xFF9B2C2C)),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            const Text(
-              PartnerMessages.networkOfferBody,
-              style: TextStyle(color: houseInk, height: 1.45, fontSize: 16),
-            ),
-            const SizedBox(height: 20),
-            for (final unit in widget.units) ...[
-              _UnitTile(
-                unit: unit,
-                selected: _selected[unit.venueId] == true,
-                cep: _cep[unit.venueId]!,
-                phone: _phone[unit.venueId]!,
-                enabled: !_busy,
-                onChanged: (value) {
-                  setState(() => _selected[unit.venueId] = value);
-                },
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton(
+                    key: PartnerKeys.partnerNetworkConfirm,
+                    onPressed: _busy ? null : _confirm,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: houseTeal,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(
+                      _busy
+                          ? PartnerMessages.networkSaving
+                          : PartnerMessages.networkConfirm,
+                    ),
+                  ),
+                  TextButton(
+                    key: PartnerKeys.partnerNetworkSkip,
+                    onPressed: _busy ? null : widget.onSkip,
+                    child: const Text(PartnerMessages.networkSkip),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-            ],
-            if (_error != null) ...[
-              Text(
-                _error!,
-                key: PartnerKeys.partnerNetworkError,
-                style: const TextStyle(color: Color(0xFF9B2C2C)),
-              ),
-              const SizedBox(height: 12),
-            ],
-            FilledButton(
-              key: PartnerKeys.partnerNetworkConfirm,
-              onPressed: _busy ? null : _confirm,
-              style: FilledButton.styleFrom(
-                backgroundColor: houseTeal,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: Text(
-                _busy
-                    ? PartnerMessages.networkSaving
-                    : PartnerMessages.networkConfirm,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              key: PartnerKeys.partnerNetworkSkip,
-              onPressed: _busy ? null : widget.onSkip,
-              child: const Text(PartnerMessages.networkSkip),
             ),
           ],
         ),
@@ -289,16 +388,28 @@ class _UnitTile extends StatelessWidget {
     required this.selected,
     required this.cep,
     required this.phone,
+    required this.street,
+    required this.number,
+    required this.document,
+    required this.income,
+    required this.ownDocument,
     required this.enabled,
     required this.onChanged,
+    required this.onOwnDocument,
   });
 
   final NetworkUnitOffer unit;
   final bool selected;
   final TextEditingController cep;
   final TextEditingController phone;
+  final TextEditingController street;
+  final TextEditingController number;
+  final TextEditingController document;
+  final TextEditingController income;
+  final bool ownDocument;
   final bool enabled;
   final ValueChanged<bool> onChanged;
+  final ValueChanged<bool> onOwnDocument;
 
   @override
   Widget build(BuildContext context) {
@@ -315,6 +426,8 @@ class _UnitTile extends StatelessWidget {
               value: selected,
               onChanged: enabled ? (value) => onChanged(value ?? false) : null,
               controlAffinity: ListTileControlAffinity.leading,
+              dense: true,
+              visualDensity: VisualDensity.compact,
               title: Text(
                 unit.name,
                 style: const TextStyle(
@@ -352,6 +465,70 @@ class _UnitTile extends StatelessWidget {
                   ),
                 ),
               ),
+            if (selected && unit.needsAddress) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+                child: TextField(
+                  key: PartnerKeys.partnerNetworkStreet(unit.venueId),
+                  controller: street,
+                  enabled: enabled,
+                  decoration: const InputDecoration(
+                    labelText: PartnerMessages.networkStreetLabel,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+                child: TextField(
+                  controller: number,
+                  enabled: enabled,
+                  decoration: const InputDecoration(
+                    labelText: PartnerMessages.networkNumberLabel,
+                  ),
+                ),
+              ),
+            ],
+            if (selected) ...[
+              SwitchListTile(
+                key: PartnerKeys.partnerNetworkDocumentMode(unit.venueId),
+                contentPadding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
+                dense: true,
+                value: ownDocument,
+                onChanged: enabled ? onOwnDocument : null,
+                title: const Text(PartnerMessages.networkDocumentOwn),
+                subtitle: Text(
+                  ownDocument
+                      ? PartnerMessages.networkDocumentOwn
+                      : PartnerMessages.networkDocumentHeadquarters,
+                ),
+              ),
+              if (ownDocument) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+                  child: TextField(
+                    key: PartnerKeys.partnerNetworkDocument(unit.venueId),
+                    controller: document,
+                    enabled: enabled,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: PartnerMessages.networkDocumentLabel,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+                  child: TextField(
+                    controller: income,
+                    enabled: enabled,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: PartnerMessages.networkIncomeLabel,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ],
         ),
       ),
