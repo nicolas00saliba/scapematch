@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -105,6 +107,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _pixWatch?.check();
+      // Visitante e quem não sentou não recebem o realtime de group_members.
+      // Ao voltar para a tela, a lista pública é lida de novo.
+      unawaited(_reload());
     }
   }
 

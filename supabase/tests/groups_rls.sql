@@ -197,8 +197,9 @@ begin
   select count(*) into v_groups from public.groups;
   select count(*)
     into v_members
-  from public.group_members_public
-  where group_id = 'cd111111-1111-1111-1111-111111111111';
+  from public.group_members_public(
+    array['cd111111-1111-1111-1111-111111111111']::uuid[]
+  );
   select filled_spots
     into v_filled
   from public.groups_with_counts
@@ -217,8 +218,9 @@ begin
     select 1 from public.groups
     where id = 'cd222222-2222-2222-2222-222222222222'
   ) or exists (
-    select 1 from public.group_members_public
-    where group_id = 'cd222222-2222-2222-2222-222222222222'
+    select 1 from public.group_members_public(
+      array['cd222222-2222-2222-2222-222222222222']::uuid[]
+    )
   ) then
     raise exception 'anon leu o grupo da casa pendente';
   end if;
@@ -293,8 +295,9 @@ begin
   end if;
   if (
     select count(*)
-    from public.group_members_public
-    where group_id = 'cd111111-1111-1111-1111-111111111111'
+    from public.group_members_public(
+      array['cd111111-1111-1111-1111-111111111111']::uuid[]
+    )
   ) <> 2 then
     raise exception 'estranho não leu o roster público';
   end if;

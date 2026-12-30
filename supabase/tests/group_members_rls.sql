@@ -33,13 +33,49 @@ begin
     raise exception 'group_members_select não ficou só em authenticated';
   end if;
 
-  select string_agg(column_name, ',' order by ordinal_position)
-    into v_cols
-  from information_schema.columns
-  where table_schema = 'public'
-    and table_name = 'group_members_public';
-  if v_cols is distinct from 'group_id,display_name,avatar' then
-    raise exception 'group_members_public expôs coluna a mais: %', v_cols;
+  if to_regclass('public.group_members_public') is not null then
+    raise exception 'a view group_members_public ainda existe';
+  end if;
+  if to_regprocedure('public.group_members_public(uuid[])') is null then
+    raise exception 'função group_members_public ausente';
+  end if;
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'group_members_public'
+      and p.prosecdef
+      and 'search_path=""' = any (p.proconfig)
+  ) then
+    raise exception 'group_members_public sem security definer ou search_path';
+  end if;
+  v_cols := pg_get_function_result(
+    'public.group_members_public(uuid[])'::regprocedure
+  );
+  if v_cols is distinct from
+    'TABLE(group_id uuid, display_name text, avatar text, is_creator boolean, confirmed boolean)'
+  then
+    raise exception 'group_members_public devolveu campos inesperados: %', v_cols;
+  end if;
+  if not has_function_privilege(
+    'anon', 'public.group_members_public(uuid[])', 'execute'
+  ) or not has_function_privilege(
+    'authenticated', 'public.group_members_public(uuid[])', 'execute'
+  ) then
+    raise exception 'anon ou authenticated não executa group_members_public';
+  end if;
+  if has_function_privilege(
+    'public', 'public.group_members_public(uuid[])', 'execute'
+  ) then
+    raise exception 'PUBLIC ainda executa group_members_public';
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'bot_readonly')
+     and has_function_privilege(
+       'bot_readonly', 'public.group_members_public(uuid[])', 'execute'
+     )
+  then
+    raise exception 'bot_readonly executa group_members_public';
   end if;
   if v_cols like '%user_id%'
     or v_cols like '%payment%'
@@ -163,28 +199,32 @@ insert into public.groups (
 );
 
 insert into public.group_members (
-  group_id, user_id, display_name, is_creator, payment_status, refund_status,
-  refund_reason, profile_avatar_url
+  group_id, user_id, display_name, is_creator, attendance, payment_status,
+  refund_status, refund_reason, profile_avatar_url, joined_at
 ) values
   (
     'dc111111-1111-4111-8111-111111111111',
     'd2222222-2222-4222-8222-222222222222',
     'Criador',
     true,
+    'joined',
     'paid',
     'none',
     'none',
-    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/d2222222-2222-4222-8222-222222222222/avatar.jpg'
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/d2222222-2222-4222-8222-222222222222/avatar.jpg',
+    '2026-11-01 12:00:00+00'
   ),
   (
     'dc111111-1111-4111-8111-111111111111',
     'd3333333-3333-4333-8333-333333333333',
     'Membro',
     false,
+    'confirmed',
     'reserved',
     'none',
     'none',
-    null
+    null,
+    '2026-11-01 12:05:00+00'
   );
 
 begin;
@@ -205,8 +245,9 @@ begin
 
   select count(*)
     into v_public
-  from public.group_members_public
-  where group_id = 'dc111111-1111-4111-8111-111111111111';
+  from public.group_members_public(
+    array['dc111111-1111-4111-8111-111111111111']::uuid[]
+  );
   select filled_spots
     into v_filled
   from public.groups_with_counts
@@ -214,13 +255,37 @@ begin
   if v_public <> 2 or v_filled <> 2 then
     raise exception 'anon: roster % preenchidas %', v_public, v_filled;
   end if;
-  if exists (
+  if (
+    select display_name || ':' || is_creator::text || ':' || confirmed::text
+    from public.group_members_public(
+      array['dc111111-1111-4111-8111-111111111111']::uuid[]
+    )
+    order by 1
+    limit 1
+  ) is distinct from 'Criador:true:false' then
+    raise exception 'roster público não começa pelo criador';
+  end if;
+  if not exists (
     select 1
-    from public.group_members_public
-    where group_id = 'dc111111-1111-4111-8111-111111111111'
-      and display_name not in ('Criador', 'Membro')
+    from public.group_members_public(
+      array['dc111111-1111-4111-8111-111111111111']::uuid[]
+    )
+    where display_name = 'Membro'
+      and is_creator = false
+      and confirmed = true
   ) then
-    raise exception 'roster público veio com nome inesperado';
+    raise exception 'roster público perdeu a presença confirmada';
+  end if;
+  if (
+    select string_agg(display_name, ',' order by joined_ord)
+    from (
+      select display_name, row_number() over () as joined_ord
+      from public.group_members_public(
+        array['dc111111-1111-4111-8111-111111111111']::uuid[]
+      )
+    ) roster
+  ) is distinct from 'Criador,Membro' then
+    raise exception 'roster público fora da ordem joined_at, id';
   end if;
 end $$;
 
@@ -241,8 +306,9 @@ begin
   where group_id = 'dc111111-1111-4111-8111-111111111111';
   select count(*)
     into v_public
-  from public.group_members_public
-  where group_id = 'dc111111-1111-4111-8111-111111111111';
+  from public.group_members_public(
+    array['dc111111-1111-4111-8111-111111111111']::uuid[]
+  );
   if v_private <> 0 or v_public <> 2 then
     raise exception 'de fora: tabela % roster %', v_private, v_public;
   end if;

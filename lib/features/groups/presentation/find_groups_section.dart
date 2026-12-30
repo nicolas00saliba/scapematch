@@ -39,19 +39,30 @@ class FindGroupsSection extends ConsumerStatefulWidget {
 const _searchPrefixSlot = 28.0;
 const _searchEndPad = 4.0;
 
-class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
+class _FindGroupsSectionState extends ConsumerState<FindGroupsSection>
+    with WidgetsBindingObserver {
   late final TextEditingController _search;
 
   @override
   void initState() {
     super.initState();
     _search = TextEditingController();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // A vitrine deslogada não recebe realtime de group_members.
+      ref.invalidate(findGroupsViewModelProvider);
+    }
   }
 
   @override
