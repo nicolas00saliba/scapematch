@@ -306,12 +306,6 @@ run -f "$root/tests/network_unit_claim.sql"
 echo "network unit claim ok"
 run -f "$root/tests/network_unit_claim_guards.sql"
 echo "network unit claim guards ok"
-# supabase/migrations/20261230200000_network_unit_house.sql
-run -f "$root/tests/network_unit_house.sql"
-echo "network unit house ok"
-# supabase/migrations/20261230201000_network_unit_house_rules.sql
-run -f "$root/tests/network_unit_house_rules.sql"
-echo "network unit house rules ok"
 # supabase/migrations/20261228144651_20261228162000_friend_request_status.sql
 run -f "$root/tests/player_action_rate_limit_failures.sql"
 echo "player action rate limit failures ok"
@@ -324,3 +318,9 @@ echo "guardian consent server time ok"
 # supabase/migrations/20261230180000_group_members_public_rpc.sql
 run -f "$root/tests/group_members_rls.sql"
 echo "group members rls ok"
+# supabase/migrations/20261230200000_network_unit_house.sql
+run -f "$root/tests/network_unit_house.sql"
+echo "network unit house ok"
+# supabase/migrations/20261230201000_network_unit_house_rules.sql
+run -f "$root/tests/network_unit_house_rules.sql"
+echo "network unit house rules ok"
