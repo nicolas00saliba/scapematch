@@ -314,3 +314,7 @@ run -f "$root/tests/minimum_age_13_guardian.sql"
 echo "minimum age 13 guardian ok"
 run -f "$root/tests/guardian_consent_server_time.sql"
 echo "guardian consent server time ok"
+# supabase/migrations/20261230150000_group_members_rls.sql
+# supabase/migrations/20261230180000_group_members_public_rpc.sql
+run -f "$root/tests/group_members_rls.sql"
+echo "group members rls ok"

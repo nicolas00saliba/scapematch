@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -105,6 +107,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _pixWatch?.check();
+      // Visitante e quem não sentou não recebem o realtime de group_members.
+      // Ao voltar para a tela, a lista pública é lida de novo.
+      unawaited(_reload());
     }
   }
 
@@ -475,6 +480,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                                 hours: GroupMessages.cancelHours(
                                   group.cancelWindow,
                                 ),
+                                showPayment: me != null,
                               ),
                             ),
                             trailing: _rosterTrailing(
@@ -534,9 +540,16 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     );
   }
 
-  String _personSubtitle(Participant person, {required int hours}) {
-    final refund = GroupMessages.refundLabel(person, hours: hours);
+  String _personSubtitle(
+    Participant person, {
+    required int hours,
+    required bool showPayment,
+  }) {
     final status = GroupMessages.participantSubtitle(person);
+    if (!showPayment) {
+      return status;
+    }
+    final refund = GroupMessages.refundLabel(person, hours: hours);
     if (refund != null) {
       return '$status · $refund';
     }

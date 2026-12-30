@@ -43,6 +43,9 @@ const memberColumns =
 
 const memberColumnsWithAvatar = '$memberColumns, profile_avatar_url';
 
+/// Vitrine, convite e quem ainda não sentou. Sem user_id nem pagamento.
+const publicMemberRpc = 'group_members_public';
+
 /// Grupos lidos de `groups_with_counts`. Escrita só pelas funções.
 class SupabaseGroupRepository implements GroupRepository {
   SupabaseGroupRepository({
@@ -774,18 +777,59 @@ class SupabaseGroupRepository implements GroupRepository {
 
   /// A coluna nova pode ainda não existir no banco. Sem ela, o grupo abre
   /// com o boneco branco em vez de derrubar a lista.
+  ///
+  /// Sem login, ou num grupo em que a pessoa não sentou, a tabela
+  /// `group_members` não devolve linha. A vitrine e o convite chamam
+  /// `group_members_public` (nome, avatar, criador e presença). Membro,
+  /// criador, dono da casa e admin continuam na tabela, com pagamento
+  /// e user_id. As duas listas saem por `joined_at`, depois `id`.
   Future<List<dynamic>> _memberRows(List<String> groupIds) async {
+    if (groupIds.isEmpty) return const [];
+    if (_userId == null) {
+      return _publicMemberRows(groupIds);
+    }
+    final privileged = await _privilegedMemberRows(groupIds);
+    final seen = <String>{
+      for (final raw in privileged)
+        textOf(Map<String, dynamic>.from(raw as Map)['group_id']),
+    };
+    final missing = [
+      for (final id in groupIds)
+        if (!seen.contains(id)) id,
+    ];
+    if (missing.isEmpty) return privileged;
+    final open = await _publicMemberRows(missing);
+    return [...privileged, ...open];
+  }
+
+  Future<List<dynamic>> _privilegedMemberRows(List<String> groupIds) async {
     try {
       return await client
           .from('group_members')
           .select(memberColumnsWithAvatar)
-          .inFilter('group_id', groupIds);
+          .inFilter('group_id', groupIds)
+          .order('joined_at')
+          .order('id');
     } on PostgrestException {
       return client
           .from('group_members')
           .select(memberColumns)
-          .inFilter('group_id', groupIds);
+          .inFilter('group_id', groupIds)
+          .order('joined_at')
+          .order('id');
     }
+  }
+
+  Future<List<dynamic>> _publicMemberRows(List<String> groupIds) async {
+    final raw = await client.rpc(
+      publicMemberRpc,
+      params: {'p_group_ids': groupIds},
+    );
+    final rows = raw is List ? raw : const <dynamic>[];
+    return [
+      for (var i = 0; i < rows.length; i++)
+        publicMemberRow(Map<String, dynamic>.from(rows[i] as Map), i),
+    ];
   }
 
   Future<List<Group>> _hydrate(
@@ -955,6 +999,20 @@ groupRoomPhotoFields(List<String> sources, {EscapeRoom? room}) {
     photoUrls: split.photoUrls,
     photoPaths: photoPaths,
   );
+}
+
+/// Linha da função pública no formato que [participantFromRow] já lê.
+/// O id é só da lista: a função não devolve a cadeira nem a conta.
+Map<String, dynamic> publicMemberRow(Map<String, dynamic> row, int index) {
+  final groupId = textOf(row['group_id']);
+  return {
+    'id': 'publico-$groupId-$index',
+    'group_id': groupId,
+    'display_name': row['display_name'],
+    'profile_avatar_url': row['avatar'],
+    'is_creator': row['is_creator'] == true,
+    'attendance': row['confirmed'] == true ? 'confirmed' : 'joined',
+  };
 }
 
 Participant participantFromRow(
