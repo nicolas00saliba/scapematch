@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/data/unit_house_profile_client.dart';
+import 'package:scapematch_parceiro/features/partner/domain/document_digits.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_draft.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_session.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/company_type_field.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:scapematch_parceiro/partner_keys.dart';
@@ -105,6 +107,10 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
   }
 
   Future<void> _saveFiscal() async {
+    if (!documentCheckDigitsOk(_kind, _document.text)) {
+      setState(() => _error = PartnerMessages.unitDocumentInvalid);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -128,8 +134,13 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
       _apply(profile);
       setState(() {
         _busy = false;
-        _saved = 'Dados desta unidade salvos.';
+        _saved = profile?.returnedToReview == true
+            ? PartnerMessages.unitFiscalReviewNotice
+            : 'Dados desta unidade salvos.';
       });
+      if (profile?.returnedToReview == true) {
+        await ref.read(partnerSessionProvider.notifier).reload();
+      }
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
@@ -141,8 +152,8 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
 
   Future<void> _saveWindow({required bool useNetwork}) async {
     final hours = double.tryParse(_hours.text.trim().replaceAll(',', '.'));
-    if (!useNetwork && (hours == null || hours < 0)) {
-      setState(() => _error = 'Informe a antecedência em horas.');
+    if (!useNetwork && (hours == null || hours < 0 || hours > 48)) {
+      setState(() => _error = 'A janela vai de 0 a 48 horas.');
       return;
     }
     setState(() {
@@ -313,6 +324,8 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             ),
             const SizedBox(height: 8),
             const Text(PartnerMessages.unitCancelBody),
+            const SizedBox(height: 4),
+            const Text(PartnerMessages.unitCancelLimitHint),
             TextField(
               controller: _hours,
               enabled: !_busy,

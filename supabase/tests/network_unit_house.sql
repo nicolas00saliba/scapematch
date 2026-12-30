@@ -125,7 +125,7 @@ begin
     owner_id = v_owner,
     claimed_at = pg_catalog.now(),
     document_kind = 'cnpj',
-    document_number = '30120000000191',
+    document_number = '30120000000196',
     income_value = 12000,
     company_type = 'LIMITED',
     postal_code = '71219901',
@@ -169,7 +169,7 @@ begin
         'venue_id', v_pier,
         'document_mode', 'own',
         'document_kind', 'cnpj',
-        'document_number', '30120000000291',
+        'document_number', '30120000000277',
         'income_value', 8000,
         'company_type', 'LIMITED'
       ),
@@ -177,7 +177,7 @@ begin
         'venue_id', v_tagua,
         'document_mode', 'own',
         'document_kind', 'cnpj',
-        'document_number', '30120000000391',
+        'document_number', '30120000000358',
         'income_value', 7000,
         'company_type', 'MEI'
       )
@@ -190,7 +190,7 @@ begin
   select document_number, postal_code, phone, street_address
     into v_doc, v_cep, v_phone, v_street
   from public.venues where id = v_pier;
-  if v_doc is distinct from '30120000000291'
+  if v_doc is distinct from '30120000000277'
     or v_cep is distinct from '70297000'
     or v_phone is distinct from '6133330102'
     or v_street is distinct from 'Pier 21'
@@ -198,11 +198,11 @@ begin
     raise exception 'Pier não ficou com CNPJ, CEP, telefone e endereço próprios';
   end if;
   select document_number into v_doc from public.venues where id = v_tagua;
-  if v_doc is distinct from '30120000000391' then
+  if v_doc is distinct from '30120000000358' then
     raise exception 'Taguatinga não ficou com o CNPJ próprio';
   end if;
   if (select document_number from public.venues where id = v_park)
-    is distinct from '30120000000191'
+    is distinct from '30120000000196'
   then
     raise exception 'ParkShopping perdeu o CNPJ da reivindicação';
   end if;
@@ -215,7 +215,7 @@ begin
     'Pier 21',
     '2',
     'cnpj',
-    '30120000000291',
+    '30120000000277',
     8500,
     'LIMITED'
   );
@@ -230,7 +230,7 @@ begin
     owner_id = v_matriz,
     claimed_at = pg_catalog.now(),
     document_kind = 'cnpj',
-    document_number = '30120000000991',
+    document_number = '30120000000943',
     income_value = 15000,
     company_type = 'LIMITED'
   where id = v_m1;
@@ -250,7 +250,7 @@ begin
   select document_number, postal_code, phone, street_address
     into v_doc, v_cep, v_phone, v_street
   from public.venues where id = v_m2;
-  if v_doc is distinct from '30120000000991' then
+  if v_doc is distinct from '30120000000943' then
     raise exception 'unidade da matriz não herdou o CNPJ único';
   end if;
   if v_cep is distinct from '80420000'
@@ -290,7 +290,7 @@ begin
         'venue_id', v_later,
         'document_mode', 'own',
         'document_kind', 'cnpj',
-        'document_number', '30120000000491',
+        'document_number', '30120000000439',
         'income_value', 6000,
         'company_type', 'LIMITED'
       )
@@ -315,7 +315,7 @@ begin
   ) values (
     'brasilia-df', 'Rede Casa Unidade Nova', 'Asa Norte', 'Shopping Novo', '9',
     '70719900', '6133330109', -15.78, -47.89, 5000,
-    'cnpj', '30120000000591', 'LIMITED', 'escape-room'
+    'cnpj', '30120000000510', 'LIMITED', 'escape-room'
   )
   returning id, network_key into v_new, v_key;
   if v_key is distinct from 'rede-casa-cnpj-unidade' then

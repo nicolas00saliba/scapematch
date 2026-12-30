@@ -37,7 +37,7 @@ const _pier = NetworkUnitOffer(
   postalCode: '70297000',
   phone: '6133330102',
   streetAddress: 'Pier 21',
-  headquartersDocument: '30120000000191',
+  headquartersDocument: '30120000000196',
   headquartersIncome: '12000',
 );
 
@@ -77,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(PartnerKeys.partnerNetworkDocument('pier')),
-      '30120000000291',
+      '30120000000277',
     );
     await tester.enterText(
       find.widgetWithText(TextField, PartnerMessages.networkIncomeLabel),
@@ -88,7 +88,7 @@ void main() {
 
     expect(api.adopted, hasLength(1));
     expect(api.adopted.single.single['document_mode'], 'own');
-    expect(api.adopted.single.single['document_number'], '30120000000291');
+    expect(api.adopted.single.single['document_number'], '30120000000277');
     expect(api.adopted.single.single['venue_id'], 'pier');
   });
 

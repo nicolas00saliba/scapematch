@@ -20,6 +20,8 @@ class UnitHouseProfile {
     this.networkKey = '',
     this.headquartersDocument = '',
     this.pagbankTokenVenueId = '',
+    this.status = '',
+    this.returnedToReview = false,
   });
 
   final String venueId;
@@ -37,6 +39,8 @@ class UnitHouseProfile {
   final String networkKey;
   final String headquartersDocument;
   final String pagbankTokenVenueId;
+  final String status;
+  final bool returnedToReview;
 
   static UnitHouseProfile? fromJson(Map<String, dynamic> json) {
     final id = '${json['venue_id'] ?? ''}'.trim();
@@ -59,6 +63,8 @@ class UnitHouseProfile {
       networkKey: '${json['network_key'] ?? ''}',
       headquartersDocument: '${json['headquarters_document'] ?? ''}',
       pagbankTokenVenueId: '${json['pagbank_token_venue_id'] ?? ''}',
+      status: '${json['status'] ?? ''}',
+      returnedToReview: json['returned_to_review'] == true,
     );
   }
 }
@@ -164,7 +170,10 @@ String unitHouseProfileFailureText(Object error) {
     return 'Confira CEP, telefone, endereço, documento e renda desta unidade.';
   }
   if (text.contains('janela invalida')) {
-    return 'A janela de cancelamento precisa ser um número de horas válido.';
+    return 'A janela vai de 0 a 48 horas e vale só para reservas novas.';
+  }
+  if (text.contains('casa indisponivel')) {
+    return 'Esta unidade está suspensa ou desativada.';
   }
   if (text.contains('not owner')) {
     return 'Só o dono desta unidade pode alterar estes dados.';

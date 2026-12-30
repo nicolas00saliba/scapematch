@@ -15,13 +15,13 @@ class _FakeProfile implements UnitHouseProfileClient {
     streetAddress: 'Pier 21',
     addressNumber: '2',
     documentKind: 'cnpj',
-    documentNumber: '30120000000291',
+    documentNumber: '30120000000277',
     incomeValue: '8000',
     companyType: 'LIMITED',
     cancelWindowMinutes: 360,
     networkCancelWindowMinutes: 360,
     networkKey: '60-minutos-escape-game',
-    headquartersDocument: '30120000000191',
+    headquartersDocument: '30120000000196',
   );
 
   Map<String, String>? savedFiscal;
@@ -111,7 +111,7 @@ void main() {
     await tester.tap(find.byKey(PartnerKeys.unitFiscalSave));
     await tester.pumpAndSettle();
     expect(api.savedFiscal?['phone'], '6133330199');
-    expect(api.savedFiscal?['document_number'], '30120000000291');
+    expect(api.savedFiscal?['document_number'], '30120000000277');
 
     await tester.enterText(
       find.widgetWithText(TextField, PartnerMessages.unitCancelHoursLabel),
@@ -121,5 +121,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.savedMinutes, 120);
     expect(api.usedNetwork, isFalse);
+
+    expect(find.text(PartnerMessages.unitCancelLimitHint), findsOneWidget);
+    expect(find.textContaining('reservas novas'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, PartnerMessages.unitCancelHoursLabel),
+      '49',
+    );
+    await tester.tap(find.byKey(PartnerKeys.unitCancelSave));
+    await tester.pumpAndSettle();
+    expect(find.text('A janela vai de 0 a 48 horas.'), findsOneWidget);
+    expect(api.savedMinutes, 120);
+  });
+
+  testWidgets('CNPJ com dígito inválido não grava', (tester) async {
+    final api = _FakeProfile();
+    tester.view.physicalSize = const Size(420, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [unitHouseProfileClientProvider.overrideWithValue(api)],
+        child: const MaterialApp(
+          home: Scaffold(body: PartnerUnitHouseCard(venueId: 'pier')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, PartnerMessages.networkDocumentLabel),
+      '30120000000291',
+    );
+    await tester.tap(find.byKey(PartnerKeys.unitFiscalSave));
+    await tester.pumpAndSettle();
+    expect(find.text(PartnerMessages.unitDocumentInvalid), findsOneWidget);
+    expect(api.savedFiscal, isNull);
   });
 }

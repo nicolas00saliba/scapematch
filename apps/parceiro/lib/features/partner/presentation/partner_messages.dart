@@ -327,7 +327,12 @@ abstract final class PartnerMessages {
   static const unitFiscalSave = 'Salvar dados da unidade';
   static const unitCancelTitle = 'Cancelamento e reembolso';
   static const unitCancelBody =
-      'A janela da rede vale em todas as unidades. Você pode ajustar só esta.';
+      'A janela da rede vale em todas as unidades. Você pode ajustar só esta. O máximo é 48 horas. A mudança vale só para reservas novas. Grupo que já tem pagamento confirmado ou pendente mantém a janela anterior.';
+  static const unitCancelLimitHint = 'De 0 a 48 horas.';
+  static const unitFiscalReviewNotice =
+      'Documento, tipo de empresa ou renda mudou. Esta unidade voltou para análise do Admin. A conta PagBank continua conectada.';
+  static const unitDocumentInvalid =
+      'Confira os dígitos do CNPJ ou do CPF desta unidade.';
   static const unitCancelUseNetwork = 'Usar a janela da rede';
   static const unitCancelSave = 'Salvar janela desta unidade';
   static const unitCancelHoursLabel = 'Horas de antecedência';

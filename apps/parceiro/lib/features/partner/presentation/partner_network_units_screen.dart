@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/data/network_unit_client.dart';
 import 'package:scapematch_parceiro/features/partner/domain/network_unit.dart';
+import 'package:scapematch_parceiro/features/partner/domain/document_digits.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_draft.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_existing_venue.dart';
 import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
@@ -219,7 +220,9 @@ class _PartnerNetworkUnitsScreenState
       }
       if (_ownDocument[unit.venueId] == true) {
         final document = VenueDraft.digits(_document[unit.venueId]!.text);
-        if (document.length != 11 && document.length != 14) {
+        final kind = document.length == 11 ? 'cpf' : 'cnpj';
+        if ((document.length != 11 && document.length != 14) ||
+            !documentCheckDigitsOk(kind, document)) {
           setState(
             () => _error = PartnerMessages.networkNeedDocument(unit.name),
           );
