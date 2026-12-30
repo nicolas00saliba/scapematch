@@ -495,8 +495,31 @@ class _SafePin extends StatefulWidget {
   State<_SafePin> createState() => _SafePinState();
 }
 
+int _nextPinListenerId = 0;
+// O carregador é enviado a outro isolate; o estado da tela fica neste registro.
+final Map<int, VoidCallback> _pinFailureListeners = <int, VoidCallback>{};
+
 class _SafePinState extends State<_SafePin> {
   var _failed = false;
+  late final int _listenerId;
+
+  @override
+  void initState() {
+    super.initState();
+    _listenerId = _nextPinListenerId++;
+    _pinFailureListeners[_listenerId] = () {
+      if (!mounted || _failed) return;
+      setState(() {
+        _failed = true;
+      });
+    };
+  }
+
+  @override
+  void dispose() {
+    _pinFailureListeners.remove(_listenerId);
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant _SafePin oldWidget) {
@@ -520,15 +543,7 @@ class _SafePinState extends State<_SafePin> {
     // não subir ao Sentry; [ScapePinLoader.readSvg] continua denunciando
     // arquivo ausente.
     return SvgPicture(
-      _QuietPinLoader(
-        widget.assetName,
-        onFailed: () {
-          if (!mounted || _failed) return;
-          setState(() {
-            _failed = true;
-          });
-        },
-      ),
+      _QuietPinLoader(widget.assetName, listenerId: _listenerId),
       height: widget.height,
       width: widget.width,
       fit: BoxFit.contain,
@@ -550,16 +565,16 @@ const _missingPinSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1 198 263.546"></svg>';
 
 class _QuietPinLoader extends ScapePinLoader {
-  const _QuietPinLoader(super.assetName, {required this.onFailed});
+  const _QuietPinLoader(super.assetName, {required this.listenerId});
 
-  final VoidCallback onFailed;
+  final int listenerId;
 
   @override
   Future<ByteData?> prepareMessage(BuildContext? context) async {
     try {
       return await super.prepareMessage(context);
     } on Object {
-      onFailed();
+      _pinFailureListeners[listenerId]?.call();
       final units = _missingPinSvg.codeUnits;
       return ByteData.sublistView(Uint8List.fromList(units));
     }
