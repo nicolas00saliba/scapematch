@@ -337,6 +337,7 @@ abstract final class PartnerKeys {
   static Key partnerNetworkDocument(String id) =>
       Key('partner-network-document-$id');
   static const unitHouseProfile = Key('partner-unit-house-profile');
+  static const unitHouseUnavailable = Key('partner-unit-house-unavailable');
   static const unitFiscalSave = Key('partner-unit-fiscal-save');
   static const unitCancelSave = Key('partner-unit-cancel-save');
 }

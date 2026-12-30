@@ -158,4 +158,68 @@ void main() {
     expect(find.text(PartnerMessages.unitDocumentInvalid), findsOneWidget);
     expect(api.savedFiscal, isNull);
   });
+
+  testWidgets('unidade suspensa ou desativada não edita dados nem janela', (
+    tester,
+  ) async {
+    final api = _FakeProfile()
+      ..profile = const UnitHouseProfile(
+        venueId: 'pier',
+        postalCode: '70297000',
+        phone: '6133330102',
+        streetAddress: 'Pier 21',
+        addressNumber: '2',
+        documentKind: 'cnpj',
+        documentNumber: '30120000000277',
+        incomeValue: '8000',
+        companyType: 'LIMITED',
+        cancelWindowMinutes: 360,
+        networkCancelWindowMinutes: 360,
+        networkKey: '60-minutos-escape-game',
+        headquartersDocument: '30120000000196',
+        suspended: true,
+      );
+    tester.view.physicalSize = const Size(420, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [unitHouseProfileClientProvider.overrideWithValue(api)],
+        child: const MaterialApp(
+          home: Scaffold(body: PartnerUnitHouseCard(venueId: 'pier')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(PartnerKeys.unitHouseUnavailable), findsOneWidget);
+    expect(find.text(PartnerMessages.unitUnavailable), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(
+            find.widgetWithText(TextField, PartnerMessages.networkPhoneLabel),
+          )
+          .enabled,
+      isFalse,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(PartnerKeys.unitFiscalSave))
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(PartnerKeys.unitCancelSave))
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.byKey(PartnerKeys.unitFiscalSave));
+    await tester.tap(find.byKey(PartnerKeys.unitCancelSave));
+    await tester.pumpAndSettle();
+    expect(api.savedFiscal, isNull);
+    expect(api.savedMinutes, isNull);
+  });
 }

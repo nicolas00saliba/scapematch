@@ -2,16 +2,16 @@
 
 ## Janela de cancelamento só vale para reserva nova
 - **Data:** 2026-12-30
-- **Decisão:** a janela vai de 0 a 2880 minutos (48 h). A troca feita pelo dono atualiza as salas e vale só para reservas novas. Grupo já criado, inclusive com pagamento confirmado ou pendente, mantém o `cancel_window_minutes` com que nasceu. A unidade guarda a própria regra depois que entra na casa. Mudar a regra da rede não reescreve unidade que já tem regra; "Usar a janela da rede" copia o valor atual para aquela unidade, também só nas reservas novas. Troca de documento, tipo de empresa ou renda em unidade aprovada devolve a ficha para `pending`, sem desligar a conta PagBank. Unidade ainda não aprovada continua editável. CNPJ e CPF conferem o dígito verificador no Parceiro e nas RPCs de edição e de documento próprio da adoção.
+- **Decisão:** a janela vai de 0 a 2880 minutos (48 h). A troca feita pelo dono atualiza as salas e vale só para reservas novas. Grupo já criado, inclusive com pagamento confirmado ou pendente, mantém o `cancel_window_minutes` com que nasceu. A unidade guarda a própria regra depois que entra na casa. Mudar a regra da rede não reescreve unidade que já tem regra; "Usar a janela da rede" copia o valor atual para aquela unidade, também só nas reservas novas. Troca de documento, tipo de empresa ou renda em unidade aprovada devolve a ficha para `pending`, sem desligar a conta PagBank. Unidade ainda não aprovada continua editável. Unidade suspensa ou desativada não edita dados fiscais nem a janela, no Parceiro e nas RPCs. CNPJ e CPF conferem o dígito verificador no Parceiro e nas RPCs de edição e de documento próprio da adoção.
 - **Motivo:** o Nícolas decidiu em 30/12/2026 que reserva já feita não muda de regra no meio, e que dado fiscal novo de casa aprovada volta para o Admin.
-- **Onde está no código:** `supabase/migrations/20261230180000_network_unit_house_rules.sql`, `apps/parceiro/lib/features/partner/presentation/partner_unit_house_card.dart`.
-- **Como trocar depois:** aplicar esta migration depois de `20261230120000_network_unit_house.sql`. Não aplicar neste PR.
+- **Onde está no código:** `supabase/migrations/20261230201000_network_unit_house_rules.sql`, `apps/parceiro/lib/features/partner/presentation/partner_unit_house_card.dart`.
+- **Como trocar depois:** aplicar esta migration depois de `20261230200000_network_unit_house.sql`. Não aplicar neste PR.
 
 ## Rede com várias unidades entra como uma casa só
 - **Data:** 2026-12-30
 - **Decisão:** a rede continua junta pelo `network_key`. Na adoção, o dono escolhe por unidade o CNPJ da matriz ou o CNPJ próprio. CEP, telefone e endereço ficam os da unidade. Sem escolha no pedido, a adoção ainda copia o documento da unidade já reivindicada. Depois, o Parceiro edita esses dados por unidade. A conta PagBank de recebimento continua uma só por casa, e a nota fiscal sai pelo CNPJ da conta que recebe. A janela de cancelamento da rede vale em todas as unidades, com ajuste por unidade. Unidade nova do dono e ficha pré-cadastrada que entra depois herdam a chave e as regras. As proteções do #409 permanecem: dono suspenso, desativado ou pendente não adota; unidade suspensa não é oferecida; o cliente não grava `network_key`.
 - **Motivo:** a 60 Minutos reivindicou só a ParkShopping; as outras unidades foram ligadas à mão e o mesmo CNPJ foi copiado, embora cada unidade tenha CNPJ próprio.
-- **Onde está no código:** `supabase/migrations/20261230120000_network_unit_house.sql`, `apps/parceiro/lib/features/partner/presentation/partner_network_units_screen.dart`, `apps/parceiro/lib/features/partner/presentation/partner_unit_house_card.dart`.
+- **Onde está no código:** `supabase/migrations/20261230200000_network_unit_house.sql`, `apps/parceiro/lib/features/partner/presentation/partner_network_units_screen.dart`, `apps/parceiro/lib/features/partner/presentation/partner_unit_house_card.dart`.
 - **Como trocar depois:** aplicar a migration no remoto antes do app que manda `document_mode` e chama `update_my_unit_fiscal`. Não aplicar neste PR.
 
 ## Rede pré-cadastrada junta unidades pelo network_key

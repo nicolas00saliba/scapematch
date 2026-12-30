@@ -99,5 +99,6 @@ decisões do Nícolas de 27/11):
 - Rede pré-cadastrada: depois da primeira reivindicação, o dono traz as
   outras unidades e escolhe, em cada uma, o CNPJ da matriz ou o próprio.
   CEP, telefone e endereço são da unidade. Na aba Casa, esses dados e a
-  janela de cancelamento podem ser editados depois. Unidade nova desta
-  rede herda a chave e a janela da casa.
+  janela de cancelamento podem ser editados depois. Unidade suspensa ou
+  desativada não edita esses dados. Unidade nova desta rede herda a chave
+  e a janela da casa.

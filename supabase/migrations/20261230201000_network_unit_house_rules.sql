@@ -707,7 +707,9 @@ begin
       and v_unit_minutes is distinct from v_network_minutes,
     'pagbank_token_venue_id', v.pagbank_token_venue_id,
     'status', v.status,
-    'claimed', v.claimed_at is not null
+    'claimed', v.claimed_at is not null,
+    'suspended', v.suspended_at is not null,
+    'deactivated', v.deactivated_at is not null
   );
 end;
 $$;

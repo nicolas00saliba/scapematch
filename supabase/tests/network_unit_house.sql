@@ -1,7 +1,7 @@
 -- Rede como uma casa só: CNPJ por unidade, CNPJ único da matriz,
 -- ficha pré-criada sem e-mail, unidade adicionada depois e herança
 -- da janela de reembolso. Não fala com o projeto remoto.
--- supabase/migrations/20261230120000_network_unit_house.sql
+-- supabase/migrations/20261230200000_network_unit_house.sql
 
 \set ON_ERROR_STOP on
 

@@ -333,6 +333,7 @@ abstract final class PartnerMessages {
       'Documento, tipo de empresa ou renda mudou. Esta unidade voltou para análise do Admin. A conta PagBank continua conectada.';
   static const unitDocumentInvalid =
       'Confira os dígitos do CNPJ ou do CPF desta unidade.';
+  static const unitUnavailable = 'Esta unidade está suspensa ou desativada.';
   static const unitCancelUseNetwork = 'Usar a janela da rede';
   static const unitCancelSave = 'Salvar janela desta unidade';
   static const unitCancelHoursLabel = 'Horas de antecedência';

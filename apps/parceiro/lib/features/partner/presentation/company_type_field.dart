@@ -9,6 +9,7 @@ class CompanyTypeField extends StatelessWidget {
     required this.documentKind,
     required this.value,
     required this.onChanged,
+    this.enabled = true,
   });
 
   static const fieldKey = Key('partner-company-type');
@@ -16,6 +17,7 @@ class CompanyTypeField extends StatelessWidget {
   final String documentKind;
   final String value;
   final ValueChanged<String> onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -41,9 +43,11 @@ class CompanyTypeField extends StatelessWidget {
               child: Text(entry.value, overflow: TextOverflow.ellipsis),
             ),
         ],
-        onChanged: (next) {
-          if (next != null) onChanged(next);
-        },
+        onChanged: enabled
+            ? (next) {
+                if (next != null) onChanged(next);
+              }
+            : null,
       ),
     );
   }

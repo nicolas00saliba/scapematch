@@ -1,7 +1,7 @@
 -- Janela só em reserva nova, teto de 48 h, documento com dígito,
 -- unidade aprovada que volta para análise e unidade suspensa.
 -- Não fala com o projeto remoto.
--- supabase/migrations/20261230180000_network_unit_house_rules.sql
+-- supabase/migrations/20261230201000_network_unit_house_rules.sql
 
 \set ON_ERROR_STOP on
 
@@ -214,5 +214,69 @@ begin
   end;
   if not v_failed then
     raise exception 'unidade suspensa alterou a janela';
+  end if;
+
+  v_profile := public.my_unit_house_profile(v_venue);
+  if (v_profile ->> 'suspended') is distinct from 'true' then
+    raise exception 'perfil da unidade suspensa não marcou suspended: %', v_profile;
+  end if;
+
+  -- Unidade suspensa também não troca os dados fiscais.
+  v_failed := false;
+  begin
+    perform public.update_my_unit_fiscal(
+      v_venue, '80010010', '41988883001', 'Rua da Regra', '10',
+      'cnpj', '40120000000220', 9700, 'MEI'
+    );
+  exception
+    when others then
+      v_failed := true;
+      if sqlerrm not like '%casa indisponivel%' then
+        raise;
+      end if;
+  end;
+  if not v_failed then
+    raise exception 'unidade suspensa alterou os dados fiscais';
+  end if;
+
+  -- Unidade desativada não muda a janela nem os dados fiscais.
+  perform set_config('request.jwt.claim.sub', '', true);
+  update public.venues
+  set deactivated_at = pg_catalog.now(),
+      deactivated_by = v_owner
+  where id = v_venue;
+  perform set_config('request.jwt.claim.sub', v_owner::text, true);
+  v_profile := public.my_unit_house_profile(v_venue);
+  if (v_profile ->> 'deactivated') is distinct from 'true' then
+    raise exception 'perfil da unidade desativada não marcou deactivated: %', v_profile;
+  end if;
+  v_failed := false;
+  begin
+    perform public.set_my_unit_cancel_window(v_venue, 180, false);
+  exception
+    when others then
+      v_failed := true;
+      if sqlerrm not like '%casa indisponivel%' then
+        raise;
+      end if;
+  end;
+  if not v_failed then
+    raise exception 'unidade desativada alterou a janela';
+  end if;
+  v_failed := false;
+  begin
+    perform public.update_my_unit_fiscal(
+      v_venue, '80010010', '41988883001', 'Rua da Regra', '10',
+      'cnpj', '40120000000220', 9700, 'MEI'
+    );
+  exception
+    when others then
+      v_failed := true;
+      if sqlerrm not like '%casa indisponivel%' then
+        raise;
+      end if;
+  end;
+  if not v_failed then
+    raise exception 'unidade desativada alterou os dados fiscais';
   end if;
 end $$;

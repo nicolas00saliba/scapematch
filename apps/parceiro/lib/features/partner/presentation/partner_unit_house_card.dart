@@ -107,6 +107,10 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
   }
 
   Future<void> _saveFiscal() async {
+    if (_profile?.unavailable == true) {
+      setState(() => _error = PartnerMessages.unitUnavailable);
+      return;
+    }
     if (!documentCheckDigitsOk(_kind, _document.text)) {
       setState(() => _error = PartnerMessages.unitDocumentInvalid);
       return;
@@ -151,6 +155,10 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
   }
 
   Future<void> _saveWindow({required bool useNetwork}) async {
+    if (_profile?.unavailable == true) {
+      setState(() => _error = PartnerMessages.unitUnavailable);
+      return;
+    }
     final hours = double.tryParse(_hours.text.trim().replaceAll(',', '.'));
     if (!useNetwork && (hours == null || hours < 0 || hours > 48)) {
       setState(() => _error = 'A janela vai de 0 a 48 horas.');
@@ -195,6 +203,8 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
     }
     final profile = _profile;
     if (profile == null && _error == null) return const SizedBox.shrink();
+    final locked = profile?.unavailable == true;
+    final canEdit = !_busy && !locked;
     final theme = Theme.of(context);
     return Card(
       key: PartnerKeys.unitHouseProfile,
@@ -212,6 +222,14 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             ),
             const SizedBox(height: 8),
             const Text(PartnerMessages.unitFiscalBody),
+            if (locked) ...[
+              const SizedBox(height: 8),
+              Text(
+                PartnerMessages.unitUnavailable,
+                key: PartnerKeys.unitHouseUnavailable,
+                style: const TextStyle(color: Color(0xFF9B2C2C)),
+              ),
+            ],
             if (profile?.pagbankTokenVenueId.isNotEmpty == true) ...[
               const SizedBox(height: 8),
               const Text(
@@ -221,7 +239,7 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             const SizedBox(height: 12),
             TextField(
               controller: _cep,
-              enabled: !_busy,
+              enabled: canEdit,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: const InputDecoration(
@@ -230,7 +248,7 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             ),
             TextField(
               controller: _phone,
-              enabled: !_busy,
+              enabled: canEdit,
               keyboardType: TextInputType.phone,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: const InputDecoration(
@@ -239,14 +257,14 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             ),
             TextField(
               controller: _street,
-              enabled: !_busy,
+              enabled: canEdit,
               decoration: const InputDecoration(
                 labelText: PartnerMessages.networkStreetLabel,
               ),
             ),
             TextField(
               controller: _number,
-              enabled: !_busy,
+              enabled: canEdit,
               decoration: const InputDecoration(
                 labelText: PartnerMessages.networkNumberLabel,
               ),
@@ -258,22 +276,22 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
                 ChoiceChip(
                   label: const Text('CNPJ'),
                   selected: _kind == 'cnpj',
-                  onSelected: _busy
-                      ? null
-                      : (_) => setState(() => _kind = 'cnpj'),
+                  onSelected: canEdit
+                      ? (_) => setState(() => _kind = 'cnpj')
+                      : null,
                 ),
                 ChoiceChip(
                   label: const Text('CPF'),
                   selected: _kind == 'cpf',
-                  onSelected: _busy
-                      ? null
-                      : (_) => setState(() => _kind = 'cpf'),
+                  onSelected: canEdit
+                      ? (_) => setState(() => _kind = 'cpf')
+                      : null,
                 ),
               ],
             ),
             TextField(
               controller: _document,
-              enabled: !_busy,
+              enabled: canEdit,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: const InputDecoration(
@@ -282,7 +300,7 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             ),
             TextField(
               controller: _income,
-              enabled: !_busy,
+              enabled: canEdit,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
                 labelText: PartnerMessages.networkIncomeLabel,
@@ -291,6 +309,7 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             CompanyTypeField(
               documentKind: _kind,
               value: _companyType,
+              enabled: canEdit,
               onChanged: (value) => setState(() => _companyType = value),
             ),
             if (profile != null &&
@@ -298,21 +317,21 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
                 profile.headquartersDocument !=
                     VenueDraft.digits(_document.text))
               TextButton(
-                onPressed: _busy
-                    ? null
-                    : () {
+                onPressed: canEdit
+                    ? () {
                         setState(() {
                           _document.text = profile.headquartersDocument;
                           _kind = profile.headquartersDocument.length == 11
                               ? 'cpf'
                               : 'cnpj';
                         });
-                      },
+                      }
+                    : null,
                 child: const Text('Usar o CNPJ da matriz'),
               ),
             FilledButton(
               key: PartnerKeys.unitFiscalSave,
-              onPressed: _busy ? null : _saveFiscal,
+              onPressed: canEdit ? _saveFiscal : null,
               child: const Text(PartnerMessages.unitFiscalSave),
             ),
             const SizedBox(height: 20),
@@ -328,7 +347,7 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             const Text(PartnerMessages.unitCancelLimitHint),
             TextField(
               controller: _hours,
-              enabled: !_busy,
+              enabled: canEdit,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
                 labelText: PartnerMessages.unitCancelHoursLabel,
@@ -337,12 +356,12 @@ class _PartnerUnitHouseCardState extends ConsumerState<PartnerUnitHouseCard> {
             const SizedBox(height: 8),
             FilledButton(
               key: PartnerKeys.unitCancelSave,
-              onPressed: _busy ? null : () => _saveWindow(useNetwork: false),
+              onPressed: canEdit ? () => _saveWindow(useNetwork: false) : null,
               child: const Text(PartnerMessages.unitCancelSave),
             ),
             if (profile?.networkCancelWindowMinutes != null)
               TextButton(
-                onPressed: _busy ? null : () => _saveWindow(useNetwork: true),
+                onPressed: canEdit ? () => _saveWindow(useNetwork: true) : null,
                 child: const Text(PartnerMessages.unitCancelUseNetwork),
               ),
             if (_error != null) ...[

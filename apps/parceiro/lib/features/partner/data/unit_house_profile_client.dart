@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch_parceiro/features/partner/domain/venue_draft.dart';
+import 'package:scapematch_parceiro/features/partner/presentation/partner_messages.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 class UnitHouseProfile {
@@ -22,6 +23,8 @@ class UnitHouseProfile {
     this.pagbankTokenVenueId = '',
     this.status = '',
     this.returnedToReview = false,
+    this.suspended = false,
+    this.deactivated = false,
   });
 
   final String venueId;
@@ -41,6 +44,10 @@ class UnitHouseProfile {
   final String pagbankTokenVenueId;
   final String status;
   final bool returnedToReview;
+  final bool suspended;
+  final bool deactivated;
+
+  bool get unavailable => suspended || deactivated;
 
   static UnitHouseProfile? fromJson(Map<String, dynamic> json) {
     final id = '${json['venue_id'] ?? ''}'.trim();
@@ -65,6 +72,8 @@ class UnitHouseProfile {
       pagbankTokenVenueId: '${json['pagbank_token_venue_id'] ?? ''}',
       status: '${json['status'] ?? ''}',
       returnedToReview: json['returned_to_review'] == true,
+      suspended: json['suspended'] == true,
+      deactivated: json['deactivated'] == true,
     );
   }
 }
@@ -173,7 +182,7 @@ String unitHouseProfileFailureText(Object error) {
     return 'A janela vai de 0 a 48 horas e vale só para reservas novas.';
   }
   if (text.contains('casa indisponivel')) {
-    return 'Esta unidade está suspensa ou desativada.';
+    return PartnerMessages.unitUnavailable;
   }
   if (text.contains('not owner')) {
     return 'Só o dono desta unidade pode alterar estes dados.';
