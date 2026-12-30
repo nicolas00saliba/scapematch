@@ -498,11 +498,45 @@ class _SafePin extends StatefulWidget {
 class _SafePinState extends State<_SafePin> {
   var _failed = false;
 
+  var _probing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _probe();
+  }
+
   @override
   void didUpdateWidget(covariant _SafePin oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.assetName != widget.assetName) {
       _failed = false;
+      _probing = false;
+      _probe();
+    }
+  }
+
+  /// O flutter_svg manda o loader para um isolate. O aviso de falha fica
+  /// neste State, fora do objeto que atravessa o isolate. O bundle é o
+  /// mesmo da tela: o teste troca o arquivo pelo [DefaultAssetBundle].
+  Future<void> _probe() async {
+    if (_probing || _failed) {
+      return;
+    }
+    _probing = true;
+    final assetName = widget.assetName;
+    final bundle = DefaultAssetBundle.of(context);
+    try {
+      await ScapePinLoader(assetName, assetBundle: bundle).readSvg();
+    } on Object {
+      if (!mounted || _failed || widget.assetName != assetName) {
+        return;
+      }
+      setState(() {
+        _failed = true;
+      });
+    } finally {
+      _probing = false;
     }
   }
 
@@ -520,15 +554,7 @@ class _SafePinState extends State<_SafePin> {
     // não subir ao Sentry; [ScapePinLoader.readSvg] continua denunciando
     // arquivo ausente.
     return SvgPicture(
-      _QuietPinLoader(
-        widget.assetName,
-        onFailed: () {
-          if (!mounted || _failed) return;
-          setState(() {
-            _failed = true;
-          });
-        },
-      ),
+      _QuietPinLoader(widget.assetName),
       height: widget.height,
       width: widget.width,
       fit: BoxFit.contain,
@@ -549,17 +575,20 @@ class _SafePinState extends State<_SafePin> {
 const _missingPinSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1 198 263.546"></svg>';
 
-class _QuietPinLoader extends ScapePinLoader {
-  const _QuietPinLoader(super.assetName, {required this.onFailed});
+/// Loader da tela: só o nome do arquivo, para o isolate do flutter_svg
+/// não receber o State.
+@visibleForTesting
+SvgAssetLoader quietPinLoaderForTest(String assetName) =>
+    _QuietPinLoader(assetName);
 
-  final VoidCallback onFailed;
+class _QuietPinLoader extends ScapePinLoader {
+  const _QuietPinLoader(super.assetName);
 
   @override
   Future<ByteData?> prepareMessage(BuildContext? context) async {
     try {
       return await super.prepareMessage(context);
     } on Object {
-      onFailed();
       final units = _missingPinSvg.codeUnits;
       return ByteData.sublistView(Uint8List.fromList(units));
     }
