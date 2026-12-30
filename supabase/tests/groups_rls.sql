@@ -55,10 +55,14 @@ begin
     raise exception 'groups_select ainda consulta group_members: %', v_groups;
   end if;
   if v_members is null
-    or v_members not like '%group_is_readable%'
+    or v_members not like '%group_members_are_readable%'
+    or v_members like '%group_is_readable%'
     or v_members like '%groups%'
   then
-    raise exception 'group_members_select ainda consulta groups: %', v_members;
+    raise exception 'group_members_select ainda abre grupo legível: %', v_members;
+  end if;
+  if has_table_privilege('anon', 'public.group_members', 'select') then
+    raise exception 'anon ainda tem select em group_members';
   end if;
   if (
     select count(*)
@@ -191,19 +195,29 @@ declare
   v_filled integer;
 begin
   select count(*) into v_groups from public.groups;
-  select count(*) into v_members from public.group_members;
+  select count(*)
+    into v_members
+  from public.group_members_public
+  where group_id = 'cd111111-1111-1111-1111-111111111111';
   select filled_spots
     into v_filled
   from public.groups_with_counts
   where id = 'cd111111-1111-1111-1111-111111111111';
   if v_groups <> 1 or v_members <> 2 or v_filled <> 2 then
-    raise exception 'anon: grupos % membros % preenchidas %', v_groups, v_members, v_filled;
+    raise exception 'anon: grupos % roster % preenchidas %', v_groups, v_members, v_filled;
   end if;
+  begin
+    perform 1 from public.group_members;
+    raise exception 'anon leu group_members';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
   if exists (
     select 1 from public.groups
     where id = 'cd222222-2222-2222-2222-222222222222'
   ) or exists (
-    select 1 from public.group_members
+    select 1 from public.group_members_public
     where group_id = 'cd222222-2222-2222-2222-222222222222'
   ) then
     raise exception 'anon leu o grupo da casa pendente';
@@ -243,8 +257,8 @@ begin
     into v_hidden_filled
   from public.groups_with_counts
   where id = 'cd222222-2222-2222-2222-222222222222';
-  if v_groups <> 2 or v_own <> 1 or v_hidden_others <> 0
-    or v_public_filled <> 2 or v_hidden_filled <> 1
+  if v_groups <> 2 or v_own <> 1 or v_hidden_others <> 1
+    or v_public_filled <> 2 or v_hidden_filled <> 2
   then
     raise exception
       'membro: grupos % própria % outros % publica % oculta %',
@@ -270,6 +284,19 @@ begin
   where group_id = 'cd222222-2222-2222-2222-222222222222';
   if v_groups <> 1 or v_hidden <> 0 then
     raise exception 'estranho: grupos % membros ocultos %', v_groups, v_hidden;
+  end if;
+  if exists (
+    select 1 from public.group_members
+    where group_id = 'cd111111-1111-1111-1111-111111111111'
+  ) then
+    raise exception 'estranho leu group_members do grupo público';
+  end if;
+  if (
+    select count(*)
+    from public.group_members_public
+    where group_id = 'cd111111-1111-1111-1111-111111111111'
+  ) <> 2 then
+    raise exception 'estranho não leu o roster público';
   end if;
   perform 1
   from public.groups_with_counts
