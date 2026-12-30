@@ -32,6 +32,9 @@ jobs:
       - name: Check iOS text zoom guard
         run: bash tool/test_ios_text_zoom.sh
 
+      - name: Check iOS TestFlight cloud signing
+        run: bash tool/test_ios_cloud_release.sh
+
       - name: Check app SPA status fallback
         run: node tool/test_app_spa_fallback.mjs
 

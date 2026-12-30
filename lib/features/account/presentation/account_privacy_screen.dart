@@ -49,6 +49,11 @@ class _DemoAccountData extends ConsumerWidget {
           Text('Id: ${user?.id ?? '—'}'),
           const SizedBox(height: 8),
           Text('Nascimento: ${_birthLabel(user?.birthDate)}'),
+          if ((user?.guardianName ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('Responsável: ${user!.guardianName}'),
+            Text('Contato do responsável: ${user.guardianContact ?? '—'}'),
+          ],
           const SizedBox(height: 8),
           const Text(
             'E-mail e data de nascimento ficam salvos na conta criada no cadastro. A senha não aparece aqui.',

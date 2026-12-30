@@ -211,7 +211,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quem pode entrar'), findsOneWidget);
     expect(
-      find.textContaining('Sem filtro, qualquer pessoa maior de 18 anos'),
+      find.textContaining('Sem filtro, qualquer pessoa a partir de 13 anos'),
       findsOneWidget,
     );
   });

@@ -96,7 +96,7 @@ void main() {
           extraSpots: 2,
           creatorUserId: 'user-ana',
           creatorDisplayName: 'Ana',
-          entryRules: const GroupEntryRules(minAge: 16),
+          entryRules: const GroupEntryRules(minAge: 12),
         ),
       );
       expect(created, isA<CreateGroupFailure>());
@@ -107,13 +107,13 @@ void main() {
     },
   );
 
-  test('idade da busca aceita 18 a 99 e campo vazio limpa', () {
+  test('idade da busca aceita 13 a 99 e campo vazio limpa', () {
     expect(parseSearchAge(''), isA<SearchAgeCleared>());
     expect(parseSearchAge('  '), isA<SearchAgeCleared>());
-    expect(parseSearchAge('18'), isA<SearchAgeValue>());
-    expect((parseSearchAge('18') as SearchAgeValue).age, 18);
+    expect(parseSearchAge('13'), isA<SearchAgeValue>());
+    expect((parseSearchAge('13') as SearchAgeValue).age, 13);
     expect((parseSearchAge('99') as SearchAgeValue).age, 99);
-    expect(parseSearchAge('17'), isA<SearchAgeInvalid>());
+    expect(parseSearchAge('12'), isA<SearchAgeInvalid>());
     expect(parseSearchAge('100'), isA<SearchAgeInvalid>());
     expect(parseSearchAge('abc'), isA<SearchAgeInvalid>());
   });
@@ -133,7 +133,7 @@ void main() {
           item.slot.roomId == SampleIds.roomCwbCofre,
     );
     model.selectSlot(opening.slot.id);
-    model.setEntryRules(const GroupEntryRules(minAge: 16));
+    model.setEntryRules(const GroupEntryRules(minAge: 12));
     expect(await model.submit(), isNull);
     expect(
       container.read(createGroupViewModelProvider).failure,
@@ -196,7 +196,7 @@ void main() {
     expect(nearbyAfter.groups.any((item) => item.id == group.id), isFalse);
   });
 
-  testWidgets('aplicar idade vazia limpa só a idade e recusa fora de 18 a 99', (
+  testWidgets('aplicar idade vazia limpa só a idade e recusa fora de 13 a 99', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -233,7 +233,7 @@ void main() {
     await tester.enterText(find.byKey(AppKeys.groupSearchAge), '12');
     await tester.tap(find.byKey(AppKeys.applyGroupFilters));
     await tester.pumpAndSettle();
-    expect(find.text('A idade fica entre 18 e 99.'), findsOneWidget);
+    expect(find.text('A idade fica entre 13 e 99.'), findsOneWidget);
     expect(find.text('idade:30'), findsOneWidget);
 
     await tester.enterText(find.byKey(AppKeys.groupSearchAge), '');
@@ -373,11 +373,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(AppKeys.entryFilters));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(AppKeys.entryMinAge), '16');
+    await tester.enterText(find.byKey(AppKeys.entryMinAge), '12');
     await tester.ensureVisible(find.byKey(AppKeys.editSave));
     await tester.tap(find.byKey(AppKeys.editSave));
     await tester.pumpAndSettle();
-    expect(find.text('A idade mínima fica entre 18 e 99.'), findsOneWidget);
+    expect(find.text('A idade mínima fica entre 13 e 99.'), findsOneWidget);
   });
 }
 

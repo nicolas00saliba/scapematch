@@ -159,7 +159,10 @@ Future<bool> ensurePlayProfileForGroup(
   if (block == null) return true;
   if (!context.mounted) return false;
   final message = entryBlockMessage(block);
-  if (block.endsWith('_mismatch') || block == 'menor de 18 anos') {
+  if (block.endsWith('_mismatch') ||
+      block == 'menor de 13 anos' ||
+      block == 'menor de 18 anos' ||
+      block == 'responsavel_required') {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message ?? 'Este grupo não combina com o perfil.'),

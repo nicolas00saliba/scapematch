@@ -2,20 +2,19 @@
 
 Pedido de 22/12/2026. App do jogador EscapeMatch, conta de organização da ESCAPEMATCH TECNOLOGIA LTDA. Lançamento previsto: 01/02/2027. Bundle id `br.com.escapematch.app` (Runner) e `br.com.escapematch.app.RunnerTests`. Versão `1.0.0+1`.
 
-Nada foi publicado na App Store. O workflow `.github/workflows/ios-release.yml` só compila. IPA assinado só sai quando os segredos existirem. O job só gera o pacote depois de análise e testes, ou com CI verde no mesmo SHA. O build usa `--obfuscate --split-debug-info` e envia os símbolos só ao Sentry. Os builds de release passam `--dart-define=APP_MODE=real` e os defines de `tool/sentry_defines.sh app production`. O DSN vem do segredo `SENTRY_DSN_APP` e o release é o SHA do commit, como em `deploy-web.yml`. Sem DSN o SDK fica inerte. O valor não entra no log.
+O workflow `.github/workflows/ios-release.yml` gera o IPA e, com a chave da App Store Connect, envia ao TestFlight. Não envia para App Review nem para testadores externos. O job só gera o pacote depois de análise e testes, ou com CI verde no mesmo SHA. O build usa `--obfuscate --split-debug-info` e envia os símbolos só ao Sentry. Os builds de release passam `--dart-define=APP_MODE=real` e os defines de `tool/sentry_defines.sh app production`. O DSN vem do segredo `SENTRY_DSN_APP` e o release é o SHA do commit, como em `deploy-web.yml`. Sem DSN o SDK fica inerte. O valor não entra no log.
+
+## Assinatura na nuvem com a chave da App Store Connect
+
+O caminho principal usa só `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8`. A chave precisa ser de equipe com papel Administrador, porque a assinatura de distribuição gerenciada na nuvem exige isso. O `.p8` vai para `RUNNER_TEMP`, o `xcodebuild -exportArchive` autentica com `-allowProvisioningUpdates -authenticationKeyPath -authenticationKeyID -authenticationKeyIssuerID`, e o time `V7CYWW7ZXM` entra só no runner. Não há certificado nem perfil no repositório. A Apple reutiliza o certificado gerenciado na nuvem, então cada execução não acumula `.p12` novo. O número de build é o maior entre o último `CFBundleVersion` no App Store Connect + 1, o `github.run_number` e o build do `pubspec.yaml`. A versão de marketing vem do `pubspec.yaml`. Depois do upload, o job espera o processamento até o estado `VALID`. O `.p8` some na limpeza `always()`.
 
 ## Assinatura manual do IPA
 
-O repositório não guarda `DEVELOPMENT_TEAM`, certificado nem perfil. O job lê o time, o nome e o bundle do perfil importado. O perfil precisa ser de App Store, sem `ProvisionedDevices`, e o `application-identifier` precisa ser `<TEAM>.br.com.escapematch.app`. O certificado no `.p12` precisa ser Apple Distribution (ou o nome antigo iPhone Distribution) e estar no mesmo time do perfil.
+Se a chave da App Store Connect não existir e os quatro segredos `IOS_*` existirem, o job antigo continua: keychain temporária, perfil App Store e `tool/ios_manual_signing.py`. Esse caminho não sobe ao TestFlight sozinho.
 
-Ainda depende da conta Apple, e o workflow não inventa esses valores:
+O repositório não guarda `DEVELOPMENT_TEAM`, certificado nem perfil. No caminho manual o job lê o time, o nome e o bundle do perfil importado. O perfil precisa ser de App Store, sem `ProvisionedDevices`, e o `application-identifier` precisa ser `<TEAM>.br.com.escapematch.app`. O certificado no `.p12` precisa ser Apple Distribution (ou o nome antigo iPhone Distribution) e estar no mesmo time do perfil.
 
-1. Team ID da conta de organização.
-2. Certificado Apple Distribution exportado em `.p12`, com a senha.
-3. Perfil de provisionamento App Store para `br.com.escapematch.app`.
-4. Os segredos `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64` e `IOS_KEYCHAIN_PASSWORD`.
-
-O projeto Xcode continua em assinatura automática e identidade `iPhone Developer` para o desenvolvimento local. No job assinado, o workflow grava time, estilo manual, identidade e perfil só no runner, gera o `ExportOptions` a partir do perfil e restaura os arquivos na limpeza. Esse IPA assinado não foi gerado neste preparo: os segredos não existem aqui e o runner é Linux.
+O projeto Xcode continua em assinatura automática e identidade `iPhone Developer` para o desenvolvimento local. No job, o workflow grava time e estilo só no runner e restaura os arquivos na limpeza.
 
 O Supabase remoto `eujlhicairvksvmssruz` não muda neste preparo. Antes de lançar, incluir exatamente `br.com.escapematch.app://login-callback` em Authentication > URL Configuration > Redirect URLs.
 
@@ -24,6 +23,8 @@ O Supabase remoto `eujlhicairvksvmssruz` não muda neste preparo. Antes de lanç
 - `CFBundleDisplayName` e `CFBundleName`: EscapeMatch.
 - `CFBundleLocalizations`: `pt-BR`.
 - `ITSAppUsesNonExemptEncryption`: `false`.
+- `NSLocationWhenInUseUsageDescription` e `NSLocationAlwaysAndWhenInUseUsageDescription`: o mapa mostra grupos perto de você. Sem `UIBackgroundModes` de localização.
+- `NSPhotoLibraryUsageDescription`: a foto de perfil sai da biblioteca. O `file_picker` 13 no iOS usa o seletor de fotos; a Apple não pediu câmera neste binário.
 
 O código usa HTTPS/TLS do sistema e do Dart (`Supabase`, PagBank via funções, tiles do OpenStreetMap, Sentry quando há DSN, `api.pwnedpasswords.com`). O pacote `crypto` só calcula SHA-1 e SHA-256. Não há cifra própria, VPN nem algoritmo fora do TLS padrão. Isso é criptografia isenta: o valor `false` evita o questionário a cada envio e declara que o app não usa criptografia não isenta.
 
@@ -63,7 +64,7 @@ Terceiros: Supabase, PagBank, OpenStreetMap, Have I Been Pwned, Sentry quando o 
 ## Pendências fora do código
 
 1. Conta Apple Developer de organização, app no App Store Connect, bundle id `br.com.escapematch.app`.
-2. Certificado Apple Distribution, perfil App Store e os segredos da seção de assinatura manual. Não gerar nem gravar isso no repositório público.
+2. Os segredos `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` da chave de equipe Administrador. Certificado e perfil manuais só entram se alguém ainda usar o caminho `IOS_*`. Não gerar nem gravar isso no repositório público.
 3. Sign in with Apple, se o Google voltar ao iOS.
 4. Conta de revisor com e-mail e senha. A senha fica só no App Store Connect.
 5. URL de privacidade `https://escapematch.com.br/privacidade` e exclusão `https://escapematch.com.br/excluir-conta`, depois de o site estar no ar.
@@ -71,4 +72,4 @@ Terceiros: Supabase, PagBank, OpenStreetMap, Have I Been Pwned, Sentry quando o 
 7. Capturas de tela da ficha, sem ranking e sem texto promocional proibido.
 8. Textos da ficha em `docs/fichas-lojas.md`.
 9. Ícone 1024 já existe. Conferir no Transporter se o asset catalog fecha.
-10. Disparar o workflow iOS no runner `macos-26` e conferir o build sem assinatura.
+10. Disparar o workflow iOS no runner `macos-26` e conferir o IPA no TestFlight. Não enviar para revisão nem para testadores externos sem aprovação.

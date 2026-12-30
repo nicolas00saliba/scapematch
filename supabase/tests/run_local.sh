@@ -301,6 +301,16 @@ run -f "$root/tests/user_report_block_guards.sql"
 echo "user report block guards ok"
 run -f "$root/tests/user_report_block_offer_update.sql"
 echo "user report block offer update ok"
+# supabase/migrations/20261229190000_network_unit_claim.sql
+run -f "$root/tests/network_unit_claim.sql"
+echo "network unit claim ok"
+run -f "$root/tests/network_unit_claim_guards.sql"
+echo "network unit claim guards ok"
 # supabase/migrations/20261228144651_20261228162000_friend_request_status.sql
 run -f "$root/tests/player_action_rate_limit_failures.sql"
 echo "player action rate limit failures ok"
+# supabase/migrations/20261229120000_minimum_age_13_guardian.sql
+run -f "$root/tests/minimum_age_13_guardian.sql"
+echo "minimum age 13 guardian ok"
+run -f "$root/tests/guardian_consent_server_time.sql"
+echo "guardian consent server time ok"

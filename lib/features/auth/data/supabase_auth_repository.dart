@@ -10,6 +10,7 @@ import 'package:scapematch/features/auth/data/google_oauth_flow.dart';
 import 'package:scapematch/features/auth/data/password_strength.dart';
 import 'package:scapematch/features/auth/data/signup_confirmation.dart';
 import 'package:scapematch/features/auth/domain/auth_repository.dart';
+import 'package:scapematch/features/auth/domain/guardian_consent.dart';
 import 'package:scapematch/features/auth/domain/signup_result.dart';
 import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/legal/legal_documents.dart';
@@ -61,7 +62,9 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       final row = await _client
           .from('profiles')
-          .select('display_name, birth_date, username, avatar_url')
+          .select(
+            'display_name, birth_date, username, avatar_url, guardian_name, guardian_contact, guardian_consent_at',
+          )
           .eq('id', user.id)
           .maybeSingle();
       if (!_stillCurrent(epoch, userId)) return;
@@ -88,6 +91,9 @@ class SupabaseAuthRepository implements AuthRepository {
             googleOnlyUser(user) &&
             (profileBirth == null || fromAuth.birthDate == null),
         avatarUrl: avatarUrl,
+        guardianName: _text(row['guardian_name']),
+        guardianContact: _text(row['guardian_contact']),
+        guardianConsentAt: _time(row['guardian_consent_at']),
       );
       _profileConfirmed = true;
       await _avatars.remember(user.id, avatarUrl);
@@ -145,11 +151,21 @@ class SupabaseAuthRepository implements AuthRepository {
     String? cityId,
     String? referralCode,
     String? phone,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   }) async {
     if (!acceptedTerms) return LegalDocuments.termsRequired;
-    if (!GroupRules.isAdult(birthDate: birthDate, now: now)) {
-      return LegalDocuments.under18;
-    }
+    final ageError = accountAgeError(
+      birthDate: birthDate,
+      now: now,
+      guardian: GuardianConsent(
+        name: guardianName ?? '',
+        contact: guardianContact ?? '',
+        confirmed: guardianConfirmed,
+      ),
+    );
+    if (ageError != null) return ageError;
     final rejected = await rejectPassword(password);
     if (rejected != null) return rejected;
     final trimmed = name.trim();
@@ -168,6 +184,11 @@ class SupabaseAuthRepository implements AuthRepository {
             'referral_code': referralCode.trim(),
           'phone': ?phoneDigits,
           'device_install_id': ?await InstallId.readOrCreate(),
+          if (GroupRules.needsGuardian(birthDate: birthDate, now: now)) ...{
+            'guardian_name': guardianName!.trim(),
+            'guardian_contact': normalizeGuardianContact(guardianContact!),
+            'guardian_consent': true,
+          },
         },
       );
       if (response.session == null) {
@@ -267,11 +288,21 @@ class SupabaseAuthRepository implements AuthRepository {
     String? cityId,
     String? referralCode,
     String? phone,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   }) async {
     if (!acceptedTerms) return LegalDocuments.termsRequired;
-    if (!GroupRules.isAdult(birthDate: birthDate, now: now)) {
-      return LegalDocuments.under18;
-    }
+    final ageError = accountAgeError(
+      birthDate: birthDate,
+      now: now,
+      guardian: GuardianConsent(
+        name: guardianName ?? '',
+        contact: guardianContact ?? '',
+        confirmed: guardianConfirmed,
+      ),
+    );
+    if (ageError != null) return ageError;
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'Informe o nome.';
     if (trimmed.length > 80) {
@@ -295,15 +326,29 @@ class SupabaseAuthRepository implements AuthRepository {
         if (claim != null) return claim;
       }
       await _client.rpc('accept_terms', params: {'p_audience': 'player'});
+      final teen = GroupRules.needsGuardian(birthDate: birthDate, now: now);
       await _client
           .from('profiles')
-          .update({'display_name': trimmed, 'birth_date': iso})
+          .update({
+            'display_name': trimmed,
+            'birth_date': iso,
+            if (teen) ...{
+              'guardian_name': guardianName!.trim(),
+              'guardian_contact': normalizeGuardianContact(guardianContact!),
+              'guardian_consent_at': now.toUtc().toIso8601String(),
+            },
+          })
           .eq('id', user.id);
       await _client.auth.updateUser(
         UserAttributes(
           data: {
             'display_name': trimmed,
             'birth_date': iso,
+            if (teen) ...{
+              'guardian_name': guardianName!.trim(),
+              'guardian_contact': normalizeGuardianContact(guardianContact!),
+              'guardian_consent': true,
+            },
             if (cityId != null && cityId.isNotEmpty) 'city_id': cityId,
             'phone': ?phoneDigits,
             if (referral != null && referral.isNotEmpty)
@@ -344,21 +389,50 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<String?> saveBirthDate({
     required DateTime birthDate,
     required DateTime now,
+    String? guardianName,
+    String? guardianContact,
+    bool guardianConfirmed = false,
   }) async {
-    if (!GroupRules.isAdult(birthDate: birthDate, now: now)) {
-      return LegalDocuments.under18;
-    }
+    final ageError = accountAgeError(
+      birthDate: birthDate,
+      now: now,
+      guardian: GuardianConsent(
+        name: guardianName ?? '',
+        contact: guardianContact ?? '',
+        confirmed: guardianConfirmed,
+      ),
+    );
+    if (ageError != null) return ageError;
     final user = _client.auth.currentUser;
     if (user == null) {
       return 'Entre para informar a data de nascimento.';
     }
     final iso = _isoDate(birthDate);
+    final teen = GroupRules.needsGuardian(birthDate: birthDate, now: now);
     try {
       await _client
           .from('profiles')
-          .update({'birth_date': iso})
+          .update({
+            'birth_date': iso,
+            if (teen) ...{
+              'guardian_name': guardianName!.trim(),
+              'guardian_contact': normalizeGuardianContact(guardianContact!),
+              'guardian_consent_at': now.toUtc().toIso8601String(),
+            },
+          })
           .eq('id', user.id);
-      await _client.auth.updateUser(UserAttributes(data: {'birth_date': iso}));
+      await _client.auth.updateUser(
+        UserAttributes(
+          data: {
+            'birth_date': iso,
+            if (teen) ...{
+              'guardian_name': guardianName!.trim(),
+              'guardian_contact': normalizeGuardianContact(guardianContact!),
+              'guardian_consent': true,
+            },
+          },
+        ),
+      );
       await refresh();
       return null;
     } on Object catch (error) {
@@ -408,6 +482,17 @@ class SupabaseAuthRepository implements AuthRepository {
 
   static String? _avatarUrl(Object? raw) {
     return trustedAvatarUrl(raw is String ? raw : null);
+  }
+
+  static String? _text(Object? raw) {
+    final text = raw?.toString().trim();
+    if (text == null || text.isEmpty) return null;
+    return text;
+  }
+
+  static DateTime? _time(Object? raw) {
+    if (raw == null) return null;
+    return DateTime.tryParse(raw.toString());
   }
 
   static String _isoDate(DateTime date) {
