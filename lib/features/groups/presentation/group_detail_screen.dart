@@ -475,6 +475,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                                 hours: GroupMessages.cancelHours(
                                   group.cancelWindow,
                                 ),
+                                showPayment: me != null,
                               ),
                             ),
                             trailing: _rosterTrailing(
@@ -534,9 +535,16 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     );
   }
 
-  String _personSubtitle(Participant person, {required int hours}) {
-    final refund = GroupMessages.refundLabel(person, hours: hours);
+  String _personSubtitle(
+    Participant person, {
+    required int hours,
+    required bool showPayment,
+  }) {
     final status = GroupMessages.participantSubtitle(person);
+    if (!showPayment) {
+      return status;
+    }
+    final refund = GroupMessages.refundLabel(person, hours: hours);
     if (refund != null) {
       return '$status · $refund';
     }
