@@ -110,6 +110,10 @@ export const lastmodPorRota = {
   '/excluir-conta': modificadoExclusaoConta,
   '/cancelamento': '2026-11-24T12:00:00-03:00',
   '/mapa-do-site': '2026-11-11T13:26:32-03:00',
+  // Versão em inglês do site (31/12/2026).
+  '/en': '2026-12-31T12:00:00-03:00',
+  '/en/about': '2026-12-31T12:00:00-03:00',
+  '/en/how-to-play-escape-room-solo': '2026-12-31T12:00:00-03:00',
 };
 
 export function lastmodDaRota(rota) {

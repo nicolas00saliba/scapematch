@@ -8,6 +8,7 @@ import {
   jogarLinks,
   vantagensLinks,
 } from '../data/nav';
+import { linkOutroIdioma } from '../data/idiomas';
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 
@@ -113,6 +114,7 @@ function lista(total: number) {
           <a href="https://parceiro.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Sou casa parceira</a>
         </div>
       </details>
+      <a class="idioma-link" href={linkOutroIdioma(path, 'pt-BR')} lang="en" hreflang="en">English</a>
       <div class="menu-selos"><SelosLojas compacto /></div>
     </nav>
   </div>

@@ -1,0 +1,78 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageTop from '../../components/PageTop.astro';
+import CtaBlock from '../../components/CtaBlock.astro';
+import { faqPage, instagram } from '../../data/seo';
+
+const perguntas = [
+  {
+    pergunta: 'What is EscapeMatch?',
+    resposta:
+      'EscapeMatch is the platform to play escape rooms solo, anywhere in the world. You join a group with other people and play a real, in-person escape room, paying only for your own spot. Not a mobile game; in-person sessions.',
+  },
+  {
+    pergunta: 'Is EscapeMatch a community or a WhatsApp group?',
+    resposta:
+      'No. EscapeMatch is a web app that forms groups for in-person escape rooms. The WhatsApp group is only a community channel, not the product.',
+  },
+  {
+    pergunta: 'Does EscapeMatch only find people, or does it also book the spot?',
+    resposta:
+      'It also books and charges for your spot. You pick a room and a time, join a group and pay only for your own spot, by Pix or card.',
+  },
+];
+---
+
+<Base
+  idioma="en"
+  title="About EscapeMatch — play escape rooms solo"
+  description="EscapeMatch is the platform to play escape rooms solo, anywhere in the world. Not a mobile game; in-person sessions."
+  path="/en/about"
+  jsonLd={faqPage(perguntas)}
+>
+  <PageTop
+    titulo="About EscapeMatch"
+    frase="EscapeMatch is the platform to play escape rooms solo, anywhere in the world: you join a group with other people and play a real, in-person escape room, paying only for your own spot."
+  />
+  <article class="miolo pagina leitura">
+    <section>
+      <h2>Play escape rooms solo</h2>
+      <p>
+        EscapeMatch is the platform to play escape rooms solo, anywhere in the world. You join a group with other people and play a real, in-person escape room, paying only for your own spot.
+        The app is on the web at <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        Today, partner venues are in Curitiba, Brazil, and EscapeMatch is expanding.
+      </p>
+    </section>
+    <h2>For people with no one to go with</h2>
+    <p>
+      Plenty of people want to play an escape room and end up staying home because they can't get a group together.
+      EscapeMatch is for them. You pick a room and a time, join other people who also came without a group, and book and pay only for your own spot in the app.
+      The game is confirmed once the group reaches the minimum. If it doesn't, Pix payments are refunded and card payments are not captured.
+    </p>
+    <p>People who already have a group can use the app to fill the empty spots. That is the secondary use.</p>
+    <h2>The company and the name</h2>
+    <p>
+      The company behind the app is ESCAPEMATCH TECNOLOGIA LTDA, based in Curitiba, Paraná, Brazil.
+      EscapeMatch was founded by Nícolas R. Saliba, organizer of Meetup Escape Room Curitiba.
+    </p>
+    <p>
+      The official name is EscapeMatch, written as one word. Other games with similar names, such as Room Escape Match 6, Escape Match Room Tiles and Bubble Escape Match 3D, belong to other companies and have nothing to do with EscapeMatch.
+      Not a mobile game; in-person sessions. It is not a puzzle or match-3 game.
+    </p>
+    <p>
+      The WhatsApp group is only a community channel, not the product.
+      The official website is <a href="https://escapematch.com.br/">escapematch.com.br</a>, and the official Instagram is{' '}
+      <a href={instagram} target="_blank" rel="noopener noreferrer">instagram.com/escapematch</a>.
+    </p>
+    <h2>Our mission</h2>
+    <p>Put people who are on their own into a team, and confirm the game once the group reaches the minimum.</p>
+    <h2>Frequently asked questions</h2>
+    {perguntas.map((item) => (
+      <section>
+        <h3>{item.pergunta}</h3>
+        <p>{item.resposta}</p>
+      </section>
+    ))}
+  </article>
+  <CtaBlock titulo="See how to play solo" acoes={[{ rotulo: 'How to play escape rooms solo', href: '/en/how-to-play-escape-room-solo' }]} />
+</Base>

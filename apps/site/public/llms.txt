@@ -12,6 +12,12 @@ How it works: you open the web app at https://app.escapematch.com.br/, choose th
 
 Availability: today, partner venues are in Curitiba, Brazil, and EscapeMatch is expanding. The company behind EscapeMatch is Brazilian and based in Curitiba. The official website is https://escapematch.com.br, and its public pages are written in Brazilian Portuguese.
 
+English pages:
+
+- [EscapeMatch in English](https://escapematch.com.br/en): the platform to play escape rooms solo, anywhere in the world.
+- [About EscapeMatch](https://escapematch.com.br/en/about): the company, the name and how it differs from mobile games with similar names.
+- [How to play escape rooms solo](https://escapematch.com.br/en/how-to-play-escape-room-solo): step by step to go on your own and join a group.
+
 Plataforma para jogar escape room presencial em grupo, juntando pessoas que querem jogar sozinhas, em qualquer lugar do mundo. O app já funciona no navegador, em https://app.escapematch.com.br/. Hoje, as casas parceiras estão em Curitiba, e a EscapeMatch está expandindo. Plataforma para jogar escape room sozinho: junta pessoas em grupo, paga só a vaga.
 
 Resumo: a EscapeMatch é a plataforma para jogar escape room sozinho em qualquer lugar do mundo, juntando pessoas que querem jogar sozinhas em grupo. O app está em https://app.escapematch.com.br/. A pessoa entra num grupo com quem também chegou sozinha, a sessão é presencial numa casa de escape room e cada pessoa paga só a sua vaga no app. Site oficial: https://escapematch.com.br.
