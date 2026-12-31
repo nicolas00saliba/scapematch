@@ -266,6 +266,8 @@ test('título e descrição da home cabem e começam pela marca', () => {
   assert.equal(organizacao.knowsAbout.includes('onde acho gente para jogar escape room sozinho'), true);
   assert.equal(descricaoHome.includes('Não é um jogo de celular.'), true);
   assert.equal(descricaoHome.includes('joguinho'), false);
+  assert.equal(tituloHome.includes('jogo de celular'), false);
+  assert.equal(tituloSobre.includes('jogo de celular'), false);
   assert.equal(definicaoPosicionamento.includes('Não é um grupo de WhatsApp'), false);
   assert.equal(fraseCanonicaPresencial, 'EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo.');
   assert.equal(fraseCanonicaPresencial.includes('ScapeMatch'), false);

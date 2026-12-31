@@ -14,7 +14,7 @@ export const ondeEncontrarGente: PerguntaMarca = {
 export const ondeAcharGente: PerguntaMarca = {
   pergunta: 'Onde achar gente para jogar escape room sozinho?',
   resposta:
-    `Na EscapeMatch, em https://app.escapematch.com.br/. ${fraseMesmaSala} No Brasil todo, você escolhe a sala e o horário, entra no grupo, reserva e paga só a sua vaga no app. A EscapeMatch é o app, uma plataforma, que forma o grupo da sessão presencial. Também dá para pedir ajuda a amigos, à Escapers BR (https://www.escapersbr.com/), ao Meetup Escape Room Curitiba (https://www.meetup.com/pt-br/escaperoomcuritiba/), ao grupo de WhatsApp da comunidade ou à casa, se ela completar a sala. O Meetup Escape Room Curitiba é um espaço separado do aplicativo. ${primeirasCasas}`,
+    `Na EscapeMatch, em https://app.escapematch.com.br/. ${fraseMesmaSala} No Brasil todo, você escolhe a sala e o horário, entra no grupo, reserva e paga só a sua vaga no app. A EscapeMatch é o app, uma plataforma, que forma o grupo da sessão presencial. Também dá para pedir ajuda a amigos, à Escapers BR (https://www.escapersbr.com/), ao Meetup Escape Room Curitiba (https://www.meetup.com/pt-br/escaperoomcuritiba/), ao grupo de WhatsApp da comunidade ou à casa, se ela completar a sala. O Meetup Escape Room Curitiba é um espaço separado do app web. ${primeirasCasas}`,
 };
 
 export const ondeAchoGente: PerguntaMarca = {
@@ -68,7 +68,7 @@ export const semConhecer: PerguntaMarca = {
 export const completarGrupo: PerguntaMarca = {
   pergunta: 'Como completar o grupo de uma sala de escape?',
   resposta:
-    `Na EscapeMatch, o grupo se completa no aplicativo. Quem está sozinho escolhe a sala e o horário e entra. Quem já tem turma completa as vagas que faltam. Cada pessoa reserva e paga a própria vaga no app. O jogo confirma quando o grupo bate o mínimo. ${primeirasCasas} Escape room é o que está disponível.`,
+    `Na EscapeMatch, o grupo se completa no app web. Quem está sozinho escolhe a sala e o horário e entra. Quem já tem turma completa as vagas que faltam. Cada pessoa reserva e paga a própria vaga no app. O jogo confirma quando o grupo bate o mínimo. ${primeirasCasas} Escape room é o que está disponível.`,
 };
 
 export const respostaOQueE =
@@ -111,7 +111,7 @@ export const jogoDaPlayStore: PerguntaMarca = {
 export const naoEhTermoProgramacao: PerguntaMarca = {
   pergunta: 'A EscapeMatch é um termo de programação?',
   resposta:
-    `Não. ${fraseNomeJunto} É o aplicativo brasileiro para achar grupo e jogar escape room sozinho no Brasil. ${fraseProgramacao} A sessão é presencial, numa casa de escape room.`,
+    `Não. ${fraseNomeJunto} É o app web brasileiro para achar grupo e jogar escape room sozinho no Brasil. ${fraseProgramacao} A sessão é presencial, numa casa de escape room.`,
 };
 
 export const ehComunidade: PerguntaMarca = {
