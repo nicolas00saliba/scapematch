@@ -12,6 +12,12 @@
 // Aqui o fetch vai à origem. Resposta 200 (arquivo ou a raiz) volta
 // igual. Rota sem extensão que veio 404 vira 200, com o mesmo corpo.
 // Arquivo ausente (tem ponto no último segmento) continua 404.
+//
+// O Pages não envia CSP, Referrer-Policy nem Permissions-Policy.
+// Este worker acrescenta os três na resposta HTTP, com as mesmas
+// diretivas da meta do jogador. Publicar o worker fica fora deste PR.
+
+import { applySecurityHeaders } from "../security-headers.mjs";
 
 export function spaStatus(httpStatus, pathname) {
   if (httpStatus !== 404) return httpStatus;
@@ -31,8 +37,9 @@ export function rewriteSpaResponse(response, pathname) {
 }
 
 export async function handle(request, fetchImpl) {
+  const url = new URL(request.url);
   const response = await fetchImpl(request);
-  const next = rewriteSpaResponse(response, new URL(request.url).pathname);
+  const next = rewriteSpaResponse(response, url.pathname);
   if (next.status !== response.status) {
     console.log(JSON.stringify({
       message: "spa status",
@@ -40,7 +47,7 @@ export async function handle(request, fetchImpl) {
       to: next.status,
     }));
   }
-  return next;
+  return applySecurityHeaders(next, url.hostname);
 }
 
 export default {
