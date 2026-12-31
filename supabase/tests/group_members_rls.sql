@@ -1,6 +1,7 @@
 -- Leitura de group_members: anon não lê; logado de fora não lê;
--- membro, criador, dono da casa e admin leem. A fonte pública não
--- devolve user_id nem pagamento.
+-- membro, criador, dono da casa e admin em aal2 leem. A fonte pública não
+-- devolve user_id nem pagamento. Admin em aal1 fica no teste
+-- group_members_admin_aal2.sql.
 -- supabase/migrations/20261230150000_group_members_rls.sql
 
 \set ON_ERROR_STOP on
@@ -382,6 +383,7 @@ rollback;
 
 begin;
 select set_config('request.jwt.claim.sub', 'd5555555-5555-4555-8555-555555555555', true);
+select set_config('request.jwt.claim.aal', 'aal2', true);
 set local role authenticated;
 
 do $$
