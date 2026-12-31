@@ -38,6 +38,9 @@ jobs:
       - name: Check app SPA status fallback
         run: node tool/test_app_spa_fallback.mjs
 
+      - name: Check HTTP security headers helpers
+        run: node tool/test_security_headers.mjs
+
       - name: Check WebKit guards (createEvent e WebGL)
         run: node tool/test_webkit_guards.js
 

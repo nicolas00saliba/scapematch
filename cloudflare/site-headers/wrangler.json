@@ -1,0 +1,16 @@
+{
+  "name": "escapematch-site-headers",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "escapematch.com.br/*",
+      "zone_name": "escapematch.com.br"
+    },
+    {
+      "pattern": "www.escapematch.com.br/*",
+      "zone_name": "escapematch.com.br"
+    }
+  ]
+}
