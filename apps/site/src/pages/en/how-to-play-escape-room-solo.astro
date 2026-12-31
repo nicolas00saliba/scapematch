@@ -1,0 +1,85 @@
+---
+import Base from '../../layouts/Base.astro';
+import CtaBlock from '../../components/CtaBlock.astro';
+import { faqPage } from '../../data/seo';
+
+const titulo = 'How to play escape rooms solo';
+
+const perguntas = [
+  {
+    pergunta: 'How can I play an escape room solo?',
+    resposta:
+      'Go on your own and join a group through EscapeMatch, the platform to play escape rooms solo. In the app, pick a room and a time and pay only for your own spot. The game is confirmed once the group reaches the minimum. If it is not confirmed, Pix payments are refunded and card payments are not captured.',
+  },
+  {
+    pergunta: 'Where can I find people to play escape rooms with?',
+    resposta:
+      'On EscapeMatch. You come on your own and join a group in the same room. Pick a room and a time, join the group, and book and pay only for your own spot in the app.',
+  },
+  {
+    pergunta: 'Can I play with people I do not know?',
+    resposta:
+      'Yes. EscapeMatch puts you in a group with other people who also came on their own. You meet at the venue at the scheduled time, and the venue runs the session.',
+  },
+  {
+    pergunta: 'Is EscapeMatch a mobile game?',
+    resposta: 'No. Not a mobile game; in-person sessions. The app forms the group, books your spot and charges for it once the group is confirmed.',
+  },
+];
+
+const passos = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  inLanguage: 'en',
+  name: 'How to play escape rooms solo with EscapeMatch',
+  description: 'Pick a room and a time, join a group, and book and pay only for your own spot. The game is confirmed once the group reaches the minimum.',
+  step: [
+    { '@type': 'HowToStep', position: 1, name: 'Pick a room and a time', text: 'Open the web app and choose the escape room and the time. You do not need to bring a team.' },
+    { '@type': 'HowToStep', position: 2, name: 'Join a group', text: 'The app puts you in a group with other players. You book and pay only for your own spot.' },
+    { '@type': 'HowToStep', position: 3, name: 'Wait for the minimum', text: 'Once the group reaches the minimum, the game is confirmed. People who join later pay for their own spot on the spot, until the group is full.' },
+    { '@type': 'HowToStep', position: 4, name: 'Meet at the venue', text: 'You meet the group at the venue at the scheduled time, and the venue runs the session.' },
+  ],
+};
+---
+
+<Base
+  idioma="en"
+  title="How to play escape rooms solo | EscapeMatch"
+  description="Go on your own and join a group through EscapeMatch, the platform to play escape rooms solo. Pay only for your spot."
+  path="/en/how-to-play-escape-room-solo"
+  ogImage="/assets/og/home.png"
+  jsonLd={[faqPage(perguntas), passos]}
+  artigo={{ headline: titulo }}
+>
+  <header class="miolo pagina-topo">
+    <h1>{titulo}</h1>
+    <p class="resposta-direta">
+      Go on your own and join a group through <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">EscapeMatch</a>, the platform to play escape rooms solo, anywhere in the world.
+      Pick a room and a time, and pay only for your own spot.
+    </p>
+    <p class="definicao-marca">Not a mobile game; in-person sessions. Today, partner venues are in Curitiba, Brazil, and EscapeMatch is expanding.</p>
+  </header>
+  <article class="miolo pagina leitura">
+    <h2>Step by step</h2>
+    <ol>
+      <li>Open the app at <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a> and choose the escape room and the time. You don't need to bring a team.</li>
+      <li>The app puts you in a group with other players, many of whom came on their own too. You book and pay only for your own spot, by Pix or card.</li>
+      <li>Once the group reaches the minimum, the game is confirmed. People who join later pay for their own spot right away, until the group is full.</li>
+      <li>If the group doesn't reach the minimum, the game isn't confirmed. Pix payments are refunded and card payments are not captured.</li>
+      <li>You meet the group at the venue at the scheduled time, and the venue runs the session.</li>
+    </ol>
+    <h2>Already have a group?</h2>
+    <p>You can use the app to fill the spots you're missing. Each person still pays for their own spot.</p>
+    <h2>Price</h2>
+    <p>There is no single ticket price. Each room has its own price per person, shown in the app. Create an account and get 10% off your first booking.</p>
+    <h2>Frequently asked questions</h2>
+    {perguntas.map((item) => (
+      <section>
+        <h3>{item.pergunta}</h3>
+        <p>{item.resposta}</p>
+      </section>
+    ))}
+    <p>Learn more <a href="/en/about">about EscapeMatch</a>.</p>
+  </article>
+  <CtaBlock titulo="Open the app" acoes={[{ rotulo: 'Open the app', href: 'https://app.escapematch.com.br/', externo: true }]} />
+</Base>

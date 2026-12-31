@@ -1,0 +1,29 @@
+---
+import { linkOutroIdioma } from '../data/idiomas';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const links = [
+  { rotulo: 'Home', href: '/en' },
+  { rotulo: 'About', href: '/en/about' },
+  { rotulo: 'Play solo', href: '/en/how-to-play-escape-room-solo' },
+];
+---
+
+<a class="pula" href="#conteudo">Skip to content</a>
+<header class="topo" data-topo>
+  <div class="barra">
+    <a class="logo" href="/en">
+      <img src="/assets/logo-simbolo.svg" alt="" width="29" height="40">
+      <span class="marca">Escape<span>Match</span></span>
+    </a>
+    <button class="menu-abre" type="button" data-menu-botao aria-expanded="false" aria-controls="menu">
+      Menu
+    </button>
+    <nav id="menu" class="menu" aria-label="Sections" data-menu>
+      {links.map((link) => (
+        <a class={path === link.href ? 'is-atual' : undefined} href={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.rotulo}</a>
+      ))}
+      <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Open the app</a>
+      <a class="idioma-link" href={linkOutroIdioma(path, 'en')} lang="pt-BR" hreflang="pt-BR">Português</a>
+    </nav>
+  </div>
+</header>

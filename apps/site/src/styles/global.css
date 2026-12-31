@@ -2499,3 +2499,18 @@ main {
   cursor: pointer;
   justify-self: start;
 }
+
+/* Seletor de idioma discreto (versão em inglês, 31/12/2026). */
+.idioma-link {
+  color: var(--petroleo);
+  font: 600 0.85rem/1 Inter, sans-serif;
+  text-decoration: none;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--raio);
+  white-space: nowrap;
+}
+
+.idioma-link:hover,
+.idioma-link:focus-visible {
+  text-decoration: underline;
+}

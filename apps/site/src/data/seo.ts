@@ -272,9 +272,15 @@ export function paginaLd(
   title: string,
   description: string,
   artigo?: ArtigoLd,
+  idioma: 'pt-BR' | 'en' = 'pt-BR',
 ) {
   const canonical = path === '/' ? `${origem}/` : `${origem}${path}`;
-  const tipo = path === '/sobre' ? 'AboutPage' : path.startsWith('/guia/') ? 'Article' : 'WebPage';
+  const tipo =
+    path === '/sobre' || path === '/en/about'
+      ? 'AboutPage'
+      : path.startsWith('/guia/') || path === '/en/how-to-play-escape-room-solo'
+        ? 'Article'
+        : 'WebPage';
   const no: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': tipo,
@@ -282,7 +288,7 @@ export function paginaLd(
     url: canonical,
     name: title,
     description,
-    inLanguage: 'pt-BR',
+    inLanguage: idioma,
     isPartOf: { '@id': idWebsite },
     about: { '@id': idAplicativo },
     publisher: { '@id': idOrganizacao },
@@ -303,6 +309,7 @@ export function grafoDaPagina(entrada: {
   description: string;
   extra?: Record<string, unknown> | Record<string, unknown>[];
   artigo?: ArtigoLd;
+  idioma?: 'pt-BR' | 'en';
 }) {
   const extra = entrada.extra
     ? (Array.isArray(entrada.extra) ? entrada.extra : [entrada.extra])
@@ -313,7 +320,7 @@ export function grafoDaPagina(entrada: {
     aplicativo,
     organizacao,
     website,
-    paginaLd(entrada.path, entrada.title, entrada.description, entrada.artigo),
+    paginaLd(entrada.path, entrada.title, entrada.description, entrada.artigo, entrada.idioma ?? 'pt-BR'),
     ...extra,
   ];
 }

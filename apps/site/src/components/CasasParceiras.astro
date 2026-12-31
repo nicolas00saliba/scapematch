@@ -1,13 +1,19 @@
 ---
 import { casasParceiras } from '../data/parceiras';
 
+interface Props {
+  titulo?: string;
+}
+
+const { titulo = 'Casas parceiras' } = Astro.props;
+
 // O primeiro grupo é o que o leitor de tela lê. Os outros três só existem para
 // o loop não ter emenda e saem do fluxo quando o movimento está reduzido.
 const grupos = [0, 1, 2, 3];
 ---
 
 <section class="parceiras" aria-labelledby="parceiras-titulo">
-  <h2 id="parceiras-titulo" class="parceiras-titulo">Casas parceiras</h2>
+  <h2 id="parceiras-titulo" class="parceiras-titulo">{titulo}</h2>
   <div class="parceiras-janela">
     <div class="parceiras-trilha">
       {grupos.map((g) => (

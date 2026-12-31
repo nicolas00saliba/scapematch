@@ -1,0 +1,123 @@
+---
+import Base from '../../layouts/Base.astro';
+import PhoneShot from '../../components/PhoneShot.astro';
+import CasasParceiras from '../../components/CasasParceiras.astro';
+import { faqPage } from '../../data/seo';
+
+const perguntas = [
+  {
+    pergunta: 'What is EscapeMatch?',
+    resposta:
+      'EscapeMatch is the platform to play escape rooms solo, anywhere in the world. You join a group with other people and play a real, in-person escape room, paying only for your own spot. Not a mobile game; in-person sessions.',
+  },
+  {
+    pergunta: 'Can I play an escape room by myself?',
+    resposta:
+      'Yes. Pick a room and a time in the app, and EscapeMatch puts you in a group with other players. You book and pay only for your own spot.',
+  },
+  {
+    pergunta: 'Is EscapeMatch a mobile game?',
+    resposta:
+      'No. Not a mobile game; in-person sessions. The game takes place at an escape room venue, and the venue runs the session. The web app forms the group and handles your booking and payment.',
+  },
+  {
+    pergunta: 'Where can I play with EscapeMatch today?',
+    resposta:
+      'Today, partner venues are in Curitiba, Brazil, and EscapeMatch is expanding. Open rooms are listed in the app.',
+  },
+  {
+    pergunta: 'Do I have to pay for the whole room?',
+    resposta: 'No. The price is per person, so you only pay for your own spot.',
+  },
+  {
+    pergunta: 'What if the group does not reach the minimum?',
+    resposta: 'The game is not confirmed. Pix payments are refunded and card payments are not captured.',
+  },
+];
+---
+
+<Base
+  idioma="en"
+  title="EscapeMatch — the platform to play escape rooms solo"
+  description="EscapeMatch is the platform to play escape rooms solo, anywhere in the world. Join a group and pay only for your spot. Not a mobile game."
+  path="/en"
+  ogImage="/assets/og/home.png"
+  jsonLd={faqPage(perguntas)}
+>
+  <section class="hero">
+    <div class="miolo hero-grade">
+      <div>
+        <h1>No one to play with?<br>Now you do.</h1>
+        <p class="hero-badge">Real escape rooms, with a group.</p>
+        <p class="hero-apoio definicao-marca">
+          EscapeMatch is the platform to play escape rooms solo, anywhere in the world: you join a group with other people and play a real, in-person escape room, paying only for your own spot.
+          The app is on the web at <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+          Today, partner venues are in Curitiba, Brazil, and EscapeMatch is expanding.
+        </p>
+        <p class="hero-ganho">Create an account and get 10% off your first booking.<br>Every booking earns points worth up to a <strong class="destaque-gratis">free spot</strong> on your next one.</p>
+        <a class="btn" href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Open the app</a>
+      </div>
+      <PhoneShot cena="grupo" />
+    </div>
+  </section>
+
+  <CasasParceiras titulo="Partner venues" />
+
+  <section class="secao">
+    <div class="miolo">
+      <div class="secao-topo">
+        <h2>How a team comes together</h2>
+        <a href="/en/how-to-play-escape-room-solo">How to play solo</a>
+      </div>
+      <div class="passos-tela">
+        <article>
+          <h3>You come on your own and pick a room and a time</h3>
+          <PhoneShot cena="escolhe" />
+        </article>
+        <article>
+          <h3>The app puts you in a group, and you pay for your spot</h3>
+          <PhoneShot cena="grupo" />
+        </article>
+        <article>
+          <h3>The group reaches the minimum, and the game is confirmed</h3>
+          <PhoneShot cena="confirmado" />
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao">
+    <div class="miolo seguranca-home">
+      <div>
+        <h2>Payment and getting along</h2>
+        <p class="hero-apoio">Pix and card payments are processed by PagBank. The app does not store your card number.</p>
+      </div>
+      <div>
+        <p>Be respectful to everyone. No discrimination or harassment. Arrive on time and follow the venue's rules.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao">
+    <div class="miolo">
+      <div class="secao-topo">
+        <h2>Frequently asked questions</h2>
+        <a href="/en/about">About EscapeMatch</a>
+      </div>
+      <div class="faq leitura">
+        {perguntas.map((item) => (
+          <details>
+            <summary>{item.pergunta}</summary>
+            <p>{item.resposta}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="chamada">
+    <div class="miolo">
+      <h2>Your next escape room starts with a group.</h2>
+    </div>
+  </section>
+</Base>
