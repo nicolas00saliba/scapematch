@@ -9,7 +9,9 @@ export const paresDeIdioma: { pt: string; en: string }[] = [
   { pt: '/guia/como-jogar-escape-room-sozinho', en: '/en/how-to-play-escape-room-solo' },
 ];
 
-export function alternativas(path: string) {
+export function alternativas(caminho: string) {
+  // No build com format 'file', o pathname pode vir como /sobre.html ou /index.html.
+  const path = caminho.replace(/\.html$/, '').replace(/\/index$/, '/').replace(/(.)\/$/, '$1') || '/';
   const par = paresDeIdioma.find((p) => p.pt === path || p.en === path);
   if (!par) return null;
   return par;

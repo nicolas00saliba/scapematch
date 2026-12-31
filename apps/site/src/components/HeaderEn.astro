@@ -1,4 +1,5 @@
 ---
+import { linkOutroIdioma } from '../data/idiomas';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const links = [
   { rotulo: 'Home', href: '/en' },
@@ -22,7 +23,7 @@ const links = [
         <a class={path === link.href ? 'is-atual' : undefined} href={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.rotulo}</a>
       ))}
       <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Open the app</a>
-      <a class="idioma-link" href="/" lang="pt-BR" hreflang="pt-BR">Português</a>
+      <a class="idioma-link" href={linkOutroIdioma(path, 'en')} lang="pt-BR" hreflang="pt-BR">Português</a>
     </nav>
   </div>
 </header>
