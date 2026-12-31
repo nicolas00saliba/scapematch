@@ -80,6 +80,7 @@ const _pageTurn = Duration(milliseconds: 320);
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _page = PageController();
   var _index = 0;
+  var _turning = false;
 
   @override
   void dispose() {
@@ -89,25 +90,42 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   bool get _last => _index == _pages.length - 1;
 
-  Future<void> _back() async {
-    if (_index == 0) {
-      return;
-    }
-    await _page.previousPage(
-      duration: scapeDuration(context, _pageTurn),
-      curve: Curves.easeOutCubic,
-    );
-  }
+  Future<void> _back() => _turn(-1);
 
   Future<void> _next() async {
     if (_last) {
       await _finish();
       return;
     }
-    await _page.nextPage(
-      duration: scapeDuration(context, _pageTurn),
-      curve: Curves.easeOutCubic,
-    );
+    await _turn(1);
+  }
+
+  /// [PageController.nextPage] com duração zero dispara o tick da animação
+  /// antes do controller interno existir. Com reduzir movimento,
+  /// [scapeDuration] devolve [Duration.zero]; aí o salto é [jumpToPage].
+  Future<void> _turn(int delta) async {
+    if (!mounted || _turning || !_page.hasClients) {
+      return;
+    }
+    final target = _index + delta;
+    if (target < 0 || target >= _pages.length) {
+      return;
+    }
+    _turning = true;
+    try {
+      final duration = scapeDuration(context, _pageTurn);
+      if (duration == Duration.zero) {
+        _page.jumpToPage(target);
+        return;
+      }
+      if (delta > 0) {
+        await _page.nextPage(duration: duration, curve: Curves.easeOutCubic);
+      } else {
+        await _page.previousPage(duration: duration, curve: Curves.easeOutCubic);
+      }
+    } finally {
+      _turning = false;
+    }
   }
 
   Future<void> _finish() async {

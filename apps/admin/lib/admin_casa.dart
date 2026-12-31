@@ -11,6 +11,7 @@ import 'package:scapematch_admin/admin_notice.dart';
 import 'package:scapematch_admin/admin_pages.dart';
 import 'package:scapematch_admin/admin_people.dart';
 import 'package:scapematch_admin/admin_place.dart';
+import 'package:scapematch_admin/admin_network_units.dart';
 import 'package:scapematch_admin/admin_unidades.dart';
 
 const _categories = <(String, String)>[
@@ -313,6 +314,11 @@ class _CasaPageState extends ConsumerState<CasaPage> {
         ),
         AdminUnitsCard(
           key: ValueKey('admin-unidades-${house.id}'),
+          venueId: house.id,
+          onChanged: () => _reload().then((_) {}, onError: (_) {}),
+        ),
+        AdminNetworkUnitsCard(
+          key: ValueKey('admin-rede-${house.id}'),
           venueId: house.id,
           onChanged: () => _reload().then((_) {}, onError: (_) {}),
         ),

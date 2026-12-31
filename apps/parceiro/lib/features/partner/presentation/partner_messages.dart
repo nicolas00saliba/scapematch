@@ -74,6 +74,7 @@ abstract final class PartnerMessages {
   static const rewards = 'Recompensas';
   static const rooms = 'Salas';
   static const house = 'Casa';
+  static const news = 'Novidades';
   static const venueCoverTitle = 'Capa da casa';
   static const venueCoverBody =
       'A capa aparece no perfil da casa no EscapeMatch. Use uma imagem horizontal 16:9, com pelo menos 960×540 pixels.';
@@ -305,6 +306,49 @@ abstract final class PartnerMessages {
   static const houseSuccessYoursAlreadyBody =
       'Nada novo foi aberto. Esta conta já era a dona desta ficha.';
   static const houseContinue = 'Continuar';
+  static const networkOfferTitle = 'Encontramos outras unidades da sua rede';
+  static const networkOfferBody =
+      'Estas fichas foram pré-cadastradas na EscapeMatch e ainda não têm dono. Marque as que são suas para trazê-las a este login. Cada unidade fica com o próprio CEP, telefone e endereço. Você escolhe se ela usa o CNPJ da matriz ou o CNPJ dela. A conta PagBank de recebimento continua uma só para a casa, e a nota fiscal sai pelo CNPJ dessa conta.';
+  static const networkDocumentHeadquarters = 'CNPJ da matriz';
+  static const networkDocumentOwn = 'CNPJ desta unidade';
+  static const networkDocumentLabel = 'CNPJ ou CPF da unidade';
+  static const networkIncomeLabel = 'Renda mensal da unidade';
+  static const networkStreetLabel = 'Rua da unidade';
+  static const networkNumberLabel = 'Número';
+  static String networkNeedDocument(String name) =>
+      'Informe o CNPJ ou o CPF de $name para concluir.';
+  static String networkNeedIncome(String name) =>
+      'Informe a renda mensal de $name para concluir.';
+  static String networkNeedAddress(String name) =>
+      'Informe o endereço de $name para concluir.';
+  static const unitFiscalTitle = 'Dados desta unidade';
+  static const unitFiscalBody =
+      'CEP, telefone, endereço e CNPJ são desta unidade. A nota fiscal sai pelo CNPJ da conta PagBank que recebe.';
+  static const unitFiscalSave = 'Salvar dados da unidade';
+  static const unitCancelTitle = 'Cancelamento e reembolso';
+  static const unitCancelBody =
+      'A janela da rede vale em todas as unidades. Você pode ajustar só esta. O máximo é 48 horas. A mudança vale só para reservas novas. Grupo que já tem pagamento confirmado ou pendente mantém a janela anterior.';
+  static const unitCancelLimitHint = 'De 0 a 48 horas.';
+  static const unitFiscalReviewNotice =
+      'Documento, tipo de empresa ou renda mudou. Esta unidade voltou para análise do Admin. A conta PagBank continua conectada.';
+  static const unitDocumentInvalid =
+      'Confira os dígitos do CNPJ ou do CPF desta unidade.';
+  static const unitUnavailable = 'Esta unidade está suspensa ou desativada.';
+  static const unitCancelUseNetwork = 'Usar a janela da rede';
+  static const unitCancelSave = 'Salvar janela desta unidade';
+  static const unitCancelHoursLabel = 'Horas de antecedência';
+  static const networkConfirm = 'Trazer unidades marcadas';
+  static const networkSkip = 'Agora não';
+  static const networkSaving = 'Trazendo unidades…';
+  static const networkCepLabel = 'CEP da unidade';
+  static const networkPhoneLabel = 'Telefone da unidade';
+  static String networkNeedCep(String name) =>
+      'Informe o CEP de $name para concluir.';
+  static String networkNeedPhone(String name) =>
+      'Informe o telefone de $name para concluir.';
+  static const networkAdoptedTitle = 'As unidades escolhidas entraram';
+  static const networkAdoptedBody =
+      'As unidades marcadas ficaram neste login da EscapeMatch. As que você não marcou continuam de fora, como em Agora não.';
   static const houseBack = 'Voltar e corrigir';
   static const houseTermsMissing =
       'Aceite os termos do Parceiro, a privacidade e a política de cancelamento para seguir.';

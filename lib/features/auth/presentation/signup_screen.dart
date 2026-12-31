@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:dominio/dominio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/core/network/transient_retry.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/scape_back_button.dart';
@@ -10,7 +13,10 @@ import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/features/auth/data/password_strength.dart';
 import 'package:scapematch/features/auth/domain/signup_result.dart';
+import 'package:scapematch/features/auth/domain/guardian_consent.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
+import 'package:scapematch/features/auth/presentation/guardian_fields.dart';
+import 'package:scapematch/features/groups/domain/group_rules.dart';
 import 'package:scapematch/features/auth/presentation/auth_return.dart';
 import 'package:scapematch/features/auth/presentation/google_sign_in_button.dart';
 import 'package:scapematch/features/auth/presentation/signup_success_view.dart';
@@ -42,8 +48,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _day = TextEditingController();
   final _month = TextEditingController();
   final _year = TextEditingController();
+  final _guardianName = TextEditingController();
+  final _guardianContact = TextEditingController();
+  var _guardianConfirmed = false;
   String? _error;
   String? _pendingEmail;
+  String? _cityLoadError;
   var _busy = false;
   var _accepted = false;
   List<City> _cities = knownCities;
@@ -63,11 +73,35 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       ..onTap = () => context.push('/legal/reembolso');
     _cityId = ref.read(selectedCityIdProvider);
     if (!scapeUsesLiveBackend) return;
-    Future<void>(() async {
-      final cities = await ref.read(cityRepositoryProvider).listCities();
-      if (!mounted || cities.isEmpty) return;
-      setState(() => _cities = cities);
-    });
+    unawaited(_loadCities());
+  }
+
+  Future<void> _loadCities() async {
+    try {
+      final cities = await retryTransientLoad(
+        () => ref.read(cityRepositoryProvider).listCities(),
+        onTransientFailure: (_, _) {
+          if (!mounted) return;
+          setState(() {
+            _cityLoadError =
+                'Não foi possível carregar as cidades agora. Tente de novo.';
+          });
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _cityLoadError = null;
+        if (cities.isNotEmpty) {
+          _cities = cities;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _cityLoadError =
+            'Não foi possível carregar as cidades agora. Tente de novo.';
+      });
+    }
   }
 
   @override
@@ -80,6 +114,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     _day.dispose();
     _month.dispose();
     _year.dispose();
+    _guardianName.dispose();
+    _guardianContact.dispose();
     _termsLink.dispose();
     _privacyLink.dispose();
     _refundLink.dispose();
@@ -101,6 +137,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       return null;
     }
     return date;
+  }
+
+  bool _needsGuardian() {
+    final birth = _birthDate();
+    if (birth == null) return false;
+    return GroupRules.needsGuardian(
+      birthDate: birth,
+      now: ref.read(clockProvider).now(),
+    );
   }
 
   Future<void> _google() async {
@@ -170,6 +215,19 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       setState(() => _error = LegalDocuments.termsRequired);
       return;
     }
+    final ageError = accountAgeError(
+      birthDate: birthDate,
+      now: ref.read(clockProvider).now(),
+      guardian: GuardianConsent(
+        name: _guardianName.text,
+        contact: _guardianContact.text,
+        confirmed: _guardianConfirmed,
+      ),
+    );
+    if (ageError != null) {
+      setState(() => _error = ageError);
+      return;
+    }
     final phoneDigits = _phone.text.replaceAll(RegExp(r'\D'), '');
     if (phoneDigits.isNotEmpty &&
         !RegExp(r'^[0-9]{10,13}$').hasMatch(phoneDigits)) {
@@ -191,6 +249,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           cityId: _cityId,
           referralCode: _referral.text,
           phone: phoneDigits,
+          guardianName: _guardianName.text,
+          guardianContact: _guardianContact.text,
+          guardianConfirmed: _guardianConfirmed,
         );
     if (!mounted) {
       return;
@@ -318,6 +379,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               enabled: !_busy,
               onChanged: (value) => setState(() => _cityId = value),
             ),
+            if (_cityLoadError != null) ...[
+              const SizedBox(height: 8),
+              Text(_cityLoadError!),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: AppKeys.retry,
+                  onPressed: _busy ? null : () => unawaited(_loadCities()),
+                  child: const Text('Tentar de novo'),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               key: AppKeys.signupEmail,
@@ -336,6 +409,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     key: AppKeys.signupBirthDay,
                     controller: _day,
                     keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Dia',
                       border: OutlineInputBorder(),
@@ -348,6 +422,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     key: AppKeys.signupBirthMonth,
                     controller: _month,
                     keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Mês',
                       border: OutlineInputBorder(),
@@ -360,6 +435,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     key: AppKeys.signupBirthYear,
                     controller: _year,
                     keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Ano',
                       border: OutlineInputBorder(),
@@ -368,6 +444,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 ),
               ],
             ),
+            if (_needsGuardian())
+              GuardianFields(
+                name: _guardianName,
+                contact: _guardianContact,
+                confirmed: _guardianConfirmed,
+                enabled: !_busy,
+                onConfirmed: (value) => setState(() => _guardianConfirmed = value),
+              ),
             const SizedBox(height: 12),
             TextField(
               key: AppKeys.signupPassword,

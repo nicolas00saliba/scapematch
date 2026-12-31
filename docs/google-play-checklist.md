@@ -2,7 +2,7 @@
 
 Pedido de 15/12/2026. Atualizado em 22/12/2026 para a conta de organização da ESCAPEMATCH TECNOLOGIA LTDA. O app do jogador é Flutter nativo (não é WebView). O site público é `https://escapematch.com.br`. O app na web é `https://app.escapematch.com.br`. Lançamento previsto nas lojas: 01/02/2027.
 
-Identificadores deste preparo: `applicationId` e namespace Android `br.com.escapematch.app`. Versão `1.0.0+1`. O `minSdk` passou a 26 porque o `sentry_flutter` 10.3.0 declara esse mínimo no manifesto Android. O AAB de release sai pelo workflow manual `.github/workflows/android-aab.yml`. Nada é publicado na loja por este repositório.
+Identificadores deste preparo: `applicationId` e namespace Android `br.com.escapematch.app`. Versão `1.0.0+1`. O `minSdk` passou a 26 porque o `sentry_flutter` 10.3.0 declara esse mínimo no manifesto Android. O AAB de release sai pelo workflow manual `.github/workflows/android-aab.yml`. Nada é publicado na loja por este repositório. O job só gera o pacote depois de análise e testes, ou com CI verde no mesmo SHA. O build usa `--obfuscate --split-debug-info` e envia os símbolos só ao Sentry.
 
 O retorno do login nativo passou a `br.com.escapematch.app://login-callback`. O projeto remoto `eujlhicairvksvmssruz` não foi alterado. Antes de lançar, incluir exatamente essa URL em Authentication > URL Configuration > Redirect URLs.
 
@@ -132,6 +132,7 @@ Marcar coleta e, onde houver terceiro, compartilhamento. Criptografia em trânsi
 | Cartão | Bandeira, final e identificador do PagBank. Sem número completo, validade nem código de segurança no app. | PagBank processa a cobrança. | |
 | Histórico de pagamento e de reservas | Cobrança da vaga, estado, estorno. | PagBank e Supabase. A casa da sessão vê nome e a situação do pagamento. | Depois da exclusão, o registro financeiro e fiscal permanece, sem nome nem documento. |
 | Avaliações, grupos, amigos, avisos | Conta e sessões. | Supabase. A casa vê o necessário para receber o grupo. | Comentário de avaliação é esvaziado na exclusão. |
+| Denúncia de jogador | Texto, motivo e ids de quem denunciou e de quem foi denunciado. | Supabase. Só admin com segundo fator lê a fila. | Coletada, ligada à conta, usada para segurança e moderação, não vendida. Permanece depois do pedido de exclusão enquanto a moderação exigir. Quem foi denunciado não lê a denúncia. |
 | Aceite dos termos | Versão e data. | Supabase | Permanece depois da exclusão, como prova do aceite. |
 | Fotos | Foto de perfil: a pessoa escolhe um arquivo no seletor do sistema (`FilePicker`). O app recorta, grava JPEG e envia. Fotos de sala continuam sendo da casa. | Supabase (bucket `avatars` e arquivos da casa). | Marcar fotos do usuário. A coleta é opcional e ligada à conta. Não é anúncio. |
 | Erros e desempenho | Sentry, só se o build tiver `SENTRY_DSN`. Amostra de trace 5%. Corpo de requisição não sai. | Sentry | `sendDefaultPii` é falso. E-mail, CPF, telefone e token saem do texto antes do envio. IP e perfil não são enviados. Sem DSN, o SDK não sobe. |

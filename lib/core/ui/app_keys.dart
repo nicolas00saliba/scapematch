@@ -35,6 +35,10 @@ abstract final class AppKeys {
   static const birthGateCancel = Key('birth-gate-cancel');
   static const birthGateLockBack = Key('birth-gate-lock-back');
   static const birthGateLockConfirm = Key('birth-gate-lock-confirm');
+  static const guardianName = Key('guardian-name');
+  static const guardianContact = Key('guardian-contact');
+  static const guardianConfirm = Key('guardian-confirm');
+  static const guardianPaymentNotice = Key('guardian-payment-notice');
   static const signupTerms = Key('signup-terms');
   static const signupTermsBanner = Key('signup-terms-banner');
   static const serviceInvoice = Key('service-invoice');
@@ -361,4 +365,15 @@ abstract final class AppKeys {
   static const installBanner = Key('install-banner');
   static const installBannerAction = Key('install-banner-action');
   static const installBannerDismiss = Key('install-banner-dismiss');
+  static const entryFilters = Key('entry-filters');
+  static const entryMinAge = Key('entry-min-age');
+  static const entryMaxAge = Key('entry-max-age');
+  static const groupSearchFilters = Key('group-search-filters');
+  static const groupSearchFilterPanel = Key('group-search-filter-panel');
+  static const groupSearchAge = Key('group-search-age');
+  static const applyGroupFilters = Key('apply-group-filters');
+  static const clearGroupFilters = Key('clear-group-filters');
+  static const playProfileSave = Key('play-profile-save');
+  static const forceUpdateScreen = Key('force-update-screen');
+  static const forceUpdateStore = Key('force-update-store');
 }

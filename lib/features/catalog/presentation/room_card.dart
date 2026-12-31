@@ -7,6 +7,7 @@ import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/domain/room_frame.dart';
 import 'package:scapematch/features/catalog/domain/room_listing.dart';
 import 'package:scapematch/core/ui/motion.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/ui/scape_photo.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
@@ -21,6 +22,14 @@ import 'package:scapematch/features/reviews/presentation/review_stars.dart';
 const roomCardWidth = 300.0;
 
 const _photoHeight = 168.0; // RoomFrame.card.height
+
+/// Pôster em pé da 60 Minutos usa a altura da própria arte. As outras
+/// salas continuam na faixa deitada de 168 px.
+double roomCardPhotoHeight(RoomListing listing, double width) {
+  final asset = roomCoverAsset(listing.room);
+  if (!roomPhotoIsSixtyMinutosPoster(asset)) return _photoHeight;
+  return width / roomFullPortraitAspect(asset);
+}
 const _pad = 12.0;
 const _textTop = 10.0;
 const _pinSize = 16.0;
@@ -68,7 +77,7 @@ double roomCardHeight(
               maxWidth: contentWidth,
             )
       : 0.0;
-  return _photoHeight +
+  return roomCardPhotoHeight(listing, width) +
       _textTop +
       _textHeight(listing.room.name, titleStyle, scaler, contentWidth, 2) +
       2 +
@@ -120,20 +129,45 @@ class RoomCard extends StatelessWidget {
                     : null,
                 child: Material(
                   type: MaterialType.transparency,
-                  child: SizedBox(
-                    height: _photoHeight,
-                    child: ScapePhoto(
-                      key: AppKeys.roomCard(room.id),
-                      bytes: image,
-                      url: image == null ? roomCoverUrl(room) : '',
-                      asset: image == null
-                          ? roomFramedAsset(
-                              roomCoverAsset(room),
-                              wide: isScapeDesktop(context),
-                            )
-                          : '',
-                      semanticLabel: room.name,
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final poster = roomPhotoIsSixtyMinutosPoster(
+                        roomCoverAsset(room),
+                      );
+                      final height = poster
+                          ? constraints.maxWidth /
+                                roomFullPortraitAspect(roomCoverAsset(room))
+                          : _photoHeight;
+                      return SizedBox(
+                        height: height,
+                        child: ColoredBox(
+                          color:
+                              !poster &&
+                                  roomPhotoKeepsFullBanner(roomCoverAsset(room))
+                              ? const Color(0xFF000000)
+                              : Colors.transparent,
+                          child: ScapePhoto(
+                            key: AppKeys.roomCard(room.id),
+                            bytes: image,
+                            url: image == null ? roomCoverUrl(room) : '',
+                            asset: image == null
+                                ? (poster
+                                      ? roomCoverAsset(room)
+                                      : roomFramedAsset(
+                                          roomCoverAsset(room),
+                                          wide: isScapeDesktop(context),
+                                        ))
+                                : '',
+                            fit: poster
+                                ? BoxFit.cover
+                                : roomPhotoKeepsFullBanner(roomCoverAsset(room))
+                                ? BoxFit.contain
+                                : BoxFit.cover,
+                            semanticLabel: room.name,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),

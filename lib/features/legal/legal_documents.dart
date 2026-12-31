@@ -12,7 +12,7 @@ O EscapeMatch ajuda você a achar pessoas para completar um grupo e dividir a re
 
 Ao criar a conta você confirma que leu este rascunho, a política de privacidade e a política de cancelamento e reembolso. O aceite fica registrado com a versão do texto e a data.
 
-Menores de 18 anos não criam conta. Menores só jogam acompanhados de um responsável, em regra provisória.
+A conta é a partir de 13 anos. Menores de 13 anos não criam conta. De 13 a 17 anos, o cadastro pede o nome e um contato do responsável legal e a confirmação de que ele autorizou a conta e está ciente dos pagamentos. Quando a casa exigir, quem tem menos de 18 anos joga acompanhado do responsável.
 
 Você paga só a sua parte. A cobrança é confirmada quando o grupo atinge o mínimo. Enquanto o grupo não confirma, o Pix ainda não é liquidado como receita da sessão e o cartão fica só autorizado. Se o grupo não confirmar, o Pix pago é estornado e a autorização do cartão não é capturada. Quem entra depois paga a própria parte na hora, sem reajuste de quem já pagou.
 
@@ -32,7 +32,7 @@ Nesta versão de demonstração os dados de exemplo continuam no aparelho até a
   static const privacyBody = '''
 Esta política descreve, em rascunho, o tratamento de dados pessoais pelo EscapeMatch, nos termos da Lei 13.709/2018 (LGPD). Quem trata os dados é a ESCAPEMATCH TECNOLOGIA LTDA, CNPJ 70.100.608/0001-73, Curitiba-PR.
 
-Dados coletados. Do jogador: nome, e-mail, senha (guardada pelo provedor de conta, não em texto puro no app), data de nascimento, cidade, telefone, CPF, identificador da instalação do app, participação em grupos, pontos, avaliações e o estado do pagamento da parte (sem número completo de cartão, validade ou código de segurança; do cartão salvo ficam só a bandeira, o final e um identificador do PagBank). Da casa: nome, documento (CPF ou CNPJ), telefone, endereço, renda informada para a subconta de pagamento e, quando houver, inscrição municipal, código de serviço e alíquota de ISS. Também ficam o aceite dos termos (versão e data) e os identificadores das notas fiscais emitidas.
+Dados coletados. Do jogador: nome, e-mail, senha (guardada pelo provedor de conta, não em texto puro no app), data de nascimento, cidade, telefone, CPF, identificador da instalação do app, participação em grupos, pontos, avaliações e o estado do pagamento da parte (sem número completo de cartão, validade ou código de segurança; do cartão salvo ficam só a bandeira, o final e um identificador do PagBank). De quem tem de 13 a 17 anos, também o nome e o contato do responsável legal e a data da confirmação. Da casa: nome, documento (CPF ou CNPJ), telefone, endereço, renda informada para a subconta de pagamento e, quando houver, inscrição municipal, código de serviço e alíquota de ISS. Também ficam o aceite dos termos (versão e data) e os identificadores das notas fiscais emitidas.
 
 Finalidade. O CPF é pedido só para pagar, porque o PagBank exige o documento do pagador, e para dar o bônus de boas-vindas uma única vez por pessoa. O identificador da instalação serve para detectar bônus e indicações repetidos no mesmo aparelho. Criar e manter a conta, formar o grupo, cobrar só a parte de cada pessoa quando o grupo confirma, estornar o que a política de cancelamento manda devolver, emitir ou registrar a nota fiscal, avisar sobre a sessão e cumprir obrigação legal.
 
@@ -40,9 +40,9 @@ Base. Execução do contrato de intermediação, obrigação legal (incluindo do
 
 Compartilhamento. A casa da sessão vê o necessário para receber o grupo. O PagBank processa a cobrança e recebe nome, e-mail e CPF do pagador. Banco de dados e login ficam no Supabase, e o site e os apps são entregues pela Cloudflare. Quando o monitoramento de erros está ligado, erros técnicos vão ao Sentry: antes do envio o app tira e-mail, CPF, telefone e tokens do texto do erro, e não manda o perfil do usuário, o IP, cookies nem o corpo das requisições. A nota do serviço, quando existe, é emitida pela casa. Não vendemos dados.
 
-Direitos. Você pode pedir confirmação do tratamento, acesso, correção, anonimização, portabilidade, informação sobre compartilhamento e eliminação dos dados desnecessários, além de revogar um consentimento. Em Conta, Dados e privacidade, você vê e copia os seus dados (Meus dados) e exclui a conta de verdade. A exclusão apaga nome, CPF, telefone, nascimento, apelido, cartões salvos, amigos e avisos e encerra o login. Pagamentos, pontos e aceites dos termos ficam guardados, sem nome nem documento ligado ao perfil, porque a lei manda guardar o registro financeiro e fiscal. Não dá para excluir com sessão marcada, pagamento em andamento ou reembolso a caminho, nem sendo dono de casa ativa.
+Direitos. Você pode pedir confirmação do tratamento, acesso, correção, anonimização, portabilidade, informação sobre compartilhamento e eliminação dos dados desnecessários, além de revogar um consentimento. Em Conta, Dados e privacidade, você vê e copia os seus dados (Meus dados) e exclui a conta de verdade. A exclusão apaga nome, CPF, telefone, nascimento, apelido, cartões salvos, amigos e avisos e encerra o login. Pagamentos, pontos e aceites dos termos ficam guardados, sem nome nem documento ligado ao perfil, porque a lei manda guardar o registro financeiro e fiscal. As denúncias que você fez, e as feitas contra você, continuam guardadas com o texto e só com os identificadores da conta, para moderação, mesmo depois da exclusão. A pessoa denunciada não lê a denúncia. Não dá para excluir com sessão marcada, pagamento em andamento ou reembolso a caminho, nem sendo dono de casa ativa.
 
-Menores. O EscapeMatch é para maiores de 18 anos. Quando a data de nascimento informada mostra menos de 18 anos, o cadastro é recusado e a conta não entra em grupo. A data é informada pela própria pessoa e não conferimos documento.
+Menores. A conta é a partir de 13 anos. Quando a data de nascimento informada mostra menos de 13 anos, o cadastro é recusado e a conta não entra em grupo. De 13 a 17 anos, tratamos o dado no melhor interesse do adolescente e pedimos só o nome e o contato do responsável legal, mais a confirmação de que ele autorizou a conta e está ciente dos pagamentos. A data e o responsável são informados pela própria conta e não conferimos documento. O grupo não vê a idade nem o responsável.
 
 Encarregado. O contato do encarregado pelo tratamento de dados é contato@escapematch.com.br.
 
@@ -56,7 +56,7 @@ Pix. Se o grupo não atingir o mínimo até o prazo, ou se for cancelado antes d
 
 Cartão. A autorização não é capturada enquanto o grupo não confirma. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. Se o grupo confirmar, a captura acontece e a parte entra no extrato da casa, já com a comissão da intermediação separada.
 
-Cancelamento pelo jogador. Cada casa define a antecedência mínima. Sair dentro dessa janela, antes do início, devolve o que já tiver sido capturado. Sair depois da janela não devolve. O organizador pode excluir o grupo até 2 horas antes do início. No instante exato das 2 horas ainda pode. A exclusão libera a reserva ou reembolsa o que já foi capturado.
+Cancelamento pelo jogador. Cada casa define a antecedência mínima. O padrão é 2 horas; a 60 Minutos Escape Game usa 6 horas. A sala e o grupo mostram o prazo daquela casa. Sair dentro dessa janela, antes do início, devolve o valor pago menos a taxa de pagamento. Se o cartão ainda não foi capturado, a autorização é cancelada por inteiro. Sair depois da janela não devolve. O organizador pode excluir o grupo até essa mesma antecedência. No instante exato ainda pode. A exclusão pelo organizador devolve o valor cobrado integralmente.
 
 Arrependimento. Nas compras feitas fora do estabelecimento, o Código de Defesa do Consumidor (art. 49) prevê o direito de arrependimento em 7 dias a contar da contratação, enquanto o serviço não tiver sido usufruído. Como a sessão tem data marcada, a aplicação desse prazo a um horário já reservado precisa da revisão do advogado. Até lá, a janela prática desta versão é a da casa e a regra de o grupo não confirmar.
 
@@ -66,7 +66,16 @@ Nada nesta tela autoriza a casa a ficar com um valor que a regra manda devolver.
 ''';
 
   static const under18 =
-      'Menores de 18 anos não criam conta. Nesta versão, menores só jogam acompanhados de um responsável.';
+      'Menores de 13 anos não criam conta. De 13 a 17 anos, o cadastro pede o responsável legal.';
+
+  static const underMinimumAge =
+      'Menores de 13 anos não criam conta.';
+
+  static const guardianRequired =
+      'De 13 a 17 anos, informe o nome e o contato do responsável e confirme a autorização.';
+
+  static const guardianPaymentNotice =
+      'O responsável informado no cadastro precisa estar ciente deste pagamento.';
 
   static const termsRequired =
       'Aceite os termos, a privacidade e a política de cancelamento e reembolso para criar a conta.';

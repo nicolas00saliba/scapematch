@@ -30,19 +30,27 @@ class NewsArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _picture(),
-          Positioned(
-            left: 12,
-            top: 12,
-            child: NewsCategoryBadge(category: category),
-          ),
-        ],
-      ),
+    final path = image ?? '';
+    final keepFull = roomPhotoKeepsFullBanner(path);
+    final picture = Stack(
+      fit: StackFit.expand,
+      children: [
+        if (keepFull) const ColoredBox(color: Color(0xFF000000)),
+        _picture(),
+        Positioned(
+          left: 12,
+          top: 12,
+          child: NewsCategoryBadge(category: category),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bounded =
+            constraints.maxHeight.isFinite && constraints.maxWidth.isFinite;
+        if (keepFull && bounded) return picture;
+        return AspectRatio(aspectRatio: 16 / 9, child: picture);
+      },
     );
   }
 

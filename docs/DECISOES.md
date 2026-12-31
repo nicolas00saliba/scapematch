@@ -1,5 +1,82 @@
 # Decisões provisórias
 
+## Janela de cancelamento só vale para reserva nova
+- **Data:** 2026-12-30
+- **Decisão:** a janela vai de 0 a 2880 minutos (48 h). A troca feita pelo dono atualiza as salas e vale só para reservas novas. Grupo já criado, inclusive com pagamento confirmado ou pendente, mantém o `cancel_window_minutes` com que nasceu. A unidade guarda a própria regra depois que entra na casa. Mudar a regra da rede não reescreve unidade que já tem regra; "Usar a janela da rede" copia o valor atual para aquela unidade, também só nas reservas novas. Troca de documento, tipo de empresa ou renda em unidade aprovada devolve a ficha para `pending`, sem desligar a conta PagBank. Unidade ainda não aprovada continua editável. Unidade suspensa ou desativada não edita dados fiscais nem a janela, no Parceiro e nas RPCs. CNPJ e CPF conferem o dígito verificador no Parceiro e nas RPCs de edição e de documento próprio da adoção.
+- **Motivo:** o Nícolas decidiu em 30/12/2026 que reserva já feita não muda de regra no meio, e que dado fiscal novo de casa aprovada volta para o Admin.
+- **Onde está no código:** `supabase/migrations/20261230201000_network_unit_house_rules.sql`, `apps/parceiro/lib/features/partner/presentation/partner_unit_house_card.dart`.
+- **Como trocar depois:** aplicar esta migration depois de `20261230200000_network_unit_house.sql`. Não aplicar neste PR.
+
+## Rede com várias unidades entra como uma casa só
+- **Data:** 2026-12-30
+- **Decisão:** a rede continua junta pelo `network_key`. Na adoção, o dono escolhe por unidade o CNPJ da matriz ou o CNPJ próprio. CEP, telefone e endereço ficam os da unidade. Sem escolha no pedido, a adoção ainda copia o documento da unidade já reivindicada. Depois, o Parceiro edita esses dados por unidade. A conta PagBank de recebimento continua uma só por casa, e a nota fiscal sai pelo CNPJ da conta que recebe. A janela de cancelamento da rede vale em todas as unidades, com ajuste por unidade. Unidade nova do dono e ficha pré-cadastrada que entra depois herdam a chave e as regras. As proteções do #409 permanecem: dono suspenso, desativado ou pendente não adota; unidade suspensa não é oferecida; o cliente não grava `network_key`.
+- **Motivo:** a 60 Minutos reivindicou só a ParkShopping; as outras unidades foram ligadas à mão e o mesmo CNPJ foi copiado, embora cada unidade tenha CNPJ próprio.
+- **Onde está no código:** `supabase/migrations/20261230200000_network_unit_house.sql`, `apps/parceiro/lib/features/partner/presentation/partner_network_units_screen.dart`, `apps/parceiro/lib/features/partner/presentation/partner_unit_house_card.dart`.
+- **Como trocar depois:** aplicar a migration no remoto antes do app que manda `document_mode` e chama `update_my_unit_fiscal`. Não aplicar neste PR.
+
+## Rede pré-cadastrada junta unidades pelo network_key
+- **Data:** 2026-12-29
+- **Decisão:** depois da primeira reivindicação, o Parceiro oferece as outras unidades pré-cadastradas da mesma rede. Mesma rede é `venues.network_key` igual. O dono placeholder do catálogo é o mesmo para toda ficha pré-criada, e o nome da unidade não identifica a marca. A 60 Minutos Escape Game recebeu a chave `60-minutos-escape-game`. Unidade já reivindicada, de outra rede ou sem chave não entra. A adoção copia documento, renda e tipo de empresa da unidade já reivindicada e mantém CEP e telefone próprios quando existem.
+- **Motivo:** o dono reivindicava só a unidade em que entrou e as outras ficavam soltas.
+- **Onde está no código:** `supabase/migrations/20261229190000_network_unit_claim.sql`, `apps/parceiro/lib/features/partner/presentation/partner_network_units_screen.dart`, `apps/admin/lib/admin_network_units.dart`.
+- **Como trocar depois:** aplicar a migration no remoto antes do app que chama `list_unclaimed_network_units` e `adopt_network_units`. Não aplicar neste PR.
+- **Correção 2026-12-30:** a cópia automática do documento da primeira unidade foi substituída pela escolha por unidade. Sem `document_mode` no pedido, a cópia antiga continua para o caminho já publicado.
+
+## Idade mínima 13 anos, com responsável de 13 a 17
+- **Data:** 2026-12-29
+- **Decisão:** a conta do jogador é a partir de 13 anos. Abaixo de 13 o cadastro continua recusado. De 13 a 17 o cadastro pede só o nome e o contato do responsável legal e a confirmação de que ele autorizou a conta e está ciente dos pagamentos. Quando a casa exigir, quem tem menos de 18 joga acompanhado do responsável. O filtro de entrada do grupo pode descer até 13. Sem filtro, entra quem tem 13 anos ou mais. A responsável pela conta da casa no PagBank continua com 18 anos ou mais.
+- **Motivo:** o Nícolas decidiu em 29/12/2026, para a classificação 13+ da Apple e o público-alvo a partir de 13 no Google Play. O tratamento segue o art. 14 da LGPD: melhor interesse do adolescente e o mínimo de dado do responsável.
+- **Onde está no código:** `supabase/migrations/20261229120000_minimum_age_13_guardian.sql`, `lib/features/auth/domain/guardian_consent.dart`, `lib/features/legal/legal_documents.dart`.
+- **Como trocar depois:** aplicar a migration antes do app que grava o responsável. Não aplicar neste PR.
+
+
+## Denúncias ficam para moderação depois da exclusão da conta
+- **Data:** 2026-12-28
+- **Decisão:** as denúncias feitas pela pessoa que excluiu a conta, e as feitas contra ela, continuam guardadas com o texto, somente para moderação por admin com aal2. A exclusão não apaga nem altera a denúncia e não pode falhar por causa dela. `reporter_id` e `target_id` ficam só como id, sem nome, e-mail ou contato. `delete_my_account`, a função `delete-account` e o pedido em `/excluir-conta` seguem iguais. O ajuste é a tabela `user_reports` não apontar para `auth.users`: a exclusão suave mantém o login; a exclusão dura da linha em `auth.users` não pode ser barrada pela denúncia nem levá-la embora.
+- **Motivo:** o Nícolas decidiu em 28/12/2026: "Mantenha as denúncias para moderação mesmo quando a conta for excluída."
+- **Onde está no código:** `supabase/migrations/20261228163805_20261228130100_user_reports.sql`, `supabase/tests/user_reports_account_deletion.sql`.
+- **Como trocar depois:** aplicar a migration antes do app que chama `report_user`. Não aplicar neste PR. A política de privacidade, a página `/excluir-conta`, `docs/direitos-do-titular.md` e o rascunho da declaração do Google Play já dizem que a denúncia permanece para moderação depois da exclusão. Nada disso foi publicado.
+
+## Release nativo só depois de análise e testes
+- **Data:** 2026-12-28
+- **Decisão:** `android-aab.yml` e `ios-release.yml` não geram o pacote se `flutter analyze`, `flutter test` ou `deno test --allow-read supabase/functions` falharem. Se o CI e o workflow Edge functions já estiverem verdes no mesmo SHA, o job não repete a suíte. O build de release usa `--obfuscate --split-debug-info`. Os símbolos Dart sobem só para o Sentry, com o `SENTRY_AUTH_TOKEN` que a web já usa. Eles não entram no artefato do GitHub. Sem token, o pacote segue e o envio vira aviso. As conferências de assinatura continuam iguais.
+- **Motivo:** um AAB ou IPA de loja não pode sair de um commit que não passou na análise ou nos testes. A ofuscação sem os símbolos no Sentry deixaria o stack ilegível.
+- **Onde está no código:** `tool/release_quality_gate.sh`, `tool/sentry_debug_symbols.sh`, os dois workflows de release.
+- **Como trocar depois:** disparar o workflow manual. Este PR não dispara release remoto.
+- **Correção 2026-12-28:** o gate tratava CI vermelho como ausência de execução e rodava só analyze, flutter test e deno. Agora a execução mais recente de CI e de Edge functions desse SHA precisa ter terminado com sucesso. Falha, cancelamento, execução ainda em andamento ou erro ao consultar o GitHub bloqueiam o pacote. Sem execução, o job roda a suíte completa, inclusive SQL, Parceiro e Admin. O APK de release também passa pelo gate. Sem `SENTRY_AUTH_TOKEN` o envio dos símbolos continua aviso, não bloqueio.
+
+## Sessão no Keystore e no Keychain
+- **Data:** 2026-12-28
+- **Decisão:** no Android e no iOS a sessão do Supabase e o verificador PKCE ficam no armazenamento seguro (`flutter_secure_storage`: Keystore e Keychain `first_unlock_this_device`, sem sincronizar). Na primeira abertura a sessão que estava em SharedPreferences/UserDefaults migra uma vez e some do armazenamento antigo, sem deslogar. A web continua no `localStorage` padrão. O manifesto de release desliga backup (`allowBackup=false`) e aponta `fullBackupContent` e `dataExtractionRules` que excluem os dados do app.
+- **Motivo:** SharedPreferences e UserDefaults entram no backup do aparelho; o refresh token não pode viajar com esse backup.
+- **Onde está no código:** `lib/core/supabase/secure_session_storage.dart`, `lib/core/supabase/scape_backend.dart`, `android/app/src/main/AndroidManifest.xml`.
+- **Como trocar depois:** publicar o app nativo. Sem migration e sem mudança no projeto remoto.
+- **Correção 2026-12-28:** o CI conferia o backup com `flutter build apk --release`. No GitHub Actions isso exige a keystore de release, e o job não recebe esse segredo. O passo agora gera só o manifesto mesclado com `flutter build apk --config-only` e `processReleaseMainManifest`, e continua rodando `tool/check_android_release_backup.sh`. `processReleaseMainManifest` depende de `preReleaseBuild`, e a trava atual do Gradle trata qualquer task terminada em `Release` como assemble. Por isso só esse comando do manifesto roda sem `CI` e `GITHUB_ACTIONS`. `assembleRelease` e `bundleRelease` continuam exigindo a keystore no CI. Nenhum segredo novo entra no job.
+
+## Versão mínima obrigatória no Android e no iOS
+- **Data:** 2026-12-28
+- **Decisão:** a tabela pública `app_min_versions` guarda o mínimo de Android e de iOS. O app nativo real lê essa linha depois do Supabase iniciar. Abaixo do mínimo aparece a tela “Atualize o app” com o link da loja. Igual ou acima segue. A semente é `1.0.0`, então a versão atual `1.0.0+1` não é bloqueada. A web não entra na trava.
+- **Sem conexão:** se já houve uma leitura boa, vale o último mínimo gravado no aparelho. Se nunca leu, o app segue. Assim a primeira abertura e uma queda do backend não trancam todo mundo, e quem já soube de um mínimo obrigatório continua bloqueado offline.
+- **Motivo:** depois do lançamento nas lojas precisa existir um jeito de aposentar um binário inseguro sem depender só da loja.
+- **Onde está no código:** `supabase/migrations/20261228130200_app_min_versions.sql`, `lib/features/force_update/`.
+- **Como trocar depois:** aplicar a migration no remoto antes de subir o mínimo. Não aplicar neste PR. A ficha da App Store ainda não tem URL; o iOS mostra a tela sem botão até `store_url` ser preenchido.
+- **Correção 2026-12-28:** o gate lê o cache antes da rede e bloqueia na hora se o mínimo gravado já for maior que a versão instalada. O fetch tem prazo de 5 segundos; timeout conta como falha de rede. Falha ao gravar ou ler o cache não descarta a resposta do servidor nem derruba o app. A tela só abre link `https` válido; URL inválida pede para abrir a loja do aparelho. Ao voltar ao primeiro plano o gate reavalia, sem chamadas concorrentes, e não libera o app no meio da reavaliação se ele já estava bloqueado. A migration e a web não mudam.
+
+## Limites de grupo, equipe, amizade e indicação
+- **Data:** 2026-12-28
+- **Decisão:** o servidor limita, por conta e por hora, 10 criações de grupo, 10 equipes, 30 pedidos de amizade e 10 códigos de indicação. Vale para todas as versões de `create_group` e `create_group_with_party`. Uma chamada que atravessa outra função conta uma vez. Código de indicação inválido também conta. O app atual pede o status de `request_friend_by_username` e `request_friend_by_invite`: username inexistente, convite inexistente e pessoa bloqueada devolvem o mesmo texto de antes e a tentativa fica na mesma transação. As funções antigas, que devolvem uuid, continuam executáveis por `authenticated`, para o app web e os clientes já instalados. Quem passa do limite vê a frase em português pedindo para tentar mais tarde. As mensagens de erro do pedido de amizade no app atual também saem em português. Usuário inexistente e pessoa bloqueada usam a mesma frase.
+- **Motivo:** a revisão de lançamento não achou teto nesses pedidos. A revisão de segurança pediu para a falha de amizade contar na mesma transação, sem instalar extensão. Fechar a função antiga fica para depois que o app web e os clientes estiverem atualizados, num PR separado. Nenhuma migration deste PR foi aplicada em produção.
+- **Onde está no código:** `supabase/migrations/20261228144639_20261228130300_player_action_rate_limits.sql`, `supabase/migrations/20261228144651_20261228162000_friend_request_status.sql` e `lib/features/social/data/supabase_social_repository.dart`.
+- **Como trocar depois:** aplicar a migration no remoto. Não aplicar neste PR. A revogação das funções antigas não entra neste PR.
+
+## Filtros de entrada do grupo
+- **Data:** 2026-12-27
+- **Decisão:** o organizador pode limitar quem entra por faixa de idade (nunca abaixo de 18), gênero, experiência com escape room, idioma e preferência de jogo. Sem filtro, o grupo continua aberto, inclusive os grupos que já existiam. A idade sai de `profiles.birth_date`. Gênero e preferências são opcionais e só a própria conta lê. A trava é o insert em `group_members` e `waitlist`, antes de qualquer cobrança. Quem procura grupo filtra a lista pelos mesmos critérios e pode limpar. `bot_readonly` não lê as colunas novas do perfil.
+- **Motivo:** o fundador pediu para escolher quem entra no grupo e para achar grupos com o filtro definido.
+- **Onde está no código:** `supabase/migrations/20261227160000_group_entry_filters.sql`, `lib/features/groups/domain/entry_filters.dart`.
+- **Como trocar depois:** aplicar a migration antes do app que grava os filtros. Não aplicar neste PR.
+
+
 ## Fotos oficiais da Synapse
 - **Data:** 2026-12-20
 - **Decisão:** a capa da Synapse passa a ser a foto real da recepção, recortada em 16:9 no mesmo `assets/images/venues/synapse-cover.jpg`, com o letreiro SYNAPSE inteiro. As seis salas usam os banners oficiais 1114×800. Gama Lab, M4tr1x e Teerrifier trocam o arquivo no caminho que o banco já lê. Box Relíquias do Infinito, Experimento e Sequestro ganham arquivo novo. A moldura mostra o banner inteiro (`BoxFit.contain` sobre preto), porque o letreiro fica na borda e o `cover` cortaria o nome no card, na capa larga e no detalhe do grupo. Um `*-wide.jpg` no padrão do Acerto ainda seria cortado nessas molduras. As verticais atuais ficam: o banner horizontal não vira faixa 9:16 sem cortar letreiro, reduzir a arte ou abrir barra.
@@ -18,7 +95,7 @@
 - **Data:** 2026-12-19
 - **Decisão:** cada casa tem `venues.cover_image_path`. O perfil e o cartão sem logo mostram essa capa (asset local ou URL assinada do bucket privado `venue-covers`, caminho `<id>/cover.jpg`). Sem capa, entra a capa institucional: fundo da marca e a logo da casa. Foto de sala nunca vira capa de casa. As 8 parceiras atuais recebem as artes 16:9 aprovadas. No desktop o banner fica ~2,2:1 para o logo da arte não ser cortado; no celular a altura segue 200. O Parceiro ganha a aba Casa com envio, troca, remoção e prévia. Parceiro não-admin só grava nulo, mantém a capa atual ou usa `<id>/cover.jpg`; asset local fica com o admin. A adoção preserva a capa da ficha original.
 - **Motivo:** sem a coluna, o perfil caía na primeira foto de sala (a Minos aparecia com o pôster de outra sala) e o banner ~4:1 cortava o topo dos logos.
-- **Onde está no código:** `supabase/migrations/20261219223000_venue_covers.sql`, `house_listing.dart`, `house_cover.dart`, `house_profile_screen.dart`, `partner_venue_cover_card.dart`.
+- **Onde está no código:** `supabase/migrations/20261219234237_20261219223000_venue_covers.sql`, `house_listing.dart`, `house_cover.dart`, `house_profile_screen.dart`, `partner_venue_cover_card.dart`.
 - **Como trocar depois:** aplicar a migration no remoto antes do app que lê `cover_image_path`. Sem a coluna, a casa abre na capa institucional.
 
 ## O saldo da casa sai das reservas, não da PagBank

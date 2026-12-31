@@ -72,7 +72,12 @@ class MyGroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final refund = member == null ? null : GroupMessages.refundLabel(member!);
+    final refund = member == null
+        ? null
+        : GroupMessages.refundLabel(
+            member!,
+            hours: GroupMessages.cancelHours(group.cancelWindow),
+          );
     final attendance = member == null
         ? null
         : GroupMessages.attendanceLabel(member!.attendance);

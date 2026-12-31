@@ -9,6 +9,7 @@ import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/features/groups/domain/group_outcomes.dart';
+import 'package:scapematch/features/legal/legal_documents.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
 import 'package:scapematch/features/groups/presentation/payment_confirmed_view.dart';
 import 'package:scapematch/features/groups/presentation/pix_paid_watcher.dart';
@@ -126,6 +127,7 @@ Future<PaySheetOutcome> showPayShareSheet({
   void Function(String chargeId)? onChargeWatch,
   Duration pixCheckInterval = const Duration(seconds: 4),
   String title = 'Pagar minha parte',
+  bool guardianPaymentNotice = false,
   String groupId = '',
   String? guestMemberId,
   int? availablePoints,
@@ -163,8 +165,9 @@ Future<PaySheetOutcome> showPayShareSheet({
         onPixIssued: onPixIssued,
         onChargeWatch: onChargeWatch,
         pixCheckInterval: pixCheckInterval,
-        title: title,
-        groupId: groupId,
+      title: title,
+      guardianPaymentNotice: guardianPaymentNotice,
+      groupId: groupId,
         guestMemberId: guestMemberId,
         availablePoints: availablePoints,
         pointsAreSample: pointsAreSample,
@@ -200,6 +203,7 @@ class PayShareSheet extends ConsumerStatefulWidget {
     this.onChargeWatch,
     this.pixCheckInterval = const Duration(seconds: 4),
     this.title = 'Pagar minha parte',
+    this.guardianPaymentNotice = false,
     this.groupId = '',
     this.guestMemberId,
     this.availablePoints,
@@ -233,6 +237,7 @@ class PayShareSheet extends ConsumerStatefulWidget {
   final String groupId;
   final String? guestMemberId;
   final String title;
+  final bool guardianPaymentNotice;
   final int? availablePoints;
   final bool pointsAreSample;
   final FreeSessionQuote? freeSessionQuote;
@@ -735,6 +740,13 @@ class _PayShareSheetState extends ConsumerState<PayShareSheet> {
                         letterSpacing: -0.3,
                       ),
                     ),
+                    if (widget.guardianPaymentNotice) ...[
+                      Text(
+                        LegalDocuments.guardianPaymentNotice,
+                        key: AppKeys.guardianPaymentNotice,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     const SizedBox(height: 8),
                     SeatPriceView(
                       priceCents: _chargedCents,

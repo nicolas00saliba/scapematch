@@ -53,11 +53,17 @@ enum JoinFailureReason {
   /// O perfil ainda não tem data de nascimento.
   birthDateRequired,
 
-  /// A data informada no perfil é de menor de 18 anos.
+  /// A data informada no perfil é de menor de 13 anos.
   under18,
+
+  /// Conta de 13 a 17 anos sem responsável legal.
+  guardianRequired,
 
   /// Alguém da turma ainda não tem data de nascimento.
   companionBirthDateRequired,
+
+  /// O grupo tem filtro e o perfil não informou ou não combina.
+  entryMismatch,
 }
 
 sealed class CreateGroupResult {
@@ -105,11 +111,23 @@ enum CreateGroupFailureReason {
   /// O perfil ainda não tem data de nascimento.
   birthDateRequired,
 
-  /// A data informada no perfil é de menor de 18 anos.
+  /// A data informada no perfil é de menor de 13 anos.
   under18,
+
+  /// Conta de 13 a 17 anos sem responsável legal.
+  guardianRequired,
 
   /// Alguém da turma ainda não tem data de nascimento.
   companionBirthDateRequired,
+
+  /// A faixa ou os critérios do filtro não são válidos.
+  entryRulesInvalid,
+
+  /// Quem cria o grupo não combina com o próprio filtro.
+  entryMismatch,
+
+  /// O servidor recusou porque a conta passou do limite desta hora.
+  rateLimited,
 }
 
 sealed class ConfirmAttendanceResult {
@@ -263,6 +281,12 @@ enum EditGroupFailureReason {
   noteTooLong,
   groupCancelled,
   sessionEnded,
+
+  /// A faixa ou os critérios do filtro não são válidos.
+  entryRulesInvalid,
+
+  /// O filtro novo não combina com quem já está no grupo.
+  entryMismatch,
 }
 
 sealed class PayShareResult {
@@ -321,6 +345,7 @@ enum AddGuestFailureReason {
   sessionEnded,
   deadlinePassed,
   unavailable,
+  entryMismatch,
 }
 
 class GroupNotFoundException implements Exception {

@@ -243,23 +243,84 @@ echo "house referral revoke anon ok"
 run -f "$root/tests/bot_readonly_secrets.sql"
 echo "bot readonly secrets ok"
 
-# supabase/migrations/20261216190000_adopt_precreated_venue.sql
+# supabase/migrations/20261216232804_20261216190000_adopt_precreated_venue.sql
 run -f "$root/tests/adopt_precreated_venue.sql"
 echo "adopt precreated venue ok"
 
-# supabase/migrations/20261217170000_claim_keeps_fiscal.sql
+# supabase/migrations/20261217174922_20261217170000_claim_keeps_fiscal.sql
 run -f "$root/tests/claim_keeps_fiscal.sql"
 echo "claim keeps fiscal ok"
 
-# supabase/migrations/20261217220000_profile_avatars.sql
-# supabase/migrations/20261219210000_profile_avatar_grants.sql
+# supabase/migrations/20261217235300_20261217220000_profile_avatars.sql
+# supabase/migrations/20261220112939_20261219210000_profile_avatar_grants.sql
 run -f "$root/tests/profile_avatars.sql"
 echo "profile avatars ok"
 
-# supabase/migrations/20261218203000_offstation_adrena.sql
+# supabase/migrations/20261219195044_20261218203000_offstation_adrena.sql
 run -f "$root/tests/offstation_calendar.sql"
 echo "offstation calendar ok"
 
-# supabase/migrations/20261219223000_venue_covers.sql
+# supabase/migrations/20261219234237_20261219223000_venue_covers.sql
 run -f "$root/tests/venue_covers.sql"
 echo "venue covers ok"
+
+# supabase/migrations/20261228130000_venue_covers_write.sql
+run -f "$root/tests/venue_covers_write.sql"
+echo "venue covers write ok"
+
+# supabase/migrations/20261227160000_group_entry_filters.sql
+run -f "$root/tests/group_entry_filters.sql"
+echo "group entry filters ok"
+
+# supabase/migrations/20261227164000_news_event_fields.sql
+# supabase/migrations/20261227165000_sixty_minutes_precreate.sql
+run -f "$root/tests/news_events_sixty.sql"
+echo "news events sixty ok"
+run -f "$root/tests/sixty_minutes_coords.sql"
+echo "sixty minutes coords ok"
+# supabase/migrations/20261228114500_sixty_minutes_catalog_ribeirao.sql
+run -f "$root/tests/sixty_minutes_catalog_ribeirao.sql"
+echo "sixty minutes catalog ribeirao ok"
+# supabase/migrations/20261228123000_sixty_minutes_cancel_6h.sql
+run -f "$root/tests/sixty_minutes_cancel_6h.sql"
+echo "sixty minutes cancel 6h ok"
+# supabase/migrations/20261228163805_20261228130100_user_reports.sql
+run -f "$root/tests/user_reports.sql"
+echo "user reports ok"
+run -f "$root/tests/user_reports_account_deletion.sql"
+echo "user reports account deletion ok"
+# supabase/migrations/20261228130200_app_min_versions.sql
+run -f "$root/tests/app_min_versions.sql"
+echo "app min versions ok"
+# supabase/migrations/20261228144639_20261228130300_player_action_rate_limits.sql
+run -f "$root/tests/player_action_rate_limits.sql"
+echo "player action rate limits ok"
+bash "$root/tests/player_action_rate_limits_race.sh"
+# supabase/migrations/20261228163822_20261228140000_user_report_block_guards.sql
+run -f "$root/tests/user_report_block_guards.sql"
+echo "user report block guards ok"
+run -f "$root/tests/user_report_block_offer_update.sql"
+echo "user report block offer update ok"
+# supabase/migrations/20261229190000_network_unit_claim.sql
+run -f "$root/tests/network_unit_claim.sql"
+echo "network unit claim ok"
+run -f "$root/tests/network_unit_claim_guards.sql"
+echo "network unit claim guards ok"
+# supabase/migrations/20261228144651_20261228162000_friend_request_status.sql
+run -f "$root/tests/player_action_rate_limit_failures.sql"
+echo "player action rate limit failures ok"
+# supabase/migrations/20261229120000_minimum_age_13_guardian.sql
+run -f "$root/tests/minimum_age_13_guardian.sql"
+echo "minimum age 13 guardian ok"
+run -f "$root/tests/guardian_consent_server_time.sql"
+echo "guardian consent server time ok"
+# supabase/migrations/20261230150000_group_members_rls.sql
+# supabase/migrations/20261230180000_group_members_public_rpc.sql
+run -f "$root/tests/group_members_rls.sql"
+echo "group members rls ok"
+# supabase/migrations/20261230200000_network_unit_house.sql
+run -f "$root/tests/network_unit_house.sql"
+echo "network unit house ok"
+# supabase/migrations/20261230201000_network_unit_house_rules.sql
+run -f "$root/tests/network_unit_house_rules.sql"
+echo "network unit house rules ok"

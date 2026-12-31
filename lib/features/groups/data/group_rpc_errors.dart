@@ -8,8 +8,11 @@ CreateGroupFailureReason createGroupFailure(String text) {
   if (text.contains('birth_date_required')) {
     return CreateGroupFailureReason.birthDateRequired;
   }
-  if (text.contains('menor de 18')) {
+  if (text.contains('menor de 13') || text.contains('menor de 18')) {
     return CreateGroupFailureReason.under18;
+  }
+  if (text.contains('responsavel_required')) {
+    return CreateGroupFailureReason.guardianRequired;
   }
   if (text.contains('conta de recebimento pendente')) {
     return CreateGroupFailureReason.payoutPending;
@@ -37,6 +40,15 @@ CreateGroupFailureReason createGroupFailure(String text) {
   }
   if (text.contains('duplicate')) {
     return CreateGroupFailureReason.duplicateSession;
+  }
+  if (text.contains('entry_rules_invalid')) {
+    return CreateGroupFailureReason.entryRulesInvalid;
+  }
+  if (text.contains('entry_')) {
+    return CreateGroupFailureReason.entryMismatch;
+  }
+  if (text.contains('limite de grupos')) {
+    return CreateGroupFailureReason.rateLimited;
   }
   return CreateGroupFailureReason.unknownSelection;
 }
@@ -85,8 +97,11 @@ JoinFailureReason joinFailure(String text) {
   if (text.contains('birth_date_required')) {
     return JoinFailureReason.birthDateRequired;
   }
-  if (text.contains('menor de 18')) {
+  if (text.contains('menor de 13') || text.contains('menor de 18')) {
     return JoinFailureReason.under18;
+  }
+  if (text.contains('responsavel_required')) {
+    return JoinFailureReason.guardianRequired;
   }
   if (text.contains('offer expired') || text.contains('not on waitlist')) {
     return JoinFailureReason.offerExpired;
@@ -106,6 +121,10 @@ JoinFailureReason joinFailure(String text) {
   }
   if (text.contains('session started')) return JoinFailureReason.alreadyStarted;
   if (text.contains('overlap')) return JoinFailureReason.overlapsAnotherGroup;
+  if (text.contains('blocked')) return JoinFailureReason.blocked;
+  if (text.contains('entry_')) {
+    return JoinFailureReason.entryMismatch;
+  }
   if (text.contains('not found') || text.contains('unknown')) {
     return JoinFailureReason.notFound;
   }
@@ -206,6 +225,12 @@ EditGroupFailureReason editFailure(String text) {
   if (text.contains('session ended')) {
     return EditGroupFailureReason.sessionEnded;
   }
+  if (text.contains('entry_rules_invalid')) {
+    return EditGroupFailureReason.entryRulesInvalid;
+  }
+  if (text.contains('entry_')) {
+    return EditGroupFailureReason.entryMismatch;
+  }
   return EditGroupFailureReason.notFound;
 }
 
@@ -232,5 +257,11 @@ String waitlistError(String text) {
   }
   if (text.contains('not found')) return 'Não encontramos esse grupo.';
   if (text.contains('not authenticated')) return 'Entre para entrar na fila.';
+  if (text.contains('blocked')) {
+    return 'Alguém deste grupo bloqueou a sua conta. Não dá para entrar na lista de espera.';
+  }
+  if (text.contains('entry_')) {
+    return 'Este grupo tem um filtro de entrada e o seu perfil não combina.';
+  }
   return 'Não foi possível entrar na fila.';
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,8 @@ import 'package:scapematch/core/sharing/external_url.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/auth/presentation/birth_date_gate.dart';
 import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/community/domain/safety_messages.dart';
+import 'package:scapematch/features/social/domain/social_models.dart';
 import 'package:scapematch/core/formatting/session_format.dart';
 import 'package:scapematch/core/supabase/scape_backend.dart';
 import 'package:scapematch/core/ui/app_keys.dart';
@@ -49,6 +53,7 @@ import 'package:scapematch/features/groups/presentation/seat_face.dart';
 import 'package:scapematch/features/home/presentation/home_cache.dart';
 import 'package:scapematch/features/groups/presentation/checkin_pass_card.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
+import 'package:scapematch/features/account/presentation/play_profile_fields.dart';
 import 'package:scapematch/features/groups/presentation/group_detail_view_model.dart';
 import 'package:scapematch/features/groups/presentation/group_dialogs.dart';
 import 'package:scapematch/features/groups/presentation/group_messages.dart';
@@ -102,6 +107,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _pixWatch?.check();
+      // Visitante e quem não sentou não recebem o realtime de group_members.
+      // Ao voltar para a tela, a lista pública é lida de novo.
+      unawaited(_reload());
     }
   }
 
@@ -154,6 +162,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final detail = ref.watch(groupDetailViewModelProvider(widget.groupId));
     final now = ref.watch(clockProvider).now();
     final userId = ref.watch(currentUserProvider).id;
+    ref.watch(communityTickProvider);
+    ref.watch(socialViewProvider);
     final page = AppScaffold(
       desktopMaxWidth: 1040,
       appBar: AppBar(
@@ -324,6 +334,14 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                     ],
                   ),
                 ),
+                if (!group.entryRules.isOpen) ...[
+                  const SizedBox(height: 12),
+                  _SectionCard(
+                    icon: Icons.tune,
+                    title: 'Quem pode entrar',
+                    child: Text(group.entryRules.summary),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _SectionCard(
                   icon: Icons.groups_outlined,
@@ -456,7 +474,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                               radius: 20,
                             ),
                             title: Text(person.displayName),
-                            subtitle: Text(_personSubtitle(person)),
+                            subtitle: Text(
+                              _personSubtitle(
+                                person,
+                                hours: GroupMessages.cancelHours(
+                                  group.cancelWindow,
+                                ),
+                                showPayment: me != null,
+                              ),
+                            ),
                             trailing: _rosterTrailing(
                               group,
                               userId,
@@ -514,9 +540,16 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     );
   }
 
-  String _personSubtitle(Participant person) {
-    final refund = GroupMessages.refundLabel(person);
+  String _personSubtitle(
+    Participant person, {
+    required int hours,
+    required bool showPayment,
+  }) {
     final status = GroupMessages.participantSubtitle(person);
+    if (!showPayment) {
+      return status;
+    }
+    final refund = GroupMessages.refundLabel(person, hours: hours);
     if (refund != null) {
       return '$status · $refund';
     }
@@ -543,12 +576,19 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
   }
 
   Future<void> _addGuest(Group group) async {
-    final draft = await showAddGuestSheet(context);
+    final draft = await showAddGuestSheet(context, rules: group.entryRules);
     if (draft == null || !mounted) return;
     setState(() => _busy = true);
     final reason = await ref
         .read(groupDetailViewModelProvider(widget.groupId).notifier)
-        .addGuest(name: draft.name);
+        .addGuest(
+          name: draft.name,
+          guestAge: draft.age,
+          guestGender: draft.gender,
+          guestExperience: draft.experience,
+          guestLanguage: draft.language,
+          guestPlayStyle: draft.playStyle,
+        );
     if (!mounted) return;
     setState(() => _busy = false);
     if (reason == null) {
@@ -558,6 +598,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     _snack(switch (reason) {
       AddGuestFailureReason.full => GroupMessages.guestFull,
       AddGuestFailureReason.invalidName => GroupMessages.guestNameInvalid,
+      AddGuestFailureReason.entryMismatch =>
+        'O convidado não entra neste grupo. Nada foi cobrado.',
       _ => 'Não foi possível adicionar o convidado.',
     });
   }
@@ -584,6 +626,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       refunds: refunds,
       reserved: reserved,
       refundCents: refundCents,
+      hours: GroupMessages.cancelHours(group.cancelWindow),
     );
     if (!accepted || !mounted) return;
     setState(() => _busy = true);
@@ -664,6 +707,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     return (points: points, sample: sample, quote: quote, rooms: rooms);
   }
 
+  bool _guardianPays() {
+    final birth = ref.read(authSessionProvider)?.birthDate;
+    if (birth == null) return false;
+    return GroupRules.needsGuardian(
+      birthDate: birth,
+      now: ref.read(clockProvider).now(),
+    );
+  }
+
   Future<void> _payGuest(Group group, Participant person) async {
     if (!await ensurePlayerCpf(context, ref) || !mounted) return;
     final follow = await _paymentFollowUp(group);
@@ -672,6 +724,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final outcome = await showPayShareSheet(
       context: context,
       title: GroupMessages.payGuestTitle(person.displayName),
+      guardianPaymentNotice: _guardianPays(),
       availablePoints: follow.points,
       pointsAreSample: follow.sample,
       freeSessionQuote: follow.quote,
@@ -744,6 +797,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     final model = groupDetailViewModelProvider(widget.groupId);
     final outcome = await showPayShareSheet(
       context: context,
+      guardianPaymentNotice: _guardianPays(),
       startsAt: group.startsAt,
       isShareSettled: scapeUsesLiveBackend
           ? () => ref.read(model.notifier).isMyShareSettled()
@@ -818,7 +872,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       userId: person.userId,
       seatId: person.id,
     );
-    return !ref.read(communityBoardProvider).isBlocked(viewer.id, key);
+    if (ref.read(communityBoardProvider).isBlocked(viewer.id, key)) {
+      return false;
+    }
+    final targetId = person.userId;
+    if (targetId == null || targetId.isEmpty) {
+      return true;
+    }
+    final blocked = ref.read(socialViewProvider).asData?.value?.blocked ?? [];
+    return !blocked.any((card) => card.userId == targetId);
   }
 
   Widget? _rosterTrailing(
@@ -861,10 +923,28 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     return person.userId != viewer.id;
   }
 
-  void _block(Participant person) {
+  Future<void> _block(Participant person) async {
     final viewer = ref.read(authSessionProvider);
     if (viewer == null) {
       return;
+    }
+    final live = ref.read(backendPlanProvider).connectsSupabase;
+    final targetId = person.userId;
+    if (live) {
+      if (targetId == null || targetId.isEmpty) {
+        return;
+      }
+      final result = await ref
+          .read(socialRepositoryProvider)
+          .blockUser(actorId: viewer.id, otherUserId: targetId);
+      if (!mounted) {
+        return;
+      }
+      if (result is SocialFailure) {
+        _snack(blockFailureMessage(result.message));
+        return;
+      }
+      ref.read(socialTickProvider.notifier).bump();
     }
     ref
         .read(communityBoardProvider)
@@ -898,6 +978,31 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       },
     );
     if (reason == null) {
+      return;
+    }
+    final live = ref.read(backendPlanProvider).connectsSupabase;
+    if (live) {
+      final targetId = person.userId;
+      if (targetId == null || targetId.isEmpty) {
+        return;
+      }
+      try {
+        await ref
+            .read(userReportGatewayProvider)
+            .reportUser(
+              targetId: targetId,
+              groupId: widget.groupId,
+              reason: _reportLabel(reason),
+            );
+      } on Object catch (error) {
+        if (mounted) {
+          _snack(reportFailureMessage(error));
+        }
+        return;
+      }
+      if (mounted) {
+        _snack(GroupMessages.reportedLiveSnack);
+      }
       return;
     }
     ref
@@ -1022,6 +1127,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
           final canDelete = GroupRules.canDeleteGroup(
             startsAt: group.startsAt,
             now: now,
+            window: group.cancelWindow,
           );
           buttons.add(
             FilledButton(
@@ -1030,9 +1136,13 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
                 backgroundColor: Theme.of(context).colorScheme.error,
                 foregroundColor: Theme.of(context).colorScheme.onError,
               ),
-              onPressed: _busy || !canDelete ? null : _delete,
+              onPressed: _busy || !canDelete ? null : () => _delete(group),
               child: Text(
-                canDelete ? 'Excluir grupo' : GroupMessages.cannotDeleteYet,
+                canDelete
+                    ? 'Excluir grupo'
+                    : GroupMessages.cannotDeleteYetFor(
+                        GroupMessages.cancelHours(group.cancelWindow),
+                      ),
               ),
             ),
           );
@@ -1112,6 +1222,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
         buttons.add(
           FilledButton(
             key: AppKeys.joinButton,
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFD2642A),
+              foregroundColor: Colors.white,
+            ),
             onPressed: _busy ? null : _join,
             child: _busy
                 ? const SizedBox(
@@ -1270,6 +1384,20 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     if (!allowed || !mounted) {
       return;
     }
+    final current = ref
+        .read(groupDetailViewModelProvider(widget.groupId))
+        .asData
+        ?.value;
+    if (current != null) {
+      final ready = await ensurePlayProfileForGroup(
+        context,
+        ref,
+        current.entryRules,
+      );
+      if (!ready || !mounted) {
+        return;
+      }
+    }
     await _run(() async {
       final reason = await ref
           .read(groupDetailViewModelProvider(widget.groupId).notifier)
@@ -1311,6 +1439,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       paid: paid,
       reserved: reserved,
       refundCents: refundCents,
+      hours: GroupMessages.cancelHours(group.cancelWindow),
     );
     if (!accepted || !mounted) {
       return;
@@ -1373,8 +1502,11 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
     return refunded ? GroupMessages.leaveRefunded : GroupMessages.leaveDenied;
   }
 
-  Future<void> _delete() async {
-    final accepted = await showDeleteDialog(context);
+  Future<void> _delete(Group group) async {
+    final accepted = await showDeleteDialog(
+      context,
+      hours: GroupMessages.cancelHours(group.cancelWindow),
+    );
     if (!accepted || !mounted) {
       return;
     }
@@ -1388,7 +1520,10 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen>
       _snack(
         reason == null
             ? GroupMessages.deletedSnack
-            : GroupMessages.deleteFailure(reason),
+            : GroupMessages.deleteFailure(
+                reason,
+                hours: GroupMessages.cancelHours(group.cancelWindow),
+              ),
       );
     });
   }
@@ -1924,11 +2059,23 @@ class _PaymentCard extends StatelessWidget {
             ),
           ),
         ],
-        if (mine != null && GroupMessages.refundLabel(mine) != null) ...[
+        if (mine != null &&
+            GroupMessages.refundLabel(
+                  mine,
+                  hours: GroupMessages.cancelHours(group.cancelWindow),
+                ) !=
+                null) ...[
           const SizedBox(height: 4),
-          if (GroupMessages.refundLabel(mine) != null)
+          if (GroupMessages.refundLabel(
+                mine,
+                hours: GroupMessages.cancelHours(group.cancelWindow),
+              ) !=
+              null)
             Text(
-              GroupMessages.refundLabel(mine)!,
+              GroupMessages.refundLabel(
+                mine,
+                hours: GroupMessages.cancelHours(group.cancelWindow),
+              )!,
               key: AppKeys.refundStatus,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w700,
@@ -1949,7 +2096,7 @@ class _PaymentCard extends StatelessWidget {
         Text(
           GroupMessages.paymentPolicy(
             closed: group.isFull && !group.isCancelled,
-            hours: group.cancelWindow.inHours,
+            hours: GroupMessages.cancelHours(group.cancelWindow),
           ),
           style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
         ),

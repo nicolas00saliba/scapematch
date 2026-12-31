@@ -320,4 +320,24 @@ abstract final class PartnerKeys {
   static const venueCoverError = Key('venue-cover-error');
   static const venueCoverPreviewPhone = Key('venue-cover-preview-phone');
   static const venueCoverPreviewDesktop = Key('venue-cover-preview-desktop');
+  static const partnerNetworkOffer = Key('partner-network-offer');
+  static const partnerNetworkTitle = Key('partner-network-title');
+  static const partnerNetworkConfirm = Key('partner-network-confirm');
+  static const partnerNetworkSkip = Key('partner-network-skip');
+  static const partnerNetworkSuccess = Key('partner-network-success');
+  static const partnerNetworkContinue = Key('partner-network-continue');
+  static const partnerNetworkError = Key('partner-network-error');
+  static Key partnerNetworkUnit(String id) => Key('partner-network-unit-$id');
+  static Key partnerNetworkCep(String id) => Key('partner-network-cep-$id');
+  static Key partnerNetworkPhone(String id) => Key('partner-network-phone-$id');
+  static Key partnerNetworkStreet(String id) =>
+      Key('partner-network-street-$id');
+  static Key partnerNetworkDocumentMode(String id) =>
+      Key('partner-network-document-mode-$id');
+  static Key partnerNetworkDocument(String id) =>
+      Key('partner-network-document-$id');
+  static const unitHouseProfile = Key('partner-unit-house-profile');
+  static const unitHouseUnavailable = Key('partner-unit-house-unavailable');
+  static const unitFiscalSave = Key('partner-unit-fiscal-save');
+  static const unitCancelSave = Key('partner-unit-cancel-save');
 }

@@ -37,6 +37,8 @@ void main() {
       'arapoti',
       'santa-cruz-do-sul',
       'santa-maria',
+      'brasilia-df',
+      'ribeirao-preto-sp',
     });
     expect(
       items.singleWhere((item) => item.id == SampleNewsIds.cwbGrade).image,

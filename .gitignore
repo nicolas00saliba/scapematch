@@ -53,6 +53,9 @@ app.*.map.json
 .env*
 *.jks
 *.keystore
+*.p8
+*.p12
+*.mobileprovision
 key.properties
 google-services.json
 GoogleService-Info.plist

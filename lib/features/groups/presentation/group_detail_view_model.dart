@@ -2,6 +2,7 @@ import 'package:dominio/dominio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/features/account/presentation/current_user_provider.dart';
 import 'package:scapematch/features/groups/domain/attendance.dart';
+import 'package:scapematch/features/groups/domain/entry_filters.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/domain/participant.dart';
 import 'package:scapematch/features/groups/domain/party_companion.dart';
@@ -214,11 +215,27 @@ class GroupDetailViewModel extends AsyncNotifier<Group> {
     }
   }
 
-  Future<AddGuestFailureReason?> addGuest({required String name}) async {
+  Future<AddGuestFailureReason?> addGuest({
+    required String name,
+    int? guestAge,
+    String? guestGender,
+    String? guestExperience,
+    String? guestLanguage,
+    String? guestPlayStyle,
+  }) async {
     final user = ref.read(currentUserProvider);
     final result = await ref
         .read(groupRepositoryProvider)
-        .addGuest(groupId, actorUserId: user.id, name: name);
+        .addGuest(
+          groupId,
+          actorUserId: user.id,
+          name: name,
+          guestAge: guestAge,
+          guestGender: guestGender,
+          guestExperience: guestExperience,
+          guestLanguage: guestLanguage,
+          guestPlayStyle: guestPlayStyle,
+        );
     if (!ref.mounted) return null;
     switch (result) {
       case AddGuestSuccess(:final group):
@@ -334,6 +351,7 @@ class GroupDetailViewModel extends AsyncNotifier<Group> {
     required int totalSpots,
     required String note,
     int? minimumSpots,
+    GroupEntryRules? entryRules,
   }) async {
     final user = ref.read(currentUserProvider);
     final result = await ref
@@ -344,6 +362,7 @@ class GroupDetailViewModel extends AsyncNotifier<Group> {
           totalSpots: totalSpots,
           note: note,
           minimumSpots: minimumSpots,
+          entryRules: entryRules,
         );
     if (!ref.mounted) {
       return null;

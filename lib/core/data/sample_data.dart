@@ -71,6 +71,13 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     'RS',
     'Rio Grande do Sul',
   );
+  final brasilia = _city('brasilia-df', 'Brasília', 'DF', 'Distrito Federal');
+  final ribeirao = _city(
+    'ribeirao-preto-sp',
+    'Ribeirão Preto',
+    'SP',
+    'São Paulo',
+  );
 
   final ninja = _house(
     SampleIds.houseCwbRuaXv,
@@ -172,6 +179,68 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
     logoOnDark: true,
     coverImagePath: _cover('elementar'),
     website: 'https://www.elementarescaperoom.com.br/',
+  );
+  final sessentaLogo = _asset('60minutos', 'logo.png');
+  final sessentaCover = 'assets/images/venues/60minutos-cover.jpg';
+  final pier = _house(
+    'bsb-60-pier',
+    brasilia,
+    '60 Minutos Píer 21',
+    'Asa Sul',
+    'Shopping Pier 21, Piso L1, Loja P05',
+    -15.81837,
+    -47.87461,
+    logoAsset: sessentaLogo,
+    logoOnDark: true,
+    coverImagePath: sessentaCover,
+    website: 'https://www.60minutosescape.com/unidades/pier-21',
+    receivesPayments: false,
+    financeReady: false,
+  );
+  final park = _house(
+    'bsb-60-park',
+    brasilia,
+    '60 Minutos ParkShopping',
+    'Guará',
+    'ParkShopping, 3º Piso',
+    -15.83340,
+    -47.95487,
+    logoAsset: sessentaLogo,
+    logoOnDark: true,
+    coverImagePath: sessentaCover,
+    website: 'https://www.60minutosescape.com/unidades/parkshopping',
+    receivesPayments: false,
+    financeReady: false,
+  );
+  final tagua = _house(
+    'bsb-60-tagua',
+    brasilia,
+    '60 Minutos Taguatinga',
+    'Taguatinga',
+    'Taguatinga Shopping, 3º Piso, Loja 3036',
+    -15.84145,
+    -48.04401,
+    logoAsset: sessentaLogo,
+    logoOnDark: true,
+    coverImagePath: sessentaCover,
+    website: 'https://www.60minutosescape.com/unidades/taguatinga-shopping',
+    receivesPayments: false,
+    financeReady: false,
+  );
+  final ursula = _house(
+    'rp-60-ursula',
+    ribeirao,
+    '60 Minutos Santa Úrsula',
+    'Higienópolis',
+    'Shopping Santa Úrsula, 2º Piso',
+    -21.18246,
+    -47.80819,
+    logoAsset: sessentaLogo,
+    logoOnDark: true,
+    coverImagePath: sessentaCover,
+    website: 'https://www.60minutosescape.com/unidades/santa-ursula',
+    receivesPayments: false,
+    financeReady: false,
   );
 
   final missao = _room(
@@ -854,6 +923,8 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       rio,
       beloHorizonte,
       portoAlegre,
+      brasilia,
+      ribeirao,
     ],
     houses: [
       ninja,
@@ -864,6 +935,10 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       masterFloripa,
       masterSantaCruz,
       elementar,
+      pier,
+      park,
+      tagua,
+      ursula,
     ],
     rooms: [
       missao,
@@ -890,6 +965,7 @@ FakeDatabase buildSampleDatabase({required DateTime now}) {
       boateSul,
       arquivado,
       selecao,
+      ..._sixtyRooms(pier, park, tagua, ursula),
     ],
     slots: _padRoomSlots(schedule, [
       slotMissaoSoon,
@@ -958,6 +1034,8 @@ EscapeHouse _house(
   bool logoOnDark = false,
   String website = '',
   String coverImagePath = '',
+  bool receivesPayments = true,
+  bool financeReady = true,
 }) {
   return EscapeHouse(
     id: id,
@@ -971,10 +1049,77 @@ EscapeHouse _house(
     logoOnDark: logoOnDark,
     website: website,
     coverImagePath: coverImagePath,
+    receivesPayments: receivesPayments,
+    financeReady: financeReady,
   );
 }
 
 String _cover(String house) => 'assets/images/venues/$house-cover.jpg';
+
+String _sixtyPoster(String slug) =>
+    'assets/demo/parceiros/verticais/60minutos-$slug-vertical.jpg';
+
+/// Salas oficiais da 60 Minutos. Faixa de jogadores da página da unidade.
+List<EscapeRoom> _sixtyRooms(
+  EscapeHouse pier,
+  EscapeHouse park,
+  EscapeHouse tagua,
+  EscapeHouse ursula,
+) {
+  EscapeRoom room(
+    String id,
+    EscapeHouse house,
+    String name,
+    String theme,
+    RoomCategory category,
+    int capacity,
+    int minimum,
+    Difficulty difficulty,
+    String slug,
+  ) {
+    final poster = _sixtyPoster(slug);
+    return _room(
+      id,
+      house,
+      name,
+      theme,
+      category,
+      capacity,
+      60,
+      difficulty,
+      minimumPlayers: minimum,
+      priceCents: 8490,
+      photoAssets: [poster],
+      verticalImagePath: poster,
+      cancelWindow: const Duration(hours: 6),
+    );
+  }
+
+  return [
+    room('room-60-pier-graal', pier, 'A Busca pelo Santo Graal', 'O início da maldição.', RoomCategory.adventure, 8, 4, Difficulty.medium, 'santo-graal'),
+    room('room-60-pier-hora', pier, 'Operação Hora Zero', 'O inimigo tem muitas faces.', RoomCategory.mystery, 8, 4, Difficulty.medium, 'hora-zero'),
+    room('room-60-pier-k13', pier, 'Pandemia K-13', 'O mundo precisa de um herói.', RoomCategory.scienceFiction, 8, 3, Difficulty.hard, 'pandemia-k13'),
+    room('room-60-pier-chronnos', pier, 'Projeto Chronnos', 'Um novo paradoxo temporal. Dois caminhos na mesma sala.', RoomCategory.scienceFiction, 6, 3, Difficulty.hard, 'projeto-chronnos'),
+    room('room-60-pier-will', pier, 'A Casa do Will', 'A busca pelo garoto desaparecido.', RoomCategory.mystery, 6, 3, Difficulty.medium, 'casa-do-will'),
+    room('room-60-pier-devorador', pier, 'O Devorador de Mentes', 'A ameaça do Mind Flayer.', RoomCategory.mystery, 8, 3, Difficulty.hard, 'devorador-mentes'),
+    room('room-60-pier-cativeiro', pier, 'Cativeiro', 'O Esfolador de Santa Bárbara. 12 anos.', RoomCategory.mystery, 8, 4, Difficulty.hard, 'cativeiro'),
+    room('room-60-park-ilha', park, 'Ilha dos Piratas', 'O tesouro de Gol D. Roger.', RoomCategory.adventure, 6, 3, Difficulty.medium, 'ilha-dos-piratas'),
+    room('room-60-park-orbe', park, 'A Profecia do Orbe Mágico', 'Desvende o segredo do Ministério da Magia.', RoomCategory.adventure, 8, 4, Difficulty.medium, 'orbe-magico'),
+    room('room-60-park-anel', park, 'O Anel do Poder', 'O Mago Cinzento os convoca.', RoomCategory.adventure, 8, 4, Difficulty.hard, 'anel-do-poder'),
+    room('room-60-park-wars', park, 'Scape Wars', 'O resgate da lendária Millenium.', RoomCategory.scienceFiction, 8, 4, Difficulty.medium, 'scape-wars'),
+    room('room-60-park-matadouro', park, 'Matadouro', 'Ele sempre esteve observando. 12 anos.', RoomCategory.mystery, 8, 4, Difficulty.hard, 'matadouro'),
+    room('room-60-park-fnaf', park, 'FNAF', 'Última noite com Freddy. 12 anos.', RoomCategory.mystery, 6, 3, Difficulty.hard, 'fnaf'),
+    room('room-60-park-zumbi', park, 'A Ameaça Zumbi', 'O perigo está em todo lugar. 12 anos.', RoomCategory.mystery, 10, 4, Difficulty.hard, 'ameaca-zumbi'),
+    room('room-60-tagua-museu', tagua, 'Museu dos Mistérios', 'Tudo por um biscoito.', RoomCategory.mystery, 6, 2, Difficulty.medium, 'museu-misterios'),
+    room('room-60-tagua-story', tagua, 'Escape Story', 'Resgate ao Xerife.', RoomCategory.adventure, 6, 2, Difficulty.medium, 'escape-story'),
+    room('room-60-ursula-ilha', ursula, 'Ilha dos Piratas', 'O tesouro de Gol D. Roger.', RoomCategory.adventure, 10, 4, Difficulty.medium, 'ilha-dos-piratas'),
+    room('room-60-ursula-orbe', ursula, 'A Profecia do Orbe Mágico', 'Desvende o segredo do Ministério da Magia.', RoomCategory.adventure, 8, 4, Difficulty.medium, 'orbe-magico'),
+    room('room-60-ursula-graal', ursula, 'A Busca pelo Santo Graal', 'O início da maldição.', RoomCategory.adventure, 8, 4, Difficulty.medium, 'santo-graal'),
+    room('room-60-ursula-hora', ursula, 'Operação Hora Zero', 'O inimigo tem muitas faces.', RoomCategory.mystery, 8, 3, Difficulty.medium, 'hora-zero'),
+    room('room-60-ursula-cativeiro', ursula, 'Cativeiro', 'O Esfolador de Santa Bárbara. 12 anos.', RoomCategory.mystery, 8, 4, Difficulty.hard, 'cativeiro'),
+    room('room-60-ursula-fnaf', ursula, 'FNAF', 'Última noite com Freddy. 12 anos.', RoomCategory.mystery, 8, 3, Difficulty.hard, 'fnaf'),
+  ];
+}
 
 EscapeRoom _room(
   String id,

@@ -197,11 +197,12 @@ class GroupRules {
   static bool canDeleteGroup({
     required DateTime startsAt,
     required DateTime now,
+    Duration? window,
   }) {
     return dominio.canDeleteGroup(
       startsAt: startsAt,
       now: now,
-      lead: deleteLead,
+      lead: window ?? deleteLead,
     );
   }
 
@@ -349,12 +350,43 @@ class GroupRules {
   }
 
   static bool isAdult({required DateTime birthDate, required DateTime now}) {
-    final eighteenth = DateTime(
-      birthDate.year + 18,
+    return _reachedAge(birthDate: birthDate, now: now, years: 18);
+  }
+
+  /// Idade mínima para criar conta e entrar em grupo.
+  static const minimumAccountAge = 13;
+
+  static bool meetsMinimumAge({
+    required DateTime birthDate,
+    required DateTime now,
+  }) {
+    return _reachedAge(
+      birthDate: birthDate,
+      now: now,
+      years: minimumAccountAge,
+    );
+  }
+
+  /// De 13 a 17 anos a conta precisa do responsável legal.
+  static bool needsGuardian({
+    required DateTime birthDate,
+    required DateTime now,
+  }) {
+    return meetsMinimumAge(birthDate: birthDate, now: now) &&
+        !isAdult(birthDate: birthDate, now: now);
+  }
+
+  static bool _reachedAge({
+    required DateTime birthDate,
+    required DateTime now,
+    required int years,
+  }) {
+    final reached = DateTime(
+      birthDate.year + years,
       birthDate.month,
       birthDate.day,
     );
-    return !now.isBefore(eighteenth);
+    return !now.isBefore(reached);
   }
 
   /// The organizer cancelled the event or removed the person. The simulated

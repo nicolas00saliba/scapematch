@@ -148,6 +148,7 @@ class _RoomDetailState extends State<_RoomDetail> {
         : _selected;
     final hero = shots[shown];
     final portrait = roomPhotoIsFullPortrait(hero.asset);
+    final portraitAspect = roomFullPortraitAspect(hero.asset);
     return Consumer(
       builder: (context, ref, _) => PullToRefresh(
         onRefresh: () =>
@@ -161,6 +162,7 @@ class _RoomDetailState extends State<_RoomDetail> {
               wide: wideGallery,
               height: heroFrame.height.toDouble(),
               portrait: portrait,
+              portraitAspect: portraitAspect,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -228,6 +230,16 @@ class _RoomDetailState extends State<_RoomDetail> {
                     GroupMessages.roomBounds(
                       minimum: room.minimumPlayers,
                       maximum: room.capacity,
+                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    GroupMessages.cancelWindowLabel(
+                      GroupMessages.cancelHours(room.cancelWindow),
                     ),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -372,7 +384,7 @@ class _RoomDetailState extends State<_RoomDetail> {
 
   double _thumbWidth(_GalleryShot shot, RoomFrame thumbFrame) {
     if (roomPhotoIsFullPortrait(shot.asset)) {
-      return thumbFrame.height * roomPortraitAspect;
+      return thumbFrame.height * roomFullPortraitAspect(shot.asset);
     }
     return thumbFrame.width.toDouble();
   }
@@ -549,12 +561,14 @@ class _HeroFrame extends StatelessWidget {
     required this.height,
     required this.child,
     this.portrait = false,
+    this.portraitAspect = roomPortraitAspect,
   });
 
   final bool wide;
   final double height;
   final Widget child;
   final bool portrait;
+  final double portraitAspect;
 
   /// Altura máxima da capa em pé no site, para o texto continuar à vista.
   static const portraitMaxHeight = 560.0;
@@ -563,7 +577,7 @@ class _HeroFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     if (portrait && !wide) {
       return AspectRatio(
-        aspectRatio: roomPortraitAspect,
+        aspectRatio: portraitAspect,
         child: SizedBox(key: AppKeys.roomHero, child: child),
       );
     }
@@ -578,11 +592,11 @@ class _HeroFrame extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               var height = portraitMaxHeight;
-              var width = height * roomPortraitAspect;
+              var width = height * portraitAspect;
               if (constraints.maxWidth.isFinite &&
                   width > constraints.maxWidth) {
                 width = constraints.maxWidth;
-                height = width / roomPortraitAspect;
+                height = width / portraitAspect;
               }
               return SizedBox(
                 width: width,
@@ -634,10 +648,11 @@ class _RoomPhotoViewer extends StatelessWidget {
                   var width = constraints.maxWidth;
                   var height = constraints.maxHeight;
                   if (portrait) {
-                    height = width / roomPortraitAspect;
+                    final aspect = roomFullPortraitAspect(shot.asset);
+                    height = width / aspect;
                     if (height > constraints.maxHeight) {
                       height = constraints.maxHeight;
-                      width = height * roomPortraitAspect;
+                      width = height * aspect;
                     }
                   }
                   return Center(

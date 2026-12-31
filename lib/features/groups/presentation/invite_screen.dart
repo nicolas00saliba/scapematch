@@ -20,14 +20,40 @@ import 'package:scapematch/features/groups/presentation/invite_card.dart';
 import 'package:scapematch/providers/repositories.dart';
 
 /// Convite público. Dá para ler o grupo sem conta. Participar pede login.
-class InviteScreen extends ConsumerWidget {
+class InviteScreen extends ConsumerStatefulWidget {
   const InviteScreen({super.key, required this.groupId});
 
   final String groupId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final detail = ref.watch(groupDetailViewModelProvider(groupId));
+  ConsumerState<InviteScreen> createState() => _InviteScreenState();
+}
+
+class _InviteScreenState extends ConsumerState<InviteScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // O convite deslogado não recebe realtime de group_members.
+      ref.invalidate(groupDetailViewModelProvider(widget.groupId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(groupDetailViewModelProvider(widget.groupId));
     final now = ref.watch(clockProvider).now();
     return AppScaffold(
       desktopMaxWidth: 720,
@@ -186,9 +212,11 @@ class _InviteBody extends ConsumerWidget {
       JoinFailureReason.deadlinePassed => 'O prazo deste grupo acabou.',
       JoinFailureReason.birthDateRequired =>
         GroupMessages.birthDateRequiredToJoin,
-      JoinFailureReason.under18 => GroupMessages.joinFailure(reason),
+      JoinFailureReason.under18 ||
+      JoinFailureReason.guardianRequired => GroupMessages.joinFailure(reason),
       JoinFailureReason.companionBirthDateRequired =>
         GroupMessages.companionBirthDateRequiredToJoin,
+      JoinFailureReason.entryMismatch => GroupMessages.joinFailure(reason),
       _ => 'Não foi possível entrar neste grupo.',
     };
     router.go('/groups/${group.id}', extra: notice);

@@ -2,6 +2,7 @@ import 'package:dominio/dominio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scapematch/core/imaging/room_banner.dart';
 import 'package:scapematch/core/imaging/stock_photo.dart';
 import 'package:scapematch/core/formatting/money_format.dart';
 import 'package:scapematch/core/sharing/external_places.dart';
@@ -18,8 +19,10 @@ import 'package:scapematch/features/catalog/data/catalog_repository.dart';
 import 'package:scapematch/features/catalog/domain/escape_house.dart';
 import 'package:scapematch/features/catalog/domain/escape_room.dart';
 import 'package:scapematch/features/catalog/domain/house_listing.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/catalog/domain/player_range.dart';
 import 'package:scapematch/features/catalog/presentation/house_cover.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/catalog/presentation/house_link.dart';
 import 'package:scapematch/features/catalog/presentation/house_place_line.dart';
 import 'package:scapematch/features/catalog/presentation/room_labels.dart';
@@ -41,14 +44,16 @@ class HouseProfile {
 
 final houseProfileProvider = FutureProvider.autoDispose
     .family<HouseProfile?, String>((ref, houseId) async {
-      final found = await ref
-          .watch(catalogRepositoryProvider)
-          .findHouse(houseId);
-      if (found == null) return null;
+      final filters = ref.watch(groupSearchFiltersProvider);
+      final catalog = ref.watch(catalogRepositoryProvider);
+      final groupsRepo = ref.watch(groupRepositoryProvider);
       final now = ref.watch(clockProvider).now();
-      final groups = await ref
-          .watch(groupRepositoryProvider)
-          .listByCity(found.house.cityId);
+      final found = await catalog.findHouse(houseId);
+      if (found == null) return null;
+      final groups = filterGroupsByEntrySearch(
+        await groupsRepo.listByCity(found.house.cityId),
+        filters,
+      );
       final upcoming = [
         for (final group in groups)
           if (group.houseId == houseId &&
@@ -318,6 +323,10 @@ class _HouseLists extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final now = ref.watch(clockProvider).now();
+    final visibleGroups = [
+      for (final group in page.groups)
+        if (!groupHiddenFromHome(ref, group)) group,
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
@@ -348,10 +357,14 @@ class _HouseLists extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          if (page.groups.isEmpty)
+          const GroupSearchFilterBar(),
+          const SizedBox(height: 12),
+          if (persistedBlocksPending(ref))
+            const Text('Carregando as vagas desta casa...')
+          else if (visibleGroups.isEmpty)
             const Text('Não há vaga aberta nesta casa agora.')
           else
-            for (final group in page.groups) ...[
+            for (final group in visibleGroups) ...[
               GroupCard(
                 group: group,
                 now: now,
@@ -387,8 +400,11 @@ class _RoomTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final thumb = roomLandscapeAsset(roomThumbAsset(room));
+    final sourceThumb = roomThumbAsset(room);
+    final portraitThumb = roomPhotoIsSixtyMinutosPoster(sourceThumb);
+    final thumb = portraitThumb ? sourceThumb : roomLandscapeAsset(sourceThumb);
     final thumbUrl = roomCoverUrl(room);
+    final thumbAspect = portraitThumb ? roomFullPortraitAspect(thumb) : 96 / 72;
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(16),
@@ -405,11 +421,12 @@ class _RoomTile extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
-                    width: 96,
-                    height: 72,
+                    width: portraitThumb ? 72 : 96,
+                    height: portraitThumb ? 72 / thumbAspect : 72,
                     child: ScapePhoto(
                       asset: thumb,
                       url: thumbUrl,
+                      fit: BoxFit.cover,
                       semanticLabel: room.name,
                     ),
                   ),

@@ -8,13 +8,13 @@ import 'package:scapematch/core/ui/app_keys.dart';
 import 'package:scapematch/core/ui/motion.dart';
 import 'package:scapematch/core/ui/status_views.dart';
 import 'package:scapematch/core/ui/window_class.dart';
-import 'package:scapematch/features/auth/presentation/auth_controller.dart';
 import 'package:scapematch/features/cities/presentation/cities_provider.dart';
 import 'package:scapematch/features/cities/presentation/selected_city_controller.dart';
-import 'package:scapematch/features/community/domain/community_board.dart';
+import 'package:scapematch/features/community/presentation/persisted_blocks.dart';
 import 'package:scapematch/features/groups/domain/game_type.dart';
 import 'package:scapematch/features/groups/domain/group.dart';
 import 'package:scapematch/features/groups/presentation/find_groups_view_model.dart';
+import 'package:scapematch/features/groups/presentation/group_search_filters.dart';
 import 'package:scapematch/features/groups/presentation/group_card.dart';
 import 'package:scapematch/features/groups/presentation/home_grid_slots.dart';
 import 'package:scapematch/features/groups/presentation/invite_sheet.dart';
@@ -39,19 +39,30 @@ class FindGroupsSection extends ConsumerStatefulWidget {
 const _searchPrefixSlot = 28.0;
 const _searchEndPad = 4.0;
 
-class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
+class _FindGroupsSectionState extends ConsumerState<FindGroupsSection>
+    with WidgetsBindingObserver {
   late final TextEditingController _search;
 
   @override
   void initState() {
     super.initState();
     _search = TextEditingController();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // A vitrine deslogada não recebe realtime de group_members.
+      ref.invalidate(findGroupsViewModelProvider);
+    }
   }
 
   @override
@@ -72,14 +83,10 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
             return _searchBar(context, constraints.maxWidth);
           },
         ),
-        const _CrewVacancyFilter(),
-        if (widget.belowSearch == null)
-          const SizedBox(height: 8)
-        else ...[
-          const SizedBox(height: 12),
-          widget.belowSearch!,
-          const SizedBox(height: 12),
-        ],
+        const SizedBox(height: 8),
+        const GroupSearchFilterBar(includeCrewFilter: true),
+        const SizedBox(height: 8),
+        if (widget.belowSearch != null) ...[widget.belowSearch!],
         KeyedSubtree(
           key: AppKeys.groupResults,
           child: Column(
@@ -257,16 +264,19 @@ class _FindGroupsSectionState extends ConsumerState<FindGroupsSection> {
         onAction: () => ref.invalidate(findGroupsViewModelProvider),
       ),
       data: (items) {
-        final viewer = ref.watch(authSessionProvider);
-        ref.watch(communityTickProvider);
-        final board = ref.watch(communityBoardProvider);
+        if (persistedBlocksPending(ref)) {
+          return const InlineNotice(
+            message: 'Carregando grupos...',
+            loading: true,
+          );
+        }
         final social = ref.watch(socialViewProvider).asData?.value;
         final friendIds = social?.friendIds ?? const <String>{};
         final crewId = ref.watch(crewSpotFilterProvider);
         final crewSeats = _crewSeats(social, crewId);
         final visible = [
           for (final group in items)
-            if (viewer == null || !board.hiddenFromHome(viewer.id, group))
+            if (!groupHiddenFromHome(ref, group))
               if (crewSeats == null ||
                   SocialRules.groupFitsCrew(
                     openSeats: group.openSeats,
@@ -517,51 +527,6 @@ class _CapHeight extends SingleChildRenderObjectWidget {
   @override
   void updateRenderObject(BuildContext context, _RenderCapHeight renderObject) {
     renderObject.maxHeight = maxHeight;
-  }
-}
-
-class _CrewVacancyFilter extends ConsumerWidget {
-  const _CrewVacancyFilter();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final social = ref.watch(socialViewProvider).asData?.value;
-    final crews = social?.readyCrews ?? const <CrewView>[];
-    if (crews.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final selected = ref.watch(crewSpotFilterProvider);
-    CrewView? chosen;
-    for (final crew in crews) {
-      if (crew.id == selected) {
-        chosen = crew;
-      }
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: FilterChip(
-          key: AppKeys.crewVacancyFilter,
-          label: const Text('Vagas para minha turma'),
-          selected: chosen != null,
-          onSelected: (_) {
-            final notifier = ref.read(crewSpotFilterProvider.notifier);
-            if (chosen != null) {
-              notifier.select(null);
-              return;
-            }
-            var best = crews.first;
-            for (final crew in crews) {
-              if (crew.acceptedCount > best.acceptedCount) {
-                best = crew;
-              }
-            }
-            notifier.select(best.id);
-          },
-        ),
-      ),
-    );
   }
 }
 

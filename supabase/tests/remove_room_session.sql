@@ -575,6 +575,8 @@ exception
     end if;
 end $$;
 
+reset role;
+
 do $$
 begin
   if exists (
@@ -638,6 +640,8 @@ exception
       raise;
     end if;
 end $$;
+
+reset role;
 
 do $$
 begin
