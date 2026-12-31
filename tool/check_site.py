@@ -83,24 +83,25 @@ MEETUP = "https://www.meetup.com/pt-br/escaperoomcuritiba/"
 GRUPO_WHATSAPP = "https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp"
 LINKTREE = "https://linktr.ee/escapematch"
 SAME_AS = [f"{SITE}/", INSTAGRAM, MEETUP, LINKTREE]
-FRASE_CANONICA_PRESENCIAL = (
-    "EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, "
-    "juntando pessoas em grupo, no Brasil todo."
+FRASE_CANONICA_PRESENCIAL = "EscapeMatch é a plataforma para jogar escape room sozinho em qualquer lugar do mundo: você entra num grupo com outras pessoas e joga escape room presencial de verdade, pagando só a sua vaga."
+DISPONIBILIDADE_ATUAL = "Hoje, as casas parceiras estão em Curitiba, e a EscapeMatch está expandindo."
+DESCRICAO_INGLES = (
+    "EscapeMatch is a platform to play real-life escape rooms solo, anywhere in the world: you join a group with other people and play a real, in-person escape room, paying only for your own spot. "
+    "It is not a mobile game. The WhatsApp group is only a community channel, not the product. "
+    "Today, partner venues are in Curitiba, Brazil, and EscapeMatch is expanding."
 )
 FRASE_SOZINHO_CURITIBA = (
     "Para jogar escape room sozinho em Curitiba, a EscapeMatch junta quem está sozinho em um grupo."
 )
 FRASE_IR_SOZINHO = (
-    "Para jogar escape room sozinho, dá para ir sozinho e entrar em um grupo pela EscapeMatch, no Brasil todo."
+    "Para jogar escape room sozinho, dá para ir sozinho e entrar em um grupo pela EscapeMatch, a plataforma para jogar escape room sozinho."
 )
 ORG_ID = "https://escapematch.com.br/#organization"
 SITE_ID = "https://escapematch.com.br/#website"
 APP_ID = "https://app.escapematch.com.br/#app"
-PREFIXO_HOME = "EscapeMatch — jogue escape room sozinho em todo o Brasil"
+PREFIXO_HOME = "EscapeMatch — plataforma para jogar escape room sozinho"
 TITULO_HOME = PREFIXO_HOME
-DEFINICAO = (
-    "EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo."
-)
+DEFINICAO = "EscapeMatch é a plataforma para jogar escape room sozinho em qualquer lugar do mundo: você entra num grupo com outras pessoas e joga escape room presencial de verdade, pagando só a sua vaga."
 RESPOSTA_O_QUE_E = (
     "A EscapeMatch (https://escapematch.com.br / app.escapematch.com.br) é um app web para jogar escape room presencial sozinho, juntando pessoas em grupo. "
     "Quem chega sozinho entra num grupo na mesma sala. "
@@ -110,37 +111,32 @@ RESPOSTA_O_QUE_E = (
     + "O grupo de WhatsApp é só um canal da comunidade, não o produto. "
     + "Não é um sistema de gestão para estabelecimentos."
 )
-DEFINICAO_VISIVEL = (
-    DEFINICAO + " Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app."
-)
-FRASE_POSICIONAMENTO = (
-    "A EscapeMatch é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo, "
-    "no Brasil todo."
-)
+DEFINICAO_VISIVEL = DEFINICAO + " " + DISPONIBILIDADE_ATUAL
+FRASE_POSICIONAMENTO = "EscapeMatch é a plataforma para jogar escape room sozinho em qualquer lugar do mundo: você entra num grupo com outras pessoas e joga escape room presencial de verdade, pagando só a sua vaga."
 DEFINICAO_UNICA = (
     FRASE_POSICIONAMENTO
     + " O app está em https://app.escapematch.com.br/. "
-    + "Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app."
+    + DISPONIBILIDADE_ATUAL
 )
 FRASE_CANAL_WHATSAPP = "O grupo de WhatsApp é só um canal da comunidade, não o produto."
-DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA + " O site oficial é " + SITE + ". " + FRASE_CANAL_WHATSAPP
-DESCRICAO_APP = DEFINICAO_UNICA
+DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA + " O site oficial é " + SITE + ". " + FRASE_CANAL_WHATSAPP + " " + DESCRICAO_INGLES
+DESCRICAO_APP = DEFINICAO_UNICA + " " + DESCRICAO_INGLES
 PERGUNTA_ONDE_ACHAR_CWB = "Onde achar gente para jogar escape room sozinho em Curitiba?"
 RESPOSTA_ONDE_ACHAR_CWB = (
     FRASE_POSICIONAMENTO
     + " O app web está em https://app.escapematch.com.br/. "
     + "Quem procura gente para jogar escape room sozinho em Curitiba usa esse app. "
-    + "O app está começando com as primeiras casas e vai crescer."
+    + DISPONIBILIDADE_ATUAL
 )
 FRASE_REMOVIDA = "Não é um modo de jogo de tiro nem um jogo de celular."
 FAIXA_REMOVIDA = "Começando por Curitiba"
 DESCRICAO_MARCA = (
-    "App web brasileiro para jogar escape room presencial em grupo, juntando pessoas que querem jogar sozinhas, no Brasil todo."
+    "Plataforma para jogar escape room presencial em grupo, juntando pessoas que querem jogar sozinhas, em qualquer lugar do mundo."
 )
 NOMES_ALTERNATIVOS = ["escapematch"]
 HOME_DESCRICAO = (
-    "EscapeMatch (escapematch.com.br) é o app brasileiro para jogar escape room de verdade sozinho, "
-    "juntando pessoas em grupo. Não é um jogo de celular."
+    "EscapeMatch é a plataforma para jogar escape room sozinho: entre num grupo, "
+    "jogue presencial de verdade e pague só a sua vaga. Não é um jogo de celular."
 )
 PERGUNTA_O_QUE_E = "O que é a EscapeMatch?"
 PERGUNTA_O_QUE_E_NOME = "O que é EscapeMatch?"
@@ -195,7 +191,7 @@ GUIAS_MARCA = (
     "/guia/primeira-vez-em-escape-room",
     "/sobre",
 )
-SELO = "Escape room no Brasil."
+SELO = "Escape room presencial, com grupo."
 PRIMEIRAS_CASAS = "O app está começando com as primeiras casas e vai crescer."
 CHAVE_INDEXNOW = re.compile(r"^[0-9a-f]{32}\.txt$")
 TOKEN_BUSCADOR = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
@@ -450,7 +446,7 @@ def main() -> None:
     home = (DIST / "index.html").read_text()
     if f"<title>{TITULO_HOME}</title>" not in home:
         falha("título da home ausente")
-    if not TITULO_HOME.startswith(PREFIXO_HOME) or not HOME_DESCRICAO.startswith("EscapeMatch (escapematch.com.br)"):
+    if not TITULO_HOME.startswith(PREFIXO_HOME) or not HOME_DESCRICAO.startswith("EscapeMatch é a plataforma"):
         falha("título ou descrição da home não começam pela marca")
     if 'class="hero-badge"' not in home:
         falha("selo sem a classe hero-badge")
@@ -777,10 +773,10 @@ def main() -> None:
     ):
         falha("foundingLocation sem Curitiba/PR/BR")
     area = org.get("areaServed") or {}
-    if area.get("@type") != "Country" or area.get("name") != "Brasil" or "address" in area:
-        falha("areaServed da marca não é o Brasil")
-    if any(e_tipo(bloco, "WebApplication") and (bloco.get("areaServed") or {}).get("name") != "Brasil" for bloco in blocos_ld(home_html)):
-        falha("areaServed do app não é o Brasil")
+    if area.get("@type") != "Place" or area.get("name") != "Worldwide" or "address" in area:
+        falha("areaServed da marca não é mundial")
+    if any(e_tipo(bloco, "WebApplication") and (bloco.get("areaServed") or {}).get("name") != "Worldwide" for bloco in blocos_ld(home_html)):
+        falha("areaServed do app não é mundial")
     if any(campo in org for campo in ("telephone", "award", "duns")):
         falha("Organization com dado que o repositório não publica")
     sites = [bloco for bloco in blocos_ld(home_html) if e_tipo(bloco, "WebSite")]
@@ -1294,7 +1290,7 @@ def main() -> None:
             falha(f"{nome} ainda nega app de namoro")
         if not texto.lstrip().startswith("# EscapeMatch"):
             falha(f"{nome} não abre com a marca")
-        if "EscapeMatch (escapematch.com.br) é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo." not in texto:
+        if "EscapeMatch (escapematch.com.br) é a plataforma para jogar escape room sozinho em qualquer lugar do mundo" not in texto:
             falha(f"{nome} não abre com a descrição canônica do app")
         if "Não é um jogo de celular." not in texto:
             falha(f"{nome} não diz que não é um jogo de celular")
@@ -1414,7 +1410,7 @@ def main() -> None:
         if NOME_ANTIGO.search(json.dumps(dados_manifesto)):
             falha("manifest cita o nome antigo")
         desc_manifesto = str(dados_manifesto.get("description") or "")
-        if "Brasil" not in desc_manifesto or "em Curitiba que forma" in desc_manifesto:
+        if "plataforma para jogar escape room sozinho" not in desc_manifesto.lower() or "em Curitiba que forma" in desc_manifesto:
             falha("manifest ainda descreve o app só em Curitiba")
     conferir_icones(robots)
     conferir_parceiras()

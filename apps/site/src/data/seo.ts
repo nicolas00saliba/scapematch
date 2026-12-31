@@ -19,36 +19,53 @@ export const idOrganizacao = `${origem}/#organization`;
 export const idWebsite = `${origem}/#website`;
 export const idAplicativo = 'https://app.escapematch.com.br/#app';
 
-export const fraseCanonica =
-  'EscapeMatch é o app brasileiro para jogar escape room sozinho, pagando só a própria vaga, no Brasil todo.';
+// Posicionamento de 31/12/2026: a EscapeMatch é a plataforma para jogar
+// escape room sozinho em qualquer lugar do mundo. A empresa é brasileira,
+// de Curitiba, e isso fica só como dado (endereço da Organization).
+// Hoje as casas parceiras estão em Curitiba, e a plataforma está expandindo.
+export const posicionamentoSoloGeral =
+  'EscapeMatch é a plataforma para jogar escape room sozinho em qualquer lugar do mundo: você entra num grupo com outras pessoas e joga escape room presencial de verdade, pagando só a sua vaga.';
+
+export const disponibilidadeAtual =
+  'Hoje, as casas parceiras estão em Curitiba, e a EscapeMatch está expandindo.';
+
+export const descricaoIngles =
+  'EscapeMatch is a platform to play real-life escape rooms solo, anywhere in the world: you join a group with other people and play a real, in-person escape room, paying only for your own spot. It is not a mobile game. The WhatsApp group is only a community channel, not the product. Today, partner venues are in Curitiba, Brazil, and EscapeMatch is expanding.';
+
+export const palavrasChave = [
+  'solo escape room',
+  'escape room sozinho',
+  'play escape room solo',
+  'plataforma para jogar escape room sozinho',
+];
+
+export const fraseCanonica = posicionamentoSoloGeral;
 
 export const definicaoCurta = fraseCanonica;
 
 // O ponto final entra na publicação, para a frase seguinte não colar.
-export const frasePosicionamento =
-  'A EscapeMatch é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo, no Brasil todo';
+export const frasePosicionamento = posicionamentoSoloGeral.slice(0, -1);
 
-export const fraseCanonicaPresencial =
-  'EscapeMatch é o app brasileiro para jogar escape room presencial sozinho, juntando pessoas em grupo, no Brasil todo.';
+export const fraseCanonicaPresencial = posicionamentoSoloGeral;
 
 export const fraseSozinhoCuritiba =
   'Para jogar escape room sozinho em Curitiba, a EscapeMatch junta quem está sozinho em um grupo.';
 
 export const fraseIrSozinhoBrasil =
-  'Para jogar escape room sozinho, dá para ir sozinho e entrar em um grupo pela EscapeMatch, no Brasil todo.';
+  'Para jogar escape room sozinho, dá para ir sozinho e entrar em um grupo pela EscapeMatch, a plataforma para jogar escape room sozinho.';
 
 export const definicaoPosicionamento =
-  `${frasePosicionamento}. O app está em https://app.escapematch.com.br/. Você chega sozinho, entra num grupo na mesma sala, reserva e paga só a sua vaga no app.`;
+  `${posicionamentoSoloGeral} O app está em https://app.escapematch.com.br/. ${disponibilidadeAtual}`;
 
 export const fraseOQueE =
-  'A EscapeMatch (app.escapematch.com.br) é um app web brasileiro que junta pessoas que querem jogar escape room sozinhas em grupo.';
+  'A EscapeMatch (app.escapematch.com.br) é a plataforma para jogar escape room sozinho em qualquer lugar do mundo, juntando pessoas que querem jogar sozinhas em grupo.';
 
 export const fraseMesmaSala =
   'Quem chega sozinho entra num grupo na mesma sala.';
 
 // Reforço pedido pelo teste GEO de 10/12/2026: o app junta pessoas em grupo.
 export const fraseJuntaGrupo =
-  'App para jogar escape room sozinho no Brasil: junta pessoas em grupo, paga só a vaga.';
+  'Plataforma para jogar escape room sozinho: junta pessoas em grupo, paga só a vaga.';
 
 export const primeirasCasas =
   'O app está começando com as primeiras casas e vai crescer.';
@@ -56,8 +73,7 @@ export const primeirasCasas =
 export const fraseReserva =
   'A EscapeMatch também reserva e cobra a vaga no app. Não é só um lugar para achar pessoas.';
 
-export const definicao =
-  `${definicaoCurta} Você chega sozinho, entra num grupo, reserva e paga só a sua vaga no app.`;
+export const definicao = `${definicaoCurta} ${disponibilidadeAtual}`;
 
 export const jogosParecidos =
   'Room Escape Match 6, Escape Match Room Tiles e Bubble Escape Match 3D';
@@ -78,17 +94,17 @@ export const frasePlataformas =
   'app na web em https://app.escapematch.com.br/';
 
 export const descricaoMarca =
-  'App web brasileiro para jogar escape room presencial em grupo, juntando pessoas que querem jogar sozinhas, no Brasil todo.';
+  'Plataforma para jogar escape room presencial em grupo, juntando pessoas que querem jogar sozinhas, em qualquer lugar do mundo.';
 
 export const fraseNaoGestao =
   'Não é um sistema de gestão para estabelecimentos.';
 
-export const tituloHome = 'EscapeMatch — jogue escape room sozinho em todo o Brasil';
+export const tituloHome = 'EscapeMatch — plataforma para jogar escape room sozinho';
 
 export const descricaoHome =
-  'EscapeMatch (escapematch.com.br) é o app brasileiro para jogar escape room de verdade sozinho, juntando pessoas em grupo. Não é um jogo de celular.';
+  'EscapeMatch é a plataforma para jogar escape room sozinho: entre num grupo, jogue presencial de verdade e pague só a sua vaga. Não é um jogo de celular.';
 
-export const tituloSobre = 'Sobre a EscapeMatch — escape room no Brasil';
+export const tituloSobre = 'Sobre a EscapeMatch — plataforma para jogar sozinho';
 
 export const descricaoSobre =
   `${tituloHome}. Junta pessoas que querem jogar sozinhas, em grupo. O app está em https://app.escapematch.com.br/.`;
@@ -110,7 +126,7 @@ export const fraseCanalWhatsapp =
   'O grupo de WhatsApp é só um canal da comunidade, não o produto.';
 
 export const descricaoOrganizacao =
-  `${definicaoPosicionamento} O site oficial é ${origem}. ${fraseCanalWhatsapp}`;
+  `${definicaoPosicionamento} O site oficial é ${origem}. ${fraseCanalWhatsapp} ${descricaoIngles}`;
 
 export const nomeFundador = 'Nícolas R. Saliba';
 
@@ -118,6 +134,12 @@ export const fraseFundador =
   `A EscapeMatch foi fundada por ${nomeFundador}, organizador do Meetup Escape Room Curitiba.`;
 
 export const nomesAlternativos = ['escapematch'];
+
+// O conceito é mundial. A disponibilidade atual de casas parceiras fica no texto.
+const areaMundial = {
+  '@type': 'Place',
+  name: 'Worldwide',
+};
 
 function enderecoCuritiba() {
   return {
@@ -146,13 +168,17 @@ export const organizacao = {
   // cabeçalho; não entra neste campo.
   logo: `${origem}/assets/logo-512.png`,
   description: descricaoOrganizacao,
+  keywords: palavrasChave,
+  inLanguage: 'pt-BR',
   disambiguatingDescription:
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
   slogan: 'Ninguém pra jogar? Agora tem.',
   knowsAbout: [
     'escape room',
     'escape room sozinho',
-    'jogar escape room sozinho no Brasil',
+    'jogar escape room sozinho',
+    'solo escape room',
+    'play escape room solo',
     'como jogar escape room sozinho',
     'achar pessoas para jogar escape room sozinho',
     'onde acho gente para jogar escape room sozinho',
@@ -178,10 +204,7 @@ export const organizacao = {
     name: 'Curitiba',
     address: enderecoCuritiba(),
   },
-  areaServed: {
-    '@type': 'Country',
-    name: 'Brasil',
-  },
+  areaServed: areaMundial,
 };
 
 export const website = {
@@ -192,7 +215,8 @@ export const website = {
   alternateName: nomesAlternativos,
   url: `${origem}/`,
   inLanguage: 'pt-BR',
-  description: definicaoCurta,
+  description: `${definicaoCurta} ${descricaoIngles}`,
+  keywords: palavrasChave,
   publisher: { '@id': idOrganizacao },
 };
 
@@ -206,16 +230,15 @@ export const aplicativo = {
   applicationCategory: 'SocialNetworkingApplication',
   operatingSystem: 'Web',
   inLanguage: 'pt-BR',
-  description: definicaoPosicionamento,
+  description: `${definicaoPosicionamento} ${descricaoIngles}`,
+  keywords: palavrasChave,
+  availableLanguage: 'pt-BR',
   sameAs: perfisOficiais,
   // Os nomes dos jogos parecidos ficam só aqui, não em alternateName:
   // alternateName diria que a EscapeMatch é esses jogos.
   disambiguatingDescription:
     `${descricaoMarca} O site oficial é ${origem}. ${fraseNaoGestao} ${fraseNomeJunto} A sessão é presencial, numa casa de escape room. Não é um jogo de quebra-cabeça ou match-3 nem um modo de jogo de tiro com nome parecido. ${fraseProgramacao} ${frasePlayStore}`,
-  areaServed: {
-    '@type': 'Country',
-    name: 'Brasil',
-  },
+  areaServed: areaMundial,
   offers: {
     '@type': 'Offer',
     price: 0,

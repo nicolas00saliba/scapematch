@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
-import { faqPage, fraseSozinhoCuritiba, idOrganizacao } from '../data/seo';
+import { disponibilidadeAtual, faqPage, fraseSozinhoCuritiba, idOrganizacao, posicionamentoSoloGeral } from '../data/seo';
 import { appAcharGrupoCuritiba, jogarSozinhoCuritiba, ondeAchoGenteCuritiba, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../data/perguntas-marca';
 
 const descricao =
@@ -72,7 +72,7 @@ const servico = {
 >
   <PageTop
     titulo="Escape room em Curitiba"
-    frase={fraseSozinhoCuritiba}
+    frase={`${posicionamentoSoloGeral} ${fraseSozinhoCuritiba}`}
   />
   <article class="miolo pagina leitura">
     <div class="foto-com-texto">
@@ -86,7 +86,7 @@ const servico = {
       />
       <h2>Achar um grupo</h2>
       <p>
-        Esta página é de Curitiba. Você chega sozinho. O app junta o grupo. A vaga é sua. O app está começando com as primeiras casas e vai crescer.
+        Esta página é de Curitiba, onde já há casas parceiras. {disponibilidadeAtual} Você chega sozinho. O app junta o grupo. A vaga é sua.
         Você escolhe a sala e o horário no app. O EscapeMatch te coloca num grupo com outras pessoas. A reserva da vaga também é feita no app; não é só achar gente.
         O jogo confirma quando o grupo bate o mínimo. Quem chega depois paga a própria vaga, até lotar.
       </p>
