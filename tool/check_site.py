@@ -822,6 +822,13 @@ def main() -> None:
         falha("/app sem o alt do selo da App Store")
     if 'href="https://app.escapematch.com.br/"' not in app_html:
         falha("/app sem o acesso pela web")
+    css_global = (ROOT / "apps/site/src/styles/global.css").read_text(encoding="utf-8")
+    bloco_menu = re.search(r"\.menu-selos \.selos-lojas-compacto\s*\{([^}]*)\}", css_global)
+    gap_menu = re.search(r"gap:\s*([0-9.]+)rem", bloco_menu.group(1)) if bloco_menu else None
+    if not gap_menu or float(gap_menu.group(1)) < 0.75:
+        falha("menu do celular sem a área livre mínima do selo da App Store (gap >= 0.75rem)")
+    if (ROOT / "apps/site/public/assets/lojas/disponivel-no-google-play-pt-br.png").exists():
+        falha("selo do Google Play publicado antes da aprovação")
     if "disponivel-no-google-play" in app_html:
         falha("/app mostra o Google Play, que segue em análise")
     if "Baixe na App Store ou abra na web.</p>" not in app_html:
