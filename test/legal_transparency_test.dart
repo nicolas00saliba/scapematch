@@ -21,6 +21,7 @@ void main() {
     expect(privacy, contains('mostra menos de 13 anos'));
     expect(privacy, contains('responsável legal'));
     expect(privacy, contains('não conferimos documento'));
+    expect(privacy, contains('só o primeiro nome e a inicial do sobrenome, sem foto'));
     expect(privacy, isNot(contains('nem dados de cartão')));
   });
 

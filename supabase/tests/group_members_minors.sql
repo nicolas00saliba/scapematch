@@ -1,0 +1,386 @@
+-- Menores em group_members_public, list_my_friends e list_my_crews.
+-- supabase/migrations/20270101133000_mask_minor_members.sql
+-- Adulto, menor (16 anos, com responsável) e birth_date nula no mesmo grupo.
+-- Chama como anon, estranho logado, membro, menor (o próprio), criador,
+-- dono da casa, admin em aal1 e admin em aal2. Desfaz tudo no fim.
+
+\set ON_ERROR_STOP on
+
+begin;
+
+do $$
+declare
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+  insert into auth.users (id, email, raw_user_meta_data) values
+    ('9e111111-1111-4111-8111-111111111111', 'dono-menor@example.com',
+      jsonb_build_object('display_name', 'Dono Casa',
+        'birth_date', (v_today - interval '40 years')::date::text)),
+    ('9e222222-2222-4222-8222-222222222222', 'criador-menor@example.com',
+      jsonb_build_object('display_name', 'Carla Souza',
+        'birth_date', (v_today - interval '30 years')::date::text)),
+    ('9e333333-3333-4333-8333-333333333333', 'adulto-menor@example.com',
+      jsonb_build_object('display_name', 'Artur Pereira Lima',
+        'birth_date', (v_today - interval '18 years')::date::text)),
+    ('9e444444-4444-4444-8444-444444444444', 'menor-menor@example.com',
+      jsonb_build_object('display_name', 'Bia Santos Rocha',
+        'birth_date', (v_today - interval '16 years')::date::text,
+        'guardian_name', 'Helena',
+        'guardian_contact', '41999990000',
+        'guardian_consent', true)),
+    ('9e555555-5555-4555-8555-555555555555', 'nulo-menor@example.com',
+      jsonb_build_object('display_name', 'Nina Costa',
+        'birth_date', (v_today - interval '25 years')::date::text)),
+    ('9e666666-6666-4666-8666-666666666666', 'estranho-menor@example.com',
+      jsonb_build_object('display_name', 'Estranho Silva',
+        'birth_date', (v_today - interval '35 years')::date::text)),
+    ('9e777777-7777-4777-8777-777777777777', 'admin-menor@example.com',
+      jsonb_build_object('display_name', 'Admin',
+        'birth_date', (v_today - interval '45 years')::date::text));
+end $$;
+
+insert into public.admins (user_id)
+values ('9e777777-7777-4777-8777-777777777777');
+
+-- O guard só deixa o próprio dono trocar a foto; a fixture grava direto.
+alter table public.profiles disable trigger user;
+update public.profiles
+set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/' || id::text || '/avatar.jpg'
+where id::text like '9e%';
+alter table public.profiles enable trigger user;
+
+insert into public.venues (
+  id, owner_id, city_id, name, neighborhood, street_address, address_number,
+  postal_code, latitude, longitude, income_value, document_kind,
+  document_number, phone, status
+) values (
+  '9ea11111-1111-4111-8111-111111111111',
+  '9e111111-1111-4111-8111-111111111111',
+  'curitiba', 'Casa Menores', 'Centro', 'Rua das Flores', '31',
+  '80010000', -25.43, -49.27, 5000, 'cnpj', '91827364000103',
+  '41988887402', 'approved'
+);
+
+insert into public.rooms (
+  id, venue_id, name, theme, capacity, minimum_players, duration_minutes,
+  difficulty, price_cents
+) values (
+  '9eb11111-1111-4111-8111-111111111111',
+  '9ea11111-1111-4111-8111-111111111111',
+  'Sala Menores', '', 6, 2, 60, 'medium', 8000
+);
+
+insert into public.groups (
+  id, city_id, venue_id, room_id, starts_at, total_spots, minimum_spots,
+  price_cents, created_by
+) values (
+  '9ec11111-1111-4111-8111-111111111111',
+  'curitiba',
+  '9ea11111-1111-4111-8111-111111111111',
+  '9eb11111-1111-4111-8111-111111111111',
+  '2026-12-01 18:00:00+00', 6, 2, 8000,
+  '9e222222-2222-4222-8222-222222222222'
+);
+
+insert into public.group_members (
+  group_id, user_id, display_name, is_creator, attendance, payment_status,
+  refund_status, refund_reason, profile_avatar_url, joined_at
+) values
+  ('9ec11111-1111-4111-8111-111111111111', '9e222222-2222-4222-8222-222222222222',
+    'Carla Souza', true, 'joined', 'paid', 'none', 'none',
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg', '2026-11-01 12:00:00+00'),
+  ('9ec11111-1111-4111-8111-111111111111', '9e333333-3333-4333-8333-333333333333',
+    'Artur Pereira Lima', false, 'joined', 'paid', 'none', 'none',
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg', '2026-11-01 12:01:00+00'),
+  ('9ec11111-1111-4111-8111-111111111111', '9e444444-4444-4444-8444-444444444444',
+    'Bia Santos Rocha', false, 'confirmed', 'paid', 'none', 'none',
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg', '2026-11-01 12:02:00+00'),
+  ('9ec11111-1111-4111-8111-111111111111', '9e555555-5555-4555-8555-555555555555',
+    'Nina Costa', false, 'joined', 'paid', 'none', 'none',
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e555555-5555-4555-8555-555555555555/avatar.jpg', '2026-11-01 12:03:00+00');
+
+-- birth_date nula depois do cadastro (conta antiga, sem a data).
+alter table public.profiles disable trigger user;
+update public.profiles
+set birth_date = null
+where id = '9e555555-5555-4555-8555-555555555555';
+alter table public.profiles enable trigger user;
+
+do $$
+begin
+  if (select birth_date from public.profiles
+      where id = '9e555555-5555-4555-8555-555555555555') is not null then
+    raise exception 'fixture: birth_date do membro nulo não ficou nula';
+  end if;
+  if private.is_adult((select birth_date from public.profiles
+      where id = '9e444444-4444-4444-8444-444444444444')) then
+    raise exception 'fixture: menor saiu adulto';
+  end if;
+  if not private.is_adult((select birth_date from public.profiles
+      where id = '9e333333-3333-4333-8333-333333333333')) then
+    raise exception 'fixture: adulto de 18 anos saiu menor';
+  end if;
+
+  if private.masked_player_name('  Ana   maria  silva ') <> 'Ana S.'
+    or private.masked_player_name('Ana') <> 'Ana'
+    or private.masked_player_name('') <> 'Jogador'
+    or private.masked_player_name(null) <> 'Jogador'
+    or private.masked_player_name('ana@example.com') <> 'Jogador'
+    or private.masked_player_name('Bia santos rocha') <> 'Bia R.'
+  then
+    raise exception 'masked_player_name fora do formato';
+  end if;
+
+  if has_function_privilege('anon', 'private.masked_player_name(text)', 'execute')
+    or has_function_privilege('authenticated', 'private.masked_player_name(text)', 'execute')
+  then
+    raise exception 'masked_player_name exposta';
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'bot_readonly')
+    and (
+      has_function_privilege('bot_readonly', 'public.group_members_public(uuid[])', 'execute')
+      or has_function_privilege('bot_readonly', 'public.list_my_friends()', 'execute')
+      or has_function_privilege('bot_readonly', 'public.list_my_crews()', 'execute')
+    )
+  then
+    raise exception 'bot_readonly executa função de perfil';
+  end if;
+  if not has_function_privilege('anon', 'public.group_members_public(uuid[])', 'execute') then
+    raise exception 'anon perdeu group_members_public';
+  end if;
+  if has_function_privilege('anon', 'public.list_my_friends()', 'execute')
+    or has_function_privilege('anon', 'public.list_my_crews()', 'execute')
+  then
+    raise exception 'anon executa lista de amigos ou turmas';
+  end if;
+end $$;
+
+create function pg_temp.roster()
+returns text
+language sql
+as $$
+  select string_agg(display_name || '|' || coalesce(avatar, '-'), ',')
+  from public.group_members_public(
+    array['9ec11111-1111-4111-8111-111111111111']::uuid[]
+  );
+$$;
+
+create function pg_temp.expect_roster(p_who text, p_expected text)
+returns void
+language plpgsql
+as $$
+declare
+  v_got text := pg_temp.roster();
+begin
+  if v_got is distinct from p_expected then
+    raise exception '%: roster %, esperado %', p_who, v_got, p_expected;
+  end if;
+end;
+$$;
+
+-- Quem não tem vínculo: adulto inteiro, menor e nulo mascarados sem foto.
+create function pg_temp.masked() returns text language sql as $$
+  select 'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
+    || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+    || 'Bia R.|-,'
+    || 'Nina C.|-';
+$$;
+create function pg_temp.full_roster() returns text language sql as $$
+  select 'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
+    || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg,'
+    || 'Nina Costa|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e555555-5555-4555-8555-555555555555/avatar.jpg';
+$$;
+
+-- anon
+set local role anon;
+select pg_temp.expect_roster('anon', pg_temp.masked());
+reset role;
+
+-- estranho logado
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+select set_config('request.jwt.claim.aal', 'aal1', true);
+set local role authenticated;
+select pg_temp.expect_roster('estranho', pg_temp.masked());
+reset role;
+
+-- membro adulto do mesmo grupo
+select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+select pg_temp.expect_roster('membro', pg_temp.full_roster());
+reset role;
+
+-- o próprio menor (também é membro)
+select set_config('request.jwt.claim.sub', '9e444444-4444-4444-8444-444444444444', true);
+set local role authenticated;
+select pg_temp.expect_roster('próprio menor', pg_temp.full_roster());
+reset role;
+
+-- membro com birth_date nula vê o grupo inteiro
+select set_config('request.jwt.claim.sub', '9e555555-5555-4555-8555-555555555555', true);
+set local role authenticated;
+select pg_temp.expect_roster('membro nulo', pg_temp.full_roster());
+reset role;
+
+-- criador do grupo
+select set_config('request.jwt.claim.sub', '9e222222-2222-4222-8222-222222222222', true);
+set local role authenticated;
+select pg_temp.expect_roster('criador', pg_temp.full_roster());
+reset role;
+
+-- dono da casa (não é membro)
+select set_config('request.jwt.claim.sub', '9e111111-1111-4111-8111-111111111111', true);
+set local role authenticated;
+select pg_temp.expect_roster('dono da casa', pg_temp.full_roster());
+reset role;
+
+-- admin em aal1 ainda não vê o menor
+select set_config('request.jwt.claim.sub', '9e777777-7777-4777-8777-777777777777', true);
+select set_config('request.jwt.claim.aal', 'aal1', true);
+set local role authenticated;
+select pg_temp.expect_roster('admin aal1', pg_temp.masked());
+reset role;
+
+-- admin em aal2
+select set_config('request.jwt.claim.aal', 'aal2', true);
+set local role authenticated;
+select pg_temp.expect_roster('admin aal2', pg_temp.full_roster());
+reset role;
+select set_config('request.jwt.claim.aal', 'aal1', true);
+
+-- Cancelado continua fora do roster.
+update public.group_members
+set attendance = 'cancelled'
+where group_id = '9ec11111-1111-4111-8111-111111111111'
+  and user_id = '9e555555-5555-4555-8555-555555555555';
+set local role anon;
+select pg_temp.expect_roster('anon sem cancelado',
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
+  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+  || 'Bia R.|-');
+reset role;
+
+-- list_my_friends: pedido pendente a um menor não mostra o menor inteiro.
+insert into public.friendships (requester_id, addressee_id, status) values
+  ('9e666666-6666-4666-8666-666666666666', '9e444444-4444-4444-8444-444444444444', 'pending'),
+  ('9e666666-6666-4666-8666-666666666666', '9e555555-5555-4555-8555-555555555555', 'pending'),
+  ('9e666666-6666-4666-8666-666666666666', '9e333333-3333-4333-8333-333333333333', 'pending');
+
+create function pg_temp.friends() returns text language sql as $$
+  select string_agg(display_name || '|' || coalesce(avatar_url, '-'), ',' order by display_name)
+  from public.list_my_friends();
+$$;
+
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.friends() is distinct from
+    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+    || 'Bia R.|-,Nina C.|-'
+  then
+    raise exception 'amigos pendentes: %', pg_temp.friends();
+  end if;
+end $$;
+reset role;
+
+-- o menor vê o adulto que pediu
+select set_config('request.jwt.claim.sub', '9e444444-4444-4444-8444-444444444444', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.friends() is distinct from
+    'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/avatar.jpg'
+  then
+    raise exception 'menor vendo pedido: %', pg_temp.friends();
+  end if;
+end $$;
+reset role;
+
+-- amizade aceita é vínculo
+update public.friendships
+set status = 'accepted'
+where requester_id = '9e666666-6666-4666-8666-666666666666'
+  and addressee_id = '9e444444-4444-4444-8444-444444444444';
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.friends() is distinct from
+    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg,'
+    || 'Nina C.|-'
+  then
+    raise exception 'amigos depois de aceitar: %', pg_temp.friends();
+  end if;
+end $$;
+reset role;
+
+-- list_my_crews: convite pendente vê o menor mascarado.
+update public.friendships
+set status = 'pending'
+where requester_id = '9e666666-6666-4666-8666-666666666666'
+  and addressee_id = '9e444444-4444-4444-8444-444444444444';
+
+insert into public.crews (id, name, created_by)
+values ('9ed11111-1111-4111-8111-111111111111', 'Turma Menores',
+  '9e333333-3333-4333-8333-333333333333');
+insert into public.crew_members (crew_id, user_id, status) values
+  ('9ed11111-1111-4111-8111-111111111111', '9e333333-3333-4333-8333-333333333333', 'accepted'),
+  ('9ed11111-1111-4111-8111-111111111111', '9e444444-4444-4444-8444-444444444444', 'accepted'),
+  ('9ed11111-1111-4111-8111-111111111111', '9e555555-5555-4555-8555-555555555555', 'invited'),
+  ('9ed11111-1111-4111-8111-111111111111', '9e666666-6666-4666-8666-666666666666', 'invited');
+
+create function pg_temp.crew() returns text language sql as $$
+  select string_agg(member_name || '|' || coalesce(member_avatar_url, '-'), ',' order by member_name)
+  from public.list_my_crews();
+$$;
+
+-- convidado sem vínculo
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.crew() is distinct from
+    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+    || 'Bia R.|-,'
+    || 'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/avatar.jpg,'
+    || 'Nina C.|-'
+  then
+    raise exception 'turma como convidado: %', pg_temp.crew();
+  end if;
+end $$;
+reset role;
+
+-- membro aceito vê o menor aceito; o nulo ainda só convidado fica mascarado
+select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.crew() is distinct from
+    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg,'
+    || 'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/avatar.jpg,'
+    || 'Nina C.|-'
+  then
+    raise exception 'turma como membro: %', pg_temp.crew();
+  end if;
+end $$;
+reset role;
+
+-- convidado que já é amigo aceito do menor vê o menor inteiro
+update public.friendships
+set status = 'accepted'
+where requester_id = '9e666666-6666-4666-8666-666666666666'
+  and addressee_id = '9e444444-4444-4444-8444-444444444444';
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.crew() not like '%Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg%' then
+    raise exception 'turma como amigo do menor: %', pg_temp.crew();
+  end if;
+end $$;
+reset role;
+
+rollback;
