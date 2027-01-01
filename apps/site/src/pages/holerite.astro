@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../components/TextoApp.astro';
 import Base from '../layouts/Base.astro';
 import { textosPecas } from '../data/pecas';
 ---
@@ -43,7 +44,7 @@ import { textosPecas } from '../data/pecas';
   <aside class="cta">
     <div class="miolo cta-miolo">
       <h2>Crie a conta</h2>
-      <p class="cta-apoio">O app está na web, em https://app.escapematch.com.br/.</p>
+      <p class="cta-apoio"><TextoApp texto="O app está na web, em https://app.escapematch.com.br/." /></p>
       <a class="btn btn-noite" href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Criar conta</a>
     </div>
   </aside>

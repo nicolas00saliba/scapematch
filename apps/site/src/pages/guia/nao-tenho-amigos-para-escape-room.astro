@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../../components/TextoApp.astro';
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
@@ -90,18 +91,18 @@ const artigo = {
 >
   <header class="miolo pagina-topo">
     <h1>{direta.pergunta}</h1>
-    <p class="resposta-direta">{direta.resposta}</p>
+    <p class="resposta-direta"><TextoApp texto={direta.resposta} /></p>
     <p class="definicao-marca">{definicao}</p>
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
   <article class="miolo pagina leitura">
     <section>
       <h2>{respostas[2].pergunta}</h2>
-      <p>{respostas[2].resposta}</p>
+      <p><TextoApp texto={respostas[2].resposta} /></p>
     </section>
     <section>
       <h2>{respostas[1].pergunta}</h2>
-      <p>{respostas[1].resposta}</p>
+      <p><TextoApp texto={respostas[1].resposta} /></p>
       <p>
         O passo a passo de chegar sem grupo está em <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
         A comparação entre amigos, comunidades e a casa está em <a href="/guia/como-achar-grupo-escape-room">onde achar grupo</a>.
@@ -116,11 +117,11 @@ const artigo = {
     </section>
     <section>
       <h2>{respostas[4].pergunta}</h2>
-      <p>{respostas[4].resposta}</p>
+      <p><TextoApp texto={respostas[4].resposta} /></p>
     </section>
     <section>
       <h2>{respostas[5].pergunta}</h2>
-      <p>{respostas[5].resposta}</p>
+      <p><TextoApp texto={respostas[5].resposta} /></p>
       <p>
         O passo a passo está em <a href="/como-funciona">Como funciona</a>.
         Em Curitiba, o recorte está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
@@ -128,21 +129,21 @@ const artigo = {
     </section>
     <section>
       <h2>{respostas[6].pergunta}</h2>
-      <p>{respostas[6].resposta}</p>
+      <p><TextoApp texto={respostas[6].resposta} /></p>
       <p>
         A página de Curitiba está em <a href="/escape-room-curitiba">Escape room em Curitiba</a>.
       </p>
     </section>
     <section>
       <h2>{respostas[7].pergunta}</h2>
-      <p>{respostas[7].resposta}</p>
+      <p><TextoApp texto={respostas[7].resposta} /></p>
       <p>
         A modalidade está em <a href="/experiencias/escape-room">Escape room</a>.
       </p>
     </section>
     <section>
       <h2>{respostas[8].pergunta}</h2>
-      <p>{respostas[8].resposta}</p>
+      <p><TextoApp texto={respostas[8].resposta} /></p>
       <p>
         O combinado está em <a href="/seguranca">Segurança</a>.
         A sessão com quem você não conhece está em <a href="/guia/escape-room-com-desconhecidos">escape room com desconhecidos</a>.
@@ -150,14 +151,14 @@ const artigo = {
     </section>
     <section>
       <h2>{respostas[9].pergunta}</h2>
-      <p>{respostas[9].resposta}</p>
+      <p><TextoApp texto={respostas[9].resposta} /></p>
       <p>
         O detalhe está em <a href="/como-funciona/pagamento">Pagamento e regras</a> e em <a href="/cancelamento">Regras de cancelamento</a>.
       </p>
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
+      <p><TextoApp texto={oQueE.resposta} /></p>
       <p>
         A lista dos guias está em <a href="/guia">guias</a>.
         Para abrir o app, a página é <a href="/app">O app</a>.

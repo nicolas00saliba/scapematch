@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../components/TextoApp.astro';
 import Base from '../layouts/Base.astro';
 import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
@@ -92,9 +93,9 @@ const como = {
     <p>Se o mínimo não bater, o jogo não confirma. O Pix é estornado e o cartão não é capturado. O horário volta a ficar livre.</p>
 
     <h2>{completarGrupo.pergunta}</h2>
-    <p>{completarGrupo.resposta}</p>
+    <p><TextoApp texto={completarGrupo.resposta} /></p>
     <h2>{tambemReserva.pergunta}</h2>
-    <p>{tambemReserva.resposta}</p>
+    <p><TextoApp texto={tambemReserva.resposta} /></p>
   </article>
   <CtaBlock titulo="Entrar num time" acoes={[{ rotulo: 'Entrar num time', href: '/app' }]} />
 </Base>

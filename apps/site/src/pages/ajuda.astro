@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../components/TextoApp.astro';
 import Base from '../layouts/Base.astro';
 import PageTop from '../components/PageTop.astro';
 import DescontoPontos from '../components/DescontoPontos.astro';
@@ -18,7 +19,7 @@ const faq = faqPage(perguntasVistas.map(({ pergunta }) => pergunta));
   <div class="miolo pagina">
     <section>
       <h2>Para jogar escape room sozinho</h2>
-      <p>{definicaoPosicionamento}</p>
+      <p><TextoApp texto={definicaoPosicionamento} /></p>
     </section>
     <p>Está sozinho e quer jogar escape room? O <a href="/guia/como-jogar-escape-room-sozinho">guia de como jogar escape room sozinho</a> responde direto. O <a href="/guia/escape-room-sozinho">guia de escape room sozinho</a> compara os jeitos. Em Curitiba, veja <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>. Para comparar amigos, grupos e casas, veja <a href="/guia/como-achar-grupo-escape-room">onde achar grupo</a>. Se não tem com quem ir, veja <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a>. Os outros recortes estão nos <a href="/guia">guias</a>.</p>
     <DescontoPontos />
@@ -39,7 +40,7 @@ const faq = faqPage(perguntasVistas.map(({ pergunta }) => pergunta));
         {perguntasVistas.map(({ tema, pergunta }) => (
           <details>
             <summary>{pergunta.pergunta}</summary>
-            <p>{pergunta.resposta}</p>
+            <p><TextoApp texto={pergunta.resposta} /></p>
             <p><a href={`/ajuda/${tema}`}>Ver o tema</a></p>
           </details>
         ))}

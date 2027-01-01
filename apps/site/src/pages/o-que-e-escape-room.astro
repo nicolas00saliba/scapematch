@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../components/TextoApp.astro';
 import Base from '../layouts/Base.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import { definicao, faqPage, primeirasCasas, textoAtualizado } from '../data/seo';
@@ -63,7 +64,7 @@ const artigo = {
 >
   <header class="miolo pagina-topo">
     <h1>{direta.pergunta}</h1>
-    <p class="resposta-direta">{direta.resposta}</p>
+    <p class="resposta-direta"><TextoApp texto={direta.resposta} /></p>
     <p class="definicao-marca">{definicao}</p>
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
@@ -71,7 +72,7 @@ const artigo = {
     {respostas.slice(1).map((item) => (
       <section>
         <h2>{item.pergunta}</h2>
-        <p>{item.resposta}</p>
+        <p><TextoApp texto={item.resposta} /></p>
       </section>
     ))}
     <section>

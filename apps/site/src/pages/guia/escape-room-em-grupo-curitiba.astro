@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../../components/TextoApp.astro';
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
@@ -41,7 +42,7 @@ const respostas = [
   <header class="miolo pagina-topo">
     <h1>{respostas[0].pergunta}</h1>
     <p class="definicao-marca">{definicao}</p>
-    <p class="resposta-direta">{respostas[0].resposta}</p>
+    <p class="resposta-direta"><TextoApp texto={respostas[0].resposta} /></p>
   </header>
   <article class="miolo pagina leitura">
     <p>
@@ -50,7 +51,7 @@ const respostas = [
     </p>
     <section>
       <h2>{respostas[1].pergunta}</h2>
-      <p>{respostas[1].resposta}</p>
+      <p><TextoApp texto={respostas[1].resposta} /></p>
       <p>
         Quem chega sem grupo na cidade tem outro guia: <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
         O texto geral, sem cidade no título, está em <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
@@ -59,7 +60,7 @@ const respostas = [
     </section>
     <section>
       <h2>{respostas[2].pergunta}</h2>
-      <p>{respostas[2].resposta}</p>
+      <p><TextoApp texto={respostas[2].resposta} /></p>
       <p>
         A cobrança está em <a href="/como-funciona/pagamento">Pagamento e regras</a>.
         Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. A regra está em <a href="/cancelamento">Regras de cancelamento</a>.
@@ -67,7 +68,7 @@ const respostas = [
     </section>
     <section>
       <h2>{respostas[3].pergunta}</h2>
-      <p>{respostas[3].resposta}</p>
+      <p><TextoApp texto={respostas[3].resposta} /></p>
       <p>
         Avaliações e ranking de tempo também ficam no app. A página da cidade explica isso em <a href="/escape-room-curitiba">Escape room em Curitiba</a>.
         A modalidade está em <a href="/experiencias/escape-room">Escape room</a>.
@@ -86,7 +87,7 @@ const respostas = [
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
+      <p><TextoApp texto={oQueE.resposta} /></p>
       <p>
         A lista dos guias está em <a href="/guia">guias</a>.
         Para abrir o app, a página é <a href="/app">O app</a>.
