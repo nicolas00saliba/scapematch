@@ -28,6 +28,15 @@ on:
         type: string
         required: false
         default: ""
+      asc_acao:
+        description: "Só App Store Connect, sem gerar build: nenhuma (padrão), estado (somente leitura) ou submeter_101 (cria a 1.0.1, anexa o build 5 e envia à App Review)."
+        type: choice
+        required: false
+        default: nenhuma
+        options:
+          - nenhuma
+          - estado
+          - submeter_101
 
 permissions:
   contents: read
@@ -37,8 +46,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  asc:
+    name: App Store Connect
+    if: inputs.asc_acao == 'estado' || inputs.asc_acao == 'submeter_101'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write App Store Connect API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          KEY_PATH="${RUNNER_TEMP}/AuthKey_escapematch.p8"
+          bash tool/ios_write_asc_key.sh "${KEY_PATH}"
+          echo "ASC_KEY_PATH=${KEY_PATH}" >> "${GITHUB_ENV}"
+
+      - name: Read App Store Connect state
+        if: inputs.asc_acao == 'estado'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: python3 tool/ios_asc_review.py estado
+
+      - name: Submit 1.0.1 to App Review
+        if: inputs.asc_acao == 'submeter_101'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 tool/ios_asc_review.py submeter --versao 1.0.1 --base 1.0.0 --build 5 --novidades "Correção de um travamento ao carregar imagens e melhorias de estabilidade." --locale pt-BR
+
+      - name: Remove temporary key
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/AuthKey_escapematch.p8"
+
   ios:
     name: Build iOS
+    if: inputs.asc_acao != 'estado' && inputs.asc_acao != 'submeter_101'
     runs-on: macos-26
     timeout-minutes: 120
     permissions:
