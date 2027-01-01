@@ -2254,6 +2254,24 @@ main {
   font-weight: 600;
 }
 
+.pal-qr {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--mm));
+}
+
+.pal-qr img {
+  width: calc(26 * var(--mm));
+  height: calc(26 * var(--mm));
+  background: #fff;
+}
+
+.pal-qr .pal-site {
+  margin-top: 0;
+}
+
 .pal-site {
   margin-top: auto;
   font-size: calc(3.4 * var(--mm));

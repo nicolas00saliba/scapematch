@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../components/TextoApp.astro';
 import Base from '../layouts/Base.astro';
 import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
@@ -21,10 +22,10 @@ import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../d
   <article class="miolo pagina leitura">
     <section>
       <h2>Para jogar escape room sozinho</h2>
-      <p>{definicaoPosicionamento}</p>
+      <p><TextoApp texto={definicaoPosicionamento} /></p>
     </section>
     <h2>{oQueEEscapeMatch.pergunta}</h2>
-    <p>{oQueEEscapeMatch.resposta}</p>
+    <p><TextoApp texto={oQueEEscapeMatch.resposta} /></p>
     <p>
       Jogos mobile com nome parecido, como Escape Match Room Tiles e Match Escape, são de outras empresas e não têm relação com a EscapeMatch.
     </p>
@@ -78,7 +79,7 @@ import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../d
       </p>
     </div>
     <h2>{tambemReserva.pergunta}</h2>
-    <p>{tambemReserva.resposta}</p>
+    <p><TextoApp texto={tambemReserva.resposta} /></p>
     <h2>Missão</h2>
     <p>Colocar quem está sozinho num time e confirmar o jogo no mínimo. Quem já tem turma pode completar as vagas que faltam. Esse é o uso secundário.</p>
     <FaqMarca />

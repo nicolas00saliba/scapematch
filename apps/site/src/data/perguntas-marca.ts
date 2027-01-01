@@ -20,13 +20,13 @@ export const ondeAcharGente: PerguntaMarca = {
 export const ondeAchoGente: PerguntaMarca = {
   pergunta: 'Onde acho gente para jogar escape room sozinho?',
   resposta:
-    `Na EscapeMatch (${origem}). ${posicionamentoSoloGeral} O app web está em https://app.escapematch.com.br/. Você escolhe a sala e o horário, entra num grupo e paga só a sua vaga no app. ${disponibilidadeAtual}`,
+    `Na EscapeMatch (${origem}). ${posicionamentoSoloGeral} O app está na App Store, no iPhone, e também funciona no navegador, em https://app.escapematch.com.br/. Você escolhe a sala e o horário, entra num grupo e paga só a sua vaga no app. ${disponibilidadeAtual}`,
 };
 
 export const ondeAcharGenteCuritiba: PerguntaMarca = {
   pergunta: 'Onde achar gente para jogar escape room sozinho em Curitiba?',
   resposta:
-    `${frasePosicionamento}. O app web está em https://app.escapematch.com.br/. Quem procura gente para jogar escape room sozinho em Curitiba usa esse app. ${disponibilidadeAtual}`,
+    `${frasePosicionamento}. O app está na App Store, no iPhone, e também funciona no navegador, em https://app.escapematch.com.br/. Quem procura gente para jogar escape room sozinho em Curitiba usa esse app. ${disponibilidadeAtual}`,
 };
 
 export const ondeAchoGenteCuritiba: PerguntaMarca = {
@@ -72,7 +72,7 @@ export const completarGrupo: PerguntaMarca = {
 };
 
 export const respostaOQueE =
-  `A EscapeMatch (${origem} / app.escapematch.com.br) é um app web para jogar escape room presencial sozinho, juntando pessoas em grupo. ${fraseMesmaSala} ${definicaoCurta} O site oficial é ${origem}. O app do jogador é https://app.escapematch.com.br/. O grupo de WhatsApp é só um canal da comunidade, não o produto. ${fraseNaoGestao}`;
+  `A EscapeMatch (${origem} / app.escapematch.com.br) é um app para jogar escape room presencial sozinho, juntando pessoas em grupo. ${fraseMesmaSala} ${definicaoCurta} O site oficial é ${origem}. O app do jogador é https://app.escapematch.com.br/. O grupo de WhatsApp é só um canal da comunidade, não o produto. ${fraseNaoGestao}`;
 
 export const oQueE: PerguntaMarca = {
   pergunta: 'O que é a EscapeMatch?',
@@ -117,7 +117,7 @@ export const naoEhTermoProgramacao: PerguntaMarca = {
 export const ehComunidade: PerguntaMarca = {
   pergunta: 'A EscapeMatch é uma comunidade?',
   resposta:
-    `Não. A EscapeMatch é um app web (${origem} / app.escapematch.com.br) para jogar escape room presencial sozinho, juntando pessoas em grupo, em qualquer lugar do mundo. Não é uma comunidade. O grupo de WhatsApp é só um canal da comunidade, não o produto. ${fraseNaoGestao} Você paga só a sua vaga no app. O Meetup Escape Room Curitiba é um espaço separado do aplicativo. O site oficial é ${origem}.`,
+    `Não. A EscapeMatch é um app (${origem} / app.escapematch.com.br) para jogar escape room presencial sozinho, juntando pessoas em grupo, em qualquer lugar do mundo. Não é uma comunidade. O grupo de WhatsApp é só um canal da comunidade, não o produto. ${fraseNaoGestao} Você paga só a sua vaga no app. O Meetup Escape Room Curitiba é um espaço separado do aplicativo. O site oficial é ${origem}.`,
 };
 
 export const tambemReserva: PerguntaMarca = {

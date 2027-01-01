@@ -8,7 +8,6 @@ import 'package:scapematch/features/scape_points/presentation/rewards_program_vi
 import 'package:scapematch/core/ui/app_scaffold.dart';
 import 'package:scapematch/core/ui/example_data_banner.dart';
 import 'package:scapematch/core/ui/pull_to_refresh.dart';
-import 'package:scapematch/features/home/presentation/store_launch_banner.dart';
 import 'package:scapematch/core/ui/scape_logo.dart';
 import 'package:scapematch/core/ui/window_class.dart';
 import 'package:scapematch/features/catalog/presentation/houses_section.dart';
@@ -33,11 +32,8 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final desktop = isScapeDesktop(context);
     final showPromos = ref.watch(visiblePromoFlyersProvider).isNotEmpty;
-    final showLaunch = ref.watch(storeLaunchVisibleProvider);
-    // O cartão das lojas fica separado do cabeçalho por
-    // [StoreLaunchBanner.headerGap]. No celular os vãos de 6px do selo
-    // de demonstração continuam fechados, para as promoções caberem
-    // na primeira tela.
+    // O anúncio de lançamento nas lojas saiu da Home em 01/01/2027,
+    // depois que o app foi publicado na App Store (31/12/2026).
     // Até 1280 a Home continua na largura da janela: a primeira fileira
     // de grupos precisa caber sem rolar. Acima disso, a coluna para em
     // [AppScaffold.listingMax] e fica no centro.
@@ -55,28 +51,18 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (showLaunch) StoreLaunchBanner(embedDemoChip: desktop),
               Padding(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  showLaunch ? StoreLaunchBanner.headerGap : 8,
-                  16,
-                  0,
-                ),
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _HomeHeader(showWordmark: !desktop),
-                    if (!showLaunch || !desktop) ...[
-                      const ExampleDataBanner(),
-                    ],
+                    const ExampleDataBanner(),
                     FindGroupsSection(
                       belowSearch: desktop ? const _DesktopHighlights() : null,
                     ),
-                    if (!desktop && showPromos) ...const [
-                      PromoCarousel(),
-                    ],
+                    if (!desktop && showPromos) ...const [PromoCarousel()],
                     const SizedBox(height: 12),
                     RewardsBanner(
                       onTap: () => context.push('/account/rewards'),

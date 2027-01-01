@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../../components/TextoApp.astro';
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
@@ -41,12 +42,12 @@ const respostas = [
   <header class="miolo pagina-topo">
     <h1>{respostas[0].pergunta}</h1>
     <p class="definicao-marca">{definicao}</p>
-    <p class="resposta-direta">{respostas[0].resposta}</p>
+    <p class="resposta-direta"><TextoApp texto={respostas[0].resposta} /></p>
   </header>
   <article class="miolo pagina leitura">
     <section>
       <h2>{respostas[1].pergunta}</h2>
-      <p>{respostas[1].resposta}</p>
+      <p><TextoApp texto={respostas[1].resposta} /></p>
       <p>
         Chegar sem grupo está em <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
         Chegar sem uma turma pronta está em <a href="/guia/nao-tenho-amigos-para-escape-room">não tenho amigos para jogar escape room</a>.
@@ -54,7 +55,7 @@ const respostas = [
     </section>
     <section>
       <h2>{respostas[2].pergunta}</h2>
-      <p>{respostas[2].resposta}</p>
+      <p><TextoApp texto={respostas[2].resposta} /></p>
       <p>
         O combinado está em <a href="/seguranca">Segurança</a>.
         Jogar com gente que você não conhecia está em <a href="/guia/escape-room-com-desconhecidos">escape room com desconhecidos</a>.
@@ -62,7 +63,7 @@ const respostas = [
     </section>
     <section>
       <h2>{respostas[3].pergunta}</h2>
-      <p>{respostas[3].resposta}</p>
+      <p><TextoApp texto={respostas[3].resposta} /></p>
       <p>
         Você paga só a sua vaga. O preço é o da sala, por pessoa, mostrado no app.
         Veja <a href="/como-funciona/pagamento">Pagamento e regras</a> e <a href="/cancelamento">Regras de cancelamento</a>.
@@ -81,7 +82,7 @@ const respostas = [
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
+      <p><TextoApp texto={oQueE.resposta} /></p>
       <p>
         A lista dos guias está em <a href="/guia">guias</a>.
         Para abrir o app, a página é <a href="/app">O app</a>.

@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../components/TextoApp.astro';
 import Base from '../layouts/Base.astro';
 import PhoneShot from '../components/PhoneShot.astro';
 import ProgramCard from '../components/ProgramCard.astro';
@@ -8,7 +9,6 @@ import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
 import { definicaoPosicionamento, descricaoHome, faqPage, grupoWhatsapp, tituloHome } from '../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, ehComunidade, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../data/perguntas-marca';
-import FaixaApp from '../components/FaixaApp.astro';
 import SelosLojas from '../components/SelosLojas.astro';
 
 const cartoes = ['boas-vindas', 'pontos-de-volta'].map(programaPorId);
@@ -55,13 +55,12 @@ const perguntas = [
   publico
   hash
 >
-  <FaixaApp />
   <section class="hero">
     <div class="miolo hero-grade">
       <div>
         <h1>Ninguém pra jogar?<br>Agora tem.</h1>
         <p class="hero-badge">Escape room presencial, com grupo.</p>
-        <p class="hero-apoio definicao-marca">{definicaoPosicionamento}</p>
+        <p class="hero-apoio definicao-marca"><TextoApp texto={definicaoPosicionamento} /></p>
         <p class="hero-ganho">Crie a conta e ganhe 10% de desconto na primeira reserva.<br>Cada reserva rende pontos que pagam até a <strong class="destaque-gratis">vaga inteira</strong> na próxima.</p>
         <SelosLojas />
       </div>
@@ -229,7 +228,7 @@ const perguntas = [
         {perguntas.map((item) => (
           <details>
             <summary>{item.pergunta}</summary>
-            <p>{item.resposta}</p>
+            <p><TextoApp texto={item.resposta} /></p>
             {item.pergunta === 'Dá para jogar sem conhecer ninguém?' && (
               <p>
                 As respostas diretas estão em <a href="/guia/escape-room-sozinho">escape room sozinho</a>.

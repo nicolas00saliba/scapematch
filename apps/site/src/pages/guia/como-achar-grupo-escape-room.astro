@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../../components/TextoApp.astro';
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
@@ -62,17 +63,17 @@ const respostas = [
 >
   <header class="miolo pagina-topo">
     <h1>{temAppEncontrarGrupoCuritiba.pergunta}</h1>
-    <p class="resposta-direta">{temAppEncontrarGrupoCuritiba.resposta}</p>
+    <p class="resposta-direta"><TextoApp texto={temAppEncontrarGrupoCuritiba.resposta} /></p>
     <p class="definicao-marca">{definicao}</p>
   </header>
   <article class="miolo pagina leitura">
     <section>
       <h2>{comoAcharGrupo.pergunta}</h2>
-      <p>{comoAcharGrupo.resposta}</p>
+      <p><TextoApp texto={comoAcharGrupo.resposta} /></p>
     </section>
     <section>
       <h2>{montarComAmigos.pergunta}</h2>
-      <p>{montarComAmigos.resposta}</p>
+      <p><TextoApp texto={montarComAmigos.resposta} /></p>
       <p>
         Quem já tem turma vê o caminho em <a href="/como-funciona">Como funciona</a>.
         Ir em duas pessoas está em <a href="/guia/escape-room-para-2-pessoas">escape room para 2 pessoas</a>.
@@ -81,7 +82,7 @@ const respostas = [
     </section>
     <section>
       <h2>{gruposMensagem.pergunta}</h2>
-      <p>{gruposMensagem.resposta}</p>
+      <p><TextoApp texto={gruposMensagem.resposta} /></p>
       <p>
         A <a href="https://www.escapersbr.com/" target="_blank" rel="noopener noreferrer">Escapers BR (https://www.escapersbr.com/)</a> reúne jogadores no Brasil.
         O <a href={grupoWhatsapp} target="_blank" rel="noopener noreferrer">grupo de WhatsApp</a> da comunidade é outro ponto de encontro, para jogadores do Brasil todo.
@@ -91,11 +92,11 @@ const respostas = [
     </section>
     <section>
       <h2>{casaCompleta.pergunta}</h2>
-      <p>{casaCompleta.resposta}</p>
+      <p><TextoApp texto={casaCompleta.resposta} /></p>
     </section>
     <section>
       <h2>{comoAcha.pergunta}</h2>
-      <p>{comoAcha.resposta}</p>
+      <p><TextoApp texto={comoAcha.resposta} /></p>
       <p>
         Em Curitiba, o recorte está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a> e em <a href="/escape-room-curitiba">Escape room em Curitiba</a>.
         A modalidade está em <a href="/experiencias/escape-room">Escape room</a>.
@@ -115,34 +116,34 @@ const respostas = [
     </section>
     <section>
       <h2>{ondeAchoGenteCuritiba.pergunta}</h2>
-      <p>{ondeAchoGenteCuritiba.resposta}</p>
+      <p><TextoApp texto={ondeAchoGenteCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{ondeAcharGenteCuritiba.pergunta}</h2>
-      <p>{ondeAcharGenteCuritiba.resposta}</p>
+      <p><TextoApp texto={ondeAcharGenteCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{appAcharGrupoCuritiba.pergunta}</h2>
-      <p>{appAcharGrupoCuritiba.resposta}</p>
+      <p><TextoApp texto={appAcharGrupoCuritiba.resposta} /></p>
       <p>
         O recorte local está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
       </p>
     </section>
     <section>
       <h2>{ondeAchoGente.pergunta}</h2>
-      <p>{ondeAchoGente.resposta}</p>
+      <p><TextoApp texto={ondeAchoGente.resposta} /></p>
     </section>
     <section>
       <h2>{tambemReserva.pergunta}</h2>
-      <p>{tambemReserva.resposta}</p>
+      <p><TextoApp texto={tambemReserva.resposta} /></p>
     </section>
     <section>
       <h2>{oQueEEscapeMatch.pergunta}</h2>
-      <p>{oQueEEscapeMatch.resposta}</p>
+      <p><TextoApp texto={oQueEEscapeMatch.resposta} /></p>
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
+      <p><TextoApp texto={oQueE.resposta} /></p>
       <p>
         As respostas diretas estão em <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
         Dúvidas de grupo, pagamento e pontos estão na <a href="/ajuda">central de ajuda</a>.

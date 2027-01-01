@@ -1,9 +1,10 @@
 ---
+import TextoApp from '../components/TextoApp.astro';
 import { desambiguacaoMarca } from '../data/perguntas-marca';
 ---
 {desambiguacaoMarca.map((item) => (
   <section>
     <h2>{item.pergunta}</h2>
-    <p>{item.resposta}</p>
+    <p><TextoApp texto={item.resposta} /></p>
   </section>
 ))}
