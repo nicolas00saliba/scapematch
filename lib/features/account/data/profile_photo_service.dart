@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scapematch/core/imaging/avatar_url.dart';
+import 'package:scapematch/core/observability/sentry_report.dart';
 import 'package:scapematch/features/account/data/profile_photo_bytes.dart';
 import 'package:scapematch/features/auth/domain/auth_repository.dart';
 import 'package:scapematch/features/auth/presentation/auth_controller.dart';
@@ -93,23 +94,57 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
   }
 
   /// Apaga as fotos antigas da própria pasta, inclusive o legado
-  /// `avatar.jpg`. Falha aqui não desfaz a troca.
-  Future<void> _removeOthers({String? keep}) async {
+  /// `avatar.jpg`. Falha aqui não desfaz a troca, mas fica registrada no
+  /// Sentry (só a contagem, sem nome nem URL, porque o nome é a chave da foto) e o que sobrou é apagado na
+  /// próxima troca. Devolve os nomes que não saíram.
+  Future<List<String>> _removeOthers({String? keep}) async {
     final storage = client.storage.from(bucket);
     final names = <String>{_legacyName};
     try {
       for (final file in await storage.list(path: userId)) {
         names.add(file.name);
       }
-    } on Object {
-      // Sem a lista, tenta ao menos o nome legado.
+    } on Object catch (error, stack) {
+      await _report('listar a pasta da foto', error, stack);
     }
     names.remove(keep);
-    if (names.isEmpty) return;
+    if (names.isEmpty) return const [];
+    final wanted = [for (final name in names) '$userId/$name'];
+    var removed = <String>{};
     try {
-      await storage.remove([for (final name in names) '$userId/$name']);
+      final result = await storage.remove(wanted);
+      removed = {for (final file in result) file.name};
+    } on Object catch (error, stack) {
+      await _report('apagar foto antiga', error, stack);
+      return [for (final name in names) name];
+    }
+    // O Storage devolve só o que apagou. O legado pode simplesmente não
+    // existir; as fotos listadas precisam sair.
+    final failed = [
+      for (final name in names)
+        if (name != _legacyName &&
+            !removed.contains('$userId/$name') &&
+            !removed.contains(name))
+          name,
+    ];
+    if (failed.isNotEmpty) {
+      await _report(
+        'foto antiga ficou no bucket',
+        StateError('${failed.length} arquivo(s) não saíram'),
+        StackTrace.current,
+      );
+    }
+    return failed;
+  }
+
+  Future<void> _report(String step, Object error, StackTrace stack) async {
+    try {
+      await reportarErroTratado(
+        StateError('Foto de perfil: $step. $error'),
+        stack,
+      );
     } on Object {
-      // O arquivo pode já não estar lá.
+      // O registro não pode atrapalhar a troca da foto.
     }
   }
 

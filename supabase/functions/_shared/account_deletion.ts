@@ -3,9 +3,10 @@
 // 1) A RPC delete_my_account roda com o JWT de quem chama: confere a
 //    confirmação, barra quem tem casa, sessão futura, pagamento em aberto ou
 //    estorno pendente, e anonimiza o perfil.
-// 2) Só depois a função tira o login do Auth (exclusão suave, sem apagar as
+// 2) Apaga as fotos de perfil da pasta <uid>/ no bucket avatars.
+// 3) Só depois a função tira o login do Auth (exclusão suave, sem apagar as
 //    linhas que a lei manda guardar).
-// Se o passo 2 falhar, repetir a chamada termina o serviço: a RPC é idempotente.
+// Se o passo 2 ou 3 falhar, repetir a chamada termina o serviço: a RPC é idempotente.
 
 import { bindJson, corsHeadersFor, type EnvLike } from "./http.ts";
 import { logCaught } from "./pagbank_client_error.ts";
@@ -14,6 +15,9 @@ export type DeleteAccountDeps = {
   env: EnvLike;
   /// Roda delete_my_account com o JWT do chamador e devolve o id da conta.
   anonymize: (confirm: string) => Promise<{ userId: string }>;
+  /// Apaga todas as fotos de <uid>/ no bucket avatars. Falha devolve 500
+  /// antes de tirar o login, e repetir a chamada termina o serviço.
+  removeAvatars?: (userId: string) => Promise<void>;
   /// Tira o login do Auth (exclusão suave).
   removeLogin: (userId: string) => Promise<void>;
 };
@@ -68,6 +72,14 @@ export async function handleDeleteAccount(
     }
     logCaught("delete-account", error);
     return json({ error: "indisponivel" }, 500);
+  }
+  if (deps.removeAvatars) {
+    try {
+      await deps.removeAvatars(userId);
+    } catch (error) {
+      logCaught("delete-account", error);
+      return json({ error: "indisponivel" }, 500);
+    }
   }
   try {
     await deps.removeLogin(userId);

@@ -17,7 +17,9 @@
 --   supabase/ops/avatars_nome_aleatorio.ts migrar as fotos atuais.
 --
 -- Fase 2 (outro PR, depois de subir app_min_versions e rodar o script):
--- tirar avatar.jpg da constraint, do guard e das policies.
+-- varrer o bucket inteiro (--so-varrer lista toda pasta com */avatar.jpg,
+-- inclusive de conta sem avatar_url ou excluída), tratar o que sobrou e
+-- só então tirar avatar.jpg da constraint, do guard e das policies.
 --
 -- Não aplicar em produção sem o ok do Nícolas.
 
@@ -103,3 +105,107 @@ create policy avatars_owner_update on storage.objects
       or storage.filename(name) ~ '^[0-9a-f]{32}\.jpg$'
     )
   );
+
+-- Exclusão da conta tira a foto. delete_my_account (igual à do
+-- 20261229120000) agora zera avatar_url; o trigger profiles_sync_avatar
+-- copia o nulo para group_members.profile_avatar_url. O arquivo no bucket
+-- sai na Edge Function delete-account (removeAvatars), com a service role,
+-- antes de tirar o login.
+create or replace function public.delete_my_account(p_confirm text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_blockers text[];
+  v_deleted timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'not authenticated' using errcode = '28000';
+  end if;
+  if p_confirm is distinct from 'EXCLUIR' then
+    raise exception 'confirmacao_invalida' using errcode = '22023';
+  end if;
+
+  select p.deleted_at into v_deleted
+  from public.profiles p
+  where p.id = v_uid
+  for update;
+  if not found then
+    raise exception 'conta nao encontrada' using errcode = 'P0002';
+  end if;
+  if v_deleted is not null then
+    -- Conta excluída antes desta versão: a foto também sai na repetição.
+    update public.profiles
+    set avatar_url = null
+    where id = v_uid
+      and avatar_url is not null;
+    return pg_catalog.jsonb_build_object('ok', true, 'user_id', v_uid);
+  end if;
+
+  v_blockers := private.account_deletion_blockers(v_uid);
+  if pg_catalog.cardinality(v_blockers) > 0 then
+    raise exception 'account_blocked: %', pg_catalog.array_to_string(v_blockers, ',')
+      using errcode = 'P0001';
+  end if;
+
+  update public.profiles
+  set display_name = 'Conta excluída',
+      birth_date = null,
+      guardian_name = null,
+      guardian_contact = null,
+      guardian_consent_at = null,
+      gender = null,
+      escape_experience = null,
+      play_language = null,
+      play_style = null,
+      cpf = null,
+      phone = null,
+      username = null,
+      device_install_id = null,
+      show_in_room_ranking = false,
+      avatar_url = null,
+      deleted_at = pg_catalog.now()
+  where id = v_uid;
+
+  update public.group_members
+  set display_name = 'Conta excluída'
+  where user_id = v_uid;
+  update public.waitlist
+  set display_name = 'Conta excluída'
+  where user_id = v_uid;
+  update public.room_reviews
+  set comment = ''
+  where author_id = v_uid;
+  -- Ranking de tempo: o nome sai e a linha deixa de ser pública.
+  update public.room_time_members
+  set label = 'Conta excluída',
+      published = false
+  where user_id = v_uid;
+  update public.room_time_audit
+  set before_state = private.scrub_time_members(before_state, v_uid),
+      after_state = private.scrub_time_members(after_state, v_uid)
+  where before_state::text like '%' || v_uid::text || '%'
+     or after_state::text like '%' || v_uid::text || '%';
+
+  delete from public.saved_cards where user_id = v_uid;
+  delete from public.friendships
+  where requester_id = v_uid or addressee_id = v_uid;
+  delete from public.friend_invites where owner_id = v_uid;
+  delete from public.crew_members where user_id = v_uid;
+  delete from public.app_notices where user_id = v_uid;
+  delete from public.venue_staff where user_id = v_uid;
+  delete from public.profile_cpf_audit where user_id = v_uid;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'user_id', v_uid);
+end;
+$$;
+
+revoke all on function public.export_my_data() from public, anon;
+grant execute on function public.export_my_data() to authenticated;
+
+revoke all on function public.delete_my_account(text) from public, anon;
+grant execute on function public.delete_my_account(text) to authenticated;
