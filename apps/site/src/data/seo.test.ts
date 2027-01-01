@@ -111,7 +111,7 @@ test('a Organization tem um @id estável e os fatos já publicados', () => {
   assert.equal(fraseOQueE, 'A EscapeMatch (app.escapematch.com.br) é a plataforma para jogar escape room sozinho em qualquer lugar do mundo, juntando pessoas que querem jogar sozinhas em grupo.');
   assert.equal(fraseMesmaSala, 'Quem chega sozinho entra num grupo na mesma sala.');
   assert.equal(organizacao.description, descricaoOrganizacao);
-  assert.equal(aplicativo.description, `${definicaoPosicionamento} ${descricaoIngles}`);
+  assert.equal(aplicativo.description, `${definicaoPosicionamento} ${fraseCanalWhatsapp} O nome atual é EscapeMatch. Reservar e pagar a própria vaga já funciona no app. A EscapeMatch é a plataforma de reserva e formação de grupo. ${descricaoIngles}`);
   assert.equal(website.description, `${definicaoCurta} ${descricaoIngles}`);
   assert.equal(descricaoOrganizacao.includes(fraseCanalWhatsapp), true);
   assert.equal(website.description.startsWith(definicaoCurta), true);

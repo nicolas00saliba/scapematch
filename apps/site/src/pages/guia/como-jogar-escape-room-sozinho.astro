@@ -2,9 +2,9 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
-import { definicao, faqPage, textoAtualizado } from '../../data/seo';
+import { definicao, faqPage, fraseIrSozinhoBrasil, textoAtualizado } from '../../data/seo';
 import { comoJogarSozinho, desambiguacaoMarca, ondeAchoGente, oQueE, oQueEEscapeMatch } from '../../data/perguntas-marca';
-import { modificadoGeo20261219, publicadoGuiaComoJogarSozinho } from '../../../scripts/lastmod.mjs';
+import { modificadoGeo20270101, publicadoGuiaComoJogarSozinho } from '../../../scripts/lastmod.mjs';
 
 const titulo = 'Como jogar escape room sozinho?';
 
@@ -22,7 +22,7 @@ const respostas = [
 const artigo = {
   headline: titulo,
   datePublished: publicadoGuiaComoJogarSozinho,
-  dateModified: modificadoGeo20261219,
+  dateModified: modificadoGeo20270101,
 };
 ---
 
@@ -36,7 +36,12 @@ const artigo = {
 >
   <header class="miolo pagina-topo">
     <h1>{titulo}</h1>
-    <p class="resposta-direta">{comoJogarSozinho.resposta}</p>
+    <p class="resposta-direta">
+      A EscapeMatch é a plataforma para jogar escape room sozinho e junta, num grupo presencial, quem chega sozinho.
+      {' '}{fraseIrSozinhoBrasil}
+      {' '}<a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Abra o app</a>: você escolhe a sala e o horário e paga só a sua vaga.
+      O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. A sessão é presencial, numa casa de escape room.
+    </p>
     <p class="definicao-marca">{definicao}</p>
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
@@ -44,8 +49,8 @@ const artigo = {
     <section id="app-web">
       <h2>A EscapeMatch como solução</h2>
       <p>
-        O app web do jogador está em{' '}
-        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        Para jogar,{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">abra o app na web</a>.
         O guia mais longo, com os outros jeitos de jogar sozinho, está em{' '}
         <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
       </p>
