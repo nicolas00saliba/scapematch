@@ -103,3 +103,29 @@ Deno.test("JWT inválido volta 401", async () => {
   const res = await handleDeleteAccount(request({ confirm: "EXCLUIR" }), base);
   assertEquals(res.status, 401);
 });
+
+Deno.test("apaga as fotos antes de tirar o login", async () => {
+  const { base, calls } = deps({});
+  const withAvatars: DeleteAccountDeps = {
+    ...base,
+    removeAvatars: (id) => {
+      calls.push(`avatars:${id}`);
+      return Promise.resolve();
+    },
+  };
+  const res = await handleDeleteAccount(request({ confirm: "EXCLUIR" }), withAvatars);
+  assertEquals(res.status, 200);
+  assertEquals(calls, ["anonymize:EXCLUIR", "avatars:u1", "remove:u1"]);
+});
+
+Deno.test("falha ao apagar as fotos não tira o login e pede repetição", async () => {
+  const { base, calls } = deps({});
+  const withAvatars: DeleteAccountDeps = {
+    ...base,
+    removeAvatars: () => Promise.reject(new Error("storage-fora")),
+  };
+  const res = await handleDeleteAccount(request({ confirm: "EXCLUIR" }), withAvatars);
+  assertEquals(res.status, 500);
+  assertEquals(await res.json(), { error: "indisponivel" });
+  assertEquals(calls, ["anonymize:EXCLUIR"]);
+});

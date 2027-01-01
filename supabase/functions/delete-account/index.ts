@@ -6,6 +6,7 @@ if (import.meta.main) {
     handleDeleteAccount(req, {
       env: Deno.env,
       anonymize: (confirm) => anonymize(req, confirm),
+      removeAvatars,
       removeLogin,
     })
   );
@@ -28,6 +29,31 @@ async function anonymize(
   const userId = (data as { user_id?: unknown } | null)?.user_id;
   if (typeof userId !== "string") throw new Error("resposta inesperada");
   return { userId };
+}
+
+/// Lista <uid>/ no bucket avatars e apaga tudo. Confere o que o Storage
+/// diz ter apagado; se faltar algo, falha para a chamada ser repetida.
+async function removeAvatars(userId: string): Promise<void> {
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false } },
+  );
+  const bucket = admin.storage.from("avatars");
+  for (let round = 0; round < 20; round++) {
+    const { data, error } = await bucket.list(userId, { limit: 100 });
+    if (error) throw new Error(`avatars list: ${error.message}`);
+    const paths = (data ?? [])
+      .filter((file) => file.id !== null)
+      .map((file) => `${userId}/${file.name}`);
+    if (paths.length === 0) return;
+    const removed = await bucket.remove(paths);
+    if (removed.error) throw new Error(`avatars remove: ${removed.error.message}`);
+    if ((removed.data ?? []).length < paths.length) {
+      throw new Error("avatars remove: nem todos os arquivos saíram");
+    }
+  }
+  throw new Error("avatars remove: pasta não esvaziou");
 }
 
 async function removeLogin(userId: string): Promise<void> {

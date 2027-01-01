@@ -330,3 +330,6 @@ echo "group members admin aal2 ok"
 # supabase/migrations/20270101133000_mask_minor_members.sql
 run -f "$root/tests/group_members_minors.sql"
 echo "group members minors ok"
+# supabase/migrations/20270101160000_avatars_random_object_names.sql
+run -f "$root/tests/avatars_random_names.sql"
+echo "avatars random names ok"
