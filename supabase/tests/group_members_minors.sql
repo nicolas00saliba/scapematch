@@ -634,4 +634,180 @@ begin
 end $$;
 reset role;
 
+-- ===== Casos acrescentados na segunda revisão =====
+
+-- Máscara: controles e invisíveis viram espaço; não letra vira separador.
+do $$
+declare
+  v_in text;
+begin
+  foreach v_in in array array[
+    'Ana' || chr(10) || 'Silva',
+    'Ana' || chr(9) || 'Silva',
+    'Ana' || chr(13) || chr(10) || 'Silva',
+    'Ana' || chr(847) || 'Silva',
+    'Ana' || chr(4447) || 'Silva',
+    'Ana' || chr(8207) || 'Silva',
+    'Ana' || chr(65039) || 'Silva',
+    'Ana' || chr(10240) || 'Silva',
+    'Ana/Silva', 'Ana|Silva', 'Ana+Silva', 'Ana\Silva', 'Ana·Silva',
+    'Ana•Silva', 'Ana’Silva', 'Ana~Silva', 'Ana,Silva', 'Ana:Silva',
+    'Ana2Silva', 'Ana (Silva)', 'Ana★Silva'
+  ] loop
+    if private.masked_player_name(v_in) <> 'Ana S.' then
+      raise exception 'máscara de %: %', pg_catalog.encode(pg_catalog.convert_to(v_in, 'UTF8'), 'hex'),
+        private.masked_player_name(v_in);
+    end if;
+  end loop;
+  if private.masked_player_name('Jose' || chr(769) || ' Silva') <> 'José S.'
+    or private.masked_player_name('Ágata Ñúñez') <> 'Ágata Ñ.'
+    or private.masked_player_name('Ana' || chr(10)) <> 'Ana'
+    or private.masked_player_name(chr(10) || chr(9) || '/|') <> 'Jogador'
+  then
+    raise exception 'máscara perdeu letra acentuada ou o vazio';
+  end if;
+end $$;
+
+-- Tabelas sociais sem SELECT direto: estranho, convidado e quem tem vínculo.
+create function pg_temp.expect_no_social_read(p_who text)
+returns void
+language plpgsql
+as $$
+declare
+  v_table text;
+begin
+  foreach v_table in array array['friendships', 'crew_members'] loop
+    begin
+      execute format('select count(*) from public.%I', v_table);
+      raise exception '% leu public.% direto', p_who, v_table;
+    exception
+      when insufficient_privilege then
+        null;
+    end;
+  end loop;
+end;
+$$;
+
+-- Turma criada por um menor.
+insert into public.crews (id, name, created_by)
+values ('9ed22222-2222-4222-8222-222222222222', 'Turma da Bia',
+  '9e444444-4444-4444-8444-444444444444');
+insert into public.crew_members (crew_id, user_id, status) values
+  ('9ed22222-2222-4222-8222-222222222222', '9e444444-4444-4444-8444-444444444444', 'accepted'),
+  ('9ed22222-2222-4222-8222-222222222222', '9e333333-3333-4333-8333-333333333333', 'accepted'),
+  ('9ed22222-2222-4222-8222-222222222222', '9e666666-6666-4666-8666-666666666666', 'invited');
+
+create function pg_temp.crew_creator(p_crew uuid) returns text language sql as $$
+  select coalesce(max(created_by::text), '-')
+  from public.list_my_crews()
+  where crew_id = p_crew;
+$$;
+
+-- estranho com pedido pendente ao menor e convidado na turma dele
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+set local role authenticated;
+select pg_temp.expect_no_social_read('estranho convidado');
+do $$
+begin
+  if exists (select 1 from public.crews) then
+    raise exception 'convidado leu linha de crews direto';
+  end if;
+  if pg_temp.crew_creator('9ed22222-2222-4222-8222-222222222222') <> '-' then
+    raise exception 'convidado viu created_by do menor: %',
+      pg_temp.crew_creator('9ed22222-2222-4222-8222-222222222222');
+  end if;
+  if pg_temp.crew_creator('9ed11111-1111-4111-8111-111111111111')
+    <> '9e333333-3333-4333-8333-333333333333'
+  then
+    raise exception 'convidado perdeu created_by do adulto';
+  end if;
+  if (select count(*) from public.list_my_crews()
+      where crew_id = '9ed22222-2222-4222-8222-222222222222'
+        and member_id = '9e444444-4444-4444-8444-444444444444') <> 0
+  then
+    raise exception 'convidado viu o member_id do menor criador';
+  end if;
+end $$;
+reset role;
+
+-- convidado nulo (9e5) na turma do adulto
+select set_config('request.jwt.claim.sub', '9e555555-5555-4555-8555-555555555555', true);
+set local role authenticated;
+select pg_temp.expect_no_social_read('convidado nulo');
+do $$
+begin
+  if exists (select 1 from public.crews) then
+    raise exception 'convidado nulo leu linha de crews direto';
+  end if;
+end $$;
+reset role;
+
+-- membro aceito das duas turmas (vínculo) vê o criador menor pela função
+select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+select pg_temp.expect_no_social_read('membro com vínculo');
+do $$
+begin
+  if (select created_by from public.crews
+      where id = '9ed22222-2222-4222-8222-222222222222')
+    is distinct from '9e444444-4444-4444-8444-444444444444'
+  then
+    raise exception 'membro aceito não leu a própria turma em crews';
+  end if;
+  if pg_temp.crew_creator('9ed22222-2222-4222-8222-222222222222')
+    <> '9e444444-4444-4444-8444-444444444444'
+  then
+    raise exception 'membro aceito perdeu created_by do menor';
+  end if;
+end $$;
+reset role;
+
+-- o próprio menor
+select set_config('request.jwt.claim.sub', '9e444444-4444-4444-8444-444444444444', true);
+set local role authenticated;
+select pg_temp.expect_no_social_read('menor');
+do $$
+begin
+  if pg_temp.crew_creator('9ed22222-2222-4222-8222-222222222222')
+    <> '9e444444-4444-4444-8444-444444444444'
+  then
+    raise exception 'menor perdeu o próprio created_by';
+  end if;
+end $$;
+reset role;
+
+-- amizade aceita também é vínculo para o created_by
+update public.friendships
+set status = 'accepted'
+where requester_id = '9e666666-6666-4666-8666-666666666666'
+  and addressee_id = '9e444444-4444-4444-8444-444444444444';
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.crew_creator('9ed22222-2222-4222-8222-222222222222')
+    <> '9e444444-4444-4444-8444-444444444444'
+  then
+    raise exception 'amigo aceito perdeu created_by do menor';
+  end if;
+end $$;
+reset role;
+
+do $$
+begin
+  if has_table_privilege('authenticated', 'public.friendships', 'select')
+    or has_table_privilege('authenticated', 'public.crew_members', 'select')
+    or has_table_privilege('anon', 'public.friendships', 'select')
+    or has_table_privilege('anon', 'public.crews', 'select')
+    or has_table_privilege('bot_readonly', 'public.friendships', 'select')
+    or has_table_privilege('bot_readonly', 'public.crew_members', 'select')
+    or has_table_privilege('bot_readonly', 'public.crews', 'select')
+  then
+    raise exception 'tabela social ainda tem SELECT direto';
+  end if;
+  if has_function_privilege('bot_readonly', 'private.is_accepted_crew_member(uuid)', 'execute') then
+    raise exception 'bot_readonly executa is_accepted_crew_member';
+  end if;
+end $$;
+
 rollback;

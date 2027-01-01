@@ -304,7 +304,8 @@ class SupabaseSocialRepository implements SocialRepository {
           id: '${rows.first['crew_id']}',
           name: '${rows.first['crew_name']}',
           photoAsset: rows.first['photo_path'] as String?,
-          createdBy: '${rows.first['created_by']}',
+          // Nulo quando o criador é menor sem vínculo com quem olha.
+          createdBy: '${rows.first['created_by'] ?? ''}',
           viewerId: userId,
           myStatus: _memberStatus(rows.first['my_status']),
           people: [

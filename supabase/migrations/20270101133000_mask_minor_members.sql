@@ -19,6 +19,9 @@
 -- * Membro que cancelou (attendance = 'cancelled') não conta como vínculo:
 --   private.is_active_group_member entra na isenção e em
 --   private.group_members_are_readable (policy group_members_select).
+-- * authenticated perde o SELECT direto em friendships e crew_members, e
+--   crews só mostra a linha a membro aceito; o app só usa as funções. list_my_crews esconde também o
+--   created_by do criador menor sem vínculo.
 --
 -- Assinaturas e colunas de retorno não mudam. Não aplicar em produção sem
 -- o ok do Nícolas.
@@ -38,20 +41,25 @@ begin
   if pg_catalog.strpos(coalesce(p_raw, ''), '@') > 0 then
     return 'Jogador';
   end if;
-  -- 1. Tira caracteres invisíveis e de controle (zero width, bidi,
-  --    seletor de variação, soft hyphen, BOM, preenchimento Hangul).
+  -- 1. Controles (\n, \t...) e invisíveis (zero width, bidi, U+034F,
+  --    U+115F, seletores de variação, braille vazio, BOM, tags) viram
+  --    espaço, para não colar duas palavras.
   v_clean := pg_catalog.regexp_replace(
     coalesce(p_raw, ''),
-    '[\u0001-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]',
-    '',
+    '[\u0001-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\U000E0000-\U000E007F]',
+    ' ',
     'g'
   );
-  -- 2. NFKC: largura cheia, ligaduras e espaços de compatibilidade.
+  -- 2. NFKC: largura cheia, ligaduras, espaços de compatibilidade e
+  --    acento combinado viram a forma comum.
   v_clean := pg_catalog.normalize(v_clean, 'NFKC');
-  -- 3. Espaço Unicode, ponto, sublinhado, hífen e emoji viram espaço.
+  -- 3. Tudo o que não é letra, marca ou espaço vira separador: dígitos,
+  --    pontuação ASCII (/ | + \ ~ , : . _ -), Latin-1 (· × ÷), pontuação
+  --    geral e símbolos (’ • setas, emoji), CJK, uso privado. Faixas
+  --    explícitas, sem depender do locale do banco.
   v_clean := pg_catalog.regexp_replace(
     v_clean,
-    '[[:space:]\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000._\u2010-\u2015\u2212\u2190-\u21FF\u2300-\u23FF\u2460-\u24FF\u25A0-\u27BF\u2900-\u297F\u2B00-\u2BFF\U0001F000-\U0001FAFF-]+',
+    '[\u0001-\u0040\u005B-\u0060\u007B-\u00BF\u00D7\u00F7\u02C2-\u02C5\u02D2-\u02DF\u037E\u0387\u055A-\u055F\u0589\u05BE\u05C0\u05C3\u05F3\u05F4\u060C\u061B\u061F\u066A-\u066D\u06D4\u0964\u0965\u0E3F\u1680\u2000-\u2BFF\u2E00-\u2E7F\u3000-\u3004\u3008-\u3020\u3030\u303D-\u303F\uE000-\uF8FF\uFD3E\uFD3F\uFE10-\uFE19\uFE30-\uFE6F\uFF01-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65\uFFE0-\uFFFF\U0001D000-\U0001D24F\U0001F000-\U0001FBFF\U000F0000-\U0010FFFF]+',
     ' ',
     'g'
   );
@@ -69,7 +77,7 @@ end;
 $$;
 
 comment on function private.masked_player_name(text) is
-  'Nome de menor para quem não tem vínculo: primeiro nome e inicial do último sobrenome com ponto ("Ana S."), só o primeiro nome quando não há sobrenome, ou "Jogador" quando vazio ou com @. Antes de dividir: tira invisíveis, aplica NFKC e troca espaço Unicode, ponto, sublinhado, hífen e emoji por espaço.';
+  'Nome de menor para quem não tem vínculo: primeiro nome e inicial do último sobrenome com ponto ("Ana S."), só o primeiro nome quando não há sobrenome, ou "Jogador" quando vazio ou com @. Antes de dividir: controles e invisíveis viram espaço, aplica NFKC e todo caractere que não é letra, marca ou espaço vira separador.';
 
 revoke all on function private.masked_player_name(text)
   from public, anon, authenticated;
@@ -274,7 +282,7 @@ as $$
     c.id,
     c.name,
     c.photo_path,
-    c.created_by,
+    case when creator.full_identity then c.created_by else null end,
     mine.status,
     case when shown.full_identity then m.user_id else null end,
     case
@@ -301,15 +309,72 @@ as $$
       or private.users_are_friends(auth.uid(), m.user_id)
     ) as full_identity
   ) shown
+  left join public.profiles cp on cp.id = c.created_by
+  left join public.crew_members cm
+    on cm.crew_id = c.id
+   and cm.user_id = c.created_by
+  cross join lateral (
+    select (
+      coalesce(private.is_adult(cp.birth_date), false)
+      or c.created_by = auth.uid()
+      or (mine.status = 'accepted' and cm.status = 'accepted')
+      or private.users_are_friends(auth.uid(), c.created_by)
+    ) as full_identity
+  ) creator
   where auth.uid() is not null
     and c.deleted_at is null;
 $$;
 
 comment on function public.list_my_crews() is
-  'Turmas da conta. Menor de 18 anos ou birth_date nula (tratada como menor) só sai com nome completo e foto para quem está na turma aceita junto com ele ou é amigo aceito; convite pendente vê nome mascarado e member_id, username e avatar nulos.';
+  'Turmas da conta. Menor de 18 anos ou birth_date nula (tratada como menor) só sai com nome completo e foto para quem está na turma aceita junto com ele ou é amigo aceito; convite pendente vê nome mascarado e member_id, username e avatar nulos. created_by sai nulo quando o criador é menor sem esse vínculo.';
 
 revoke all on function public.list_my_crews() from public, anon, authenticated;
 grant execute on function public.list_my_crews() to authenticated, service_role;
+
+-- Sem leitura direta das tabelas sociais. Um estranho com pedido pendente
+-- lia addressee_id em friendships, e um convidado de turma lia os user_id
+-- de crew_members e o created_by de crews, inclusive de menores. Todo
+-- acesso do app passa pelas funções SECURITY DEFINER (list_my_friends,
+-- list_my_crews, request_friend_*, respond_*, create_crew, leave_crew,
+-- delete_crew, block_user, unblock_user, remove_friend, *_with_party,
+-- export_my_data, delete_my_account). Nenhuma tela, Edge Function, site ou
+-- policy lê friendships nem crew_members como authenticated. As policies
+-- delas ficam, sem efeito enquanto não houver GRANT.
+revoke select on table public.friendships from authenticated;
+revoke select on table public.crew_members from authenticated;
+
+-- crews continua com SELECT (tests/private_usage.sql confere que uma policy
+-- com função private segue legível), mas só para membro aceito. Convidado
+-- deixa de ver a linha e o created_by; o nome chega por list_my_crews.
+create or replace function private.is_accepted_crew_member(p_crew_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.crew_members
+    where crew_id = p_crew_id
+      and user_id = (select auth.uid())
+      and status = 'accepted'
+  );
+$$;
+
+comment on function private.is_accepted_crew_member(uuid) is
+  'Quem chama aceitou a turma. Convidado não conta. Usada pela policy crews_select.';
+
+revoke all on function private.is_accepted_crew_member(uuid) from public, anon;
+grant execute on function private.is_accepted_crew_member(uuid) to authenticated;
+
+drop policy if exists crews_select on public.crews;
+create policy crews_select on public.crews
+  for select to authenticated
+  using (
+    deleted_at is null
+    and private.is_accepted_crew_member(id)
+  );
 
 do $$
 begin
@@ -320,6 +385,10 @@ begin
     revoke all on function private.masked_player_name(text) from bot_readonly;
     revoke all on function private.is_active_group_member(uuid) from bot_readonly;
     revoke all on function private.group_members_are_readable(uuid) from bot_readonly;
+    revoke all on table public.friendships from bot_readonly;
+    revoke all on table public.crew_members from bot_readonly;
+    revoke all on table public.crews from bot_readonly;
+    revoke all on function private.is_accepted_crew_member(uuid) from bot_readonly;
   end if;
 end
 $$;

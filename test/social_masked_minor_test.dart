@@ -92,4 +92,29 @@ void main() {
       ['u-ana'],
     );
   });
+
+  test('criador menor sem vínculo chega sem id e não vira "null"', () async {
+    final view = await viewWith(
+      friends: const [],
+      crews: [
+        {
+          'crew_id': 'c2',
+          'crew_name': 'Turma da Bia',
+          'photo_path': null,
+          'created_by': null,
+          'my_status': 'invited',
+          'member_id': null,
+          'member_name': 'Bia R.',
+          'member_username': null,
+          'member_status': 'accepted',
+          'member_avatar_url': null,
+        },
+      ],
+    );
+    final crew = view.crews.single;
+    expect(crew.createdBy, isEmpty);
+    expect(crew.iAmCreator, isFalse);
+    expect(crew.people.single.userId, isEmpty);
+    expect(crew.people.single.username, isEmpty);
+  });
 }
