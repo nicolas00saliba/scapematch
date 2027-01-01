@@ -186,11 +186,35 @@ def proximo_build(run_number: int, remoto: int, pubspec_build: int) -> int:
     return max(remoto + 1, run_number, pubspec_build, 1)
 
 
+def build_pedido(valor: str | None, remoto: int) -> int | None:
+    """Número pedido no disparo manual, ou None quando o campo veio vazio.
+
+    O pedido só vale se for um inteiro maior que o último build no App Store
+    Connect. Caso contrário o build para, em vez de escolher outro número.
+    """
+    texto = (valor or "").strip()
+    if not texto:
+        return None
+    if not texto.isdigit():
+        raise SystemExit(f"build_number inválido: {texto!r}. Use um número inteiro.")
+    pedido = int(texto)
+    if pedido <= remoto:
+        raise SystemExit(
+            f"build_number {pedido} não é maior que o último build no App Store Connect ({remoto})."
+        )
+    return pedido
+
+
 def cmd_proximo_build(args: argparse.Namespace) -> int:
     confirmar_app()
     nome, pubspec_build = versao_pubspec(pathlib.Path(args.pubspec))
     remoto = maior_build_remoto()
-    escolhido = proximo_build(args.run_number, remoto, pubspec_build)
+    pedido = build_pedido(getattr(args, "build_number", ""), remoto)
+    if pedido is None:
+        escolhido = proximo_build(args.run_number, remoto, pubspec_build)
+    else:
+        escolhido = pedido
+        print(f"Build {escolhido} pedido no disparo manual.")
     print(f"Último CFBundleVersion no App Store Connect: {remoto}.")
     print(f"Versão de marketing {nome}, build {escolhido}.")
     pathlib.Path(args.saida).write_text(
@@ -241,6 +265,7 @@ def main() -> int:
     proximo = sub.add_parser("proximo-build")
     proximo.add_argument("--run-number", type=int, required=True)
     proximo.add_argument("--pubspec", default="pubspec.yaml")
+    proximo.add_argument("--build-number", default="")
     proximo.add_argument("--saida", required=True)
     proximo.set_defaults(func=cmd_proximo_build)
 
