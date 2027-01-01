@@ -19,7 +19,7 @@ dependencies:
     path: ../../packages/dominio
   flutter_riverpod: ^3.4.3
   intl: ^0.20.3
-  supabase_flutter: ^2.18.3
+  supabase_flutter: ^2.18.6
   flutter_svg: ^2.3.2
 
 dev_dependencies:
