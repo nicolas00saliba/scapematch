@@ -12,7 +12,7 @@ const profilePhotoMaxBytes = 5 * 1024 * 1024;
 /// Teto do arquivo bruto escolhido. A foto comum de celular cabe aqui.
 const profilePhotoInputCap = 25 * 1024 * 1024;
 
-/// Lado do JPEG gravado em `{uid}/avatar.jpg`.
+/// Lado do JPEG gravado em `{uid}/<nome aleatório>.jpg`.
 const profilePhotoSide = 512;
 
 /// Alvo do JPEG depois do recorte. Sempre bem abaixo do teto do bucket.

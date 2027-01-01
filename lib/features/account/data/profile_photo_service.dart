@@ -47,7 +47,7 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
 
   static const bucket = 'avatars';
 
-  String get _path => '$userId/avatar.jpg';
+  static const _legacyName = 'avatar.jpg';
 
   @override
   Future<String?> replace() async {
@@ -56,21 +56,24 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
       final raw = await (pickBytes ?? _pick)();
       if (raw == null) return null;
       final jpeg = await prepareProfilePhoto(raw);
+      final name = randomAvatarObjectName();
       await client.storage
           .from(bucket)
           .uploadBinary(
-            _path,
+            '$userId/$name',
             jpeg,
             fileOptions: const FileOptions(
-              upsert: true,
               contentType: 'image/jpeg',
               cacheControl: '3600',
             ),
           );
-      final version = DateTime.now().millisecondsSinceEpoch;
-      return await auth.saveAvatarUrl(
-        profileAvatarUrl(userId: userId, version: version),
+      final failure = await auth.saveAvatarUrl(
+        profileAvatarUrl(userId: userId, objectName: name),
       );
+      if (failure == null) {
+        await _removeOthers(keep: name);
+      }
+      return failure;
     } on ProfilePhotoException catch (error) {
       return error.message;
     } on Object {
@@ -82,11 +85,32 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
   Future<String?> remove() async {
     if (userId.isEmpty) return 'Entre na conta para tirar a foto.';
     try {
-      await client.storage.from(bucket).remove([_path]);
+      await _removeOthers();
     } on Object {
       // O arquivo pode já não estar lá. A conta volta ao boneco mesmo assim.
     }
     return auth.saveAvatarUrl(null);
+  }
+
+  /// Apaga as fotos antigas da própria pasta, inclusive o legado
+  /// `avatar.jpg`. Falha aqui não desfaz a troca.
+  Future<void> _removeOthers({String? keep}) async {
+    final storage = client.storage.from(bucket);
+    final names = <String>{_legacyName};
+    try {
+      for (final file in await storage.list(path: userId)) {
+        names.add(file.name);
+      }
+    } on Object {
+      // Sem a lista, tenta ao menos o nome legado.
+    }
+    names.remove(keep);
+    if (names.isEmpty) return;
+    try {
+      await storage.remove([for (final name in names) '$userId/$name']);
+    } on Object {
+      // O arquivo pode já não estar lá.
+    }
   }
 
   Future<Uint8List?> _pick() async {
