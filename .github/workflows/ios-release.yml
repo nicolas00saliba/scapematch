@@ -17,6 +17,17 @@ name: iOS release
 
 on:
   workflow_dispatch:
+    inputs:
+      enviar_testflight:
+        description: "Envia o IPA assinado ao TestFlight. Deixe desligado para só gerar e guardar o IPA."
+        type: boolean
+        required: false
+        default: false
+      build_number:
+        description: "Número de build opcional. Precisa ser maior que o último build no App Store Connect. Vazio mantém a escolha automática."
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -145,6 +156,7 @@ jobs:
       - name: Choose marketing version and build number
         if: steps.signing.outputs.mode == 'cloud'
         env:
+          BUILD_NUMBER_PEDIDO: ${{ inputs.build_number }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
@@ -152,6 +164,7 @@ jobs:
           python3 tool/ios_asc_api.py proximo-build \
             --run-number "${GITHUB_RUN_NUMBER}" \
             --pubspec pubspec.yaml \
+            --build-number "${BUILD_NUMBER_PEDIDO}" \
             --saida "${RUNNER_TEMP}/escapematch-ios-version.env"
           set -a
           # shellcheck disable=SC1091
@@ -293,14 +306,14 @@ jobs:
           retention-days: 14
 
       - name: Upload IPA to TestFlight
-        if: steps.signing.outputs.mode == 'cloud'
+        if: steps.signing.outputs.mode == 'cloud' && inputs.enviar_testflight == true
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: bash tool/ios_upload_testflight.sh build/ios/ipa/EscapeMatch.ipa
 
       - name: Wait for TestFlight processing
-        if: steps.signing.outputs.mode == 'cloud'
+        if: steps.signing.outputs.mode == 'cloud' && inputs.enviar_testflight == true
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

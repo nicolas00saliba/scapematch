@@ -87,6 +87,16 @@ spec.loader.exec_module(mod)
 assert mod.proximo_build(1, 0, 3) == 3
 assert mod.proximo_build(10, 4, 3) == 10
 assert mod.proximo_build(2, 9, 3) == 10
+assert mod.build_pedido("", 4) is None
+assert mod.build_pedido(None, 4) is None
+assert mod.build_pedido("5", 4) == 5
+for pedido, remoto in (("4", 4), ("3", 4), ("abc", 4), ("5.1", 4), ("-6", 4)):
+    try:
+        mod.build_pedido(pedido, remoto)
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError(f"build_pedido aceitou {pedido!r} com remoto {remoto}")
 assert mod.versao_pubspec(raiz / "pubspec.yaml")[0]
 assert mod.inteiro_build("12") == 12
 assert mod.inteiro_build("1.0.0") == 1
@@ -140,5 +150,19 @@ assert "DEVELOPMENT_TEAM=OLDTEAM" not in texto
 assert "CODE_SIGN_STYLE=Automatic" in texto
 PY
 cp "$tmpdir/Release.xcconfig.bak" "$raiz/ios/Flutter/Release.xcconfig"
+
+python3 - "$yml" <<'PY'
+import sys, yaml
+wf = yaml.safe_load(open(sys.argv[1]))
+on = wf.get("on", wf.get(True))
+inputs = on["workflow_dispatch"]["inputs"]
+assert inputs["enviar_testflight"]["type"] == "boolean"
+assert inputs["enviar_testflight"]["default"] is False
+assert inputs["build_number"]["required"] is False
+passos = {p["name"]: p for p in wf["jobs"]["ios"]["steps"]}
+for nome in ("Upload IPA to TestFlight", "Wait for TestFlight processing"):
+    cond = passos[nome]["if"]
+    assert "inputs.enviar_testflight == true" in cond, (nome, cond)
+PY
 
 echo "ios cloud release ok"
