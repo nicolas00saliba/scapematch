@@ -1,0 +1,43 @@
+{
+  "houseId": "example-house",
+  "houseName": "Ninja Escape Room",
+  "cityId": "curitiba",
+  "neighborhood": "Rebouças",
+  "origin": "local-json",
+  "rooms": [
+    {
+      "id": "example-room-galeria",
+      "name": "Missão Ninja",
+      "theme": "Resgatar o elixir da sabedoria roubado do Imperador, num izakaya de Curitiba.",
+      "capacity": 8,
+      "minimumPlayers": 2,
+      "durationMinutes": 60,
+      "difficulty": "medium"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "example-session-integrated",
+      "roomId": "example-room-galeria",
+      "startsAt": "2026-11-14T19:00:00",
+      "availability": "integrated"
+    },
+    {
+      "id": "example-session-partner",
+      "roomId": "example-room-galeria",
+      "startsAt": "2026-11-15T16:00:00",
+      "availability": "partnerGrid"
+    },
+    {
+      "id": "example-session-proposed",
+      "roomId": "example-room-galeria",
+      "startsAt": "2026-11-15T21:00:00",
+      "availability": "proposed"
+    },
+    {
+      "id": "example-session-open",
+      "roomId": "example-room-galeria",
+      "availability": "toBeArranged"
+    }
+  ]
+}
