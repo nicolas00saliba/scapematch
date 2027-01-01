@@ -307,7 +307,8 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:16
+        # Mesma versão de produção (17): a máscara usa unicode_assigned (PG 17).
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: scapematch_duplicates

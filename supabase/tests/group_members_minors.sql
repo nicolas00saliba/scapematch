@@ -939,4 +939,48 @@ set local role authenticated;
 select pg_temp.expect_no_creator('membro novo');
 reset role;
 
+
+-- ===== Casos acrescentados na quarta revisão =====
+
+-- Máscara: separa antes do NFKC (símbolo que vira letra não cola o
+-- sobrenome) e não atribuído separa; acentos e marcas continuam na palavra.
+do $$
+declare
+  v_cp int;
+  v_in text;
+begin
+  foreach v_cp in array array[
+    9398,   -- Ⓐ
+    9424,   -- ⓐ
+    8482,   -- ™
+    8547,   -- Ⅳ
+    8470,   -- №
+    12032,  -- ⼀ radical Kangxi
+    12033,  -- ⼁ radical Kangxi
+    13184,  -- ㎀
+    67008,  -- U+105C0, não atribuído no Unicode do Postgres
+    918000  -- U+E01F0, não atribuído
+  ] loop
+    v_in := 'Ana' || chr(v_cp) || 'Silva';
+    if private.masked_player_name(v_in) <> 'Ana S.' then
+      raise exception 'máscara de U+%: %', upper(to_hex(v_cp)),
+        private.masked_player_name(v_in);
+    end if;
+  end loop;
+  if private.masked_player_name('Ａｎａ　Ｓｉｌｖａ') <> 'Ana S.'
+    or private.masked_player_name('ﬁona Silva') <> 'fiona S.'
+    or private.masked_player_name('Jose' || chr(769) || ' Silva') <> 'José S.'
+    or private.masked_player_name('Joaq' || chr(771) || 'uim Silva')
+      <> 'Joaq' || chr(771) || 'uim S.'
+    or private.masked_player_name('प्रिया शर्मा') <> 'प्रिया श.'
+    or private.masked_player_name('Ágata Ñúñez') <> 'Ágata Ñ.'
+    or private.masked_player_name(chr(9398) || chr(67008)) <> 'Jogador'
+  then
+    raise exception 'máscara da quarta revisão: %, %, %',
+      private.masked_player_name('Ａｎａ　Ｓｉｌｖａ'),
+      private.masked_player_name('ﬁona Silva'),
+      private.masked_player_name(chr(9398) || chr(67008));
+  end if;
+end $$;
+
 rollback;
