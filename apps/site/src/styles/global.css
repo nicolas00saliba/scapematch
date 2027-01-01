@@ -1634,7 +1634,8 @@ main {
   html.js.is-menu-open .menu-selos .selos-lojas-compacto {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.2rem;
+    /* Área livre do selo da Apple: 1/4 da altura (48 px -> 12 px). */
+    gap: 0.75rem;
   }
 
   .menu details {
@@ -2251,6 +2252,24 @@ main {
   background: #fff;
   font-size: calc(6 * var(--mm));
   font-weight: 600;
+}
+
+.pal-qr {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--mm));
+}
+
+.pal-qr img {
+  width: calc(26 * var(--mm));
+  height: calc(26 * var(--mm));
+  background: #fff;
+}
+
+.pal-qr .pal-site {
+  margin-top: 0;
 }
 
 .pal-site {

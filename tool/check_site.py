@@ -218,6 +218,8 @@ EXTERNOS = {
     "https://app.escapematch.com.br/cadastro",
     "https://parceiro.escapematch.com.br/",
     "https://www.escapersbr.com/",
+    # Ficha do EscapeMatch na App Store (desde 31/12/2026).
+    "https://apps.apple.com/br/app/escapematch/id6853685000",
     "https://www.meetup.com/escaperoomcuritiba/",
     INSTAGRAM,
     MEETUP,
@@ -807,8 +809,36 @@ def main() -> None:
         falha("alternateName do WebApplication divergiu")
     if apps[0].get("applicationCategory") != "SocialNetworkingApplication":
         falha("applicationCategory divergiu")
-    if apps[0].get("operatingSystem") != "Web":
+    if apps[0].get("operatingSystem") != "Web, iOS":
         falha("operatingSystem divergiu")
+    if apps[0].get("installUrl") != "https://apps.apple.com/br/app/escapematch/id6853685000":
+        falha("installUrl do app não aponta para a App Store")
+    selo_app_store = (
+        'href="https://apps.apple.com/br/app/escapematch/id6853685000"'
+    )
+    if selo_app_store not in app_html or '/assets/lojas/baixar-na-app-store-pt-br.svg' not in app_html:
+        falha("/app sem o selo da App Store")
+    if 'alt="Baixar o EscapeMatch na App Store"' not in app_html:
+        falha("/app sem o alt do selo da App Store")
+    if 'href="https://app.escapematch.com.br/"' not in app_html:
+        falha("/app sem o acesso pela web")
+    css_global = (ROOT / "apps/site/src/styles/global.css").read_text(encoding="utf-8")
+    bloco_menu = re.search(r"\.menu-selos \.selos-lojas-compacto\s*\{([^}]*)\}", css_global)
+    gap_menu = re.search(r"gap:\s*([0-9.]+)rem", bloco_menu.group(1)) if bloco_menu else None
+    if not gap_menu or float(gap_menu.group(1)) < 0.75:
+        falha("menu do celular sem a área livre mínima do selo da App Store (gap >= 0.75rem)")
+    if (ROOT / "apps/site/public/assets/lojas/disponivel-no-google-play-pt-br.png").exists():
+        falha("selo do Google Play publicado antes da aprovação")
+    if "disponivel-no-google-play" in app_html:
+        falha("/app mostra o Google Play, que segue em análise")
+    if "Baixe na App Store ou abra na web.</p>" not in app_html:
+        falha("/app sem o subtítulo 'Baixe na App Store ou abra na web.'")
+    for repetida in ("Baixar na App Store</h2>", "Abrir no navegador</h2>", "O app está na web, em"):
+        if repetida in app_html:
+            falha(f"/app voltou a repetir os botões: {repetida}")
+    app_visivel = texto_visivel(app_html)
+    if "app.escapematch.com.br" in app_visivel:
+        falha("/app mostra app.escapematch.com.br como texto solto")
     if oferta.get("price") != 0 or oferta.get("priceCurrency") != "BRL":
         falha("offers do app divergiu")
     if any(campo in apps[0] for campo in ("aggregateRating", "review")):
@@ -1419,7 +1449,7 @@ def main() -> None:
     # link com texto natural ("na web", "abra o app na web"). JSON-LD,
     # metadados, llms.txt e sitemap continuam podendo citar a URL.
     for html in sorted(DIST.rglob("*.html")):
-        if "app.escapematch.com.br" in texto_visivel(html.read_text()):
+        if "app.escapematch.com.br" in texto_visivel(html.read_text()).lower():
             falha(f"{html.relative_to(DIST)} mostra app.escapematch.com.br como texto cru")
 
     print(f"site ok: {len(ROTAS)} rotas")
