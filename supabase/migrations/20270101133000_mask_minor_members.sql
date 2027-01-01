@@ -14,7 +14,11 @@
 -- * birth_date nula conta como menor enquanto a data não for informada.
 --   Convidado sem conta (user_id nulo) e conta sem perfil também.
 -- * Fora disso, o nome sai como "Primeiro I." (primeiro nome e inicial do
---   último sobrenome) ou "Jogador", e a foto sai nula.
+--   último sobrenome) ou "Jogador", e a foto sai nula. Nas listas de amigos
+--   e turmas, username e user_id também saem nulos.
+-- * Membro que cancelou (attendance = 'cancelled') não conta como vínculo:
+--   private.is_active_group_member entra na isenção e em
+--   private.group_members_are_readable (policy group_members_select).
 --
 -- Assinaturas e colunas de retorno não mudam. Não aplicar em produção sem
 -- o ok do Nícolas.
@@ -26,16 +30,34 @@ immutable
 set search_path = ''
 as $$
 declare
+  v_clean text;
   v_parts text[];
   v_first text;
   v_last text;
 begin
-  v_parts := pg_catalog.regexp_split_to_array(
-    pg_catalog.btrim(coalesce(p_raw, '')),
-    '\s+'
+  if pg_catalog.strpos(coalesce(p_raw, ''), '@') > 0 then
+    return 'Jogador';
+  end if;
+  -- 1. Tira caracteres invisíveis e de controle (zero width, bidi,
+  --    seletor de variação, soft hyphen, BOM, preenchimento Hangul).
+  v_clean := pg_catalog.regexp_replace(
+    coalesce(p_raw, ''),
+    '[\u0001-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]',
+    '',
+    'g'
   );
+  -- 2. NFKC: largura cheia, ligaduras e espaços de compatibilidade.
+  v_clean := pg_catalog.normalize(v_clean, 'NFKC');
+  -- 3. Espaço Unicode, ponto, sublinhado, hífen e emoji viram espaço.
+  v_clean := pg_catalog.regexp_replace(
+    v_clean,
+    '[[:space:]\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000._\u2010-\u2015\u2212\u2190-\u21FF\u2300-\u23FF\u2460-\u24FF\u25A0-\u27BF\u2900-\u297F\u2B00-\u2BFF\U0001F000-\U0001FAFF-]+',
+    ' ',
+    'g'
+  );
+  v_parts := pg_catalog.regexp_split_to_array(pg_catalog.btrim(v_clean), ' +');
   v_first := pg_catalog.left(coalesce(v_parts[1], ''), 24);
-  if v_first = '' or pg_catalog.strpos(coalesce(p_raw, ''), '@') > 0 then
+  if v_first = '' then
     return 'Jogador';
   end if;
   if pg_catalog.array_length(v_parts, 1) < 2 then
@@ -47,11 +69,71 @@ end;
 $$;
 
 comment on function private.masked_player_name(text) is
-  'Nome de menor para quem não tem vínculo: primeiro nome e inicial do último sobrenome com ponto ("Ana S."), só o primeiro nome quando não há sobrenome, ou "Jogador" quando vazio ou com @.';
+  'Nome de menor para quem não tem vínculo: primeiro nome e inicial do último sobrenome com ponto ("Ana S."), só o primeiro nome quando não há sobrenome, ou "Jogador" quando vazio ou com @. Antes de dividir: tira invisíveis, aplica NFKC e troca espaço Unicode, ponto, sublinhado, hífen e emoji por espaço.';
 
 revoke all on function private.masked_player_name(text)
   from public, anon, authenticated;
 grant execute on function private.masked_player_name(text) to service_role;
+
+-- Membro que cancelou não é mais vínculo. private.is_group_member não
+-- olha attendance e continua igual para quem já a usa.
+create or replace function private.is_active_group_member(gid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.group_members m
+    where m.group_id = gid
+      and m.user_id = (select auth.uid())
+      and m.attendance <> 'cancelled'
+  );
+$$;
+
+comment on function private.is_active_group_member(uuid) is
+  'Quem chama ocupa o grupo (attendance diferente de cancelled). Para vínculo de leitura de membros.';
+
+revoke all on function private.is_active_group_member(uuid) from public;
+grant execute on function private.is_active_group_member(uuid)
+  to anon, authenticated, service_role;
+
+-- A policy group_members_select usa esta função. Igual à do
+-- 20261231120000, só trocando is_group_member por is_active_group_member:
+-- quem cancelou segue lendo a própria linha pela policy (user_id), mas não
+-- as dos outros.
+create or replace function private.group_members_are_readable(gid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (select auth.uid()) is not null
+    and (
+      private.is_admin_aal2()
+      or private.is_active_group_member(gid)
+      or exists (
+        select 1
+        from public.groups g
+        where g.id = gid
+          and (
+            g.created_by = (select auth.uid())
+            or private.owns_venue(g.venue_id)
+          )
+      )
+    );
+$$;
+
+comment on function private.group_members_are_readable(uuid) is
+  'Membro ativo (não cancelado), criador, dono da casa do grupo ou admin com sessão aal2. Exige login.';
+
+revoke all on function private.group_members_are_readable(uuid) from public;
+grant execute on function private.group_members_are_readable(uuid)
+  to authenticated, service_role;
 
 create or replace function public.group_members_public(p_group_ids uuid[])
 returns table (
@@ -85,7 +167,7 @@ as $$
     select (
       coalesce(private.is_adult(p.birth_date), false)
       or (m.user_id is not null and m.user_id = (select auth.uid()))
-      or private.is_group_member(g.id)
+      or private.is_active_group_member(g.id)
       or g.created_by = (select auth.uid())
       or private.owns_venue(g.venue_id)
       or private.is_admin_aal2()
@@ -128,8 +210,17 @@ set search_path = ''
 as $$
   select
     f.id,
-    p.id,
-    p.username,
+    case
+      when f.status in ('accepted', 'blocked')
+        or coalesce(private.is_adult(p.birth_date), false)
+        then p.id
+      else null
+    end,
+    case
+      when f.status = 'accepted' or coalesce(private.is_adult(p.birth_date), false)
+        then p.username
+      else null
+    end,
     case
       when f.status = 'accepted' or coalesce(private.is_adult(p.birth_date), false)
         then p.display_name
@@ -154,7 +245,7 @@ as $$
 $$;
 
 comment on function public.list_my_friends() is
-  'Amigos e pedidos da conta. Menor de 18 anos ou birth_date nula (tratada como menor) só sai com nome completo e foto quando a amizade foi aceita; antes disso, nome mascarado e avatar nulo.';
+  'Amigos e pedidos da conta. Menor de 18 anos ou birth_date nula (tratada como menor) só sai com nome completo e foto quando a amizade foi aceita; antes disso, nome mascarado, avatar e username nulos, e user_id nulo (exceto em quem a própria conta bloqueou, porque o desbloqueio usa o id que ela já tinha).';
 
 revoke all on function public.list_my_friends() from public, anon, authenticated;
 grant execute on function public.list_my_friends() to authenticated, service_role;
@@ -185,12 +276,12 @@ as $$
     c.photo_path,
     c.created_by,
     mine.status,
-    m.user_id,
+    case when shown.full_identity then m.user_id else null end,
     case
       when shown.full_identity then p.display_name
       else private.masked_player_name(p.display_name)
     end,
-    p.username,
+    case when shown.full_identity then p.username else null end,
     m.status,
     case when shown.full_identity then p.avatar_url else null end
   from public.crews c
@@ -215,7 +306,7 @@ as $$
 $$;
 
 comment on function public.list_my_crews() is
-  'Turmas da conta. Menor de 18 anos ou birth_date nula (tratada como menor) só sai com nome completo e foto para quem está na turma aceita junto com ele ou é amigo aceito; convite pendente vê nome mascarado e avatar nulo.';
+  'Turmas da conta. Menor de 18 anos ou birth_date nula (tratada como menor) só sai com nome completo e foto para quem está na turma aceita junto com ele ou é amigo aceito; convite pendente vê nome mascarado e member_id, username e avatar nulos.';
 
 revoke all on function public.list_my_crews() from public, anon, authenticated;
 grant execute on function public.list_my_crews() to authenticated, service_role;
@@ -227,6 +318,8 @@ begin
     revoke all on function public.list_my_friends() from bot_readonly;
     revoke all on function public.list_my_crews() from bot_readonly;
     revoke all on function private.masked_player_name(text) from bot_readonly;
+    revoke all on function private.is_active_group_member(uuid) from bot_readonly;
+    revoke all on function private.group_members_are_readable(uuid) from bot_readonly;
   end if;
 end
 $$;

@@ -383,4 +383,255 @@ begin
 end $$;
 reset role;
 
+-- ===== Casos acrescentados na revisão do Securitron =====
+
+-- masked_player_name: invisíveis, NFKC, pontuação e emoji.
+do $$
+begin
+  if private.masked_player_name('Ana' || chr(160) || 'Silva') <> 'Ana S.'
+    or private.masked_player_name('bia.santos.rocha') <> 'bia R.'
+    or private.masked_player_name('bia_santos') <> 'bia S.'
+    or private.masked_player_name('Ana😀Silva') <> 'Ana S.'
+    or private.masked_player_name('Ana-Silva') <> 'Ana S.'
+    or private.masked_player_name('Ana' || chr(8203) || ' ' || chr(8203) || 'Silva') <> 'Ana S.'
+    or private.masked_player_name(chr(8203) || chr(65279)) <> 'Jogador'
+    or private.masked_player_name('😀') <> 'Jogador'
+    or private.masked_player_name('Ａｎａ　Ｓｉｌｖａ') <> 'Ana S.'
+    or private.masked_player_name('José Müller') <> 'José M.'
+  then
+    raise exception 'masked_player_name sem normalizar: %, %, %, %, %',
+      private.masked_player_name('Ana' || chr(160) || 'Silva'),
+      private.masked_player_name('bia.santos.rocha'),
+      private.masked_player_name('bia_santos'),
+      private.masked_player_name('Ana😀Silva'),
+      private.masked_player_name('Ａｎａ　Ｓｉｌｖａ');
+  end if;
+end $$;
+
+-- bot_readonly sem execute nas funções novas.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'bot_readonly') then
+    raise exception 'harness sem bot_readonly';
+  end if;
+  if has_function_privilege('bot_readonly', 'private.masked_player_name(text)', 'execute')
+    or has_function_privilege('bot_readonly', 'private.is_active_group_member(uuid)', 'execute')
+    or has_function_privilege('bot_readonly', 'private.group_members_are_readable(uuid)', 'execute')
+  then
+    raise exception 'bot_readonly executa função nova';
+  end if;
+  if not has_function_privilege('anon', 'private.is_active_group_member(uuid)', 'execute')
+    or not has_function_privilege('authenticated', 'private.is_active_group_member(uuid)', 'execute')
+  then
+    raise exception 'is_active_group_member sem os grants de is_group_member';
+  end if;
+  if (select prosecdef from pg_proc where oid = 'private.is_active_group_member(uuid)'::regprocedure) is not true
+    or not exists (
+      select 1 from pg_proc
+      where oid = 'private.is_active_group_member(uuid)'::regprocedure
+        and proconfig @> array['search_path=""']
+    )
+  then
+    raise exception 'is_active_group_member sem security definer ou search_path';
+  end if;
+end $$;
+
+-- Convidado sem conta (user_id nulo): mascarado para quem não tem vínculo.
+insert into public.group_members (
+  group_id, user_id, display_name, is_creator, attendance, payment_status,
+  refund_status, refund_reason, invited_by, joined_at
+) values (
+  '9ec11111-1111-4111-8111-111111111111', null, 'Primo Convidado Alves',
+  false, 'joined', 'paid', 'none', 'none',
+  '9e333333-3333-4333-8333-333333333333', '2026-11-01 12:04:00+00'
+);
+
+set local role anon;
+select pg_temp.expect_roster('anon com convidado',
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
+  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+  || 'Bia R.|-,'
+  || 'Primo A.|-');
+reset role;
+
+select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+select pg_temp.expect_roster('membro com convidado',
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
+  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+  || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg,'
+  || 'Primo Convidado Alves|-');
+reset role;
+
+-- Cancelado como chamador: Nina (cancelada lá em cima) não é mais vínculo.
+select set_config('request.jwt.claim.sub', '9e555555-5555-4555-8555-555555555555', true);
+set local role authenticated;
+select pg_temp.expect_roster('nina cancelada',
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
+  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+  || 'Bia R.|-,'
+  || 'Primo A.|-');
+do $$
+declare
+  v_rows integer;
+  v_own integer;
+begin
+  select count(*), count(*) filter (
+    where user_id = '9e555555-5555-4555-8555-555555555555'
+  )
+    into v_rows, v_own
+  from public.group_members
+  where group_id = '9ec11111-1111-4111-8111-111111111111';
+  if v_rows <> 1 or v_own <> 1 then
+    raise exception 'cancelada leu % linhas (% próprias)', v_rows, v_own;
+  end if;
+end $$;
+reset role;
+
+-- Adulto que cancela perde o vínculo na hora.
+update public.group_members
+set attendance = 'cancelled'
+where group_id = '9ec11111-1111-4111-8111-111111111111'
+  and user_id = '9e333333-3333-4333-8333-333333333333';
+select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+select pg_temp.expect_roster('artur cancelado',
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
+  || 'Bia R.|-,'
+  || 'Primo A.|-');
+do $$
+begin
+  if (select count(*) from public.group_members
+      where group_id = '9ec11111-1111-4111-8111-111111111111') <> 1
+  then
+    raise exception 'artur cancelado leu linhas de outros membros';
+  end if;
+  if exists (select 1 from public.group_members
+      where user_id = '9e444444-4444-4444-8444-444444444444') then
+    raise exception 'artur cancelado leu a linha do menor';
+  end if;
+end $$;
+reset role;
+
+-- O menor que segue no grupo continua vendo todos.
+select set_config('request.jwt.claim.sub', '9e444444-4444-4444-8444-444444444444', true);
+set local role authenticated;
+do $$
+begin
+  if (select count(*) from public.group_members
+      where group_id = '9ec11111-1111-4111-8111-111111111111') <> 5
+  then
+    raise exception 'menor ativo perdeu leitura da tabela';
+  end if;
+end $$;
+reset role;
+
+-- username e user_id em amigos e turmas.
+alter table public.profiles disable trigger user;
+update public.profiles set username = case id
+    when '9e333333-3333-4333-8333-333333333333' then 'artur_adulto'
+    when '9e444444-4444-4444-8444-444444444444' then 'bia_menor'
+    when '9e555555-5555-4555-8555-555555555555' then 'nina_nula'
+    when '9e666666-6666-4666-8666-666666666666' then 'estranho_x'
+  end
+where id in (
+  '9e333333-3333-4333-8333-333333333333', '9e444444-4444-4444-8444-444444444444',
+  '9e555555-5555-4555-8555-555555555555', '9e666666-6666-4666-8666-666666666666'
+);
+alter table public.profiles enable trigger user;
+
+-- Estado aqui: 9e6 -> 9e4 aceita, 9e6 -> 9e5 pendente, 9e6 -> 9e3 pendente.
+create function pg_temp.friend_ids() returns text language sql as $$
+  select string_agg(
+    display_name || '|' || coalesce(user_id::text, '-') || '|' || coalesce(username, '-'),
+    ',' order by display_name)
+  from public.list_my_friends();
+$$;
+create function pg_temp.crew_ids() returns text language sql as $$
+  select string_agg(
+    member_name || '|' || coalesce(member_id::text, '-') || '|' || coalesce(member_username, '-'),
+    ',' order by member_name)
+  from public.list_my_crews();
+$$;
+
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.friend_ids() is distinct from
+    'Artur Pereira Lima|9e333333-3333-4333-8333-333333333333|artur_adulto,'
+    || 'Bia Santos Rocha|9e444444-4444-4444-8444-444444444444|bia_menor,'
+    || 'Nina C.|-|-'
+  then
+    raise exception 'ids de amigos: %', pg_temp.friend_ids();
+  end if;
+  -- amigo aceito do menor, convidado na turma
+  if pg_temp.crew_ids() is distinct from
+    'Artur Pereira Lima|9e333333-3333-4333-8333-333333333333|artur_adulto,'
+    || 'Bia Santos Rocha|9e444444-4444-4444-8444-444444444444|bia_menor,'
+    || 'Estranho Silva|9e666666-6666-4666-8666-666666666666|estranho_x,'
+    || 'Nina C.|-|-'
+  then
+    raise exception 'ids da turma como amigo: %', pg_temp.crew_ids();
+  end if;
+end $$;
+reset role;
+
+-- O menor vê quem pediu (adulto) com id e username.
+select set_config('request.jwt.claim.sub', '9e555555-5555-4555-8555-555555555555', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.friend_ids() is distinct from
+    'Estranho Silva|9e666666-6666-4666-8666-666666666666|estranho_x'
+  then
+    raise exception 'nulo vendo pedido: %', pg_temp.friend_ids();
+  end if;
+end $$;
+reset role;
+
+-- Pedido ao menor volta a pendente: sem id nem username. Bloqueio feito
+-- pela própria conta mantém o id (para desbloquear) mas não o username.
+update public.friendships
+set status = 'pending'
+where requester_id = '9e666666-6666-4666-8666-666666666666'
+  and addressee_id = '9e444444-4444-4444-8444-444444444444';
+update public.friendships
+set status = 'blocked', blocked_by = '9e666666-6666-4666-8666-666666666666'
+where requester_id = '9e666666-6666-4666-8666-666666666666'
+  and addressee_id = '9e555555-5555-4555-8555-555555555555';
+
+select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.friend_ids() is distinct from
+    'Artur Pereira Lima|9e333333-3333-4333-8333-333333333333|artur_adulto,'
+    || 'Bia R.|-|-,'
+    || 'Nina C.|9e555555-5555-4555-8555-555555555555|-'
+  then
+    raise exception 'ids depois de pendente/bloqueio: %', pg_temp.friend_ids();
+  end if;
+  if pg_temp.crew_ids() is distinct from
+    'Artur Pereira Lima|9e333333-3333-4333-8333-333333333333|artur_adulto,'
+    || 'Bia R.|-|-,'
+    || 'Estranho Silva|9e666666-6666-4666-8666-666666666666|estranho_x,'
+    || 'Nina C.|-|-'
+  then
+    raise exception 'ids da turma sem vínculo: %', pg_temp.crew_ids();
+  end if;
+end $$;
+reset role;
+
+-- Membro aceito da turma vê o menor aceito com id e username.
+select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+do $$
+begin
+  if pg_temp.crew_ids() not like '%Bia Santos Rocha|9e444444-4444-4444-8444-444444444444|bia_menor%' then
+    raise exception 'turma como membro aceito: %', pg_temp.crew_ids();
+  end if;
+end $$;
+reset role;
+
 rollback;
