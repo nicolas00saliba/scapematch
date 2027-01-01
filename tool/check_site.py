@@ -824,6 +824,14 @@ def main() -> None:
         falha("/app sem o acesso pela web")
     if "disponivel-no-google-play" in app_html:
         falha("/app mostra o Google Play, que segue em análise")
+    if "Baixe na App Store ou abra na web.</p>" not in app_html:
+        falha("/app sem o subtítulo 'Baixe na App Store ou abra na web.'")
+    for repetida in ("Baixar na App Store</h2>", "Abrir no navegador</h2>", "O app está na web, em"):
+        if repetida in app_html:
+            falha(f"/app voltou a repetir os botões: {repetida}")
+    app_visivel = texto_visivel(app_html)
+    if "app.escapematch.com.br" in app_visivel:
+        falha("/app mostra app.escapematch.com.br como texto solto")
     if oferta.get("price") != 0 or oferta.get("priceCurrency") != "BRL":
         falha("offers do app divergiu")
     if any(campo in apps[0] for campo in ("aggregateRating", "review")):

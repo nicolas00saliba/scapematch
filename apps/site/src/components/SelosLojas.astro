@@ -14,8 +14,8 @@ const { compacto = false, placa = false } = Astro.props;
   <a class="selo-app-store" href={urlAppStore} target="_blank" rel="noopener noreferrer">
     <img
       src="/assets/lojas/baixar-na-app-store-pt-br.svg"
-      width="120"
-      height="40"
+      width="144"
+      height="48"
       alt="Baixar o EscapeMatch na App Store"
       loading={placa ? 'lazy' : undefined}
       decoding="async"
@@ -28,7 +28,7 @@ const { compacto = false, placa = false } = Astro.props;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    /* Área livre mínima do selo: 1/4 da altura (40 px), ou seja, 10 px. */
+    /* Área livre mínima do selo: 1/4 da altura (48 px), ou seja, 12 px. */
     gap: 1rem;
   }
 
@@ -37,8 +37,9 @@ const { compacto = false, placa = false } = Astro.props;
     border-radius: 7px;
   }
 
+  /* Mesma altura do botão laranja (.btn, min-height 3rem), sem distorcer. */
   .selo-app-store img {
     width: auto;
-    height: 40px;
+    height: 3rem;
   }
 </style>

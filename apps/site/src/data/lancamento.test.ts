@@ -8,7 +8,7 @@ import {
   urlAppStore,
 } from './lancamento.ts';
 
-test('o app público é só web, sem loja', () => {
+test('as frases de lançamento falam do app na web, sem citar loja nem plataforma', () => {
   assert.equal(fraseFaixaLancamento, 'O app está na web');
   assert.equal(fraseLojasNoNavegador, fraseAppNaWeb);
   assert.match(fraseAppNaWeb, /https:\/\/app\.escapematch\.com\.br\//);
