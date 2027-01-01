@@ -115,7 +115,7 @@ export const temas: Tema[] = [
   {
     slug: 'conta',
     nome: 'Conta',
-    frase: 'Cadastro e entrada no app na web.',
+    frase: 'Cadastro e entrada no app.',
     seoTitulo: 'Conta: dúvidas frequentes | EscapeMatch',
     seoDescricao: 'Crie a conta e ganhe 10% de desconto na primeira reserva.',
     relacionados: ['pontos', 'grupo'],

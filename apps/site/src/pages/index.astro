@@ -9,7 +9,6 @@ import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
 import { definicaoPosicionamento, descricaoHome, faqPage, grupoWhatsapp, tituloHome } from '../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, ehComunidade, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../data/perguntas-marca';
-import FaixaApp from '../components/FaixaApp.astro';
 import SelosLojas from '../components/SelosLojas.astro';
 
 const cartoes = ['boas-vindas', 'pontos-de-volta'].map(programaPorId);
@@ -56,7 +55,6 @@ const perguntas = [
   publico
   hash
 >
-  <FaixaApp />
   <section class="hero">
     <div class="miolo hero-grade">
       <div>

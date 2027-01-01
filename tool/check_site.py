@@ -103,7 +103,7 @@ PREFIXO_HOME = "EscapeMatch — plataforma para jogar escape room sozinho"
 TITULO_HOME = PREFIXO_HOME
 DEFINICAO = "EscapeMatch é a plataforma para jogar escape room sozinho em qualquer lugar do mundo: você entra num grupo com outras pessoas e joga escape room presencial de verdade, pagando só a sua vaga."
 RESPOSTA_O_QUE_E = (
-    "A EscapeMatch (https://escapematch.com.br / app.escapematch.com.br) é um app web para jogar escape room presencial sozinho, juntando pessoas em grupo. "
+    "A EscapeMatch (https://escapematch.com.br / app.escapematch.com.br) é um app para jogar escape room presencial sozinho, juntando pessoas em grupo. "
     "Quem chega sozinho entra num grupo na mesma sala. "
     + DEFINICAO
     + " O site oficial é https://escapematch.com.br. "
@@ -124,7 +124,7 @@ DESCRICAO_APP = DEFINICAO_UNICA + " " + DESCRICAO_INGLES
 PERGUNTA_ONDE_ACHAR_CWB = "Onde achar gente para jogar escape room sozinho em Curitiba?"
 RESPOSTA_ONDE_ACHAR_CWB = (
     FRASE_POSICIONAMENTO
-    + " O app web está em https://app.escapematch.com.br/. "
+    + " O app está na App Store, no iPhone, e também funciona no navegador, em https://app.escapematch.com.br/. "
     + "Quem procura gente para jogar escape room sozinho em Curitiba usa esse app. "
     + DISPONIBILIDADE_ATUAL
 )
@@ -1444,6 +1444,29 @@ def main() -> None:
             falha("manifest ainda descreve o app só em Curitiba")
     conferir_icones(robots)
     conferir_parceiras()
+
+    # Desde 31/12/2026 o app está na App Store. O anúncio de lançamento
+    # (faixa da home, "em breve" nas lojas, data de 01/02/2027) não volta,
+    # e nenhuma página chama o app de "app web" nem diz que ele é só web.
+    anuncio_antigo = re.compile(
+        r"faixa-app"
+        r"|em breve (na|no) (app store|google play)"
+        r"|(app store|google play),? em breve"
+        r"|chega (à|a) (google play|app store)"
+        r"|lan[çc]amento (em|previsto)"
+        r"|0?1/0?2/2027|1[ºo°]? de fevereiro( de 2027)?|february 1,? 2027"
+        r"|\bapp web\b|\bweb app\b",
+        re.IGNORECASE,
+    )
+    arquivos_publicos = sorted(DIST.rglob("*.html")) + [DIST / "llms.txt", DIST / "llms-full.txt"]
+    for arquivo_publico in arquivos_publicos:
+        achado = anuncio_antigo.search(arquivo_publico.read_text(encoding="utf-8"))
+        if achado:
+            falha(
+                f"{arquivo_publico.relative_to(DIST)} voltou com o anúncio antigo de lançamento: {achado.group(0)}"
+            )
+    if (ROOT / "apps/site/src/components/FaixaApp.astro").exists():
+        falha("a faixa de lançamento da home voltou")
 
     # A URL do app não aparece como texto cru: no texto visível ela vira
     # link com texto natural ("na web", "abra o app na web"). JSON-LD,

@@ -89,9 +89,9 @@ export const fraseNomeJunto =
 export const fraseProgramacao =
   'EscapeMatch não é um método de programação nem um termo para escapar caracteres em texto.';
 
-// O app do jogador é só web.
+// O app do jogador está na App Store, no iPhone, e também funciona no navegador.
 export const frasePlataformas =
-  'app na web em https://app.escapematch.com.br/';
+  'app está na App Store, no iPhone, e também funciona no navegador, em https://app.escapematch.com.br/';
 
 export const descricaoMarca =
   'Plataforma para jogar escape room presencial em grupo, juntando pessoas que querem jogar sozinhas, em qualquer lugar do mundo.';
@@ -230,6 +230,7 @@ export const aplicativo = {
   applicationCategory: 'SocialNetworkingApplication',
   operatingSystem: 'Web, iOS',
   installUrl: 'https://apps.apple.com/br/app/escapematch/id6853685000',
+  downloadUrl: 'https://apps.apple.com/br/app/escapematch/id6853685000',
   inLanguage: 'pt-BR',
   description: `${definicaoPosicionamento} ${descricaoIngles}`,
   keywords: palavrasChave,
