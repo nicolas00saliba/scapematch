@@ -52,6 +52,9 @@ export const modificadoGeo20261219 = '2026-12-19T12:00:00-03:00';
 // SEO de 22/12/2026: title da página de Curitiba, preço da vaga e links dos guias.
 export const modificadoSeo20261222 = '2026-12-22T12:00:00-03:00';
 
+// Correções do teste de IAs de 01/01/2027: nome atual, reserva já no app e resposta geral.
+export const modificadoGeo20270101 = '2027-01-01T12:00:00-03:00';
+
 // Página pública de exclusão de conta e o link na privacidade (16/12/2026).
 export const modificadoExclusaoConta = '2026-12-16T00:00:00-03:00';
 
@@ -70,7 +73,7 @@ export const lastmodPorRota = {
   '/experiencias/escape-room': modificadoGuiaComoJogarSozinho,
   '/o-que-e-escape-room': modificadoGeo20261208,
   '/guia': modificadoGeo20261216,
-  '/guia/como-jogar-escape-room-sozinho': modificadoGeo20261219,
+  '/guia/como-jogar-escape-room-sozinho': modificadoGeo20270101,
   '/guia/escape-room-sozinho': modificadoGeo20261219,
   '/guia/escape-room-sozinho-curitiba': modificadoSeo20261222,
   '/guia/como-achar-grupo-escape-room': modificadoGeo20261219,
@@ -95,14 +98,14 @@ export const lastmodPorRota = {
   '/para-casas/indique-uma-casa': '2026-11-11T13:26:32-03:00',
   '/para-casas/indique-jogadores': '2026-11-11T13:26:32-03:00',
   '/para-casas/horario-vazio': '2026-11-11T13:26:32-03:00',
-  '/ajuda': modificadoGeo20261215,
-  '/ajuda/grupo': modificadoGeo20261219,
+  '/ajuda': modificadoGeo20270101,
+  '/ajuda/grupo': modificadoGeo20270101,
   '/ajuda/pagamento': ajuda,
   '/ajuda/cancelamento': '2026-11-24T12:00:00-03:00',
   '/ajuda/conta': modificadoLancamento,
   '/ajuda/pontos': modificadoDesconto10,
   '/ajuda/casas': ajuda,
-  '/sobre': modificadoGeo20261219,
+  '/sobre': modificadoGeo20270101,
   '/contato': modificadoLancamento,
   '/termos': '2026-11-24T12:00:00-03:00',
   '/termos/parceiro': '2026-11-24T12:00:00-03:00',

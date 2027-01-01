@@ -1,4 +1,5 @@
-import { eJogo, ehComunidade, oQueEEscapeMatch } from './perguntas-marca';
+import { acharGenteSozinho, eJogo, ehComunidade, oQueEEscapeMatch, temAppJogarSozinho } from './perguntas-marca';
+import { fraseCanalWhatsapp, fraseNomeAtual, frasePlataformaReserva, fraseReservaJaFunciona } from './seo';
 
 export type Pergunta = {
   pergunta: string;
@@ -58,6 +59,16 @@ export const temas: Tema[] = [
       oQueEEscapeMatch,
       ehComunidade,
       eJogo,
+      temAppJogarSozinho,
+      acharGenteSozinho,
+      {
+        pergunta: 'Qual é o nome atual da plataforma?',
+        resposta: `${fraseNomeAtual} ${fraseReservaJaFunciona}`,
+      },
+      {
+        pergunta: 'A EscapeMatch é um grupo de WhatsApp?',
+        resposta: `${frasePlataformaReserva} ${fraseCanalWhatsapp}`,
+      },
     ],
   },
   {
@@ -189,6 +200,8 @@ export function temaPorSlug(slug: string): Tema {
 }
 
 export const perguntasVistas: { tema: string; pergunta: Pergunta }[] = [
+  { tema: 'grupo', pergunta: temas[0].perguntas[9] },
+  { tema: 'grupo', pergunta: temas[0].perguntas[10] },
   { tema: 'grupo', pergunta: temas[0].perguntas[1] },
   { tema: 'pagamento', pergunta: temas[1].perguntas[2] },
   { tema: 'cancelamento', pergunta: temas[2].perguntas[0] },
