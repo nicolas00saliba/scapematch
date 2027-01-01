@@ -748,12 +748,20 @@ set local role authenticated;
 select pg_temp.expect_no_social_read('membro com vínculo');
 do $$
 begin
-  if (select created_by from public.crews
+  -- 3ª revisão: a linha continua visível ao membro aceito, created_by não.
+  if (select name from public.crews
       where id = '9ed22222-2222-4222-8222-222222222222')
-    is distinct from '9e444444-4444-4444-8444-444444444444'
+    is distinct from 'Turma da Bia'
   then
     raise exception 'membro aceito não leu a própria turma em crews';
   end if;
+  begin
+    perform created_by from public.crews;
+    raise exception 'membro aceito leu crews.created_by direto';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
   if pg_temp.crew_creator('9ed22222-2222-4222-8222-222222222222')
     <> '9e444444-4444-4444-8444-444444444444'
   then
@@ -809,5 +817,126 @@ begin
     raise exception 'bot_readonly executa is_accepted_crew_member';
   end if;
 end $$;
+
+
+-- ===== Casos acrescentados na terceira revisão =====
+
+-- Máscara: tudo que não é letra separa; marcas combinantes ficam na palavra.
+do $$
+declare
+  v_cp int;
+  v_in text;
+begin
+  foreach v_cp in array array[
+    12539, 65381, 917760, 1418, 1536, 1537, 1538, 1539, 1540, 1541,
+    1757, 1807, 2192, 2193, 2274
+  ] loop
+    v_in := 'Ana' || chr(v_cp) || 'Silva';
+    if private.masked_player_name(v_in) <> 'Ana S.' then
+      raise exception 'máscara de U+%: %', upper(to_hex(v_cp)),
+        private.masked_player_name(v_in);
+    end if;
+  end loop;
+  if private.masked_player_name('Jose' || chr(769) || ' Silva') <> 'José S.'
+    or private.masked_player_name('Joaq' || chr(771) || 'uim Silva')
+      <> 'Joaq' || chr(771) || 'uim S.'
+    or private.masked_player_name('प्रिया शर्मा') <> 'प्रिया श.'
+    or private.masked_player_name('Ana' || chr(12644) || 'Silva') <> 'Ana S.'
+    or private.masked_player_name('Ana' || chr(65440) || 'Silva') <> 'Ana S.'
+    or private.masked_player_name('Ana' || chr(4448) || 'Silva') <> 'Ana S.'
+    or private.masked_player_name(chr(1536) || chr(12539) || chr(917760)) <> 'Jogador'
+  then
+    raise exception 'máscara separou marca combinante ou colou filler: %, %, %',
+      private.masked_player_name('Jose' || chr(769) || ' Silva'),
+      private.masked_player_name('Joaq' || chr(771) || 'uim Silva'),
+      private.masked_player_name('प्रिया शर्मा');
+  end if;
+end $$;
+
+-- crews.created_by sem leitura direta; criador menor exclui a conta.
+do $$
+begin
+  if has_table_privilege('authenticated', 'public.crews', 'select')
+    or has_column_privilege('authenticated', 'public.crews', 'created_by', 'select')
+    or has_column_privilege('anon', 'public.crews', 'created_by', 'select')
+    or has_column_privilege('bot_readonly', 'public.crews', 'created_by', 'select')
+  then
+    raise exception 'crews.created_by ainda tem SELECT direto';
+  end if;
+  if not has_column_privilege('authenticated', 'public.crews', 'name', 'select') then
+    raise exception 'authenticated perdeu as colunas sem identificador de crews';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', '9e444444-4444-4444-8444-444444444444', true);
+set local role authenticated;
+select public.delete_my_account('EXCLUIR');
+reset role;
+
+do $$
+begin
+  if exists (select 1 from public.crew_members
+      where user_id = '9e444444-4444-4444-8444-444444444444')
+    or (select birth_date from public.profiles
+        where id = '9e444444-4444-4444-8444-444444444444') is not null
+    or not exists (select 1 from public.crews
+        where id = '9ed22222-2222-4222-8222-222222222222'
+          and created_by = '9e444444-4444-4444-8444-444444444444')
+  then
+    raise exception 'fixture: exclusão do menor não ficou como em produção';
+  end if;
+end $$;
+
+-- membro novo, aceito depois da exclusão
+insert into public.crew_members (crew_id, user_id, status) values
+  ('9ed22222-2222-4222-8222-222222222222', '9e555555-5555-4555-8555-555555555555', 'accepted');
+
+create function pg_temp.expect_no_creator(p_who text)
+returns void
+language plpgsql
+as $$
+begin
+  begin
+    perform created_by from public.crews;
+    raise exception '% leu crews.created_by direto', p_who;
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+  begin
+    perform count(*) from public.crews where created_by is not null;
+    raise exception '% filtrou por crews.created_by', p_who;
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+  begin
+    perform * from public.crews;
+    raise exception '% leu crews com *', p_who;
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+  if (select count(*) from public.crews
+      where id = '9ed22222-2222-4222-8222-222222222222') <> 1
+  then
+    raise exception '% não vê a linha da turma', p_who;
+  end if;
+  if pg_temp.crew_creator('9ed22222-2222-4222-8222-222222222222') <> '-' then
+    raise exception '% viu o criador menor excluído: %', p_who,
+      pg_temp.crew_creator('9ed22222-2222-4222-8222-222222222222');
+  end if;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+select pg_temp.expect_no_creator('membro antigo');
+reset role;
+
+select set_config('request.jwt.claim.sub', '9e555555-5555-4555-8555-555555555555', true);
+set local role authenticated;
+select pg_temp.expect_no_creator('membro novo');
+reset role;
 
 rollback;
