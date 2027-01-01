@@ -269,7 +269,8 @@ class SupabaseSocialRepository implements SocialRepository {
     for (final row in friendRows) {
       final card = FriendCard(
         friendshipId: '${row['friendship_id']}',
-        userId: '${row['user_id']}',
+        // Nulo quando o outro é menor sem vínculo (pedido pendente).
+        userId: '${row['user_id'] ?? ''}',
         username: '${row['username'] ?? ''}',
         displayName: '${row['display_name'] ?? ''}',
         avatarUrl: trustedAvatarUrl('${row['avatar_url'] ?? ''}'),
@@ -303,13 +304,15 @@ class SupabaseSocialRepository implements SocialRepository {
           id: '${rows.first['crew_id']}',
           name: '${rows.first['crew_name']}',
           photoAsset: rows.first['photo_path'] as String?,
-          createdBy: '${rows.first['created_by']}',
+          // Nulo quando o criador é menor sem vínculo com quem olha.
+          createdBy: '${rows.first['created_by'] ?? ''}',
           viewerId: userId,
           myStatus: _memberStatus(rows.first['my_status']),
           people: [
             for (final row in rows)
               CrewPerson(
-                userId: '${row['member_id']}',
+                // Nulo quando o menor ainda não tem vínculo com quem olha.
+                userId: '${row['member_id'] ?? ''}',
                 displayName: '${row['member_name'] ?? ''}',
                 username: '${row['member_username'] ?? ''}',
                 avatarUrl: trustedAvatarUrl(

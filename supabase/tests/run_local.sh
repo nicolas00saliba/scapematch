@@ -327,3 +327,6 @@ echo "network unit house rules ok"
 # supabase/migrations/20261231120000_group_members_admin_aal2.sql
 run -f "$root/tests/group_members_admin_aal2.sql"
 echo "group members admin aal2 ok"
+# supabase/migrations/20270101133000_mask_minor_members.sql
+run -f "$root/tests/group_members_minors.sql"
+echo "group members minors ok"

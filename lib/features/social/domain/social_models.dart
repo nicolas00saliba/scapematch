@@ -51,6 +51,8 @@ class FriendCard {
   });
 
   final String friendshipId;
+
+  /// Vazio quando o servidor esconde o id (menor sem vínculo).
   final String userId;
   final String username;
   final String displayName;
@@ -110,7 +112,8 @@ class CrewView {
   List<CrewPerson> companionsOf(String userId) {
     return [
       for (final person in people)
-        if (person.userId != userId &&
+        if (person.userId.isNotEmpty &&
+            person.userId != userId &&
             person.status == CrewMemberStatus.accepted)
           person,
     ];
