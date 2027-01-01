@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../../components/TextoApp.astro';
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
@@ -41,12 +42,12 @@ const respostas = [
   <header class="miolo pagina-topo">
     <h1>{respostas[0].pergunta}</h1>
     <p class="definicao-marca">{definicao}</p>
-    <p class="resposta-direta">{respostas[0].resposta}</p>
+    <p class="resposta-direta"><TextoApp texto={respostas[0].resposta} /></p>
   </header>
   <article class="miolo pagina leitura">
     <section>
       <h2>{respostas[1].pergunta}</h2>
-      <p>{respostas[1].resposta}</p>
+      <p><TextoApp texto={respostas[1].resposta} /></p>
       <p>
         Este guia fala da sessão com pessoas que você não conhece. Quem chega sem grupo vê <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
         A modalidade está em <a href="/experiencias/escape-room">Escape room</a>.
@@ -54,7 +55,7 @@ const respostas = [
     </section>
     <section>
       <h2>{respostas[2].pergunta}</h2>
-      <p>{respostas[2].resposta}</p>
+      <p><TextoApp texto={respostas[2].resposta} /></p>
       <p>
         O texto completo está em <a href="/seguranca">Segurança</a>.
         Na primeira vez, veja <a href="/guia/primeira-vez-em-escape-room">primeira vez em escape room</a>.
@@ -62,7 +63,7 @@ const respostas = [
     </section>
     <section>
       <h2>{respostas[3].pergunta}</h2>
-      <p>{respostas[3].resposta}</p>
+      <p><TextoApp texto={respostas[3].resposta} /></p>
       <p>
         O preço é o da sala, por pessoa, mostrado no app. Não existe um ingresso único do EscapeMatch.
         A cobrança está em <a href="/como-funciona/pagamento">Pagamento e regras</a>.
@@ -81,7 +82,7 @@ const respostas = [
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
+      <p><TextoApp texto={oQueE.resposta} /></p>
       <p>
         A lista dos guias está em <a href="/guia">guias</a>.
         Para abrir o app, a página é <a href="/app">O app</a>.

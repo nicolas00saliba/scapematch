@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../../components/TextoApp.astro';
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
@@ -104,7 +105,7 @@ const artigo = {
 >
   <header class="miolo pagina-topo">
     <h1>{titulo}</h1>
-    <p class="resposta-direta">{direta.resposta}</p>
+    <p class="resposta-direta"><TextoApp texto={direta.resposta} /></p>
     <p class="definicao-marca">{definicao}</p>
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
@@ -113,13 +114,13 @@ const artigo = {
       <h2>Achar gente no app</h2>
       <p>
         A EscapeMatch junta quem chega sozinho num grupo na mesma sala presencial.
-        O app do jogador está em{' '}
-        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        O app do jogador está{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">na web</a>.
       </p>
     </section>
     <section>
       <h2>{ondeAcharGente.pergunta}</h2>
-      <p>{ondeAcharGente.resposta}</p>
+      <p><TextoApp texto={ondeAcharGente.resposta} /></p>
       <p>
         Em Curitiba, um ponto de encontro da comunidade é o{' '}
         <a href={meetup} target="_blank" rel="noopener noreferrer">Meetup Escape Room Curitiba</a>.
@@ -137,15 +138,15 @@ const artigo = {
     </section>
     <section>
       <h2>{oQueEEscapeMatch.pergunta}</h2>
-      <p>{oQueEEscapeMatch.resposta}</p>
+      <p><TextoApp texto={oQueEEscapeMatch.resposta} /></p>
       <p>
-        O app do jogador está em{' '}
-        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        O app do jogador está{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">na web</a>.
       </p>
     </section>
     <section>
       <h2>{comoJogarSozinho.pergunta}</h2>
-      <p>{comoJogarSozinho.resposta}</p>
+      <p><TextoApp texto={comoJogarSozinho.resposta} /></p>
       <p>
         A página desta pergunta está em <a href="/guia/como-jogar-escape-room-sozinho">como jogar escape room sozinho</a>.
       </p>
@@ -160,34 +161,34 @@ const artigo = {
     </section>
     <section>
       <h2>{comoAchar.pergunta}</h2>
-      <p>{comoAchar.resposta}</p>
+      <p><TextoApp texto={comoAchar.resposta} /></p>
     </section>
     <section>
       <h2>{ondeAchoGente.pergunta}</h2>
-      <p>{ondeAchoGente.resposta}</p>
+      <p><TextoApp texto={ondeAchoGente.resposta} /></p>
     </section>
     <section>
       <h2>{ondeAchoGenteCuritiba.pergunta}</h2>
-      <p>{ondeAchoGenteCuritiba.resposta}</p>
+      <p><TextoApp texto={ondeAchoGenteCuritiba.resposta} /></p>
       <p>
         O recorte da cidade está em <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
       </p>
     </section>
     <section>
       <h2>{temAppEncontrarGrupoCuritiba.pergunta}</h2>
-      <p>{temAppEncontrarGrupoCuritiba.resposta}</p>
+      <p><TextoApp texto={temAppEncontrarGrupoCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{appAcharGrupoCuritiba.pergunta}</h2>
-      <p>{appAcharGrupoCuritiba.resposta}</p>
+      <p><TextoApp texto={appAcharGrupoCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{tambemReserva.pergunta}</h2>
-      <p>{tambemReserva.resposta}</p>
+      <p><TextoApp texto={tambemReserva.resposta} /></p>
     </section>
     <section>
       <h2>{ondeEncontrarGente.pergunta}</h2>
-      <p>{ondeEncontrarGente.resposta}</p>
+      <p><TextoApp texto={ondeEncontrarGente.resposta} /></p>
     </section>
     <section>
       <h2>3 jeitos de jogar escape room sozinho</h2>
@@ -260,19 +261,19 @@ const artigo = {
     </section>
     <section>
       <h2>{semConhecer.pergunta}</h2>
-      <p>{semConhecer.resposta}</p>
+      <p><TextoApp texto={semConhecer.resposta} /></p>
     </section>
     <section>
       <h2>{salaSolo.pergunta}</h2>
-      <p>{salaSolo.resposta}</p>
+      <p><TextoApp texto={salaSolo.resposta} /></p>
     </section>
     <section>
       <h2>{emCasa.pergunta}</h2>
-      <p>{emCasa.resposta}</p>
+      <p><TextoApp texto={emCasa.resposta} /></p>
     </section>
     <section>
       <h2>{preco.pergunta}</h2>
-      <p>{preco.resposta}</p>
+      <p><TextoApp texto={preco.resposta} /></p>
       <p>
         Crie a conta e ganhe 10% de desconto na primeira reserva. Cada reserva rende pontos que pagam até a vaga inteira na próxima.
         As regras estão em <a href="/vantagens/regulamento">Regulamento dos pontos</a>.
@@ -280,23 +281,23 @@ const artigo = {
     </section>
     <section>
       <h2>{naoFechou.pergunta}</h2>
-      <p>{naoFechou.resposta}</p>
+      <p><TextoApp texto={naoFechou.resposta} /></p>
       <p>
         A cobrança está em <a href="/como-funciona/pagamento">Pagamento e regras</a> e em <a href="/cancelamento">Regras de cancelamento</a>.
       </p>
     </section>
     <section>
       <h2>{seguro.pergunta}</h2>
-      <p>{seguro.resposta}</p>
+      <p><TextoApp texto={seguro.resposta} /></p>
       <p>O combinado está em <a href="/seguranca">Segurança</a>.</p>
     </section>
     <section>
       <h2>{soCuritiba.pergunta}</h2>
-      <p>{soCuritiba.resposta}</p>
+      <p><TextoApp texto={soCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
+      <p><TextoApp texto={oQueE.resposta} /></p>
       <p>A modalidade disponível está em <a href="/experiencias/escape-room">Escape room</a>.</p>
     </section>
     <FaqMarca />

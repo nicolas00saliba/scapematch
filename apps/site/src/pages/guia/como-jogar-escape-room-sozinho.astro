@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../../components/TextoApp.astro';
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
@@ -36,7 +37,7 @@ const artigo = {
 >
   <header class="miolo pagina-topo">
     <h1>{titulo}</h1>
-    <p class="resposta-direta">{comoJogarSozinho.resposta}</p>
+    <p class="resposta-direta"><TextoApp texto={comoJogarSozinho.resposta} /></p>
     <p class="definicao-marca">{definicao}</p>
     <p class="versao">{textoAtualizado(artigo.dateModified)}</p>
   </header>
@@ -44,23 +45,23 @@ const artigo = {
     <section id="app-web">
       <h2>A EscapeMatch como solução</h2>
       <p>
-        O app web do jogador está em{' '}
-        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        O app web do jogador está{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">na web</a>.
         O guia mais longo, com os outros jeitos de jogar sozinho, está em{' '}
         <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
       </p>
     </section>
     <section>
       <h2>{oQueEEscapeMatch.pergunta}</h2>
-      <p>{oQueEEscapeMatch.resposta}</p>
+      <p><TextoApp texto={oQueEEscapeMatch.resposta} /></p>
     </section>
     <section>
       <h2>{ondeAchoGente.pergunta}</h2>
-      <p>{ondeAchoGente.resposta}</p>
+      <p><TextoApp texto={ondeAchoGente.resposta} /></p>
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
+      <p><TextoApp texto={oQueE.resposta} /></p>
       <p>
         Em Curitiba, a página da cidade é <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>.
         O passo a passo do grupo está em <a href="/como-funciona">Como funciona</a>.

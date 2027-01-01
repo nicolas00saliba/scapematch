@@ -1415,6 +1415,13 @@ def main() -> None:
     conferir_icones(robots)
     conferir_parceiras()
 
+    # A URL do app não aparece como texto cru: no texto visível ela vira
+    # link com texto natural ("na web", "abra o app na web"). JSON-LD,
+    # metadados, llms.txt e sitemap continuam podendo citar a URL.
+    for html in sorted(DIST.rglob("*.html")):
+        if "app.escapematch.com.br" in texto_visivel(html.read_text()):
+            falha(f"{html.relative_to(DIST)} mostra app.escapematch.com.br como texto cru")
+
     print(f"site ok: {len(ROTAS)} rotas")
 
 

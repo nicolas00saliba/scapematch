@@ -1,0 +1,55 @@
+---
+// Mostra um texto trocando a URL crua do app (https://app.escapematch.com.br/
+// ou app.escapematch.com.br) por um link com texto natural. O dado original
+// continua igual para o JSON-LD, os metadados e o llms.txt.
+interface Props {
+  texto: string;
+}
+
+const { texto } = Astro.props;
+const APP = 'https://app.escapematch.com.br/';
+
+// Da frase mais específica para a mais geral.
+const regras: [alvo: string, antes: string, rotulo: string][] = [
+  [' / app.escapematch.com.br', '', ''],
+  ['O app do jogador é https://app.escapematch.com.br/.', 'O app do jogador está ', 'na web.'],
+  ['o app na web em https://app.escapematch.com.br/.', '', 'no app na web.'],
+  ['O app está na web, em https://app.escapematch.com.br/.', 'O app está ', 'na web.'],
+  ['Abra na web, em https://app.escapematch.com.br/.', '', 'Abra o app na web.'],
+  ['No app, em https://app.escapematch.com.br/.', '', 'No app na web.'],
+  ['Na EscapeMatch, em https://app.escapematch.com.br/.', 'Na EscapeMatch, ', 'no app na web.'],
+  ['A EscapeMatch, em https://app.escapematch.com.br/.', 'A EscapeMatch, ', 'no app na web.'],
+  ['Em Curitiba, abra https://app.escapematch.com.br/.', 'Em Curitiba, ', 'abra o app na web.'],
+  ['O app web está em https://app.escapematch.com.br/.', 'O app web está ', 'na web.'],
+  ['O app está em https://app.escapematch.com.br/', 'O app está ', 'na web'],
+];
+
+type Parte = { texto: string; link?: boolean };
+let partes: Parte[] = [{ texto }];
+for (const [alvo, antes, rotulo] of regras) {
+  const proximas: Parte[] = [];
+  for (const parte of partes) {
+    if (parte.link || !parte.texto.includes(alvo)) {
+      proximas.push(parte);
+      continue;
+    }
+    const pedacos = parte.texto.split(alvo);
+    pedacos.forEach((pedaco, i) => {
+      if (i > 0) {
+        if (antes) proximas.push({ texto: antes });
+        if (rotulo) proximas.push({ texto: rotulo, link: true });
+      }
+      if (pedaco) proximas.push({ texto: pedaco });
+    });
+  }
+  partes = proximas;
+}
+---
+
+{partes.map((parte) =>
+  parte.link ? (
+    <a href={APP} target="_blank" rel="noopener noreferrer">{parte.texto}</a>
+  ) : (
+    parte.texto
+  )
+)}

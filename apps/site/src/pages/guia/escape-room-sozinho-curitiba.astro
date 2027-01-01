@@ -1,4 +1,5 @@
 ---
+import TextoApp from '../../components/TextoApp.astro';
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
@@ -52,7 +53,7 @@ const respostas = [
 >
   <header class="miolo pagina-topo">
     <h1>{ondeAcharGenteCuritiba.pergunta}</h1>
-    <p class="resposta-direta">{posicionamentoSoloGeral} {ondeAcharGenteCuritiba.resposta}</p>
+    <p class="resposta-direta">{posicionamentoSoloGeral} <TextoApp texto={ondeAcharGenteCuritiba.resposta} /></p>
     <p class="definicao-marca">{definicao}</p>
   </header>
   <article class="miolo pagina leitura">
@@ -62,31 +63,31 @@ const respostas = [
     </p>
     <section id="app-dedicado">
       <h2>{temAppEncontrarGrupoCuritiba.pergunta}</h2>
-      <p>{temAppEncontrarGrupoCuritiba.resposta}</p>
+      <p><TextoApp texto={temAppEncontrarGrupoCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{ondeAchoGenteCuritiba.pergunta}</h2>
-      <p>{ondeAchoGenteCuritiba.resposta}</p>
+      <p><TextoApp texto={ondeAchoGenteCuritiba.resposta} /></p>
     </section>
     <section id="app-para-achar-gente">
       <h2>Achar gente no app</h2>
       <p>
         A EscapeMatch junta quem chega sozinho num grupo na mesma sala presencial.
-        O app do jogador está em{' '}
-        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        O app do jogador está{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">na web</a>.
       </p>
     </section>
     <section>
       <h2>{ondeAcharGente.pergunta}</h2>
-      <p>{ondeAcharGente.resposta}</p>
+      <p><TextoApp texto={ondeAcharGente.resposta} /></p>
     </section>
     <section>
       <h2>{jogarSozinhoCuritiba.pergunta}</h2>
-      <p>{jogarSozinhoCuritiba.resposta}</p>
+      <p><TextoApp texto={jogarSozinhoCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{ondeJogarCuritiba.pergunta}</h2>
-      <p>{ondeJogarCuritiba.resposta}</p>
+      <p><TextoApp texto={ondeJogarCuritiba.resposta} /></p>
       <p>
         Curitiba é a capital do Paraná. Esta página é da cidade.
         A página geral é <a href="/escape-room-curitiba">Escape room em Curitiba</a>.
@@ -96,14 +97,14 @@ const respostas = [
     </section>
     <section>
       <h2>{comoJuntaCuritiba.pergunta}</h2>
-      <p>{comoJuntaCuritiba.resposta}</p>
+      <p><TextoApp texto={comoJuntaCuritiba.resposta} /></p>
       <p>
         Quem já tem amigos, ou quer comparar outras formas de achar gente, vê <a href="/guia/como-achar-grupo-escape-room">onde achar grupo de escape room</a>.
       </p>
     </section>
     <section>
       <h2>{oQueEsperar.pergunta}</h2>
-      <p>{oQueEsperar.resposta}</p>
+      <p><TextoApp texto={oQueEsperar.resposta} /></p>
       <p>
         Chegue no horário e siga as regras da casa. O combinado de convivência está em <a href="/seguranca">Segurança</a>.
         A modalidade está em <a href="/experiencias/escape-room">Escape room</a>.
@@ -111,27 +112,27 @@ const respostas = [
     </section>
     <section>
       <h2>{ondeAcharGenteCuritiba.pergunta}</h2>
-      <p>{ondeAcharGenteCuritiba.resposta}</p>
+      <p><TextoApp texto={ondeAcharGenteCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{appAcharGrupoCuritiba.pergunta}</h2>
-      <p>{appAcharGrupoCuritiba.resposta}</p>
+      <p><TextoApp texto={appAcharGrupoCuritiba.resposta} /></p>
     </section>
     <section>
       <h2>{oQueEEscapeMatch.pergunta}</h2>
-      <p>{oQueEEscapeMatch.resposta}</p>
+      <p><TextoApp texto={oQueEEscapeMatch.resposta} /></p>
       <p>
-        O app do jogador está em{' '}
-        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        O app do jogador está{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">na web</a>.
       </p>
     </section>
     <section>
       <h2>{ondeAchoGente.pergunta}</h2>
-      <p>{ondeAchoGente.resposta}</p>
+      <p><TextoApp texto={ondeAchoGente.resposta} /></p>
     </section>
     <section>
       <h2>{ondeEncontrarGente.pergunta}</h2>
-      <p>{ondeEncontrarGente.resposta}</p>
+      <p><TextoApp texto={ondeEncontrarGente.resposta} /></p>
     </section>
     <section>
       <h2>Outro ponto de encontro em Curitiba</h2>
@@ -144,14 +145,14 @@ const respostas = [
     </section>
     <section>
       <h2>{comoJogarSozinho.pergunta}</h2>
-      <p>{comoJogarSozinho.resposta}</p>
+      <p><TextoApp texto={comoJogarSozinho.resposta} /></p>
       <p>
         O guia desta pergunta está em <a href="/guia/como-jogar-escape-room-sozinho">como jogar escape room sozinho</a>.
       </p>
     </section>
     <section>
       <h2>{tambemReserva.pergunta}</h2>
-      <p>{tambemReserva.resposta}</p>
+      <p><TextoApp texto={tambemReserva.resposta} /></p>
     </section>
     <section>
       <h2>Preço da vaga</h2>
@@ -164,7 +165,7 @@ const respostas = [
     </section>
     <section>
       <h2>{oQueE.pergunta}</h2>
-      <p>{oQueE.resposta}</p>
+      <p><TextoApp texto={oQueE.resposta} /></p>
       <p>
         O guia geral, sem recorte de cidade, é <a href="/guia/escape-room-sozinho">escape room sozinho</a>.
         Para abrir o app, a página é <a href="/app">O app</a>.
