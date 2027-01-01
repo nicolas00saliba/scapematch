@@ -37,6 +37,7 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
     required this.auth,
     required this.userId,
     this.pickBytes,
+    this.report,
   });
 
   final SupabaseClient client;
@@ -45,6 +46,9 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
 
   /// Os testes trocam o seletor. Nulo usa o seletor do aparelho.
   final Future<Uint8List?> Function()? pickBytes;
+
+  /// Os testes trocam o registro. Nulo manda ao Sentry.
+  final Future<void> Function(Object error, StackTrace stack)? report;
 
   static const bucket = 'avatars';
 
@@ -100,8 +104,10 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
   Future<List<String>> _removeOthers({String? keep}) async {
     final storage = client.storage.from(bucket);
     final names = <String>{_legacyName};
+    final listed = <String>{};
     try {
       for (final file in await storage.list(path: userId)) {
+        listed.add(file.name);
         names.add(file.name);
       }
     } on Object catch (error, stack) {
@@ -118,11 +124,12 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
       await _report('apagar foto antiga', error, stack);
       return [for (final name in names) name];
     }
-    // O Storage devolve só o que apagou. O legado pode simplesmente não
-    // existir; as fotos listadas precisam sair.
+    // O Storage devolve só o que apagou. O legado sem listagem pode
+    // simplesmente não existir; tudo o que foi listado, inclusive o
+    // `avatar.jpg` legado, precisa sair.
     final failed = [
       for (final name in names)
-        if (name != _legacyName &&
+        if ((name != _legacyName || listed.contains(_legacyName)) &&
             !removed.contains('$userId/$name') &&
             !removed.contains(name))
           name,
@@ -139,7 +146,7 @@ class SupabaseProfilePhotoService implements ProfilePhotoService {
 
   Future<void> _report(String step, Object error, StackTrace stack) async {
     try {
-      await reportarErroTratado(
+      await (report ?? reportarErroTratado)(
         StateError('Foto de perfil: $step. $error'),
         stack,
       );
