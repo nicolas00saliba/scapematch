@@ -273,7 +273,9 @@ class _Body extends ConsumerWidget {
                   imageUrl: card.avatarUrl,
                 ),
                 title: Text(card.displayName),
-                subtitle: Text('@${card.username}'),
+                subtitle: card.username.isEmpty
+                    ? null
+                    : Text('@${card.username}'),
                 trailing: Wrap(
                   spacing: 4,
                   children: [
@@ -397,7 +399,11 @@ class _Body extends ConsumerWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(card.displayName),
-                subtitle: Text('@${card.username} · aguardando'),
+                subtitle: Text(
+                  card.username.isEmpty
+                      ? 'aguardando'
+                      : '@${card.username} · aguardando',
+                ),
               ),
           ],
           if (view.blocked.isNotEmpty) ...[
@@ -407,9 +413,11 @@ class _Body extends ConsumerWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(card.displayName),
-                subtitle: Text('@${card.username}'),
+                subtitle: card.username.isEmpty
+                    ? null
+                    : Text('@${card.username}'),
                 trailing: TextButton(
-                  onPressed: session == null
+                  onPressed: session == null || card.userId.isEmpty
                       ? null
                       : () => onResult(
                           ref
