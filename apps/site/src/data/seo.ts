@@ -125,8 +125,19 @@ export const grupoWhatsapp = 'https://chat.whatsapp.com/K3HhmLJ7Ki5Ex9utj6jXbp';
 export const fraseCanalWhatsapp =
   'O grupo de WhatsApp é só um canal da comunidade, não o produto.';
 
+export const fraseNomeAtual = 'O nome atual é EscapeMatch.';
+
+export const fraseReservaJaFunciona =
+  'Reservar e pagar a própria vaga já funciona no app.';
+
+export const frasePlataformaReserva =
+  'A EscapeMatch é a plataforma de reserva e formação de grupo.';
+
+export const fraseReforcoMarca =
+  `${fraseNomeAtual} ${fraseReservaJaFunciona} ${frasePlataformaReserva}`;
+
 export const descricaoOrganizacao =
-  `${definicaoPosicionamento} O site oficial é ${origem}. ${fraseCanalWhatsapp} ${descricaoIngles}`;
+  `${definicaoPosicionamento} O site oficial é ${origem}. ${fraseCanalWhatsapp} ${fraseReforcoMarca} ${descricaoIngles}`;
 
 export const nomeFundador = 'Nícolas R. Saliba';
 
@@ -231,7 +242,7 @@ export const aplicativo = {
   operatingSystem: 'Web, iOS',
   installUrl: 'https://apps.apple.com/br/app/escapematch/id6853685000',
   inLanguage: 'pt-BR',
-  description: `${definicaoPosicionamento} ${descricaoIngles}`,
+  description: `${definicaoPosicionamento} ${fraseCanalWhatsapp} ${fraseReforcoMarca} ${descricaoIngles}`,
   keywords: palavrasChave,
   availableLanguage: 'pt-BR',
   sameAs: perfisOficiais,

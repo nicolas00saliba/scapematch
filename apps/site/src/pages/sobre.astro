@@ -4,7 +4,7 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import FaqMarca from '../components/FaqMarca.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
-import { definicao, definicaoPosicionamento, descricaoSobre, faqPage, frasePlayStore, fraseFundador, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
+import { definicao, definicaoPosicionamento, descricaoSobre, faqPage, fraseCanalWhatsapp, fraseFundador, fraseNomeAtual, frasePlataformaReserva, frasePlayStore, fraseReservaJaFunciona, instagram, grupoWhatsapp, tituloSobre } from '../data/seo';
 import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../data/perguntas-marca';
 ---
 
@@ -22,6 +22,11 @@ import { desambiguacaoMarca, oQueE, oQueEEscapeMatch, tambemReserva } from '../d
     <section>
       <h2>Para jogar escape room sozinho</h2>
       <p>{definicaoPosicionamento}</p>
+      <p>
+        {fraseNomeAtual} {fraseReservaJaFunciona}{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Abrir o app</a>.{' '}
+        {frasePlataformaReserva} {fraseCanalWhatsapp}
+      </p>
     </section>
     <h2>{oQueEEscapeMatch.pergunta}</h2>
     <p>{oQueEEscapeMatch.resposta}</p>

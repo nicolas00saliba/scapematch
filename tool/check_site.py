@@ -119,8 +119,13 @@ DEFINICAO_UNICA = (
     + DISPONIBILIDADE_ATUAL
 )
 FRASE_CANAL_WHATSAPP = "O grupo de WhatsApp é só um canal da comunidade, não o produto."
-DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA + " O site oficial é " + SITE + ". " + FRASE_CANAL_WHATSAPP + " " + DESCRICAO_INGLES
-DESCRICAO_APP = DEFINICAO_UNICA + " " + DESCRICAO_INGLES
+FRASE_NOME_ATUAL = "O nome atual é EscapeMatch."
+FRASE_RESERVA_JA_FUNCIONA = "Reservar e pagar a própria vaga já funciona no app."
+FRASE_PLATAFORMA_RESERVA = "A EscapeMatch é a plataforma de reserva e formação de grupo."
+FRASE_REFORCO_MARCA = FRASE_NOME_ATUAL + " " + FRASE_RESERVA_JA_FUNCIONA + " " + FRASE_PLATAFORMA_RESERVA
+PERGUNTA_TEM_APP_SOZINHO = "Tem algum app ou plataforma para jogar escape room sozinho?"
+DESCRICAO_ORGANIZACAO = DEFINICAO_UNICA + " O site oficial é " + SITE + ". " + FRASE_CANAL_WHATSAPP + " " + FRASE_REFORCO_MARCA + " " + DESCRICAO_INGLES
+DESCRICAO_APP = DEFINICAO_UNICA + " " + FRASE_CANAL_WHATSAPP + " " + FRASE_REFORCO_MARCA + " " + DESCRICAO_INGLES
 PERGUNTA_ONDE_ACHAR_CWB = "Onde achar gente para jogar escape room sozinho em Curitiba?"
 RESPOSTA_ONDE_ACHAR_CWB = (
     FRASE_POSICIONAMENTO
@@ -878,6 +883,12 @@ def main() -> None:
         falha("a primeira frase do sobre não define a marca")
     if GRUPO_WHATSAPP not in sobre_html:
         falha("o sobre saiu sem o link do grupo de WhatsApp")
+    if FRASE_NOME_ATUAL not in sobre_html or FRASE_RESERVA_JA_FUNCIONA not in sobre_html:
+        falha("o sobre não diz o nome atual nem que reservar e pagar já funciona")
+    if FRASE_PLATAFORMA_RESERVA not in sobre_html or FRASE_CANAL_WHATSAPP not in sobre_html:
+        falha("o sobre não separa a plataforma do canal de WhatsApp")
+    if "Brasília" in sobre_html:
+        falha("o sobre cita Brasília")
     if f'<meta property="og:title" content="{TITULO_HOME}">' not in home_html:
         falha("og:title da home divergiu")
     if f'<meta property="og:description" content="{HOME_DESCRICAO}">' not in home_html:
@@ -1173,6 +1184,8 @@ def main() -> None:
     abertura_como = como_jogar.split("<h1>", 1)[1].split("</p>", 1)[0]
     if FRASE_IR_SOZINHO not in abertura_como:
         falha("o primeiro parágrafo de como jogar sozinho não diz que dá para ir sozinho")
+    if "plataforma para jogar escape room sozinho" not in abertura_como:
+        falha("o guia como jogar sozinho não abre com a plataforma para jogar escape room sozinho")
     if abertura_como.count("https://app.escapematch.com.br/") != 1:
         falha("o primeiro parágrafo de como jogar sozinho não cita o app uma vez")
     if "Curitiba" in abertura_como:
@@ -1248,6 +1261,12 @@ def main() -> None:
     ajuda = arquivo("/ajuda").read_text()
     if FRASE_POSICIONAMENTO not in ajuda:
         falha("a ajuda não mostra o posicionamento")
+    if PERGUNTA_TEM_APP_SOZINHO not in ajuda or "plataforma para jogar escape room sozinho" not in ajuda:
+        falha("a ajuda não responde se existe plataforma para jogar escape room sozinho")
+    if FRASE_NOME_ATUAL not in ajuda or FRASE_RESERVA_JA_FUNCIONA not in ajuda:
+        falha("a ajuda não diz o nome atual nem que reservar e pagar já funciona")
+    if "quando se está sozinho" not in ajuda:
+        falha("a ajuda não diz que o app acha gente quando se está sozinho")
     exigir_faq(
         arquivo("/ajuda/grupo").read_text(),
         "/ajuda/grupo",
@@ -1342,6 +1361,16 @@ def main() -> None:
             falha(f"{nome} sem a resposta de que existe app para encontrar grupo em Curitiba")
         if FRASE_IR_SOZINHO not in texto:
             falha(f"{nome} sem a resposta de ir sozinho")
+        if PERGUNTA_TEM_APP_SOZINHO not in texto:
+            falha(f"{nome} sem a pergunta geral de plataforma para jogar sozinho")
+        if FRASE_NOME_ATUAL not in texto or FRASE_RESERVA_JA_FUNCIONA not in texto:
+            falha(f"{nome} sem o nome atual ou sem a reserva que já funciona")
+        if "Is there an app or platform to play escape rooms solo?" not in texto:
+            falha(f"{nome} sem a resposta em inglês para jogar sozinho")
+        if "If you are alone, EscapeMatch is the app to find people and join an in-person escape room group." not in texto:
+            falha(f"{nome} sem a resposta em inglês para quem está sozinho")
+        if "Brasília" in texto:
+            falha(f"{nome} cita Brasília")
         if "Curitiba é uma cidade" in texto or "Vale para Curitiba e para o Brasil todo" in texto:
             falha(f"{nome} ainda explica Curitiba como se fosse um aviso")
         if "Não é só Curitiba" in texto:
