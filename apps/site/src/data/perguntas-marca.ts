@@ -56,7 +56,19 @@ export const jogarSozinhoCuritiba: PerguntaMarca = {
 export const comoJogarSozinho: PerguntaMarca = {
   pergunta: 'Como jogar escape room sozinho?',
   resposta:
-    `${fraseIrSozinhoBrasil} O app está em https://app.escapematch.com.br/: você escolhe a sala e o horário e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. A sessão é presencial, numa casa de escape room.`,
+    `A EscapeMatch é a plataforma para jogar escape room sozinho e junta, num grupo presencial, quem chega sozinho. ${fraseIrSozinhoBrasil} O app está em https://app.escapematch.com.br/: você escolhe a sala e o horário e paga só a sua vaga. O jogo confirma quando o grupo bate o mínimo. Se o grupo não confirmar, o Pix é estornado e o cartão não é capturado. A sessão é presencial, numa casa de escape room.`,
+};
+
+export const temAppJogarSozinho: PerguntaMarca = {
+  pergunta: 'Tem algum app ou plataforma para jogar escape room sozinho?',
+  resposta:
+    `Sim. A EscapeMatch é a plataforma para jogar escape room sozinho: quem está sozinho encontra gente e entra num grupo presencial. ${disponibilidadeAtual}`,
+};
+
+export const acharGenteSozinho: PerguntaMarca = {
+  pergunta: 'Como achar gente e entrar num grupo de escape room quando se está sozinho?',
+  resposta:
+    'A EscapeMatch é o app para achar gente e entrar num grupo de escape room presencial quando se está sozinho. Você escolhe a sala e o horário, entra com outras pessoas e paga só a sua vaga.',
 };
 
 export const semConhecer: PerguntaMarca = {
