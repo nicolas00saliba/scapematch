@@ -4,10 +4,10 @@
 // repositório não tem esses perfis.
 // A nota de casa e de sala sai por aggregateRatingLd, e só com o mínimo.
 // O app não leva aggregateRating nem review: não há avaliação publicada.
-// O aplicativo é só web, em https://app.escapematch.com.br/.
+// O aplicativo abre na web, em https://app.escapematch.com.br/, e desde
+// 31/12/2026 está na App Store (installUrl). O Android segue em análise.
 // O tipo principal é SoftwareApplication, com WebApplication porque a
-// sessão começa no navegador. MobileApplication não entra: não há ficha
-// de loja neste repositório. legalName e taxID ficam fora do schema;
+// sessão também começa no navegador. MobileApplication não entra. legalName e taxID ficam fora do schema;
 // a razão social e o CNPJ aparecem só no texto visível (rodapé, /contato e /privacidade).
 
 export { aggregateRatingLd } from './avaliacoes.ts';
@@ -228,7 +228,8 @@ export const aplicativo = {
   alternateName: nomesAlternativos,
   url: 'https://app.escapematch.com.br/',
   applicationCategory: 'SocialNetworkingApplication',
-  operatingSystem: 'Web',
+  operatingSystem: 'Web, iOS',
+  installUrl: 'https://apps.apple.com/br/app/escapematch/id6853685000',
   inLanguage: 'pt-BR',
   description: `${definicaoPosicionamento} ${descricaoIngles}`,
   keywords: palavrasChave,

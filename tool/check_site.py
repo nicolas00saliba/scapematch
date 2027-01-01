@@ -218,6 +218,8 @@ EXTERNOS = {
     "https://app.escapematch.com.br/cadastro",
     "https://parceiro.escapematch.com.br/",
     "https://www.escapersbr.com/",
+    # Ficha do EscapeMatch na App Store (desde 31/12/2026).
+    "https://apps.apple.com/br/app/escapematch/id6853685000",
     "https://www.meetup.com/escaperoomcuritiba/",
     INSTAGRAM,
     MEETUP,
@@ -807,8 +809,21 @@ def main() -> None:
         falha("alternateName do WebApplication divergiu")
     if apps[0].get("applicationCategory") != "SocialNetworkingApplication":
         falha("applicationCategory divergiu")
-    if apps[0].get("operatingSystem") != "Web":
+    if apps[0].get("operatingSystem") != "Web, iOS":
         falha("operatingSystem divergiu")
+    if apps[0].get("installUrl") != "https://apps.apple.com/br/app/escapematch/id6853685000":
+        falha("installUrl do app não aponta para a App Store")
+    selo_app_store = (
+        'href="https://apps.apple.com/br/app/escapematch/id6853685000"'
+    )
+    if selo_app_store not in app_html or '/assets/lojas/baixar-na-app-store-pt-br.svg' not in app_html:
+        falha("/app sem o selo da App Store")
+    if 'alt="Baixar o EscapeMatch na App Store"' not in app_html:
+        falha("/app sem o alt do selo da App Store")
+    if 'href="https://app.escapematch.com.br/"' not in app_html:
+        falha("/app sem o acesso pela web")
+    if "disponivel-no-google-play" in app_html:
+        falha("/app mostra o Google Play, que segue em análise")
     if oferta.get("price") != 0 or oferta.get("priceCurrency") != "BRL":
         falha("offers do app divergiu")
     if any(campo in apps[0] for campo in ("aggregateRating", "review")):

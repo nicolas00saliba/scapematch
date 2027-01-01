@@ -4,22 +4,37 @@ import PageTop from '../components/PageTop.astro';
 import CtaBlock from '../components/CtaBlock.astro';
 import PhoneShot from '../components/PhoneShot.astro';
 import { definicao } from '../data/seo';
-import { fraseAppNaWeb } from '../data/lancamento';
+import { fraseAppNaWeb, urlAppStore } from '../data/lancamento';
 ---
 
 <Base
   title="O app | EscapeMatch"
-  description="Plataforma para jogar escape room sozinho. Abra na web, em https://app.escapematch.com.br/."
+  description="Plataforma para jogar escape room sozinho. Baixe na App Store ou abra na web, em https://app.escapematch.com.br/."
   path="/app"
 >
   <PageTop
     titulo="O app"
-    frase="Abra na web, em https://app.escapematch.com.br/."
+    frase="Baixe na App Store ou abra na web, em https://app.escapematch.com.br/."
   />
   <article class="miolo pagina leitura">
+    <div class="acesso-lojas">
+      <a class="selo-app-store" href={urlAppStore} target="_blank" rel="noopener noreferrer">
+        <img
+          src="/assets/lojas/baixar-na-app-store-pt-br.svg"
+          width="120"
+          height="40"
+          alt="Baixar o EscapeMatch na App Store"
+          decoding="async"
+        />
+      </a>
+      <a class="btn" href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">Abrir o app na web</a>
+    </div>
     <p>{fraseAppNaWeb}</p>
     <p class="definicao-marca">{definicao}</p>
     <p>O aplicativo é gratuito. A vaga da sala tem o preço por pessoa mostrado no app.</p>
+
+    <h2>Baixar na App Store</h2>
+    <p>O EscapeMatch está na <a href={urlAppStore} target="_blank" rel="noopener noreferrer">App Store</a>.</p>
 
     <h2>Abrir no navegador</h2>
     <p>O app do jogador está em <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.</p>
@@ -35,3 +50,24 @@ import { fraseAppNaWeb } from '../data/lancamento';
     acoes={[{ rotulo: 'Abrir o app', href: 'https://app.escapematch.com.br/', externo: true }]}
   />
 </Base>
+
+<style>
+  .acesso-lojas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    /* Área livre mínima do selo: 1/4 da altura (40 px), ou seja, 10 px. */
+    gap: 1rem;
+    margin: 0.5rem 0 1.5rem;
+  }
+
+  .selo-app-store {
+    display: inline-flex;
+    border-radius: 7px;
+  }
+
+  .selo-app-store img {
+    width: auto;
+    height: 40px;
+  }
+</style>

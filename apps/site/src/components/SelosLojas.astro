@@ -1,4 +1,6 @@
 ---
+import { urlAppStore } from '../data/lancamento';
+
 interface Props {
   compacto?: boolean;
   placa?: boolean;
@@ -9,4 +11,34 @@ const { compacto = false, placa = false } = Astro.props;
 
 <div class:list={['selos-lojas', compacto && 'selos-lojas-compacto', placa && 'selos-lojas-placa']}>
   <a class="btn" href="/app">Abrir o app na web</a>
+  <a class="selo-app-store" href={urlAppStore} target="_blank" rel="noopener noreferrer">
+    <img
+      src="/assets/lojas/baixar-na-app-store-pt-br.svg"
+      width="120"
+      height="40"
+      alt="Baixar o EscapeMatch na App Store"
+      loading={placa ? 'lazy' : undefined}
+      decoding="async"
+    />
+  </a>
 </div>
+
+<style>
+  .selos-lojas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    /* Área livre mínima do selo: 1/4 da altura (40 px), ou seja, 10 px. */
+    gap: 1rem;
+  }
+
+  .selo-app-store {
+    display: inline-flex;
+    border-radius: 7px;
+  }
+
+  .selo-app-store img {
+    width: auto;
+    height: 40px;
+  }
+</style>

@@ -162,7 +162,8 @@ test('WebSite e WebApplication apontam para a mesma Organization', () => {
   assert.equal(aplicativo.publisher['@id'], idOrganizacao);
   assert.equal(aplicativo.offers.price, 0);
   assert.equal(aplicativo.offers.priceCurrency, 'BRL');
-  assert.equal(aplicativo.operatingSystem, 'Web');
+  assert.equal(aplicativo.operatingSystem, 'Web, iOS');
+  assert.equal(aplicativo.installUrl, 'https://apps.apple.com/br/app/escapematch/id6853685000');
   assert.equal('aggregateRating' in aplicativo, false);
 });
 
