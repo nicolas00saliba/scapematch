@@ -23,12 +23,13 @@
 // avatar_url antigo) e mostra cada */avatar.jpg que sobrou, inclusive de
 // conta sem avatar_url ou excluída. A fase 2 usa essa lista.
 //
-// Fase 2 (supabase/migrations/20270102120000_avatars_phase2.sql):
-// --apagar-sobras (só com --apply) apaga cada */avatar.jpg que sobrou e que
-// nenhum perfil usa mais. A fila de limpeza (RPC avatar_cleanup_pending,
-// existe depois da migration da fase 2) é sempre listada; com --apply, a
-// pasta <uid>/ de cada pedido pendente é esvaziada e o pedido marcado com
-// avatar_cleanup_done. Antes da fase 2 a RPC não existe e a fila é pulada.
+// Fase 2: --apagar-sobras (só com --apply) apaga cada */avatar.jpg que
+// sobrou e que nenhum perfil usa mais. A fila de limpeza (RPC
+// avatar_cleanup_pending, criada pela
+// supabase/migrations/20270102120000_avatar_cleanup_queue_group_creator.sql)
+// é sempre listada; com --apply, a pasta <uid>/ de cada pedido pendente é
+// esvaziada e o pedido marcado com avatar_cleanup_done. Antes dessa
+// migration a RPC não existe e a fila é pulada.
 // --so-varrer só lê: lista a fila e as sobras, nunca esvazia pastas da fila,
 // e é recusado junto com --apply ou --apagar-sobras.
 
