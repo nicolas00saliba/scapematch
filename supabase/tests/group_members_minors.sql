@@ -45,7 +45,7 @@ values ('9e777777-7777-4777-8777-777777777777');
 -- O guard só deixa o próprio dono trocar a foto; a fixture grava direto.
 alter table public.profiles disable trigger user;
 update public.profiles
-set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/' || id::text || '/avatar.jpg'
+set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/' || id::text || '/fedcba9876543210fedcba9876543210.jpg'
 where id::text like '9e%';
 alter table public.profiles enable trigger user;
 
@@ -88,16 +88,16 @@ insert into public.group_members (
 ) values
   ('9ec11111-1111-4111-8111-111111111111', '9e222222-2222-4222-8222-222222222222',
     'Carla Souza', true, 'joined', 'paid', 'none', 'none',
-    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg', '2026-11-01 12:00:00+00'),
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/fedcba9876543210fedcba9876543210.jpg', '2026-11-01 12:00:00+00'),
   ('9ec11111-1111-4111-8111-111111111111', '9e333333-3333-4333-8333-333333333333',
     'Artur Pereira Lima', false, 'joined', 'paid', 'none', 'none',
-    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg', '2026-11-01 12:01:00+00'),
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg', '2026-11-01 12:01:00+00'),
   ('9ec11111-1111-4111-8111-111111111111', '9e444444-4444-4444-8444-444444444444',
     'Bia Santos Rocha', false, 'confirmed', 'paid', 'none', 'none',
-    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg', '2026-11-01 12:02:00+00'),
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/fedcba9876543210fedcba9876543210.jpg', '2026-11-01 12:02:00+00'),
   ('9ec11111-1111-4111-8111-111111111111', '9e555555-5555-4555-8555-555555555555',
     'Nina Costa', false, 'joined', 'paid', 'none', 'none',
-    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e555555-5555-4555-8555-555555555555/avatar.jpg', '2026-11-01 12:03:00+00');
+    'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e555555-5555-4555-8555-555555555555/fedcba9876543210fedcba9876543210.jpg', '2026-11-01 12:03:00+00');
 
 -- birth_date nula depois do cadastro (conta antiga, sem a data).
 alter table public.profiles disable trigger user;
@@ -180,16 +180,16 @@ $$;
 
 -- Quem não tem vínculo: adulto inteiro, menor e nulo mascarados sem foto.
 create function pg_temp.masked() returns text language sql as $$
-  select 'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
-    || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+  select 'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/fedcba9876543210fedcba9876543210.jpg,'
+    || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
     || 'Bia R.|-,'
     || 'Nina C.|-';
 $$;
 create function pg_temp.full_roster() returns text language sql as $$
-  select 'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
-    || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
-    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg,'
-    || 'Nina Costa|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e555555-5555-4555-8555-555555555555/avatar.jpg';
+  select 'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/fedcba9876543210fedcba9876543210.jpg,'
+    || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
+    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/fedcba9876543210fedcba9876543210.jpg,'
+    || 'Nina Costa|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e555555-5555-4555-8555-555555555555/fedcba9876543210fedcba9876543210.jpg';
 $$;
 
 -- anon
@@ -255,8 +255,8 @@ where group_id = '9ec11111-1111-4111-8111-111111111111'
   and user_id = '9e555555-5555-4555-8555-555555555555';
 set local role anon;
 select pg_temp.expect_roster('anon sem cancelado',
-  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
-  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/fedcba9876543210fedcba9876543210.jpg,'
+  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
   || 'Bia R.|-');
 reset role;
 
@@ -276,7 +276,7 @@ set local role authenticated;
 do $$
 begin
   if pg_temp.friends() is distinct from
-    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
     || 'Bia R.|-,Nina C.|-'
   then
     raise exception 'amigos pendentes: %', pg_temp.friends();
@@ -290,7 +290,7 @@ set local role authenticated;
 do $$
 begin
   if pg_temp.friends() is distinct from
-    'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/avatar.jpg'
+    'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/fedcba9876543210fedcba9876543210.jpg'
   then
     raise exception 'menor vendo pedido: %', pg_temp.friends();
   end if;
@@ -307,8 +307,8 @@ set local role authenticated;
 do $$
 begin
   if pg_temp.friends() is distinct from
-    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
-    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg,'
+    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
+    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/fedcba9876543210fedcba9876543210.jpg,'
     || 'Nina C.|-'
   then
     raise exception 'amigos depois de aceitar: %', pg_temp.friends();
@@ -342,9 +342,9 @@ set local role authenticated;
 do $$
 begin
   if pg_temp.crew() is distinct from
-    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
     || 'Bia R.|-,'
-    || 'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/avatar.jpg,'
+    || 'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/fedcba9876543210fedcba9876543210.jpg,'
     || 'Nina C.|-'
   then
     raise exception 'turma como convidado: %', pg_temp.crew();
@@ -358,9 +358,9 @@ set local role authenticated;
 do $$
 begin
   if pg_temp.crew() is distinct from
-    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
-    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg,'
-    || 'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/avatar.jpg,'
+    'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
+    || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/fedcba9876543210fedcba9876543210.jpg,'
+    || 'Estranho Silva|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e666666-6666-4666-8666-666666666666/fedcba9876543210fedcba9876543210.jpg,'
     || 'Nina C.|-'
   then
     raise exception 'turma como membro: %', pg_temp.crew();
@@ -377,7 +377,7 @@ select set_config('request.jwt.claim.sub', '9e666666-6666-4666-8666-666666666666
 set local role authenticated;
 do $$
 begin
-  if pg_temp.crew() not like '%Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg%' then
+  if pg_temp.crew() not like '%Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/fedcba9876543210fedcba9876543210.jpg%' then
     raise exception 'turma como amigo do menor: %', pg_temp.crew();
   end if;
 end $$;
@@ -448,8 +448,8 @@ insert into public.group_members (
 
 set local role anon;
 select pg_temp.expect_roster('anon com convidado',
-  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
-  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/fedcba9876543210fedcba9876543210.jpg,'
+  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
   || 'Bia R.|-,'
   || 'Primo A.|-');
 reset role;
@@ -457,9 +457,9 @@ reset role;
 select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
 set local role authenticated;
 select pg_temp.expect_roster('membro com convidado',
-  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
-  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
-  || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/avatar.jpg,'
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/fedcba9876543210fedcba9876543210.jpg,'
+  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
+  || 'Bia Santos Rocha|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e444444-4444-4444-8444-444444444444/fedcba9876543210fedcba9876543210.jpg,'
   || 'Primo Convidado Alves|-');
 reset role;
 
@@ -467,8 +467,8 @@ reset role;
 select set_config('request.jwt.claim.sub', '9e555555-5555-4555-8555-555555555555', true);
 set local role authenticated;
 select pg_temp.expect_roster('nina cancelada',
-  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
-  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/avatar.jpg,'
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/fedcba9876543210fedcba9876543210.jpg,'
+  || 'Artur Pereira Lima|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e333333-3333-4333-8333-333333333333/fedcba9876543210fedcba9876543210.jpg,'
   || 'Bia R.|-,'
   || 'Primo A.|-');
 do $$
@@ -496,7 +496,7 @@ where group_id = '9ec11111-1111-4111-8111-111111111111'
 select set_config('request.jwt.claim.sub', '9e333333-3333-4333-8333-333333333333', true);
 set local role authenticated;
 select pg_temp.expect_roster('artur cancelado',
-  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/avatar.jpg,'
+  'Carla Souza|https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9e222222-2222-4222-8222-222222222222/fedcba9876543210fedcba9876543210.jpg,'
   || 'Bia R.|-,'
   || 'Primo A.|-');
 do $$
