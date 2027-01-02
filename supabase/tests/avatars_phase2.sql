@@ -1,6 +1,6 @@
 -- Fase 2 do bucket avatars, versão mínima, fila de limpeza e
 -- groups.created_by sem anon.
--- supabase/migrations_fase2/20270102120000_avatars_phase2.sql
+-- supabase/migrations/20270102120000_avatars_phase2.sql
 -- Desfaz tudo no fim.
 
 \set ON_ERROR_STOP on
@@ -280,10 +280,36 @@ begin
 end $$;
 reset role;
 
+-- bot_readonly: sem groups.created_by na tabela; a view segue legível,
+-- com created_by nulo (group_visible_creator sem auth.uid()).
+select set_config('request.jwt.claim.sub', '', true);
+set local role bot_readonly;
 do $$
 begin
-  if has_function_privilege('bot_readonly', 'public.group_visible_creator(uuid)', 'execute') then
-    raise exception 'bot_readonly executa group_visible_creator';
+  begin
+    perform created_by from public.groups;
+    raise exception 'bot_readonly leu groups.created_by';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+  perform id, starts_at from public.groups;
+  if (select count(*) from public.groups_with_counts
+      where id = 'a2e5e5e5-e5e5-45e5-85e5-e5e5e5e5e5e5' and created_by is null) <> 1
+  then
+    raise exception 'bot_readonly: view sem o grupo ou com created_by';
+  end if;
+end $$;
+reset role;
+
+-- Fila com RLS ligada e sem policies.
+do $$
+begin
+  if not (select relrowsecurity from pg_class where oid = 'private.avatar_cleanup_queue'::regclass) then
+    raise exception 'fila sem RLS';
+  end if;
+  if exists (select 1 from pg_policies where schemaname = 'private' and tablename = 'avatar_cleanup_queue') then
+    raise exception 'fila ganhou policy';
   end if;
 end $$;
 

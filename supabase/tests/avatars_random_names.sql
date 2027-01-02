@@ -10,13 +10,13 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1', 'foto-aleatoria@example.com', '{"display_name":"Foto Aleatoria"}'),
   ('9f2b2b2b-b2b2-42b2-82b2-b2b2b2b2b2b2', 'foto-outra@example.com', '{"display_name":"Foto Outra"}');
 
--- Storage: o dono sobe <uid>/<32 hex>.jpg ou o legado avatar.jpg.
+-- Storage: o dono sobe <uid>/<32 hex>.jpg (dois nomes aleatórios; o legado avatar.jpg sai na fase 2).
 select set_config('request.jwt.claim.sub', '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1', true);
 set local role authenticated;
 
 insert into storage.objects (bucket_id, name) values
   ('avatars', '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/0123456789abcdef0123456789abcdef.jpg'),
-  ('avatars', '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg');
+  ('avatars', '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg');
 
 do $$
 declare
@@ -46,7 +46,7 @@ set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/pub
 where id = '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1';
 
 update public.profiles
-set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg?v=3'
+set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg?v=3'
 where id = '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1';
 
 do $$
@@ -80,7 +80,7 @@ reset role;
 do $$
 begin
   if (select avatar_url from public.profiles where id = '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1')
-    is distinct from 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg?v=3'
+    is distinct from 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg?v=3'
   then
     raise exception 'outra conta trocou a foto: %',
       (select avatar_url from public.profiles where id = '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1');
@@ -169,7 +169,7 @@ end $$;
 
 -- Conta já excluída com foto antiga: a repetição tira a foto.
 alter table public.profiles disable trigger user;
-update public.profiles set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg' where id = '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1';
+update public.profiles set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg' where id = '9f1a1a1a-a1a1-41a1-81a1-a1a1a1a1a1a1';
 alter table public.profiles enable trigger user;
 set local role authenticated;
 select public.delete_my_account('EXCLUIR');

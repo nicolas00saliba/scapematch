@@ -4,10 +4,11 @@
 -- publicada; (2) o app 1.0.2 (build 6) estar publicado nas duas lojas e a
 -- maioria dos usuários ter atualizado; (3) supabase/ops/avatars_nome_aleatorio.ts
 -- ter rodado com --apply e a varredura não mostrar nenhum */avatar.jpg.
--- Cada passo com o ok do Nícolas. Por isso o arquivo fica em
--- supabase/migrations_fase2/ e não em supabase/migrations/: nenhum
--- "db push" o aplica por engano, e os testes antigos que usam avatar.jpg
--- como fixture continuam valendo para as migrations já aplicadas.
+-- Cada passo com o ok do Nícolas. Antes de aplicar, rodar de novo
+-- supabase/ops/avatars_nome_aleatorio.ts --so-varrer (o 1.0.0/1.0.1 ainda
+-- pode gravar avatar.jpg) e conferir que nenhum perfil usa avatar.jpg.
+-- As migrations chegam ao remoto à mão (nenhum workflow aplica no merge);
+-- aplicar com supabase db push, em transação, registrando 20270102120000.
 --
 -- O que muda:
 -- 1. app_min_versions: Android e iOS exigem 1.0.2. O 1.0.0/1.0.1 ainda
@@ -124,6 +125,10 @@ create table if not exists private.avatar_cleanup_queue (
 
 comment on table private.avatar_cleanup_queue is
   'Pastas <uid>/ do bucket avatars a apagar depois de delete_my_account. cleaned_at nulo = pendente. Limpeza só com a service role (Edge Function delete-account e supabase/ops/avatars_nome_aleatorio.ts).';
+
+alter table private.avatar_cleanup_queue enable row level security;
+-- Sem policies: só a service role (que ignora RLS) e as funções SECURITY
+-- DEFINER abaixo mexem na fila.
 
 revoke all on table private.avatar_cleanup_queue from public, anon, authenticated;
 grant select, insert, update on table private.avatar_cleanup_queue to service_role;
@@ -357,6 +362,14 @@ begin
     and a.attname <> 'created_by';
   revoke select on table public.groups from anon;
   execute pg_catalog.format('grant select (%s) on table public.groups to anon', v_cols);
+  -- bot_readonly: mesma regra (P2-5). As auditorias leem groups por colunas
+  -- nomeadas ou pela view; select * em groups passa a dar 42501.
+  if exists (select 1 from pg_roles where rolname = 'bot_readonly')
+    and has_table_privilege('bot_readonly', 'public.groups', 'select')
+  then
+    revoke select on table public.groups from bot_readonly;
+    execute pg_catalog.format('grant select (%s) on table public.groups to bot_readonly', v_cols);
+  end if;
 end
 $$;
 
@@ -368,7 +381,9 @@ begin
     revoke all on function public.avatar_cleanup_pending(integer) from bot_readonly;
     revoke all on function public.avatar_cleanup_done(uuid) from bot_readonly;
     revoke all on function public.delete_my_account(text) from bot_readonly;
-    revoke all on function public.group_visible_creator(uuid) from bot_readonly;
+    -- group_visible_creator devolve nulo sem auth.uid(); o bot_readonly
+    -- precisa do EXECUTE para continuar lendo groups_with_counts.
+    grant execute on function public.group_visible_creator(uuid) to bot_readonly;
   end if;
 end
 $$;

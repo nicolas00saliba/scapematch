@@ -333,12 +333,6 @@ echo "group members minors ok"
 # supabase/migrations/20270101160000_avatars_random_object_names.sql
 run -f "$root/tests/avatars_random_names.sql"
 echo "avatars random names ok"
-# Fase 2 (supabase/migrations_fase2): só vai ao remoto depois do app 1.0.2
-# nas lojas. Aplicada aqui por último, depois dos testes das migrations já
-# aplicadas, que ainda usam avatar.jpg como fixture.
-for migration in "$root"/migrations_fase2/*.sql; do
-  echo "== $migration"
-  run -f "$migration"
-done
+# supabase/migrations/20270102120000_avatars_phase2.sql
 run -f "$root/tests/avatars_phase2.sql"
 echo "avatars phase 2 ok"

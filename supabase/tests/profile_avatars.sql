@@ -128,9 +128,9 @@ declare
 begin
   foreach v_bad in array array[
     'https://evil.test/foto.jpg',
-    'https://servidor-dela.com/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg?v=1',
-    'https://eujlhicairvksvmssruz.supabase.co.evil.test/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg',
-    'http://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg'
+    'https://servidor-dela.com/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg?v=1',
+    'https://eujlhicairvksvmssruz.supabase.co.evil.test/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg',
+    'http://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg'
   ] loop
     begin
       update public.profiles
@@ -146,13 +146,13 @@ end;
 $$;
 
 update public.profiles
-set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg?v=1'
+set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg?v=1'
 where id = 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1';
 
 do $$
 begin
   update public.profiles
-  set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/avatar.jpg?v=1'
+  set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/fedcba9876543210fedcba9876543210.jpg?v=1'
   where id = 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1';
   raise exception 'foto de outra pasta passou';
 exception
@@ -164,7 +164,7 @@ $$;
 select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
 
 update public.profiles
-set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/avatar.jpg'
+set avatar_url = 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/fedcba9876543210fedcba9876543210.jpg'
 where id = 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1';
 
 do $$
@@ -175,7 +175,7 @@ begin
   select avatar_url into v_url
   from public.profiles
   where id = 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1';
-  if v_url is distinct from 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/avatar.jpg?v=1' then
+  if v_url is distinct from 'https://eujlhicairvksvmssruz.supabase.co/storage/v1/object/public/avatars/a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1/fedcba9876543210fedcba9876543210.jpg?v=1' then
     raise exception 'outra conta alterou a foto: %', v_url;
   end if;
 

@@ -23,18 +23,27 @@
 // avatar_url antigo) e mostra cada */avatar.jpg que sobrou, inclusive de
 // conta sem avatar_url ou excluída. A fase 2 usa essa lista.
 //
-// Fase 2 (supabase/migrations_fase2/20270102120000_avatars_phase2.sql):
+// Fase 2 (supabase/migrations/20270102120000_avatars_phase2.sql):
 // --apagar-sobras (só com --apply) apaga cada */avatar.jpg que sobrou e que
 // nenhum perfil usa mais. A fila de limpeza (RPC avatar_cleanup_pending,
 // existe depois da migration da fase 2) é sempre listada; com --apply, a
 // pasta <uid>/ de cada pedido pendente é esvaziada e o pedido marcado com
 // avatar_cleanup_done. Antes da fase 2 a RPC não existe e a fila é pulada.
+// --so-varrer só lê: lista a fila e as sobras, nunca esvazia pastas da fila,
+// e é recusado junto com --apply ou --apagar-sobras.
+
+import { planAvatarRun } from "../functions/_shared/avatar_run_plan.ts";
 
 const base = Deno.env.get("SUPABASE_URL") ?? "";
 const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const apply = Deno.args.includes("--apply");
-const onlyScan = Deno.args.includes("--so-varrer");
-const dropLeftovers = Deno.args.includes("--apagar-sobras");
+const plan = planAvatarRun(Deno.args);
+if (plan.error) {
+  console.error(plan.error);
+  Deno.exit(2);
+}
+const apply = plan.apply;
+const onlyScan = !plan.migrate;
+const dropLeftovers = plan.dropLeftovers;
 if (!base || !key) {
   console.error("Defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.");
   Deno.exit(2);
@@ -255,7 +264,7 @@ if (queue === null) {
 } else {
   console.log(`\nFila de limpeza: ${queue.length} pasta(s) pendente(s).`);
   for (const row of queue) {
-    if (!apply) {
+    if (!plan.cleanQueue) {
       console.log(`  limparia ${row.user_id} (pedido em ${row.queued_at})`);
       continue;
     }
