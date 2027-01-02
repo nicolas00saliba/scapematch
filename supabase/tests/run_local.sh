@@ -333,3 +333,6 @@ echo "group members minors ok"
 # supabase/migrations/20270101160000_avatars_random_object_names.sql
 run -f "$root/tests/avatars_random_names.sql"
 echo "avatars random names ok"
+# supabase/migrations/20270102120000_avatar_cleanup_queue_group_creator.sql
+run -f "$root/tests/avatars_cleanup_queue.sql"
+echo "avatar cleanup queue ok"

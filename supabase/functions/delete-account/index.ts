@@ -7,6 +7,7 @@ if (import.meta.main) {
       env: Deno.env,
       anonymize: (confirm) => anonymize(req, confirm),
       removeAvatars,
+      markAvatarsCleaned,
       removeLogin,
     })
   );
@@ -54,6 +55,20 @@ async function removeAvatars(userId: string): Promise<void> {
     }
   }
   throw new Error("avatars remove: pasta não esvaziou");
+}
+
+/// Tira a pasta da fila de limpeza (fase 2). Antes da migration da fase 2
+/// a RPC não existe; o erro só é registrado pelo chamador.
+async function markAvatarsCleaned(userId: string): Promise<void> {
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false } },
+  );
+  const { error } = await admin.rpc("avatar_cleanup_done", {
+    p_user_id: userId,
+  });
+  if (error) throw new Error(`avatar_cleanup_done: ${error.message}`);
 }
 
 async function removeLogin(userId: string): Promise<void> {

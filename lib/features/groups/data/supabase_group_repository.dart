@@ -26,14 +26,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 const groupColumns =
     'id, city_id, venue_id, room_id, session_id, starts_at, total_spots, '
-    'minimum_spots, price_cents, note, cancel_window_minutes, created_by, '
+    'minimum_spots, price_cents, note, cancel_window_minutes, '
     'cancelled_at, cancel_reason, confirmed_at, closed_at, closes_at, filled_spots, '
     'confirmed_count, entry_min_age, entry_max_age, entry_genders, '
     'entry_experiences, entry_languages, entry_play_styles';
 
 const groupColumnsBeforeEntry =
     'id, city_id, venue_id, room_id, session_id, starts_at, total_spots, '
-    'minimum_spots, price_cents, note, cancel_window_minutes, created_by, '
+    'minimum_spots, price_cents, note, cancel_window_minutes, '
     'cancelled_at, cancel_reason, confirmed_at, closed_at, closes_at, filled_spots, '
     'confirmed_count';
 
