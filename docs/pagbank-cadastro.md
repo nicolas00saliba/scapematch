@@ -4,9 +4,13 @@ Cada casa que recebe no split precisa de uma conta PagBank própria. O dinheiro 
 
 Enquanto a API de Cadastro não está liberada para as nossas credenciais, o Parceiro fica no modo A: a casa cria a conta em [https://cadastro.pagbank.com.br/](https://cadastro.pagbank.com.br/) e depois autoriza o Connect que já existe. Os dados do formulário não são enviados ao PagBank e não ficam no banco. A tabela `venue_pagbank_signups` guarda só o tipo do documento (`cpf` ou `cnpj`), a categoria do negócio e o instante do aceite.
 
-Quando a flag `pagbank_signup_settings.api_enabled` liga, o Parceiro passa sozinho para o modo B. A Edge Function `pagbank-signup` chama `POST /accounts` com `x-client-id`, `x-client-secret` e `Authorization: Bearer`. A resposta grava o id `ACCO_` e o status. CPF, CNPJ, endereço, nascimento, celular e e-mail não são coluna.
+Quando a flag `pagbank_signup_settings.api_enabled` liga, o Parceiro passa sozinho para o modo B. A Edge Function `pagbank-signup` chama `POST /accounts` com `x-client-id`, `x-client-secret` e `Authorization: Bearer`. A resposta grava o id `ACCO_` e o status. CPF, CNPJ, nome da mãe, endereço, nascimento, celular e e-mail não são coluna. O corpo de `POST /accounts` manda `person.mother_name` (obrigatório no schema de Criar conta para o titular ou o sócio). App antigo sem esse campo recebe `atualizar_pagina`, não 502. Falha da PagBank registra só status HTTP, códigos e `parameter_name`.
 
 O titular ainda ativa a conta no aplicativo PagBank (documento, selfie e senha) e a casa autoriza o Connect.
+
+A API de Cadastro ([Criar conta](https://developer.pagbank.com.br/reference/criar-conta), [Códigos de erro](https://developer.pagbank.com.br/reference/codigos-de-erro-cadastro), [Cadastro de clientes](https://developer.pagbank.com.br/docs/cadastro-de-clientes) e [Objeto Account](https://developer.pagbank.com.br/reference/objeto-account)) não publica código nem parâmetro próprio para bloqueio pelo BC Protege+. Os códigos listados continuam 40001, 40002, 42001 e 42002. O FAQ do PagBank descreve o serviço, sem código de API. Por isso o Parceiro não inventa código: na recusa que não é campo identificado nem falha temporária, mostra o aviso do BC Protege+ e o caminho de conectar conta que já existe. Fonte do Banco Central: [como ativar ou desativar a proteção para um CNPJ](https://www.bcb.gov.br/meubc/faqs/p/como-ativo-ou-desativo-a-protecao-para-um-cnpj-pessoa-juridica).
+
+O HTTP 400 de 22/12/2026 não prova a causa. Faltava `person.mother_name` no corpo, e o BC Protege+ ativo também impede abrir conta. O código da PagBank daquela tentativa foi descartado.
 
 ## Páginas que a PagBank enviou
 

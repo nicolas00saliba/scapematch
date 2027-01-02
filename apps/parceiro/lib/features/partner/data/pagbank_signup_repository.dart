@@ -73,12 +73,14 @@ class MemoryPagbankSignupRepository implements PagbankSignupRepository {
   MemoryPagbankSignupRepository({
     this.apiEnabled = false,
     this.signup,
+    this.createError,
     MemoryPagbankServer? server,
   }) : server = server ?? MemoryPagbankServer();
 
   final MemoryPagbankServer server;
   bool apiEnabled;
   PagbankSignupRow? signup;
+  PagbankSignupException? createError;
   final List<String> guides = [];
   final List<PagbankSignupDraft> created = [];
   Uri connectUri = Uri.parse('https://connect.pagbank.com.br/oauth2/authorize');
@@ -110,6 +112,8 @@ class MemoryPagbankSignupRepository implements PagbankSignupRepository {
     PagbankSignupDraft draft,
   ) async {
     if (!apiEnabled) throw const PagbankSignupException('api_indisponivel');
+    final failure = createError;
+    if (failure != null) throw failure;
     created.add(draft);
     return const PagbankSignupCreated(
       accountId: 'ACCO_F74B8490-77C0-4F9C-88EA-E98735B4CB36',
@@ -196,7 +200,7 @@ class SupabasePagbankSignupRepository implements PagbankSignupRepository {
       );
       return _created(response.data);
     } on FunctionException catch (error) {
-      throw PagbankSignupException(signupErrorCode('${error.details ?? ''}'));
+      throw PagbankSignupException(signupFailureCode(error.details));
     }
   }
 
@@ -257,7 +261,7 @@ PagbankSignupCreated _created(Object? data) {
   if (data is! Map) throw const PagbankSignupException('erro');
   final error = data['error']?.toString();
   if (error != null && error.isNotEmpty) {
-    throw PagbankSignupException(signupErrorCode(error));
+    throw PagbankSignupException(signupFailureCode(data));
   }
   final account = data['account_id']?.toString();
   final status = data['account_status']?.toString() ?? '';
@@ -269,8 +273,41 @@ PagbankSignupCreated _created(Object? data) {
   throw const PagbankSignupException('erro');
 }
 
+String signupFailureCode(Object? details) {
+  if (details is Map) {
+    final error = details['error']?.toString() ?? '';
+    final field = details['field']?.toString() ?? '';
+    if (error == 'pagbank_campo') {
+      return field.isEmpty ? 'pagbank_campo' : 'pagbank_campo_$field';
+    }
+    if (error.isNotEmpty) return signupErrorCode(error);
+  }
+  final text = details?.toString() ?? '';
+  final fieldMatch = RegExp(
+    r'pagbank_campo[^A-Za-z0-9_]*field[^A-Za-z0-9_]*([a-z_]+)',
+  ).firstMatch(text);
+  if (text.contains('pagbank_campo') && fieldMatch != null) {
+    return 'pagbank_campo_${fieldMatch.group(1)}';
+  }
+  return signupErrorCode(text);
+}
+
 String signupErrorCode(String message) {
   for (final code in const [
+    'pagbank_cadastro_indisponivel',
+    'pagbank_campo_cpf_responsavel',
+    'pagbank_campo_responsavel',
+    'pagbank_campo_nascimento',
+    'pagbank_campo_categoria',
+    'pagbank_campo_endereco',
+    'pagbank_campo_celular',
+    'pagbank_campo_documento',
+    'pagbank_campo_email',
+    'pagbank_campo_razao',
+    'pagbank_campo_termos',
+    'pagbank_campo_mae',
+    'pagbank_campo',
+    'atualizar_pagina',
     'pagbank_account_in_use',
     'pagbank_account_changed',
     'pagbank_account_exists',
@@ -289,6 +326,7 @@ String signupErrorCode(String message) {
     'razao',
     'endereco',
     'responsavel',
+    'mae',
     'nascimento',
     'celular',
     'email',

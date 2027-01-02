@@ -271,6 +271,7 @@ Future<void> _fill(WidgetTester tester, {required bool cnpj}) async {
     cnpj ? 'Casa Escape Ltda' : 'Casa Escape',
   );
   await _type(tester, PartnerKeys.pagbankSignupName, 'Ana Souza');
+  await _type(tester, PartnerKeys.pagbankSignupMother, 'Maria Souza');
   await _type(tester, PartnerKeys.pagbankSignupBirth, '1991-10-10');
   await _type(tester, PartnerKeys.pagbankSignupPhone, '11987654321');
   await _type(tester, PartnerKeys.pagbankSignupEmail, 'ana@casa.example');

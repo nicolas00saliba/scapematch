@@ -103,6 +103,7 @@ export type SignupDraft = {
   city: string;
   regionCode: string;
   responsibleName: string;
+  motherName: string;
   responsibleCpf: string;
   birthDate: string;
   phone: string;
@@ -230,6 +231,15 @@ export function parseSignup(
   if (responsibleName.length < 2 || responsibleName.length > 50) {
     return "responsavel";
   }
+  // App antigo não manda o campo. Sem ele a PagBank responde 400 e a
+  // função antiga virava 502. Pedir para atualizar a página.
+  if (!Object.prototype.hasOwnProperty.call(body, "mother_name")) {
+    return "atualizar_pagina";
+  }
+  const motherName = collapse(body.mother_name);
+  // Objeto Account: mother_name tem até 50 caracteres. A página Criar
+  // conta não publica mínimo.
+  if (motherName.length < 1 || motherName.length > 50) return "mae";
   const birthDate = text(body.birth_date);
   if (!adultBirth(birthDate, today)) return "nascimento";
   const phone = digits(body.phone);
@@ -254,6 +264,7 @@ export function parseSignup(
     city,
     regionCode,
     responsibleName,
+    motherName,
     responsibleCpf: documentKind === "cnpj" ? responsibleCpf : "",
     birthDate,
     phone,
@@ -273,6 +284,7 @@ export function sellerAccountBody(
   const person: Record<string, unknown> = {
     name: draft.responsibleName,
     birth_date: draft.birthDate,
+    mother_name: draft.motherName,
     tax_id: personTax,
     address: addressOf(draft),
     phones: [phoneOf(draft.phone)],
@@ -317,6 +329,93 @@ export function readCreatedAccount(status: number, raw: string): {
     : "";
   if (!accountIdPattern.test(id)) return { error: "pagbank_resposta" };
   return { accountId: id, accountStatus: "pending_activation" };
+}
+
+const signupFieldByParameter: Record<string, string> = {
+  "person.mother_name": "mae",
+  mother_name: "mae",
+  "person.name": "responsavel",
+  "person.birth_date": "nascimento",
+  "person.tax_id": "documento",
+  email: "email",
+  "person.phones": "celular",
+  phones: "celular",
+  "person.address": "endereco",
+  address: "endereco",
+  "company.name": "razao",
+  "company.tax_id": "documento",
+  "company.address": "endereco",
+  "company.phones": "celular",
+  business_category: "categoria",
+  tos_acceptance: "termos",
+  "tos_acceptance.user_ip": "termos",
+  "tos_acceptance.date": "termos",
+};
+
+export function signupFieldFromParameter(parameter: string): string {
+  const direct = signupFieldByParameter[parameter];
+  if (direct) return direct;
+  if (
+    parameter.startsWith("person.address.") ||
+    parameter.startsWith("company.address.")
+  ) {
+    return "endereco";
+  }
+  if (
+    parameter.startsWith("person.phones") ||
+    parameter.startsWith("company.phones")
+  ) {
+    return "celular";
+  }
+  return "";
+}
+
+export function classifySignupFailure(status: number, raw: string): {
+  error:
+    | "pagbank_campo"
+    | "pagbank_cadastro_indisponivel"
+    | "pagbank_unavailable"
+    | "pagbank_resposta";
+  field: string;
+  http: number;
+} {
+  if (status === 401 || status === 403) {
+    return {
+      error: "pagbank_cadastro_indisponivel",
+      field: "",
+      http: 409,
+    };
+  }
+  if (status === 400) {
+    const items = safeErrorItems(raw);
+    const named = items.find((item) => item.parameter !== "");
+    return {
+      error: "pagbank_campo",
+      field: named ? signupFieldFromParameter(named.parameter) : "",
+      http: 400,
+    };
+  }
+  if (status === 201) {
+    return { error: "pagbank_resposta", field: "", http: 502 };
+  }
+  return { error: "pagbank_unavailable", field: "", http: 502 };
+}
+
+export function signupFailureLog(
+  status: number,
+  raw: string,
+  code: string,
+): Record<string, unknown> {
+  const items = safeErrorItems(raw);
+  return {
+    scope: "pagbank-signup",
+    code,
+    http: status,
+    pagbank_codes: items.map((item) => item.code),
+    parameter_name: items
+      .map((item) => item.parameter)
+      .filter((parameter) => parameter !== ""),
+  };
 }
 
 export async function handlePagbankSignup(
@@ -381,16 +480,20 @@ export async function handlePagbankSignup(
     status = response.status;
     raw = await response.text();
   } catch {
+    console.error(JSON.stringify(signupFailureLog(0, "", "pagbank_unavailable")));
     return json({ error: "pagbank_unavailable" }, 502);
   }
   const created = readCreatedAccount(status, raw);
   if ("error" in created) {
-    console.error(JSON.stringify({
-      scope: "pagbank-signup",
-      code: created.error,
-      http: status,
-    }));
-    return json({ error: created.error }, 502);
+    const failure = classifySignupFailure(status, raw);
+    console.error(JSON.stringify(signupFailureLog(status, raw, failure.error)));
+    if (failure.error === "pagbank_campo") {
+      return json({
+        error: failure.error,
+        ...(failure.field ? { field: failure.field } : {}),
+      }, failure.http);
+    }
+    return json({ error: failure.error }, failure.http);
   }
   if (created.accountStatus === "email") {
     return json({ error: "conta_email" }, 409);
@@ -545,6 +648,19 @@ function phoneOf(phone: string): Record<string, string> {
     number: phone.slice(2),
     type: "MOBILE",
   };
+}
+
+function safeErrorItems(raw: string): { code: string; parameter: string }[] {
+  try {
+    return errorItems(JSON.parse(raw)).map((item) => ({
+      code: item.code,
+      parameter: /^[A-Za-z0-9_.]{1,64}$/.test(item.parameter)
+        ? item.parameter
+        : "",
+    }));
+  } catch {
+    return [];
+  }
 }
 
 function errorItems(parsed: unknown): { code: string; parameter: string }[] {
