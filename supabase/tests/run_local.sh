@@ -336,3 +336,7 @@ echo "avatars random names ok"
 # supabase/migrations/20270102120000_avatar_cleanup_queue_group_creator.sql
 run -f "$root/tests/avatars_cleanup_queue.sql"
 echo "avatar cleanup queue ok"
+
+# supabase/migrations/20270102130000_avatars_phase2_legacy_off.sql
+run -f "$root/tests/avatars_phase2.sql"
+echo "avatars phase 2 ok"
