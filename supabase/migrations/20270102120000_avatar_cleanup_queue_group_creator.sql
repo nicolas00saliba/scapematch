@@ -1,122 +1,23 @@
--- Fase 2 do bucket avatars e travas que dependem do app novo.
+-- Fila de limpeza das fotos e groups.created_by sem anon/bot_readonly.
 --
--- NÃO APLICAR antes de: (1) a Edge Function delete-account da main estar
--- publicada; (2) o app 1.0.2 (build 6) estar publicado nas duas lojas e a
--- maioria dos usuários ter atualizado; (3) supabase/ops/avatars_nome_aleatorio.ts
--- ter rodado com --apply e a varredura não mostrar nenhum */avatar.jpg.
--- Cada passo com o ok do Nícolas. Antes de aplicar, rodar de novo
--- supabase/ops/avatars_nome_aleatorio.ts --so-varrer (o 1.0.0/1.0.1 ainda
--- pode gravar avatar.jpg) e conferir que nenhum perfil usa avatar.jpg.
--- As migrations chegam ao remoto à mão (nenhum workflow aplica no merge);
--- aplicar com supabase db push, em transação, registrando 20270102120000.
+-- Segura de aplicar já (passo a½ do runbook, com ok próprio do Nícolas):
+-- não mexe em app_min_versions nem no formato avatar.jpg, que continuam
+-- como na 20270101160000 até o passo d (outro PR).
 --
--- O que muda:
--- 1. app_min_versions: Android e iOS exigem 1.0.2. O 1.0.0/1.0.1 ainda
---    gravam <uid>/avatar.jpg e selecionam groups.created_by sem login.
--- 2. avatar.jpg sai da constraint profiles_avatar_url_shape, do guard
---    private.profiles_guard e das policies de INSERT/UPDATE do bucket.
---    Só <uid>/<32 hex>.jpg.
--- 3. delete_my_account continua executável por authenticated (a Edge
---    Function delete-account chama a RPC com o JWT de quem exclui, e é
---    a RPC que confere auth.uid() e os bloqueios). Em vez de REVOKE, a
---    RPC registra a pasta em private.avatar_cleanup_queue; a Edge Function
---    marca como limpa depois de apagar, e o script de ops limpa o que
---    ficou (chamada direta pelo PostgREST).
--- 4. anon perde a leitura de groups.created_by: na tabela, por GRANT de
---    coluna; na view groups_with_counts, a coluna sai nula sem login.
---    O app 1.0.2 e o web da main não pedem mais a coluna; o criador chega
---    por group_members_public.is_creator. Logado continua lendo.
+-- 1. delete_my_account continua executável por authenticated (a Edge
+--    Function delete-account chama a RPC com o JWT de quem exclui, e é a
+--    RPC que confere auth.uid() e os bloqueios). Em vez de REVOKE, a RPC
+--    registra a pasta em private.avatar_cleanup_queue (RLS ligada, sem
+--    policies); a Edge Function marca como limpa depois de apagar, e o
+--    script de ops limpa o que ficou (chamada direta pelo PostgREST).
+-- 2. anon e bot_readonly perdem a leitura de groups.created_by na tabela
+--    (GRANT de coluna). Na view groups_with_counts a coluna vem de
+--    public.group_visible_creator: nula sem login. Os apps 1.0.0 e 1.0.1
+--    ainda pedem created_by na view sem login, mas não leem o valor (o
+--    criador vem de group_members_public.is_creator), então recebem nulo
+--    sem erro. Logado continua lendo.
 
--- 1. Versão mínima.
-update public.app_min_versions
-set min_version = '1.0.2',
-    updated_at = pg_catalog.now()
-where platform in ('android', 'ios');
-
-update public.app_min_versions
-set store_url = 'https://apps.apple.com/br/app/escapematch/id6853685000'
-where platform = 'ios'
-  and store_url is null;
-
--- 2. Só o nome aleatório.
-alter table public.profiles
-  drop constraint if exists profiles_avatar_url_shape;
-
-alter table public.profiles
-  add constraint profiles_avatar_url_shape check (
-    avatar_url is null
-    or avatar_url ~ '^https://eujlhicairvksvmssruz\.supabase\.co/storage/v1/object/public/avatars/[0-9a-f-]{36}/[0-9a-f]{32}\.jpg(\?v=[0-9]{1,16})?$'
-  );
-
-comment on column public.profiles.avatar_url is
-  'URL pública no host do projeto: avatars/<uid>/<32 hex aleatórios>.jpg, com ?v= opcional. Nula sem foto.';
-
-create or replace function private.profiles_guard()
-returns trigger
-language plpgsql
-security invoker
-set search_path = ''
-as $$
-declare
-  v_shape text;
-begin
-  if tg_op = 'UPDATE' and auth.uid() is not null then
-    new.pagbank_customer_id := old.pagbank_customer_id;
-    if not (
-      exists (
-        select 1
-        from public.admins admin_row
-        where admin_row.user_id = auth.uid()
-      )
-      and coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
-    ) then
-      new.suspended_at := old.suspended_at;
-    end if;
-  end if;
-  if tg_op = 'UPDATE' and new.avatar_url is distinct from old.avatar_url then
-    v_shape := '^https://eujlhicairvksvmssruz\.supabase\.co/storage/v1/object/public/avatars/'
-      || old.id::text
-      || '/[0-9a-f]{32}\.jpg(\?v=[0-9]{1,16})?$';
-    if auth.uid() is null then
-      -- Servidor (service role ou migração): só o formato do próprio perfil.
-      if new.avatar_url is not null and new.avatar_url !~ v_shape then
-        new.avatar_url := old.avatar_url;
-      end if;
-    elsif auth.uid() is distinct from old.id then
-      new.avatar_url := old.avatar_url;
-    elsif new.avatar_url is not null and new.avatar_url !~ v_shape then
-      raise exception 'invalid avatar' using errcode = '22023';
-    end if;
-  end if;
-  return new;
-end;
-$$;
-
-drop policy if exists avatars_owner_insert on storage.objects;
-create policy avatars_owner_insert on storage.objects
-  for insert to authenticated
-  with check (
-    bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = (select auth.uid())::text
-    and array_length(storage.foldername(name), 1) = 1
-    and storage.filename(name) ~ '^[0-9a-f]{32}\.jpg$'
-  );
-
-drop policy if exists avatars_owner_update on storage.objects;
-create policy avatars_owner_update on storage.objects
-  for update to authenticated
-  using (
-    bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = (select auth.uid())::text
-  )
-  with check (
-    bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = (select auth.uid())::text
-    and array_length(storage.foldername(name), 1) = 1
-    and storage.filename(name) ~ '^[0-9a-f]{32}\.jpg$'
-  );
-
--- 3. Fila de limpeza da pasta de quem excluiu a conta.
+-- 1. Fila de limpeza da pasta de quem excluiu a conta.
 create table if not exists private.avatar_cleanup_queue (
   user_id uuid primary key,
   queued_at timestamptz not null default pg_catalog.now(),
@@ -284,7 +185,7 @@ $$;
 revoke all on function public.delete_my_account(text) from public, anon;
 grant execute on function public.delete_my_account(text) to authenticated;
 
--- 4. anon sem groups.created_by.
+-- 2. anon e bot_readonly sem groups.created_by.
 -- groups_with_counts é security_invoker: a view inteira exige do anon o
 -- SELECT em toda coluna de groups que ela cita. Por isso a view passa a
 -- pegar o criador por public.group_visible_creator (SECURITY DEFINER), que

@@ -1,5 +1,4 @@
 -- Versão mínima pública. supabase/migrations/20261228130200_app_min_versions.sql
--- Desde supabase/migrations/20270102120000_avatars_phase2.sql a versão mínima é 1.0.2.
 \set ON_ERROR_STOP on
 begin;
 
@@ -16,8 +15,8 @@ begin
   from public.app_min_versions
   where platform = 'ios';
 
-  if v_android is distinct from '1.0.2' or v_ios is distinct from '1.0.2' then
-    raise exception 'versão mínima deveria ser 1.0.2, veio % / %',
+  if v_android is distinct from '1.0.0' or v_ios is distinct from '1.0.0' then
+    raise exception 'semente da versão mínima deveria ser 1.0.0, veio % / %',
       v_android, v_ios;
   end if;
 
