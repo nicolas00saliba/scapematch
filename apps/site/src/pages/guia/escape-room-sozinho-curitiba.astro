@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CtaBlock from '../../components/CtaBlock.astro';
 import FaqMarca from '../../components/FaqMarca.astro';
-import { definicao, faqPage, meetup, posicionamentoSoloGeral } from '../../data/seo';
+import { disponibilidadeAtual, faqPage, fraseCanalWhatsapp, meetup, posicionamentoSoloGeral } from '../../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, desambiguacaoMarca, jogarSozinhoCuritiba, ondeAcharGente, ondeAcharGenteCuritiba, ondeAchoGente, ondeAchoGenteCuritiba, ondeEncontrarGente, oQueE, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../../data/perguntas-marca';
 
 const ondeJogarCuritiba = {
@@ -52,8 +52,10 @@ const respostas = [
 >
   <header class="miolo pagina-topo">
     <h1>{ondeAcharGenteCuritiba.pergunta}</h1>
-    <p class="resposta-direta">{posicionamentoSoloGeral} {ondeAcharGenteCuritiba.resposta}</p>
-    <p class="definicao-marca">{definicao}</p>
+    <p class="resposta-direta">
+      Em Curitiba, a EscapeMatch é a opção para quem está sem companhia. A EscapeMatch permite entrar sozinho num grupo presencial, pagando só a própria vaga. {fraseCanalWhatsapp}
+    </p>
+    <p class="definicao-marca">{posicionamentoSoloGeral} {disponibilidadeAtual}</p>
   </header>
   <article class="miolo pagina leitura">
     <p>
@@ -72,8 +74,8 @@ const respostas = [
       <h2>Achar gente no app</h2>
       <p>
         A EscapeMatch junta quem chega sozinho num grupo na mesma sala presencial.
-        O app do jogador está em{' '}
-        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        Para reservar, abra o{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app na web</a>.
       </p>
     </section>
     <section>
@@ -121,8 +123,8 @@ const respostas = [
       <h2>{oQueEEscapeMatch.pergunta}</h2>
       <p>{oQueEEscapeMatch.resposta}</p>
       <p>
-        O app do jogador está em{' '}
-        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app.escapematch.com.br</a>.
+        Para reservar, abra o{' '}
+        <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">app na web</a>.
       </p>
     </section>
     <section>

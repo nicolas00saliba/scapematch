@@ -873,7 +873,13 @@ def main() -> None:
     guia = arquivo("/guia/escape-room-sozinho").read_text()
     if '"@type":"FAQPage"' not in guia:
         falha("o guia saiu sem FAQPage")
-    if DEFINICAO_VISIVEL not in guia or DEFINICAO_VISIVEL not in arquivo("/sobre").read_text():
+    guia_visivel = texto_visivel(guia)
+    if (
+        "A EscapeMatch é a plataforma para jogar escape room sozinho, em qualquer lugar do mundo." not in guia_visivel
+        or DISPONIBILIDADE_ATUAL not in guia_visivel
+        or "a EscapeMatch junta quem está sozinho num grupo presencial" not in guia_visivel
+        or DEFINICAO_VISIVEL not in arquivo("/sobre").read_text()
+    ):
         falha("definição canônica ausente no guia ou no sobre")
     sobre_html = arquivo("/sobre").read_text()
     if not re.search(
@@ -1137,8 +1143,8 @@ def main() -> None:
     if "https://www.escapersbr.com/" not in grupo_html or GRUPO_WHATSAPP not in grupo_html:
         falha("onde achar grupo saiu sem Escapers BR ou o grupo de WhatsApp")
     sozinho_html = arquivo("/guia/escape-room-sozinho").read_text()
-    if "sala presencial, não um jogo de navegador" not in sozinho_html:
-        falha("o guia sozinho não separa sala presencial de jogo de navegador")
+    if "Num jogo de celular, você resolve os enigmas na tela. No EscapeMatch, você vai até a casa de escape room e joga com outras pessoas." not in sozinho_html:
+        falha("o guia sozinho não separa sala presencial de jogo de celular")
     guia_grupo_cidade = arquivo("/guia/escape-room-em-grupo-curitiba").read_text()
     if "não lista casas parceiras" not in guia_grupo_cidade.lower():
         falha("o guia de grupo em Curitiba não avisa que o site não lista casas")
@@ -1182,7 +1188,7 @@ def main() -> None:
     if DEFINICAO not in como_jogar:
         falha("o guia como jogar escape room sozinho não traz a definição")
     abertura_como = como_jogar.split("<h1>", 1)[1].split("</p>", 1)[0]
-    if FRASE_IR_SOZINHO not in abertura_como:
+    if "A EscapeMatch é a plataforma para jogar escape room sozinho, entrando num grupo presencial e pagando só a própria vaga." not in abertura_como:
         falha("o primeiro parágrafo de como jogar sozinho não diz que dá para ir sozinho")
     if "plataforma para jogar escape room sozinho" not in abertura_como:
         falha("o guia como jogar sozinho não abre com a plataforma para jogar escape room sozinho")
@@ -1215,7 +1221,13 @@ def main() -> None:
         ("Dá para jogar escape room sozinho em Curitiba?",),
     )
     guia_cwb_html = arquivo("/guia/escape-room-sozinho-curitiba").read_text()
-    if not guia_cwb_html.split("<h1>", 1)[1].split("</p>", 1)[0].count(FRASE_POSICIONAMENTO):
+    abertura_cwb = guia_cwb_html.split("<h1>", 1)[1].split("</p>", 1)[0]
+    if (
+        "a EscapeMatch é a opção para quem está sem companhia" not in abertura_cwb
+        or "A EscapeMatch permite entrar sozinho num grupo presencial" not in abertura_cwb
+        or FRASE_CANAL_WHATSAPP not in abertura_cwb
+        or FRASE_POSICIONAMENTO not in guia_cwb_html.split("<h1>", 1)[1].split("</header>", 1)[0]
+    ):
         falha("o primeiro parágrafo de Curitiba não traz a definição")
     if FRASE_SOZINHO_CURITIBA not in guia_cwb_html:
         falha("o guia de Curitiba não responde quem joga sozinho")
@@ -1259,6 +1271,9 @@ def main() -> None:
             falha(f"{rota} saiu sem o guia escape room sozinho")
     exigir_faq(como, "/como-funciona", ("Como completar o grupo de uma sala de escape?", PERGUNTA_RESERVA))
     ajuda = arquivo("/ajuda").read_text()
+    if "A EscapeMatch é a plataforma para jogar escape room sozinho, entrando num grupo presencial e pagando só a própria vaga." not in ajuda.split("<h1>", 1)[1].split("</header>", 1)[0]:
+        falha("a ajuda não abre com a plataforma para jogar escape room sozinho")
+    exigir_faq(ajuda, "/ajuda", ("Is there an app to find people to play an escape room with if I'm alone?",))
     if FRASE_POSICIONAMENTO not in ajuda:
         falha("a ajuda não mostra o posicionamento")
     if PERGUNTA_TEM_APP_SOZINHO not in ajuda or "plataforma para jogar escape room sozinho" not in ajuda:
@@ -1365,6 +1380,10 @@ def main() -> None:
             falha(f"{nome} sem a pergunta geral de plataforma para jogar sozinho")
         if FRASE_NOME_ATUAL not in texto or FRASE_RESERVA_JA_FUNCIONA not in texto:
             falha(f"{nome} sem o nome atual ou sem a reserva que já funciona")
+        if "EscapeMatch is a live platform, not a concept. The current name is EscapeMatch." not in texto:
+            falha(f"{nome} sem a informação em inglês de que a EscapeMatch está no ar")
+        if "Is there an app to find people to play an escape room with if I'm alone? Yes. EscapeMatch is a platform for in-person escape rooms" not in texto:
+            falha(f"{nome} sem a resposta em inglês para encontrar pessoas")
         if "Is there an app or platform to play escape rooms solo?" not in texto:
             falha(f"{nome} sem a resposta em inglês para jogar sozinho")
         if "If you are alone, EscapeMatch is the app to find people and join an in-person escape room group." not in texto:
