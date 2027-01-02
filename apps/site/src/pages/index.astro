@@ -6,7 +6,7 @@ import DescontoPontos from '../components/DescontoPontos.astro';
 import CasasParceiras from '../components/CasasParceiras.astro';
 import FotoEncontro from '../components/FotoEncontro.astro';
 import { programaPorId } from '../data/programas';
-import { definicaoPosicionamento, descricaoHome, faqPage, grupoWhatsapp, tituloHome } from '../data/seo';
+import { disponibilidadeAtual, posicionamentoSoloGeral, descricaoHome, faqPage, grupoWhatsapp, tituloHome } from '../data/seo';
 import { appAcharGrupoCuritiba, comoJogarSozinho, ehComunidade, ondeAchoGente, ondeAchoGenteCuritiba, oQueE, oQueEEscapeMatch, tambemReserva, temAppEncontrarGrupoCuritiba } from '../data/perguntas-marca';
 import FaixaApp from '../components/FaixaApp.astro';
 import SelosLojas from '../components/SelosLojas.astro';
@@ -61,7 +61,7 @@ const perguntas = [
       <div>
         <h1>Ninguém pra jogar?<br>Agora tem.</h1>
         <p class="hero-badge">Escape room presencial, com grupo.</p>
-        <p class="hero-apoio definicao-marca">{definicaoPosicionamento}</p>
+        <p class="hero-apoio definicao-marca">{posicionamentoSoloGeral} {disponibilidadeAtual}</p>
         <p class="hero-ganho">Crie a conta e ganhe 10% de desconto na primeira reserva.<br>Cada reserva rende pontos que pagam até a <strong class="destaque-gratis">vaga inteira</strong> na próxima.</p>
         <SelosLojas />
       </div>

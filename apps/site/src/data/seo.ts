@@ -226,7 +226,7 @@ export const website = {
   alternateName: nomesAlternativos,
   url: `${origem}/`,
   inLanguage: 'pt-BR',
-  description: `${definicaoCurta} ${descricaoIngles}`,
+  description: `${definicaoCurta} ${fraseNomeAtual} ${fraseReservaJaFunciona} ${descricaoIngles}`,
   keywords: palavrasChave,
   publisher: { '@id': idOrganizacao },
 };

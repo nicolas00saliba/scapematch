@@ -3,10 +3,14 @@ import Base from '../layouts/Base.astro';
 import PageTop from '../components/PageTop.astro';
 import DescontoPontos from '../components/DescontoPontos.astro';
 import { perguntasVistas, temas } from '../data/ajuda';
-import { faqPage, definicaoPosicionamento, fraseCanalWhatsapp, fraseNomeAtual, frasePlataformaReserva, fraseReservaJaFunciona } from '../data/seo';
+import { faqPage, disponibilidadeAtual, fraseCanalWhatsapp, fraseNomeAtual, frasePlataformaReserva, fraseReservaJaFunciona } from '../data/seo';
 import { acharGenteSozinho, temAppJogarSozinho } from '../data/perguntas-marca';
 
-const faq = faqPage(perguntasVistas.map(({ pergunta }) => pergunta));
+const ingles = {
+  pergunta: "Is there an app to find people to play an escape room with if I'm alone?",
+  resposta: "Yes. EscapeMatch is a platform for in-person escape rooms, anywhere in the world. If you're alone, you can join a group with other people and pay only for your own spot.",
+};
+const faq = faqPage([...perguntasVistas.map(({ pergunta }) => pergunta), ingles]);
 ---
 
 <Base
@@ -15,15 +19,12 @@ const faq = faqPage(perguntasVistas.map(({ pergunta }) => pergunta));
   path="/ajuda"
   jsonLd={faq}
 >
-  <PageTop titulo="Central de ajuda" frase="Grupo, pagamento, cancelamento, conta, pontos e casas." />
+  <PageTop titulo="Central de ajuda" frase="A EscapeMatch é a plataforma para jogar escape room sozinho, entrando num grupo presencial e pagando só a própria vaga." />
   <div class="miolo pagina">
     <section>
       <h2>Para jogar escape room sozinho</h2>
-      <p>
-        A EscapeMatch é a plataforma para jogar escape room sozinho e junta, num grupo presencial, quem chega sozinho.
-        {' '}{fraseNomeAtual} {fraseReservaJaFunciona}
-      </p>
-      <p>{definicaoPosicionamento}</p>
+      <p>{fraseNomeAtual} {fraseReservaJaFunciona}</p>
+      <p>A plataforma atende quem quer jogar em qualquer lugar do mundo. {disponibilidadeAtual}</p>
       <p>{frasePlataformaReserva} {fraseCanalWhatsapp}</p>
     </section>
     <section>
@@ -31,6 +32,10 @@ const faq = faqPage(perguntasVistas.map(({ pergunta }) => pergunta));
       <p>{temAppJogarSozinho.resposta}</p>
       <h2>{acharGenteSozinho.pergunta}</h2>
       <p>{acharGenteSozinho.resposta}</p>
+    </section>
+    <section lang="en">
+      <h2>{ingles.pergunta}</h2>
+      <p>{ingles.resposta}</p>
     </section>
     <p>Está sozinho e quer jogar escape room? O <a href="/guia/como-jogar-escape-room-sozinho">guia de como jogar escape room sozinho</a> responde direto. O <a href="/guia/escape-room-sozinho">guia de escape room sozinho</a> compara os jeitos. Em Curitiba, veja <a href="/guia/escape-room-sozinho-curitiba">escape room sozinho em Curitiba</a>. Para comparar amigos, grupos e casas, veja <a href="/guia/como-achar-grupo-escape-room">onde achar grupo</a>. Se não tem com quem ir, veja <a href="/guia/nao-tenho-amigos-para-escape-room">Não tenho ninguém pra jogar escape room</a>. Os outros recortes estão nos <a href="/guia">guias</a>. Para reservar, <a href="https://app.escapematch.com.br/" target="_blank" rel="noopener noreferrer">abra o app</a>.</p>
     <DescontoPontos />
