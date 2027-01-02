@@ -129,3 +129,51 @@ Deno.test("falha ao apagar as fotos não tira o login e pede repetição", async
   assertEquals(await res.json(), { error: "indisponivel" });
   assertEquals(calls, ["anonymize:EXCLUIR"]);
 });
+
+Deno.test("marca a fila de limpeza depois de apagar as fotos", async () => {
+  const { base, calls } = deps({});
+  const full: DeleteAccountDeps = {
+    ...base,
+    removeAvatars: (id) => {
+      calls.push(`avatars:${id}`);
+      return Promise.resolve();
+    },
+    markAvatarsCleaned: (id) => {
+      calls.push(`clean:${id}`);
+      return Promise.resolve();
+    },
+  };
+  const res = await handleDeleteAccount(request({ confirm: "EXCLUIR" }), full);
+  assertEquals(res.status, 200);
+  assertEquals(calls, ["anonymize:EXCLUIR", "avatars:u1", "clean:u1", "remove:u1"]);
+});
+
+Deno.test("falha ao marcar a fila não impede a exclusão", async () => {
+  const { base, calls } = deps({});
+  const full: DeleteAccountDeps = {
+    ...base,
+    removeAvatars: (id) => {
+      calls.push(`avatars:${id}`);
+      return Promise.resolve();
+    },
+    markAvatarsCleaned: () => Promise.reject(new Error("rpc ausente")),
+  };
+  const res = await handleDeleteAccount(request({ confirm: "EXCLUIR" }), full);
+  assertEquals(res.status, 200);
+  assertEquals(calls, ["anonymize:EXCLUIR", "avatars:u1", "remove:u1"]);
+});
+
+Deno.test("fotos que falham não chegam a marcar a fila", async () => {
+  const { base, calls } = deps({});
+  const full: DeleteAccountDeps = {
+    ...base,
+    removeAvatars: () => Promise.reject(new Error("storage-fora")),
+    markAvatarsCleaned: (id) => {
+      calls.push(`clean:${id}`);
+      return Promise.resolve();
+    },
+  };
+  const res = await handleDeleteAccount(request({ confirm: "EXCLUIR" }), full);
+  assertEquals(res.status, 500);
+  assertEquals(calls, ["anonymize:EXCLUIR"]);
+});

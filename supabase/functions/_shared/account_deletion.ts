@@ -18,6 +18,10 @@ export type DeleteAccountDeps = {
   /// Apaga todas as fotos de <uid>/ no bucket avatars. Falha devolve 500
   /// antes de tirar o login, e repetir a chamada termina o serviço.
   removeAvatars?: (userId: string) => Promise<void>;
+  /// Marca a pasta como limpa na fila private.avatar_cleanup_queue (RPC
+  /// avatar_cleanup_done, service role). Falha só é registrada: a fila
+  /// continua pendente e o script de ops confere de novo.
+  markAvatarsCleaned?: (userId: string) => Promise<void>;
   /// Tira o login do Auth (exclusão suave).
   removeLogin: (userId: string) => Promise<void>;
 };
@@ -79,6 +83,13 @@ export async function handleDeleteAccount(
     } catch (error) {
       logCaught("delete-account", error);
       return json({ error: "indisponivel" }, 500);
+    }
+    if (deps.markAvatarsCleaned) {
+      try {
+        await deps.markAvatarsCleaned(userId);
+      } catch (error) {
+        logCaught("delete-account", error);
+      }
     }
   }
   try {
